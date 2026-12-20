@@ -3654,12 +3654,14 @@ _(Claude Code appends here after each completed task)_
   returns the previous value, so `x?.let { put(..) } ?: put(key, JsonNull)` always wrote null.
   Tests: `CoachSummaryPayloadTest` (4). KNOWN GAP: nothing deployed — run the migration, set the
   secret, deploy the function (commands in the session summary); not run end-to-end or on a device.
+- [x] Release v0.74.0: ships the markerless one-tap tracking + metrics (Room v10), the finished upload
+  flow (result player, charts), and the Coach summary + confirm-screen RPE (Room v11). Coach summary
+  stays hidden until the Supabase migration 0005, the ANTHROPIC_API_KEY secret and the vbt-summary
+  function are deployed. versionCode 103, versionName 0.74.0.
 
 ## Next session — VBT open items (as of 2026-12-20)
 
-- Unpushed, unreleased commits: `42ca59d` (one-tap whole-video tracking + metrics, Room v10) and
-  `50f0c93` (upload flow + result player + charts). Last release is v0.73.0. Next release would be
-  v0.74.0 (bump versionCode/versionName, `gh release create` + upload APK) — ask first.
+- Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
 - Device checks owed (no phone this session): copy `22778.mp4` into `app/src/androidTest/assets/`,
   connect an ARM phone, run `.\gradlew connectedGithubDebugAndroidTest`, read
   `adb logcat -s VideoSetRegression` for the analysis time and metrics. This also runs the never-run
