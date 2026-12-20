@@ -55,12 +55,22 @@ data class AnalysisFrame(
  */
 class VideoFrameSource @Inject constructor() {
 
-    fun frames(videoPath: String, maxLongSide: Int = MAX_LONG_SIDE): Flow<AnalysisFrame> = flow {
+    /**
+     * @param startUs/endUs optional presentation-time window (inclusive). Decoding seeks to the
+     * sync frame before [startUs]; frames outside the window are decoded but not emitted. Indices
+     * count emitted frames from 0.
+     */
+    fun frames(
+        videoPath: String,
+        maxLongSide: Int = MAX_LONG_SIDE,
+        startUs: Long = 0L,
+        endUs: Long = Long.MAX_VALUE,
+    ): Flow<AnalysisFrame> = flow {
         coroutineScope {
             // Frames still queued when the collector stops are released here.
             val channel = Channel<AnalysisFrame>(PIPELINE_DEPTH) { it.gray.release() }
             launch(Dispatchers.Default) {
-                val failure = runCatching { decode(videoPath, maxLongSide) { channel.send(it) } }
+                val failure = runCatching { decode(videoPath, maxLongSide, startUs, endUs) { channel.send(it) } }
                 channel.close(failure.exceptionOrNull())
             }
             channel.consumeEach { frame ->
@@ -73,7 +83,13 @@ class VideoFrameSource @Inject constructor() {
         }
     }
 
-    private suspend fun decode(videoPath: String, maxLongSide: Int, sink: suspend (AnalysisFrame) -> Unit) {
+    private suspend fun decode(
+        videoPath: String,
+        maxLongSide: Int,
+        startUs: Long,
+        endUs: Long,
+        sink: suspend (AnalysisFrame) -> Unit,
+    ) {
         check(OpenCvInitializer.ensureInitialized()) { "OpenCV native library failed to load" }
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -86,6 +102,7 @@ class VideoFrameSource @Inject constructor() {
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             val rotation = readRotation(format, videoPath)
+            if (startUs > 0) extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             format.setInteger(
                 MediaFormat.KEY_COLOR_FORMAT,
                 MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
@@ -105,14 +122,16 @@ class VideoFrameSource @Inject constructor() {
 
             while (!outputDone) {
                 currentCoroutineContext().ensureActive()
-                if (!inputDone) inputDone = feedInput(decoder, extractor)
+                if (!inputDone) inputDone = feedInput(decoder, extractor, endUs)
 
                 val outIndex = decoder.dequeueOutputBuffer(info, TIMEOUT_US)
                 if (outIndex < 0) continue  // try-again-later / format-changed
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                 val ptsUs = info.presentationTimeUs
+                if (ptsUs > endUs) outputDone = true  // output is in presentation order
                 // Real PTS only; a duplicate or backwards timestamp is dropped, never re-derived.
-                val image = if (info.size > 0 && ptsUs > lastPtsUs) decoder.getOutputImage(outIndex) else null
+                val wanted = info.size > 0 && ptsUs > lastPtsUs && ptsUs in startUs..endUs
+                val image = if (wanted) decoder.getOutputImage(outIndex) else null
                 if (image == null) {
                     decoder.releaseOutputBuffer(outIndex, false)
                     continue
@@ -149,13 +168,18 @@ class VideoFrameSource @Inject constructor() {
         }
     }
 
-    /** Queues one compressed sample (or EOS). Returns true once end of stream has been queued. */
-    private fun feedInput(decoder: MediaCodec, extractor: MediaExtractor): Boolean {
+    /**
+     * Queues one compressed sample (or EOS). Returns true once end of stream has been queued.
+     * Input stops a little past [endUs] — B-frames decode out of order, so later samples can still
+     * be needed for frames inside the window.
+     */
+    private fun feedInput(decoder: MediaCodec, extractor: MediaExtractor, endUs: Long): Boolean {
         val inIndex = decoder.dequeueInputBuffer(TIMEOUT_US)
         if (inIndex < 0) return false
         val buffer = decoder.getInputBuffer(inIndex) ?: return false
         val size = extractor.readSampleData(buffer, 0)
-        if (size < 0) {
+        val pastWindow = endUs != Long.MAX_VALUE && extractor.sampleTime > endUs + INPUT_MARGIN_US
+        if (size < 0 || pastWindow) {
             decoder.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             return true
         }
@@ -225,6 +249,7 @@ class VideoFrameSource @Inject constructor() {
         const val MAX_LONG_SIDE = 1280
         private const val PIPELINE_DEPTH = 2
         private const val TIMEOUT_US = 10_000L
+        private const val INPUT_MARGIN_US = 500_000L
     }
 }
 

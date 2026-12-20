@@ -3457,6 +3457,41 @@ _(Claude Code appends here after each completed task)_
   load OpenCV). Run: `.\gradlew connectedGithubDebugAndroidTest`.
   Build note: same commit-memory exhaustion as last session; built with `--no-daemon
   --max-workers=1 -Xmx1024m -XX:+UseSerialGC -Pkotlin.compiler.execution.strategy=in-process`.
+- [x] `PlateHubTracker` replaces `MarkerlessPlateTracker` behind `BarPathVideoTracker` (no version
+  bump, not released). Decisions asked first: REPLACE the v0.72.0 tracker (it stays in the code,
+  unbound — its camera-shake stabilisation and colour fallback are gone from the live path), and an
+  ADAPTER so the UI keeps two taps per rep.
+  (1) Core `trackHub(frames: Flow<AnalysisFrame>, ReferenceTap, plateRadiusPx?)` →
+  `HubTrackResult.Success(points: List<TrackPoint>, scale)` | `Failure(reason, atTimestampUs)`.
+  Reference frame = last frame at/before the tap time (what the paused player shows). GaussianBlur
+  5x5; fixed template (never updated) of half-size r = 0.65·plateRadiusPx (default plateRadiusPx =
+  0.09·frame width until the plate-radius step exists); search window half-size r + margin around
+  the previous point, margin = 0.9·plateRadiusPx scaled by the real frame interval / 33.3 ms;
+  TM_CCOEFF_NORMED + minMaxLoc + per-axis parabola sub-pixel peak; score < 0.55 = LOST (held at
+  the last good position, margin doubles per consecutive loss), 5 consecutive lost = Failure.
+  Forward and backward passes both start at the reference; the backward pass runs as soon as the
+  reference is known so the buffered earlier frames can be freed (passes are independent, same
+  result as forward-then-backward). The tap's sub-pixel offset from the template centre is
+  re-applied to every match.
+  (2) Adapter `trackRep`: reference = BOTTOM tap; only the rep window (between the taps) is decoded
+  (`VideoFrameSource.frames` gained `startUs`/`endUs`, seeking to the previous sync frame). LOST
+  points are linearly interpolated (`fillGaps`) and flagged `BarPathSample.interpolated`;
+  `AnalyzeBarPathUseCase` excludes flagged frames from peak velocity / peak power (they still shape
+  the path, ROM and mean). Failure → empty list (runner shows "couldn't track"), reason logged.
+  `BarPathVideoTracker.trackRep` is now `suspend`, so cancelling a rep stops the decoder.
+  Tap circle resized to the new template (2·0.65·0.09 = 0.117 × video width).
+  (3) Tests: `PlateHubTrackerTest` (11) runs REAL OpenCV on the JVM via `org.openpnp:opencv:4.9.0-0`
+  (testImplementation; the Android AAR is excluded from `*UnitTestRuntimeClasspath` because its
+  4.14 Java bindings' native-method overload numbering doesn't match the 4.9 desktop natives).
+  Synthetic textured plate on a static noisy background, anti-aliased at sub-pixel positions,
+  uneven 33/50 ms frames: forward accuracy < 0.35 px, backward pass from a mid-clip reference, tap
+  between frames, downscaled frames + source-px tap, lost frames held + re-found only via the
+  doubled window (verified: disabling the doubling fails that test), 5 lost = failure / 4 not,
+  edge tap, interpolation+flag, parabola, margin scaling. +1 analyzer test (peak skips interpolated).
+  KNOWN GAP: not run on real footage or a device. The spec's 0.55 threshold and the default plate
+  radius are first-pass until the plate-radius step lands. NOTE: a hook (suspect the ruflo
+  `cmd /c` hook-handler on Write/Edit/Bash) creates empty junk files named after code fragments
+  containing `<`/`>` (e.g. `blurredRef.cols()`) in the cwd — the ~30 at the repo root are the same.
 
 ## Release rules
 

@@ -51,7 +51,7 @@ class MarkerlessPlateTracker @Inject constructor(
     private val colorFallback: ColorPlateTracker
 ) : BarPathVideoTracker {
 
-    override fun trackRep(
+    override suspend fun trackRep(
         videoPath: String,
         bottom: RepMark,
         top: RepMark,

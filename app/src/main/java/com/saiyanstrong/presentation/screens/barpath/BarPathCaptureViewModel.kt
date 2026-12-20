@@ -14,7 +14,7 @@ import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.util.ConcentricDetector
 import com.saiyanstrong.domain.util.RepSegmenter
-import com.saiyanstrong.util.barpath.HUB_PATCH_FRACTION
+import com.saiyanstrong.util.barpath.PlateHubTracker
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.LiftPhase
 import com.saiyanstrong.domain.util.LockOnTracker
@@ -484,7 +484,7 @@ class BarPathCaptureViewModel @Inject constructor(
             val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
             val state = _uiState.value
             // Markerless: any tap registers (no colour gate); the circle shows the hub template area.
-            val hubDiameter = minOf(state.videoWidthPx, state.videoHeightPx) * HUB_PATCH_FRACTION.toFloat()
+            val hubDiameter = state.videoWidthPx * PlateHubTracker.DEFAULT_TEMPLATE_SIDE_WIDTH_FRACTION.toFloat()
             val sel = PlateSelectionUi(videoX, videoY, hubDiameter)
             val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             val newCurrent = state.currentMarks + mark

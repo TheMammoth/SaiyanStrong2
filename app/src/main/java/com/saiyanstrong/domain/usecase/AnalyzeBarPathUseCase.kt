@@ -91,12 +91,15 @@ class AnalyzeBarPathUseCase @Inject constructor() {
         val heightsMeters = series.heightsMeters
         val velocities = series.velocities
 
+        // Peaks only from frames the tracker actually saw; interpolated frames still shape the path.
+        val measured = window.map { !it.interpolated }
         val powers = (1 until window.size).map { i ->
             val dtSeconds = (window[i].timestampMs - window[i - 1].timestampMs) / 1000.0
             val acceleration = if (dtSeconds > 0.0) (velocities[i] - velocities[i - 1]) / dtSeconds else 0.0
             val force = massKg * (GRAVITY_MS2 + acceleration)
             force * velocities[i]
         }
+        val measuredPowers = (1 until window.size).filter { measured[it] }.map { powers[it - 1] }
 
         val totalTimeSeconds = (window.last().timestampMs - window.first().timestampMs) / 1000.0
         val meanConcentricVelocityMs =
@@ -105,9 +108,9 @@ class AnalyzeBarPathUseCase @Inject constructor() {
         val xPxValues = window.map { it.stableXPx ?: it.xPx }
 
         return BarPathAnalysis(
-            peakVelocityMs = velocities.maxOrNull() ?: 0.0,
+            peakVelocityMs = velocities.filterIndexed { i, _ -> measured[i] }.maxOrNull() ?: 0.0,
             meanConcentricVelocityMs = meanConcentricVelocityMs,
-            peakPowerWatts = powers.maxOrNull() ?: 0.0,
+            peakPowerWatts = measuredPowers.maxOrNull() ?: 0.0,
             meanPowerWatts = if (powers.isNotEmpty()) powers.average() else 0.0,
             rangeOfMotionCm = (heightsMeters.max() - heightsMeters.min()) * 100.0,
             barPathDeviationCm = (xPxValues.max() - xPxValues.min()) / pixelsPerMeter * 100.0,

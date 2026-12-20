@@ -17,6 +17,8 @@ package com.saiyanstrong.domain.model
  * first frame via background-feature stabilisation. Physics uses these when present; [xPx]/[yPx]
  * stay the raw on-screen position so the overlay still sits on the moving video. Null = no
  * stabilisation (colour tracker, live path, tests).
+ * @param interpolated true when the tracker lost the plate on this frame and the position was
+ * interpolated from good neighbours — fine for the path, excluded from velocity/power peaks.
  */
 data class BarPathSample(
     val timestampMs: Long,
@@ -25,5 +27,6 @@ data class BarPathSample(
     val apparentDiameterPx: Double? = null,
     val perFramePixelsPerMeter: Double? = null,
     val stableXPx: Double? = null,
-    val stableYPx: Double? = null
+    val stableYPx: Double? = null,
+    val interpolated: Boolean = false
 )

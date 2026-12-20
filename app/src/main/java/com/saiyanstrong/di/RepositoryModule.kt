@@ -19,7 +19,7 @@ import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.util.barpath.BarPathVideoTracker
-import com.saiyanstrong.util.barpath.MarkerlessPlateTracker
+import com.saiyanstrong.util.barpath.PlateHubTracker
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -58,5 +58,5 @@ abstract class RepositoryModule {
 
     /** Offline bar-path tracker: markerless (falls back to colour internally). */
     @Binds
-    abstract fun bindBarPathVideoTracker(impl: MarkerlessPlateTracker): BarPathVideoTracker
+    abstract fun bindBarPathVideoTracker(impl: PlateHubTracker): BarPathVideoTracker
 }

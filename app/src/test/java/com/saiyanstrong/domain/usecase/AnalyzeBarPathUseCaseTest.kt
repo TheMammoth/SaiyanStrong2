@@ -204,4 +204,25 @@ class AnalyzeBarPathUseCaseTest {
         val frames = useCase.trackFrames(shaky, 1000.0, 0, 500)
         assertEquals(shaky.last().yPx, frames.last().yPx, 1e-9)
     }
+
+    @Test
+    fun `interpolated frames are left out of the velocity peak`() {
+        // Bar rises 1 px/frame for 30 frames, except a fast burst on frames 12..17. Flag the burst as
+        // interpolated (the tracker lost the plate there): the peak must come from measured frames only.
+        var y = 1000.0
+        val samples = (0 until 30).map { i ->
+            y -= if (i in 12..17) 8.0 else 1.0
+            BarPathSample(timestampMs = i * 33L, xPx = 100.0, yPx = y, interpolated = i in 12..17)
+        }
+        val unflagged = samples.map { it.copy(interpolated = false) }
+
+        val flaggedPeak = useCase.execute(samples, 1000.0, 100.0, 0, 1000).peakVelocityMs
+        val unflaggedPeak = useCase.execute(unflagged, 1000.0, 100.0, 0, 1000).peakVelocityMs
+        val measuredMax = useCase.trackFrames(samples, 1000.0, 0, 1000)
+            .filterIndexed { i, _ -> !samples[i].interpolated }
+            .maxOf { it.velocityMps }
+
+        assertEquals(measuredMax, flaggedPeak, 1e-12)
+        assertTrue("flagged $flaggedPeak vs unflagged $unflaggedPeak", flaggedPeak < unflaggedPeak)
+    }
 }

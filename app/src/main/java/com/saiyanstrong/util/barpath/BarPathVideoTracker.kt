@@ -13,7 +13,7 @@ data class RepMark(val xPx: Double, val yPx: Double, val atMs: Long)
  * returned [BarPathSample]s and doesn't care which tracker produced them. Empty list = couldn't track.
  */
 interface BarPathVideoTracker {
-    fun trackRep(
+    suspend fun trackRep(
         videoPath: String,
         bottom: RepMark,
         top: RepMark,
@@ -26,7 +26,7 @@ interface BarPathVideoTracker {
 class ColorPlateTracker @Inject constructor(
     private val frameTracker: BarPathFrameTracker
 ) : BarPathVideoTracker {
-    override fun trackRep(
+    override suspend fun trackRep(
         videoPath: String,
         bottom: RepMark,
         top: RepMark,

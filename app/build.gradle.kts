@@ -202,6 +202,17 @@ dependencies {
     implementation(libs.opencv)
 
     testImplementation(libs.junit)
+    // Desktop OpenCV (Windows/Linux/macOS natives) so JVM unit tests can run real OpenCV calls.
+    testImplementation(libs.opencv.desktop)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+}
+
+// JVM unit tests run OpenCV from the desktop build above. Keep the Android AAR's Java classes off
+// that runtime classpath: they're a newer version whose native-method bindings don't match the
+// desktop library.
+configurations.configureEach {
+    if (name.endsWith("UnitTestRuntimeClasspath")) {
+        exclude(group = "org.opencv", module = "opencv")
+    }
 }
