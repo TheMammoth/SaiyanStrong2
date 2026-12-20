@@ -33,7 +33,8 @@ object RepMetricsCalculator {
         val boundEnd = rep.nextValleyIndex ?: (n - 1)
 
         val peakVel = (liftOff..rep.peakIndex).maxBy { v[it] }
-        val concentricEnd = ((peakVel + 1)..boundEnd).firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS } ?: rep.peakIndex
+        // Everything is searched INSIDE the rep's rise (valley → top), never in the rest of the video.
+        val concentricEnd = ((peakVel + 1)..rep.peakIndex).firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS } ?: rep.peakIndex
         val rom = height(concentricEnd)
         val loweringAfter = ((concentricEnd + 1)..boundEnd).firstOrNull { v[it] < -LOWERING_VELOCITY_MS }
         val lockoutEnd = loweringAfter?.minus(1) ?: boundEnd

@@ -70,7 +70,9 @@ class VideoSetRegressionTest {
         assertTrue("Tracking failed (lost the plate) — see logcat tag PlateHubTracker", samples.size >= 2)
 
         // 3. Metres → reps → per-rep metrics.
-        val reps = AnalyzeVideoSetUseCase().execute(samples, metersPerPixel = metersPerPixel, massKg = 100.0)
+        val useCase = AnalyzeVideoSetUseCase()
+        val cleaned = useCase.cleanTrack(samples, metersPerPixel)
+        val reps = useCase.execute(cleaned, metersPerPixel = metersPerPixel, massKg = 100.0)
         val endNanos = System.nanoTime()
 
         Log.i(
@@ -80,6 +82,7 @@ class VideoSetRegressionTest {
                 "frames=${samples.size}, plate r=${"%.1f".format(circle.radiusPx)} px detected=${circle.detected}"
         )
         reps.forEach { Log.i(TAG, "rep ${it.index}: ${it.analysis.metrics}") }
+        Log.i(TAG, "frames LOST after the jump gate: ${cleaned.count { it.interpolated }} of ${cleaned.size}")
 
         // The outer 45 cm plate is ~34% of the frame width (the inner 10 kg plate is ~21%).
         assertEquals("plate diameter / frame width", 0.34, 2 * circle.radiusPx / videoWidth, 0.03)
@@ -87,6 +90,10 @@ class VideoSetRegressionTest {
         val m = reps.single().analysis.metrics!!
         assertEquals("lift-off (ms)", 8_400.0, m.liftOffMs.toDouble(), 400.0)
         assertEquals("concentric time (ms)", 2_100.0, (m.concentricEndMs - m.liftOffMs).toDouble(), 300.0)
+        // The floor (the 0.5 s before lift-off) reads ~0 cm on the height chart.
+        m.series.filter { it.tMs in (m.liftOffMs - 500)..m.liftOffMs }.forEach {
+            assertEquals("floor height (cm) at ${it.tMs} ms", 0.0, it.heightM * 100, 1.0)
+        }
         assertEquals("ROM (cm)", 57.0, m.romCm, 3.0)
         assertEquals("mean concentric velocity (m/s)", 0.28, m.meanConcentricVelocityMs, 0.03)
         assertEquals("peak velocity (m/s)", 0.39, m.peakVelocity.velocityMs, 0.04)

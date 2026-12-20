@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.BuildConfig
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -38,6 +40,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -176,6 +179,7 @@ fun BarPathCaptureScreen(
                     videoHeightPx = uiState.videoHeightPx,
                     coachSummaries = uiState.coachSummaries,
                     onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
+                    onExportCsv = viewModel::onExportCsv,
                     onSave = viewModel::onSave
                 )
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
@@ -733,6 +737,7 @@ private fun ResultsStep(
     videoHeightPx: Int = 0,
     coachSummaries: Map<Int, String> = emptyMap(),
     onCoachSummaryNeeded: (Int) -> Unit = {},
+    onExportCsv: () -> Unit = {},
     onSave: () -> Unit
 ) {
     if (analysis == null) return
@@ -789,8 +794,8 @@ private fun ResultsStep(
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        ResultRow("Peak velocity", "%.2f m/s".format(analysis.peakVelocityMs))
-        ResultRow("Mean concentric velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs))
+        ResultRow("Peak velocity", "${formatSpeed(analysis.peakVelocityMs)} m/s")
+        ResultRow("Mean concentric velocity", "${formatSpeed(analysis.meanConcentricVelocityMs)} m/s")
         ResultRow("Zone", analysis.velocityZone.label)
         ResultRow("Peak power", "%.0f W".format(analysis.peakPowerWatts))
         ResultRow("Mean power", "%.0f W".format(analysis.meanPowerWatts))
@@ -815,6 +820,12 @@ private fun ResultsStep(
                 Text("SHARE REP CARD", fontWeight = FontWeight.Black, color = PowerAmber)
             }
             Spacer(Modifier.height(8.dp))
+        }
+        // Debug builds only: every tracked frame as CSV (positions, confidence, homography, height, speed).
+        if (BuildConfig.DEBUG && trackedSamples.isNotEmpty()) {
+            TextButton(onClick = onExportCsv, modifier = Modifier.fillMaxWidth()) {
+                Text("EXPORT CSV (debug)", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+            }
         }
         SaiyanButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
             Text("SAVE TO SET  >>>", fontWeight = FontWeight.Black)
@@ -857,7 +868,7 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, onSele
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("%.2f m/s".format(rep.analysis.meanConcentricVelocityMs), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text("${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             Text("pk %.2f".format(rep.analysis.peakVelocityMs), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.9f))
             Text("%.0f cm".format(rep.analysis.rangeOfMotionCm), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.8f))
         }

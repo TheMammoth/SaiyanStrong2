@@ -34,5 +34,12 @@ data class BarPathSample(
     val lowStability: Boolean = false,
     /** Camera homography of this frame, current → reference frame, row-major 3×3 in source px.
      * Its inverse maps reference-frame points (the stable path) onto this frame. Null = no motion data. */
-    val homography: DoubleArray? = null
+    val homography: DoubleArray? = null,
+    /** Template-match score of this frame (debug export, jump-gate anchor). Null = not from the hub tracker. */
+    val confidence: Double? = null,
+    /** RANSAC inliers of this frame's camera homography (debug export). Null = not measured. */
+    val inliers: Int? = null,
+    /** True = this frame's own homography passed the sanity checks; false = rejected, the last good one
+     * was reused. Null = not measured (ORB skipped on this frame, or no motion data). */
+    val homographyAccepted: Boolean? = null,
 )

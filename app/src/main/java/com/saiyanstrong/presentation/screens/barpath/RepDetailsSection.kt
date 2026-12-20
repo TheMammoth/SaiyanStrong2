@@ -49,12 +49,12 @@ fun RepDetailsSection(
     DetailRow(
         "Lowering",
         if (metrics.eccentricDurationMs != null && metrics.peakEccentricVelocityMs != null) {
-            "%.2f s · peak %.2f m/s".format(metrics.eccentricDurationMs / 1000.0, metrics.peakEccentricVelocityMs)
+            "%.2f s · peak %s m/s".format(metrics.eccentricDurationMs / 1000.0, formatSpeed(metrics.peakEccentricVelocityMs))
         } else "not in the clip"
     )
 }
 
-private fun VelocityAtHeight.describe() = "%.2f m/s at %.0f cm".format(velocityMs, heightCm)
+private fun VelocityAtHeight.describe() = "%s m/s at %.0f cm".format(formatSpeed(velocityMs), heightCm)
 
 /** Both horizontal extremes during the lift, each as "X cm towards/away from the body". */
 private fun driftText(m: RepMetrics, facesRight: Boolean): String {

@@ -170,6 +170,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private var pendingAnalysis: AnalysisRequest? = null
     /** Load (kg) of the current results — sent with a Coach summary request. */
     private var resultsMassKg: Double = 0.0
+    /** Scale of the analysis on screen (for the debug CSV export). */
+    private var resultsMetersPerPixel: Double = 0.0
     /** Rep indices with a Coach summary request in flight (or already failed this session). */
     private val coachSummaryRequested = mutableSetOf<Int>()
 
@@ -567,6 +569,19 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(step = CaptureStep.SCALE, framesProcessed = 0, framesTotal = 0, errorMessage = null) }
     }
 
+    /** RESULTS (debug builds) — shares every tracked frame as a CSV file. */
+    fun onExportCsv() {
+        val samples = _uiState.value.trackedSamples
+        val mPerPx = resultsMetersPerPixel
+        if (samples.isEmpty() || mPerPx <= 0.0) return
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                val csv = analyzeVideoSetUseCase.frameCsv(samples, mPerPx)
+                sessionShareImageSaver.shareText(csv, "saiyanstrong-track.csv", "text/csv")
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+    }
+
     /** RESULTS — flip which way the lifter faces (remembered). */
     fun onToggleLifterFacing() {
         val facesRight = !_uiState.value.lifterFacesRight
@@ -662,13 +677,16 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     /** Track → metres → reps → per-rep metrics (+ power), then RESULTS. */
-    private fun runAnalysis(request: AnalysisRequest, samples: List<BarPathSample>) {
+    private fun runAnalysis(request: AnalysisRequest, trackedSamples: List<BarPathSample>) {
         val mPerPx = request.metersPerPixel
         val pixelsPerMeter = 1.0 / mPerPx
         val massKg = request.massKg
         resultsMassKg = massKg
+        resultsMetersPerPixel = mPerPx
         coachSummaryRequested.clear()
         viewModelScope.launch(Dispatchers.Default) {
+            // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
+            val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(trackedSamples, mPerPx) }.getOrDefault(trackedSamples)
             // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
             val reps = runCatching {
                 analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = massKg).map { rep ->
@@ -694,7 +712,7 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     step = CaptureStep.RESULTS, repResults = reps,
-                    cameraWarning = cameraStabilityWarning(samples.map { s -> s.lowStability }),
+                    cameraWarning = cameraStabilityWarning(samples, reps.mapNotNull { r -> r.analysis.metrics }),
                     scaleLabel = scaleLabel(mPerPx),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,
                     coachSummaries = emptyMap()

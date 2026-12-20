@@ -1,5 +1,7 @@
 package com.saiyanstrong.util.barpath
 
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
 import org.opencv.calib3d.Calib3d
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -12,6 +14,7 @@ import org.opencv.core.Rect
 import org.opencv.core.Scalar
 import org.opencv.features2d.BFMatcher
 import org.opencv.features2d.ORB
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -53,12 +56,12 @@ class CameraMotionCompensator(
         val matches = MatOfDMatch()
         try {
             timed(Stage.ORB) { detect(gray, plateX, keypoints, descriptors) }
-            if (descriptors.empty() || refDescriptors.empty()) return MotionEstimate(null, 0)
+            if (descriptors.empty() || refDescriptors.empty()) return MotionEstimate(null, 0, 0)
             val best = timed(Stage.MATCH) {
                 matcher.match(descriptors, refDescriptors, matches)
                 matches.toArray().sortedBy { it.distance }.take(MAX_MATCHES)
             }
-            if (best.size < MIN_INLIERS) return MotionEstimate(null, 0)
+            if (best.size < MIN_INLIERS) return MotionEstimate(null, 0, best.size)
             return timed(Stage.HOMOGRAPHY) { fitHomography(keypoints, best) }
         } finally {
             keypoints.release()
@@ -74,11 +77,11 @@ class CameraMotionCompensator(
         val inlierMask = Mat()
         val h = Calib3d.findHomography(src, dst, Calib3d.RANSAC, RANSAC_THRESHOLD_PX, inlierMask)
         try {
-            if (h.empty()) return MotionEstimate(null, 0)
+            if (h.empty()) return MotionEstimate(null, 0, best.size)
             val inliers = Core.countNonZero(inlierMask)
-            if (inliers < MIN_INLIERS) return MotionEstimate(null, inliers)
+            if (inliers < MIN_INLIERS) return MotionEstimate(null, inliers, best.size)
             val values = DoubleArray(9) { h.get(it / 3, it % 3)[0] }
-            return MotionEstimate(Homography.normalize(values), inliers)
+            return MotionEstimate(Homography.normalize(values), inliers, best.size)
         } finally {
             h.release()
             inlierMask.release()
@@ -131,8 +134,47 @@ class CameraMotionCompensator(
     }
 }
 
-/** [homography] (row-major 3×3, h[8] = 1) maps current-frame px → reference-frame px; null = untrusted. */
-class MotionEstimate(val homography: DoubleArray?, val inliers: Int)
+/** [homography] (row-major 3×3, h[8] = 1) maps current-frame px → reference-frame px; null = untrusted.
+ * [matches] = matches RANSAC was given (the inlier ratio's denominator). */
+class MotionEstimate(val homography: DoubleArray?, val inliers: Int, val matches: Int = 0)
+
+/** A homography may move the frame centre at most this fraction of the frame width from the last good one. */
+const val MAX_HOMOGRAPHY_SHIFT_FRACTION = 0.05
+/** … change its scale by at most this fraction … */
+const val MAX_HOMOGRAPHY_SCALE_CHANGE = 0.03
+/** … and its rotation by at most this many degrees. */
+const val MAX_HOMOGRAPHY_ROTATION_DEG = 2.0
+/** At least this fraction of the matches must be RANSAC inliers. */
+const val MIN_INLIER_RATIO = 0.25
+
+/**
+ * Sanity check of a new camera homography [next] against the previous GOOD one [previous] (both
+ * current → reference). Rejected if, between them, the frame centre moves more than 5% of the frame
+ * width, the scale changes more than 3% or the rotation more than 2°, or fewer than 25% of the
+ * matches are inliers. A rejected frame reuses [previous]. Pure.
+ */
+internal fun homographyAcceptable(
+    previous: DoubleArray,
+    next: DoubleArray,
+    inliers: Int,
+    matches: Int,
+    frameWidth: Int,
+    frameHeight: Int,
+): Boolean {
+    if (matches <= 0 || inliers.toDouble() / matches < MIN_INLIER_RATIO) return false
+    val cx = frameWidth / 2.0
+    val cy = frameHeight / 2.0
+    val (px, py) = Homography.apply(previous, cx, cy)
+    val (nx, ny) = Homography.apply(next, cx, cy)
+    if (Math.hypot(nx - px, ny - py) > MAX_HOMOGRAPHY_SHIFT_FRACTION * frameWidth) return false
+    val prevScale = Homography.scale(previous)
+    val nextScale = Homography.scale(next)
+    if (prevScale <= 0.0 || nextScale <= 0.0 || abs(nextScale / prevScale - 1.0) > MAX_HOMOGRAPHY_SCALE_CHANGE) return false
+    var rotation = Math.toDegrees(Homography.rotation(next) - Homography.rotation(previous))
+    while (rotation > 180) rotation -= 360
+    while (rotation < -180) rotation += 360
+    return abs(rotation) <= MAX_HOMOGRAPHY_ROTATION_DEG
+}
 
 /** Column range [x0, x1) of the masked-out band: 3 plate diameters wide, centred on [plateX], clamped. */
 internal fun maskBand(width: Int, plateX: Double, plateRadiusPx: Double): Pair<Int, Int> {
@@ -147,6 +189,18 @@ internal object Homography {
     val IDENTITY = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
 
     fun normalize(h: DoubleArray): DoubleArray = if (h[8] == 0.0) h.copyOf() else DoubleArray(9) { h[it] / h[8] }
+
+    /** Uniform scale of the linear part: √|det|. */
+    fun scale(h: DoubleArray): Double {
+        val n = normalize(h)
+        return Math.sqrt(abs(n[0] * n[4] - n[1] * n[3]))
+    }
+
+    /** In-plane rotation of the linear part (radians). */
+    fun rotation(h: DoubleArray): Double {
+        val n = normalize(h)
+        return Math.atan2(n[3] - n[1], n[0] + n[4])
+    }
 
     fun apply(h: DoubleArray, x: Double, y: Double): Pair<Double, Double> {
         val w = h[6] * x + h[7] * y + h[8]
@@ -187,6 +241,18 @@ internal fun interpolateHomographies(timestamps: List<Long>, homographies: List<
 
 const val CAMERA_MOVED_WARNING = "The camera moved too much — use a fixed phone next time."
 const val LOW_STABILITY_WARNING_FRACTION = 0.2
+
+/**
+ * The warning, counting only frames INSIDE the reps — from lift-off (or the start of the lowering,
+ * when it comes first) to the end of the lowering (or the concentric end) — never the setup.
+ */
+fun cameraStabilityWarning(samples: List<BarPathSample>, reps: List<RepMetrics>): String? {
+    val windows = reps.map { r ->
+        val eccentricEnd = r.eccentricStartMs?.let { s -> r.eccentricDurationMs?.let { s + it } }
+        minOf(r.liftOffMs, r.eccentricStartMs ?: r.liftOffMs)..maxOf(r.concentricEndMs, eccentricEnd ?: r.concentricEndMs)
+    }
+    return cameraStabilityWarning(samples.filter { s -> windows.any { s.timestampMs in it } }.map { it.lowStability })
+}
 
 /** The warning when MORE than 20% of the lift's frames were LOW_STABILITY; null otherwise. */
 fun cameraStabilityWarning(lowStabilityFlags: List<Boolean>): String? {

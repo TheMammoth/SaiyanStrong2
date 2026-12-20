@@ -7,6 +7,7 @@ import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.util.BarSignal
 import com.saiyanstrong.domain.util.BarSignalBuilder
 import com.saiyanstrong.domain.util.RepMetricsCalculator
+import com.saiyanstrong.domain.util.TrackGate
 import com.saiyanstrong.domain.util.VideoRepDetector
 import javax.inject.Inject
 
@@ -21,6 +22,53 @@ data class VideoRep(val index: Int, val analysis: BarPathAnalysis)
  * smoothed signal over lift-off → concentric end: F = m·(g + a), P = F·v.
  */
 class AnalyzeVideoSetUseCase @Inject constructor() {
+
+    /**
+     * Before any smoothing: jumps faster than 3 m/s from the last good point become LOST and are
+     * interpolated over ([TrackGate]). Use the result for the analysis AND the overlay.
+     */
+    fun cleanTrack(samples: List<BarPathSample>, metersPerPixel: Double): List<BarPathSample> =
+        TrackGate.rejectJumps(samples, metersPerPixel)
+
+    /**
+     * Debug export, one row per tracked frame: t (ms), raw image position, camera-compensated
+     * position (source px), match confidence, homography inliers / accepted, height above the first
+     * rep's floor (cm) and velocity (m/s) from the smoothed signal at that time, and whether the frame
+     * was LOST (interpolated). Pass [cleanTrack]'s output.
+     */
+    fun frameCsv(samples: List<BarPathSample>, metersPerPixel: Double): String {
+        val sorted = samples.sortedBy { it.timestampMs }
+        val signal = BarSignalBuilder.build(sorted, metersPerPixel)
+        val floorM = signal?.let { VideoRepDetector.detect(it).reps.firstOrNull()?.floorM } ?: 0.0
+        // Signal height is relative to the first MEASURED sample's compensated y.
+        val y0 = sorted.firstOrNull { !it.interpolated }?.let { it.stableYPx ?: it.yPx }
+        fun num(v: Double?, digits: Int) = v?.let { "%.${digits}f".format(java.util.Locale.US, it) } ?: ""
+        return buildString {
+            append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost\n")
+            sorted.forEach { s ->
+                val yRef = s.stableYPx ?: s.yPx
+                val heightCm = y0?.let { (-(yRef - it) * metersPerPixel - floorM) * 100 }
+                val v = signal?.let { velocityAt(it, s.timestampMs.toDouble()) }
+                append(s.timestampMs).append(',')
+                append(num(s.xPx, 2)).append(',').append(num(s.yPx, 2)).append(',')
+                append(num(s.stableXPx, 2)).append(',').append(num(s.stableYPx, 2)).append(',')
+                append(num(s.confidence, 3)).append(',')
+                append(s.inliers?.toString() ?: "").append(',')
+                append(s.homographyAccepted?.toString() ?: "").append(',')
+                append(num(heightCm, 2)).append(',').append(num(v, 3)).append(',')
+                append(s.interpolated).append('\n')
+            }
+        }
+    }
+
+    private fun velocityAt(signal: BarSignal, tMs: Double): Double {
+        val t = signal.tMs
+        if (tMs <= t.first()) return signal.velocityMs.first()
+        if (tMs >= t.last()) return signal.velocityMs.last()
+        val i = ((tMs - t.first()) / signal.intervalMs).toInt().coerceIn(0, signal.size - 2)
+        val f = (tMs - t[i]) / (t[i + 1] - t[i])
+        return signal.velocityMs[i] + f * (signal.velocityMs[i + 1] - signal.velocityMs[i])
+    }
 
     fun execute(samples: List<BarPathSample>, metersPerPixel: Double, massKg: Double): List<VideoRep> {
         val signal = BarSignalBuilder.build(samples, metersPerPixel) ?: return emptyList()

@@ -36,15 +36,15 @@ data class RepCardData(
 /** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
 internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
     val base = listOf(
-        Triple("MEAN VELOCITY", "%.2f".format(data.meanVelocityMps), "m/s"),
-        Triple("PEAK VELOCITY", "%.2f".format(data.peakVelocityMps), "m/s"),
+        Triple("MEAN VELOCITY", formatSpeed(data.meanVelocityMps), "m/s"),
+        Triple("PEAK VELOCITY", formatSpeed(data.peakVelocityMps), "m/s"),
         Triple("RANGE OF MOTION", "%.2f".format(data.romMeters), "m"),
         Triple("TIME UNDER TENSION", "%.1f".format(data.tutSeconds), "s")
     )
     val m = data.metrics ?: return base
     return base + listOf(
         Triple("PEAK AT HEIGHT", "%.0f".format(m.peakVelocity.heightCm), "cm"),
-        m.stickingPoint?.let { Triple("STICKING POINT", "%.0f".format(it.heightCm), "cm · %.2f m/s".format(it.velocityMs)) }
+        m.stickingPoint?.let { Triple("STICKING POINT", "%.0f".format(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") }
             ?: Triple("STICKING POINT", "—", "none"),
     )
 }

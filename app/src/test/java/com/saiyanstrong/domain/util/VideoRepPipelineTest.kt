@@ -241,4 +241,59 @@ class VideoRepPipelineTest {
         assertEquals(sample.velocityMs, p.velocityMs, 1e-12)
         assertEquals(sample.heightM * 100, p.heightCm, 1e-9)
     }
+
+    @Test
+    fun `22778-style - a glitch in the first half second is not the rep, the real pull at 7 s is`() {
+        // Bar on the floor, a tracking glitch at 0.4–0.9 s (path jumps far off-screen), then the
+        // real 57 cm pull at 7 s. The tap frame (3 s) is the most confident one.
+        val raw = track(listOf(still(7.0, 0.0), cosine(2.1, 0.0, 0.57), still(1.0, 0.57)), noiseMm = 0.5)
+        val samples = raw.map { s ->
+            when {
+                s.timestampMs in 400..900 -> s.copy(yPx = -3000.0, stableYPx = -3000.0, confidence = 0.6)
+                s.timestampMs in 2990..3020 -> s.copy(confidence = 1.0)
+                else -> s.copy(confidence = 0.9)
+            }
+        }
+        val useCase = AnalyzeVideoSetUseCase()
+        val cleaned = useCase.cleanTrack(samples, metersPerPixel = 0.001)
+        assertTrue(cleaned.filter { it.timestampMs in 400..900 }.all { it.interpolated })
+        val reps = useCase.execute(cleaned, metersPerPixel = 0.001, massKg = 100.0)
+        assertEquals(1, reps.size)
+        val m = reps.single().analysis.metrics!!
+        assertEquals(7000.0, m.liftOffMs.toDouble(), 100.0)
+        assertEquals(57.0, m.romCm, 1.5)
+        assertTrue(m.peakVelocity.velocityMs < 0.5)
+        // The floor reads 0 cm on the height chart.
+        val floor = m.series.filter { it.tMs < m.liftOffMs }
+        assertTrue(floor.isNotEmpty())
+        floor.forEach { assertEquals(0.0, it.heightM * 100, 0.5) }
+    }
+
+    @Test
+    fun `a rise shorter than 0_4 s is not a rep`() {
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(0.3, 0.0, 0.3), still(0.3, 0.3), cosine(0.3, 0.3, 0.0), still(1.0, 0.0))))
+        assertTrue(VideoRepDetector.detect(s).reps.isEmpty())
+    }
+
+    @Test
+    fun `fallback - no zigzag rep, take the rise over 50 percent of the range lasting at least 0_4 s`() {
+        // An 8 cm lift: under the 10 cm rep minimum, so the zigzag finds no rep.
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(0.8, 0.0, 0.08), still(0.6, 0.08))))
+        val detection = VideoRepDetector.detect(s)
+        assertEquals(1, detection.reps.size)
+        val rep = RepMetricsCalculator.compute(s, detection).single()
+        assertEquals(8.0, rep.romCm, 1.0)
+        assertEquals(1000.0, rep.liftOffMs.toDouble(), 100.0)
+    }
+
+    @Test
+    fun `debug CSV has a header and one row per frame`() {
+        val samples = track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5)))
+        val csv = AnalyzeVideoSetUseCase().frameCsv(samples, 0.001).trim().lines()
+        assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost", csv.first())
+        assertEquals(samples.size + 1, csv.size)
+        val last = csv.last().split(',')
+        assertEquals(11, last.size)
+        assertEquals(50.0, last[8].toDouble(), 1.0)
+    }
 }

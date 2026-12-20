@@ -59,12 +59,24 @@ internal fun phaseAt(tMs: Long, reps: List<RepMetrics>): PathPhase? {
 internal fun sampleAt(samples: List<BarPathSample>, tMs: Long): BarPathSample? =
     samples.minByOrNull { abs(it.timestampMs - tMs) }
 
+/** A speed for display: anything under 0.005 m/s either way is "0.00", never "-0.00". */
+internal fun formatSpeed(ms: Double): String = "%.2f".format(if (abs(ms) < 0.005) 0.0 else ms)
+
 /**
  * The path drawn up to playback time [currentMs], mapped into the shown frame: reference points →
  * H⁻¹ of the current frame. Only segments inside a concentric or eccentric phase are returned. Falls
  * back to the raw positions when the samples carry no camera data.
+ *
+ * Only VALID points are drawn: the line breaks at LOST (interpolated) samples instead of joining
+ * across them, and at points that fall outside the [frameWidth] × [frameHeight] frame (0 = no check).
  */
-internal fun overlaySegments(samples: List<BarPathSample>, reps: List<RepMetrics>, currentMs: Long): List<PathSegment> {
+internal fun overlaySegments(
+    samples: List<BarPathSample>,
+    reps: List<RepMetrics>,
+    currentMs: Long,
+    frameWidth: Int = 0,
+    frameHeight: Int = 0,
+): List<PathSegment> {
     val current = sampleAt(samples, currentMs) ?: return emptyList()
     val inverse = current.homography?.let { invertHomography(it) }
     fun shown(s: BarPathSample): Pair<Double, Double> {
@@ -72,14 +84,19 @@ internal fun overlaySegments(samples: List<BarPathSample>, reps: List<RepMetrics
         val ry = s.stableYPx
         return if (inverse != null && rx != null && ry != null) applyHomography(inverse, rx, ry) else s.xPx to s.yPx
     }
+    fun inFrame(p: Pair<Double, Double>) =
+        frameWidth <= 0 || frameHeight <= 0 || (p.first in 0.0..frameWidth.toDouble() && p.second in 0.0..frameHeight.toDouble())
     val visible = samples.filter { it.timestampMs <= currentMs }
     if (visible.size < 2) return emptyList()
     val segments = ArrayList<PathSegment>(visible.size)
-    var previous = shown(visible[0])
+    var previous: Pair<Double, Double>? = shown(visible[0]).takeIf { !visible[0].interpolated && inFrame(it) }
     for (i in 1 until visible.size) {
-        val point = shown(visible[i])
-        val midMs = (visible[i - 1].timestampMs + visible[i].timestampMs) / 2
-        phaseAt(midMs, reps)?.let { segments += PathSegment(previous.first, previous.second, point.first, point.second, it) }
+        val point = shown(visible[i]).takeIf { !visible[i].interpolated && inFrame(it) }
+        val from = previous
+        if (from != null && point != null) {
+            val midMs = (visible[i - 1].timestampMs + visible[i].timestampMs) / 2
+            phaseAt(midMs, reps)?.let { segments += PathSegment(from.first, from.second, point.first, point.second, it) }
+        }
         previous = point
     }
     return segments

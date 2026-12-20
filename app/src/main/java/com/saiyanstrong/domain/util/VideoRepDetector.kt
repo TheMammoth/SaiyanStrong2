@@ -49,6 +49,8 @@ object VideoRepDetector {
     const val MIN_DEADBAND_M = 0.03
     const val MIN_ROM_M = 0.10
     const val ROM_FRACTION = 0.5
+    /** A rise shorter than this (ms) is a glitch, not a lift. */
+    const val MIN_RISE_MS = 400.0
     /** Lift-off must be within this height of the ascent's lowest point (m). */
     const val NEAR_FLOOR_M = 0.03
     /** The floor is the median height over this long before lift-off (ms). */
@@ -59,8 +61,10 @@ object VideoRepDetector {
         val h = signal.heightM
         val deadband = max(MIN_DEADBAND_M, 3 * calibration.liftOffThresholdM)
         val pivots = zigzag(h, deadband)
+        // valley → peak, rising for at least 0.4 s (a one-frame tracking glitch is not a lift).
         val ascents = pivots.zipWithNext().withIndex()
-            .filter { (_, pair) -> !pair.first.second && pair.second.second }  // valley → peak
+            .filter { (_, pair) -> !pair.first.second && pair.second.second }
+            .filter { (_, pair) -> riseDurationMs(signal, pair.first.first, pair.second.first) >= MIN_RISE_MS }
         val maxRise = ascents.maxOfOrNull { (_, p) -> h[p.second.first] - h[p.first.first] } ?: 0.0
         val minRise = max(MIN_ROM_M, ROM_FRACTION * maxRise)
         val reps = ascents.filter { (_, p) -> h[p.second.first] - h[p.first.first] >= minRise }
@@ -76,7 +80,50 @@ object VideoRepDetector {
                 )
             }
         val concentricFirst = pivots.firstOrNull()?.second == false
-        return RepDetection(calibration, concentricFirst, reps)
+        if (reps.isNotEmpty()) return RepDetection(calibration, concentricFirst, reps)
+        val fallback = largestRise(signal) ?: return RepDetection(calibration, concentricFirst, emptyList())
+        val (valley, peak) = fallback
+        val liftOff = liftOffIndex(signal, valley, peak)
+        val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff, valley), liftOff, null, null)
+        return RepDetection(calibration, concentricFirst, listOf(rep))
+    }
+
+    /**
+     * Fallback when the zigzag finds no rep: the biggest rise (lowest point before → highest point)
+     * that climbs more than 50% of the video's whole height range (and at least 3 cm, so noise alone
+     * is never a rep) and lasts at least 0.4 s.
+     * (valley, peak) indices, or null.
+     */
+    internal fun largestRise(signal: BarSignal): Pair<Int, Int>? {
+        val h = signal.heightM
+        if (h.size < 2) return null
+        val range = h.max() - h.min()
+        if (range <= 0.0) return null
+        var lowest = 0
+        var best: Pair<Int, Int>? = null
+        var bestRise = 0.0
+        for (j in 1 until h.size) {
+            if (h[j] < h[lowest]) lowest = j
+            val rise = h[j] - h[lowest]
+            if (rise > max(MIN_DEADBAND_M, ROM_FRACTION * range) && rise > bestRise &&
+                riseDurationMs(signal, lowest, j) >= MIN_RISE_MS
+            ) {
+                bestRise = rise
+                best = lowest to j
+            }
+        }
+        return best
+    }
+
+    /**
+     * How long the bar takes to rise from [valley] to within 5% of [peak]'s height (ms) — a flat top
+     * after the rise doesn't count, so a one-frame tracking jump has a near-zero rise time.
+     */
+    internal fun riseDurationMs(signal: BarSignal, valley: Int, peak: Int): Double {
+        val h = signal.heightM
+        val target = h[peak] - 0.05 * (h[peak] - h[valley])
+        val reached = (valley..peak).firstOrNull { h[it] >= target } ?: peak
+        return signal.tMs[reached] - signal.tMs[valley]
     }
 
     /**

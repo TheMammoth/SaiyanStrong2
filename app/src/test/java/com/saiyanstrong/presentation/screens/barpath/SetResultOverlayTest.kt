@@ -134,4 +134,29 @@ class SetResultOverlayTest {
         assertEquals(series[1], markerSample(VelocityAtHeight(0.3, 10.0, 40), series))
         assertNull(markerSample(VelocityAtHeight(0.3, 10.0, -1), series))
     }
+
+    @Test
+    fun `tiny speeds show as 0_00, never -0_00`() {
+        assertEquals("0.00", formatSpeed(-0.004))
+        assertEquals("0.00", formatSpeed(0.0049))
+        assertEquals("-0.01", formatSpeed(-0.0051))
+        assertEquals("0.39", formatSpeed(0.39))
+    }
+
+    @Test
+    fun `overlay breaks at lost points and never leaves the frame`() {
+        val rep = RepMetrics(
+            liftOffMs = 0, concentricEndMs = 1000, romCm = 50.0, fullLockoutCm = 50.0, meanConcentricVelocityMs = 0.3,
+            peakVelocity = VelocityAtHeight(0.4, 20.0, 500), stickingPoint = null, secondPeak = null,
+            driftMinCm = 0.0, driftMaxCm = 0.0, eccentricDurationMs = null, peakEccentricVelocityMs = null,
+            series = emptyList(), eccentricStartMs = null,
+        )
+        val samples = (0..6).map { i -> BarPathSample(i * 100L, 100.0, 500.0 - i * 10) }.toMutableList()
+        samples[3] = samples[3].copy(interpolated = true)
+        samples[5] = samples[5].copy(yPx = -40.0)  // off the top of the frame
+        val segments = overlaySegments(samples, listOf(rep), currentMs = 1000, frameWidth = 400, frameHeight = 800)
+        // 0–1, 1–2 drawn; 2–3, 3–4 broken (LOST); 4–5, 5–6 broken (off-frame).
+        assertEquals(2, segments.size)
+        segments.forEach { seg -> assertTrue(seg.y0 in 0.0..800.0 && seg.y1 in 0.0..800.0) }
+    }
 }

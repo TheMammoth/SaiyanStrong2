@@ -62,7 +62,7 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, modifier: Modi
     Column(modifier) {
         ChartTitle("HEIGHT (cm)", "%.0f … %.0f".format(heights.start, heights.endInclusive))
         SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 })
-        ChartTitle("VELOCITY (m/s)", "%.2f … %.2f".format(velocities.start, velocities.endInclusive))
+        ChartTitle("VELOCITY (m/s)", "${formatSpeed(velocities.start)} … ${formatSpeed(velocities.endInclusive)}")
         SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs })
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             AxisLabel("0 s", Modifier.weight(1f))

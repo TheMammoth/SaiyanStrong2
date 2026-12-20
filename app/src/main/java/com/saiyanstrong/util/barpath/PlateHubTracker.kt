@@ -37,6 +37,10 @@ data class TrackPoint(
     val lowStability: Boolean = false,
     /** Camera homography current → reference frame, in WORKING (downscaled) frame px. */
     val homography: DoubleArray? = null,
+    /** RANSAC inliers of this frame's own homography estimate; null = not measured. */
+    val inliers: Int? = null,
+    /** Whether this frame's own homography passed [homographyAcceptable]; null = not measured. */
+    val homographyAccepted: Boolean? = null,
 ) {
     val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
 }
@@ -217,6 +221,9 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             interpolated = p.isLost,
             lowStability = p.lowStability,
             homography = p.homography?.let { toSourcePx(it, result.scale) },
+            confidence = p.confidence,
+            inliers = p.inliers,
+            homographyAccepted = p.homographyAccepted,
         )
     }
 }
@@ -271,7 +278,7 @@ internal suspend fun trackHub(
             val s = HubSession.create(refGray, refTs, reference, scale, radius, motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s
-            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0), Homography.IDENTITY))
+            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true), Homography.IDENTITY))
             val back = s.newPass(refTs)
             for (i in pending.indices.reversed()) {
                 val (ts, gray) = pending[i]
@@ -389,9 +396,14 @@ private class HubSession(
             if (framesInPass % orbStride != 0) return Tracked(point, null)
             val estimate = compensator.estimate(gray, x)
             val h = estimate.homography
-            if (h == null) return Tracked(point.copy(lowStability = true), lastGoodHomography)
-            lastGoodHomography = h
-            return Tracked(point, h)
+            val accepted = h != null && homographyAcceptable(
+                lastGoodHomography, h, estimate.inliers, estimate.matches, gray.cols(), gray.rows(),
+            )
+            val measured = point.copy(inliers = estimate.inliers, homographyAccepted = accepted)
+            // Rejected (or no estimate) → reuse the last good homography; the frame counts as low stability.
+            if (!accepted) return Tracked(measured.copy(lowStability = true), lastGoodHomography)
+            lastGoodHomography = h!!
+            return Tracked(measured, h)
         }
     }
 

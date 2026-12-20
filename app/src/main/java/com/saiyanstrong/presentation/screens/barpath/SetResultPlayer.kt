@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -102,7 +103,8 @@ fun SetResultPlayer(
                 val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
                 val sx = rect.width / videoWidthPx
                 val sy = rect.height / videoHeightPx
-                overlaySegments(samples, reps, playbackMs).forEach { seg ->
+                clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
+                overlaySegments(samples, reps, playbackMs, videoWidthPx, videoHeightPx).forEach { seg ->
                     val concentric = seg.phase == PathPhase.CONCENTRIC
                     drawLine(
                         color = if (concentric) primary else secondary,
@@ -111,6 +113,7 @@ fun SetResultPlayer(
                         strokeWidth = if (concentric) 6f else 4f,
                         cap = StrokeCap.Round
                     )
+                }
                 }
             }
             LiveReadoutBox(readoutAt(playbackMs, reps), Modifier.align(Alignment.TopEnd).padding(8.dp))
@@ -130,11 +133,11 @@ private fun LiveReadoutBox(readout: LiveReadout, modifier: Modifier = Modifier) 
     Column(
         modifier.background(MatteBlack.copy(alpha = 0.75f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        ReadoutLine("Speed", readout.speedMs?.let { "%.2f m/s".format(it) } ?: "—")
+        ReadoutLine("Speed", readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—")
         ReadoutLine("Height", readout.heightCm?.let { "%.0f cm".format(it) } ?: "—")
         readout.finished?.let { rep ->
-            ReadoutLine("Average", "%.2f m/s".format(rep.meanConcentricVelocityMs))
-            ReadoutLine("Peak", "%.2f m/s".format(rep.peakVelocity.velocityMs))
+            ReadoutLine("Average", "${formatSpeed(rep.meanConcentricVelocityMs)} m/s")
+            ReadoutLine("Peak", "${formatSpeed(rep.peakVelocity.velocityMs)} m/s")
             ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
         }
     }

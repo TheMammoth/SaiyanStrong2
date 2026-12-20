@@ -3684,6 +3684,31 @@ _(Claude Code appends here after each completed task)_
   definition. Regression test now detects in video px and also asserts plate ≈ 34% of width, lift-off
   8.4 ± 0.4 s and concentric time 2.1 ± 0.3 s. KNOWN GAP: regression NOT RUN — no phone connected and
   22778.mp4 not on this PC.
+- [x] VBT wrong-rep fix for 22778.mp4 (no version bump, not released). A tracking glitch in the first
+  ~0.5 s (0.83 m/s spike, path off-screen) was taken as the rep and the real pull at ~7 s ignored.
+  (1) Camera homography sanity check (`homographyAcceptable`, CameraMotionCompensator.kt): vs the last
+  GOOD homography of the pass — frame centre moves > 5% of width, scale changes > 3%, rotation > 2°,
+  or inliers < 25% of the matches → rejected, last good reused, frame flagged low stability.
+  `MotionEstimate` gained `matches`. (2) Jump gate (`domain/util/TrackGate.rejectJumps`): before any
+  smoothing, a point that moved > 3 m/s (compensated position, real scale) since the LAST GOOD point
+  is marked LOST and interpolated over; walks out both ways from the most confident sample (the tap
+  frame), so a glitch that stays off-screen for many frames is rejected until the track returns.
+  Confidence < 0.55 was already LOST in the tracker. `AnalyzeVideoSetUseCase.cleanTrack` runs it; the
+  ViewModel uses the cleaned samples for the analysis AND the overlay. (3) Rep choice by height:
+  zigzag ascents must rise for ≥ 0.4 s (`riseDurationMs`: bottom → first time within 5% of the top);
+  no rep → `largestRise` fallback (rise > 50% of the clip's height range, ≥ 3 cm, ≥ 0.4 s). The
+  concentric end is now searched only up to the rep's top. Floor unchanged (median of the resting
+  samples in the 0.5 s before lift-off → 0 cm on the chart). (4) Camera warning counts only frames
+  from lift-off/start of lowering to end of lowering/concentric end. (5) Overlay breaks the line at
+  LOST and off-frame points and clips to the video rect. (6) `formatSpeed`: |v| < 0.005 → "0.00"
+  everywhere speeds are shown. (7) Debug builds: "EXPORT CSV (debug)" on results shares one row per
+  frame (t, xImg, yImg, xRef, yRef, confidence, inliers, homographyAccepted, height_cm, v_mps, lost —
+  the last column is extra); `BarPathSample` gained confidence/inliers/homographyAccepted,
+  `SessionShareImageSaver.shareText`. Tests: HomographyCheckTest (7), TrackGateTest (4), pipeline
+  glitch-then-pull / short rise / fallback / CSV, overlay breaks, formatSpeed. Regression test now
+  cleans the track first and asserts the floor ≈ 0 cm. KNOWN GAP: not run on the real clip (no
+  phone/clip here); the homography thresholds may reject real hand-held shake (then the camera warning
+  shows) — check the CSV's homographyAccepted column if compensation looks off.
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

@@ -36,4 +36,23 @@ class SessionShareImageSaver @Inject constructor(
             }
         )
     }
+
+    /** Same as [share] for a text file (e.g. the debug CSV export). */
+    suspend fun shareText(text: String, fileName: String, mimeType: String) {
+        val uri = withContext(Dispatchers.IO) {
+            val sharesDir = File(context.cacheDir, "shares").apply { mkdirs() }
+            val file = File(sharesDir, fileName)
+            file.writeText(text)
+            FileProvider.getUriForFile(context, "com.saiyanstrong.fileprovider", file)
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(
+            Intent.createChooser(sendIntent, fileName).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        )
+    }
 }
