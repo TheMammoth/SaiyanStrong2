@@ -531,7 +531,9 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
             val state = _uiState.value
-            val circle = frame?.let { plateCircleDetector.detect(it, videoX.toDouble(), videoY.toDouble()) }
+            // Circle in VIDEO px (the decoded frame can be smaller than a 4K video) — the same space as
+            // the tracker's samples, so the label and the metres maths use one metersPerPixel.
+            val circle = frame?.let { plateCircleDetector.detect(it, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx) }
             val sel = if (circle != null) {
                 PlateSelectionUi(circle.centerX.toFloat(), circle.centerY.toFloat(), (2 * circle.radiusPx).toFloat())
             } else {

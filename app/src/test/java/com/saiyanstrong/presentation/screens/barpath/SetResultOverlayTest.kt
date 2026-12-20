@@ -126,4 +126,12 @@ class SetResultOverlayTest {
         assertEquals(Triple("PEAK AT HEIGHT", "20", "cm"), cells[4])
         assertEquals("34", cells[5].second)
     }
+
+    @Test
+    fun `marker is drawn on its own series sample`() {
+        val series = listOf(SeriesPoint(0, 0.0, 0.0, 0.0), SeriesPoint(33, 0.1, 0.30, 0.0), SeriesPoint(67, 0.2, 0.39, 0.0))
+        assertEquals(series[2], markerSample(VelocityAtHeight(0.39, 20.0, 67), series))
+        assertEquals(series[1], markerSample(VelocityAtHeight(0.3, 10.0, 40), series))
+        assertNull(markerSample(VelocityAtHeight(0.3, 10.0, -1), series))
+    }
 }

@@ -75,11 +75,34 @@ class PlateCircleDetectorTest {
     }
 
     @Test
-    fun `closest circle must contain the tap`() {
-        val near = CircleCandidate(100.0, 100.0, 50.0)
-        val far = CircleCandidate(400.0, 100.0, 50.0)
-        assertEquals(near, closestCircle(listOf(far, near), 110.0, 95.0))
-        assertNull(closestCircle(listOf(near, far), 250.0, 100.0))
+    fun `stacked plates - picks the outer 45 cm bumper, not the bright inner plate`() {
+        // 22778.mp4: a white 10 kg plate in front of a dark bumper. The inner plate's edge is the
+        // strongest circle, so a single Hough pass returns it and the scale comes out ~1.6x too big.
+        val m = scene()
+        Imgproc.circle(m, Point(320.0, 240.0), 110, Scalar(30.0), -1, Imgproc.LINE_AA)   // bumper
+        Imgproc.circle(m, Point(320.0, 240.0), 68, Scalar(225.0), -1, Imgproc.LINE_AA)   // white 10 kg
+        Imgproc.circle(m, Point(320.0, 240.0), 18, Scalar(130.0), -1, Imgproc.LINE_AA)   // hub
+        val c = detectPlateCircle(m, 322.0, 243.0)
+        m.release()
+        assertTrue(c.detected)
+        assertEquals(110.0, c.radiusPx, 3.0)
+    }
+
+    @Test
+    fun `largest circle centred on the tap wins, off-centre circles are ignored`() {
+        val inner = CircleCandidate(100.0, 100.0, 40.0)
+        val outer = CircleCandidate(103.0, 98.0, 65.0)       // centre 3.6 px off: within 15% of 65
+        val offCentre = CircleCandidate(130.0, 100.0, 90.0)  // contains the tap, but centre 30 px off
+        assertEquals(outer, largestConcentricCircle(listOf(inner, offCentre, outer), 100.0, 100.0))
+        assertNull(largestConcentricCircle(listOf(offCentre), 100.0, 100.0))
+    }
+
+    @Test
+    fun `radius bands overlap and cover the whole range`() {
+        val bands = houghRadiusBands(10.0, 40.0)
+        assertEquals(10.0, bands.first().first, 1e-9)
+        assertEquals(40.0, bands.last().second, 1e-9)
+        bands.zipWithNext().forEach { (a, b) -> assertTrue("gap between $a and $b", b.first < a.second) }
     }
 
     @Test

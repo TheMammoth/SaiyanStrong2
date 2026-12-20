@@ -20,10 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.model.SeriesPoint
 import com.saiyanstrong.domain.model.VelocityAtHeight
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
+import kotlin.math.abs
 
 /** Shared time axis of the stacked charts: first to last series sample over all reps (ms). */
 internal fun chartTimeRange(reps: List<RepMetrics>): LongRange? {
@@ -33,6 +35,10 @@ internal fun chartTimeRange(reps: List<RepMetrics>): LongRange? {
     val last = times.max()
     return if (last > first) first..last else null
 }
+
+/** The series sample a marker belongs to (same time, else nearest) — markers are drawn on it. */
+internal fun markerSample(point: VelocityAtHeight, series: List<SeriesPoint>): SeriesPoint? =
+    if (point.tMs < 0) null else series.minByOrNull { abs(it.tMs - point.tMs) }
 
 /** Y range covering [values] (and 0, so the baseline is always on the chart), padded 5%. */
 internal fun chartValueRange(values: List<Double>): ClosedFloatingPointRange<Double> {
@@ -55,9 +61,9 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, modifier: Modi
     val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     Column(modifier) {
         ChartTitle("HEIGHT (cm)", "%.0f … %.0f".format(heights.start, heights.endInclusive))
-        SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 }, marker = { it.heightCm })
+        SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 })
         ChartTitle("VELOCITY (m/s)", "%.2f … %.2f".format(velocities.start, velocities.endInclusive))
-        SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs }, marker = { it.velocityMs })
+        SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs })
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             AxisLabel("0 s", Modifier.weight(1f))
             AxisLabel("%.1f s".format((time.last - time.first) / 1000.0))
@@ -78,8 +84,7 @@ private fun SeriesChart(
     currentMs: Long,
     lineColor: Color,
     axisColor: Color,
-    value: (com.saiyanstrong.domain.model.SeriesPoint) -> Double,
-    marker: (VelocityAtHeight) -> Double,
+    value: (SeriesPoint) -> Double,
 ) {
     Canvas(Modifier.fillMaxWidth().height(110.dp)) {
         fun x(tMs: Long) = ((tMs - time.first).toFloat() / (time.last - time.first)) * size.width
@@ -90,22 +95,23 @@ private fun SeriesChart(
             val path = Path()
             rep.series.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.tMs), y(value(p))) else path.lineTo(x(p.tMs), y(value(p))) }
             drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
-            drawMarker(rep.peakVelocity, NeonGreen, ::x, ::y, marker)
-            rep.stickingPoint?.let { drawMarker(it, DangerRed, ::x, ::y, marker) }
-            rep.secondPeak?.let { drawMarker(it, PowerAmber, ::x, ::y, marker) }
+            // Same colours as the legend below; each marker sits on its own series sample.
+            drawMarker(markerSample(rep.peakVelocity, rep.series), NeonGreen, ::x, ::y, value)
+            rep.stickingPoint?.let { drawMarker(markerSample(it, rep.series), DangerRed, ::x, ::y, value) }
+            rep.secondPeak?.let { drawMarker(markerSample(it, rep.series), PowerAmber, ::x, ::y, value) }
         }
         if (currentMs in time) drawLine(axisColor, Offset(x(currentMs), 0f), Offset(x(currentMs), size.height), strokeWidth = 2f)
     }
 }
 
 private fun DrawScope.drawMarker(
-    point: VelocityAtHeight,
+    point: SeriesPoint?,
     color: Color,
     x: (Long) -> Float,
     y: (Double) -> Float,
-    value: (VelocityAtHeight) -> Double,
+    value: (SeriesPoint) -> Double,
 ) {
-    if (point.tMs < 0) return
+    if (point == null) return
     drawLine(color.copy(alpha = 0.35f), Offset(x(point.tMs), 0f), Offset(x(point.tMs), size.height), strokeWidth = 1f)
     drawCircle(color, radius = 4.dp.toPx(), center = Offset(x(point.tMs), y(value(point))))
 }

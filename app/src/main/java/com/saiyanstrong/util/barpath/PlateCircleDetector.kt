@@ -28,9 +28,15 @@ internal data class CircleCandidate(val x: Double, val y: Double, val radius: Do
 /** Finds a weight plate around a tap with [Imgproc.HoughCircles]. */
 class PlateCircleDetector @Inject constructor() {
 
-    /** Detects on a decoded video frame (display orientation, source px). Never throws. */
-    fun detect(frame: Bitmap, tapX: Double, tapY: Double): PlateCircle {
-        val fallback = PlateCircle(tapX, tapY, DEFAULT_RADIUS_WIDTH_FRACTION * frame.width, detected = false)
+    /**
+     * Detects on a decoded video frame (display orientation). The tap and the result are in VIDEO px
+     * ([videoWidthPx] wide) — the same space the tracker and the metres conversion use. The decoded
+     * [frame] may be smaller than the video (some decoders scale large 4K frames down), so the tap is
+     * mapped into frame px and the circle back out. Never throws.
+     */
+    fun detect(frame: Bitmap, tapX: Double, tapY: Double, videoWidthPx: Int = frame.width): PlateCircle {
+        val toFrame = if (videoWidthPx > 0) frame.width.toDouble() / videoWidthPx else 1.0
+        val fallback = PlateCircle(tapX, tapY, DEFAULT_RADIUS_WIDTH_FRACTION * frame.width / toFrame, detected = false)
         if (!OpenCvInitializer.ensureInitialized()) return fallback
         return runCatching {
             val rgba = Mat()
@@ -39,7 +45,8 @@ class PlateCircleDetector @Inject constructor() {
                 val bitmap = if (frame.config == Bitmap.Config.ARGB_8888) frame else frame.copy(Bitmap.Config.ARGB_8888, false)
                 Utils.bitmapToMat(bitmap, rgba)
                 Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-                detectPlateCircle(gray, tapX, tapY)
+                val c = detectPlateCircle(gray, tapX * toFrame, tapY * toFrame)
+                PlateCircle(c.centerX / toFrame, c.centerY / toFrame, c.radiusPx / toFrame, c.detected)
             } finally {
                 rgba.release()
                 gray.release()
@@ -57,8 +64,11 @@ class PlateCircleDetector @Inject constructor() {
 
 /**
  * HoughCircles in a square region around the tap (big enough to hold the largest allowed plate),
- * radius range 0.08–0.30 of the frame width; picks the circle whose centre is closest to the tap
- * (and that contains the tap), then measures its horizontal radius. Returns the default-size
+ * radius range 0.08–0.30 of the frame width, run in overlapping radius bands: HOUGH_GRADIENT gives
+ * each centre ONE radius (its strongest), so a single pass over the whole range returns only the
+ * inner plate of a stack (e.g. a bright 10 kg plate in front of a 45 cm bumper) and never the outer
+ * one. Picks the LARGEST circle centred near the tap ([largestConcentricCircle]) — the outer plate,
+ * whose 45 cm diameter is the scale — then measures its horizontal radius. Returns the default-size
  * fallback when nothing qualifies.
  */
 internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCircle {
@@ -80,20 +90,22 @@ internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCirc
         val s = min(1.0, MAX_HOUGH_SIDE / max(roi.cols(), roi.rows()))
         Imgproc.resize(roi, small, Size(roi.cols() * s, roi.rows() * s), 0.0, 0.0, Imgproc.INTER_AREA)
         Imgproc.GaussianBlur(small, small, Size(5.0, 5.0), 1.5)
-        Imgproc.HoughCircles(
-            small, circles, Imgproc.HOUGH_GRADIENT, 1.0, max(4.0, minR * s * 0.5),
-            100.0, 30.0, (minR * s).toInt(), (maxR * s).roundToInt(),
-        )
-        (0 until circles.cols()).map { i ->
-            val c = circles.get(0, i)
-            CircleCandidate(x0 + c[0] / s, y0 + c[1] / s, c[2] / s)
+        houghRadiusBands(minR * s, maxR * s).flatMap { (bandMin, bandMax) ->
+            Imgproc.HoughCircles(
+                small, circles, Imgproc.HOUGH_GRADIENT, 1.0, max(4.0, bandMin * 0.5),
+                100.0, 30.0, bandMin.toInt(), bandMax.roundToInt(),
+            )
+            (0 until circles.cols()).map { i ->
+                val c = circles.get(0, i)
+                CircleCandidate(x0 + c[0] / s, y0 + c[1] / s, c[2] / s)
+            }
         }
     } finally {
         roi.release()
         small.release()
         circles.release()
     }
-    val best = closestCircle(candidates, tapX, tapY) ?: return fallback
+    val best = largestConcentricCircle(candidates, tapX, tapY) ?: return fallback
 
     // Horizontal radius from the edge strength along the rows through the centre.
     val cy = best.y.roundToInt().coerceIn(0, height - 1)
@@ -116,11 +128,28 @@ private const val PROFILE_HALF_ROWS = 2
 /** Hough runs on the region around the tap scaled so its side is at most this. */
 private const val MAX_HOUGH_SIDE = 480.0
 
-/** The candidate whose centre is closest to the tap, among those containing the tap. */
-internal fun closestCircle(candidates: List<CircleCandidate>, tapX: Double, tapY: Double): CircleCandidate? =
+/** A circle's centre must be within this fraction of its radius from the tap (the tap is the hub). */
+const val MAX_CENTRE_OFFSET_FRACTION = 0.15
+
+/**
+ * The LARGEST candidate centred on the tap (centre within 15% of its radius) — not the strongest:
+ * plates stack concentrically on the sleeve, and the scale comes from the biggest (45 cm) one.
+ */
+internal fun largestConcentricCircle(candidates: List<CircleCandidate>, tapX: Double, tapY: Double): CircleCandidate? =
     candidates
-        .filter { hypot(it.x - tapX, it.y - tapY) <= it.radius }
-        .minByOrNull { hypot(it.x - tapX, it.y - tapY) }
+        .filter { hypot(it.x - tapX, it.y - tapY) <= MAX_CENTRE_OFFSET_FRACTION * it.radius }
+        .maxByOrNull { it.radius }
+
+/** Overlapping radius bands (each ×1.4 wide, starting ×1.3 apart) covering [minR]..[maxR]. */
+internal fun houghRadiusBands(minR: Double, maxR: Double): List<Pair<Double, Double>> {
+    val bands = ArrayList<Pair<Double, Double>>()
+    var lo = minR
+    while (lo < maxR) {
+        bands += lo to min(maxR, lo * 1.4)
+        lo *= 1.3
+    }
+    return bands
+}
 
 /**
  * Horizontal radius of a plate centred near [centerX] with approximate radius [radius]: the

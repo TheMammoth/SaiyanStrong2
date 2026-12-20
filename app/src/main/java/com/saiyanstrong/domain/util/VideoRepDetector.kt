@@ -2,6 +2,7 @@ package com.saiyanstrong.domain.util
 
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** What "not moving" looks like in this clip: the stationary bar at the start, measured once. */
 data class NoiseCalibration(
@@ -9,7 +10,7 @@ data class NoiseCalibration(
     val stationaryEndIndex: Int,
     /** Height noise σ over that period (robust: 1.4826 · MAD); 0 when it's too short to measure. */
     val noiseSigmaM: Double,
-    /** Height above a rep's floor that counts as lift-off: max(0.5 cm, 4σ). */
+    /** Noise level that sizes the turn deadband: max(0.5 cm, 4σ). Not used for lift-off. */
     val liftOffThresholdM: Double,
 )
 
@@ -17,7 +18,7 @@ data class NoiseCalibration(
 data class DetectedRep(
     val valleyIndex: Int,
     val peakIndex: Int,
-    /** Height of the rep's floor: median of the stationary bar around the bottom (or the bottom itself). */
+    /** Height of the rep's floor: median height in the 0.5 s before lift-off. */
     val floorM: Double,
     val liftOffIndex: Int,
     /** The top before this rep's bottom (null = the clip starts at/below it). */
@@ -48,8 +49,10 @@ object VideoRepDetector {
     const val MIN_DEADBAND_M = 0.03
     const val MIN_ROM_M = 0.10
     const val ROM_FRACTION = 0.5
-    /** A stationary stretch at the bottom shorter than this is a bounce, not a rest. */
-    const val MIN_FLOOR_REST_MS = 100.0
+    /** Lift-off must be within this height of the ascent's lowest point (m). */
+    const val NEAR_FLOOR_M = 0.03
+    /** The floor is the median height over this long before lift-off (ms). */
+    const val FLOOR_WINDOW_MS = 500.0
 
     fun detect(signal: BarSignal): RepDetection {
         val calibration = calibrate(signal)
@@ -64,8 +67,8 @@ object VideoRepDetector {
             .map { (pairIndex, pair) ->
                 val valley = pair.first.first
                 val peak = pair.second.first
-                val floor = floorAround(signal, valley)
-                val liftOff = (valley..peak).firstOrNull { h[it] - floor > calibration.liftOffThresholdM } ?: peak
+                val liftOff = liftOffIndex(signal, valley, peak)
+                val floor = floorBefore(signal, liftOff, valley)
                 DetectedRep(
                     valleyIndex = valley, peakIndex = peak, floorM = floor, liftOffIndex = liftOff,
                     previousPeakIndex = pivots.getOrNull(pairIndex - 1)?.takeIf { it.second }?.first,
@@ -92,16 +95,33 @@ object VideoRepDetector {
         return NoiseCalibration(end, sigma, max(MIN_LIFT_OFF_M, NOISE_SIGMA_MULTIPLIER * sigma))
     }
 
-    /** Median height of the still run (|v| < 0.05) containing [valley], if it lasts ≥ 100 ms;
-     * otherwise the bottom itself (a squat/bench bounce has no rest). */
-    private fun floorAround(signal: BarSignal, valley: Int): Double {
+    /**
+     * Lift-off = walk BACKWARDS from the rep's peak velocity to the last sample that is still
+     * (v < 0.05 m/s) and near the bottom (< 3 cm above the ascent's lowest point). Working back from
+     * the lift means a long setup — wiggles, re-grips, pulling the slack out — can't be taken for the
+     * start of the rep. No such sample → the ascent's lowest point.
+     */
+    internal fun liftOffIndex(signal: BarSignal, valley: Int, peak: Int): Int {
+        val h = signal.heightM
         val v = signal.velocityMs
-        var a = valley
-        var b = valley
-        while (a > 0 && abs(v[a - 1]) < STILL_VELOCITY_MS) a--
-        while (b < signal.size - 1 && abs(v[b + 1]) < STILL_VELOCITY_MS) b++
-        if ((b - a + 1) * signal.intervalMs < MIN_FLOOR_REST_MS) return signal.heightM[valley]
-        return median(signal.heightM.copyOfRange(a, b + 1).toList())
+        val peakVel = (valley..peak).maxBy { v[it] }
+        val bottom = h[valley]
+        return (peakVel downTo valley).firstOrNull { v[it] < STILL_VELOCITY_MS && h[it] - bottom < NEAR_FLOOR_M } ?: valley
+    }
+
+    /**
+     * Floor = median height in the 0.5 s before lift-off, over the samples there that are at rest on
+     * the bottom (still, and within 3 cm of the ascent's lowest point). For a bar resting on the floor
+     * (deadlift) that is the whole window; a squat/bench bounce has no rest, and its descent samples
+     * would otherwise lift the floor and shorten the ROM. None qualify → lift-off's own height.
+     */
+    internal fun floorBefore(signal: BarSignal, liftOff: Int, valley: Int): Double {
+        val h = signal.heightM
+        val v = signal.velocityMs
+        val window = (FLOOR_WINDOW_MS / signal.intervalMs).roundToInt().coerceAtLeast(1)
+        val from = (liftOff - window).coerceAtLeast(0)
+        val resting = (from..liftOff).filter { abs(v[it]) < STILL_VELOCITY_MS && h[it] - h[valley] < NEAR_FLOOR_M }
+        return if (resting.isEmpty()) h[liftOff] else median(resting.map { h[it] })
     }
 
     /** Alternating bottoms/tops: (index, isPeak). A turn needs to retrace ≥ [deadband]. */

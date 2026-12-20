@@ -3659,6 +3659,31 @@ _(Claude Code appends here after each completed task)_
   stays hidden until the Supabase migration 0005, the ANTHROPIC_API_KEY secret and the vbt-summary
   function are deployed. versionCode 103, versionName 0.74.0.
 
+- [x] VBT number fixes for 22778.mp4 (no version bump, not released). (1) Scale: HoughCircles now runs in
+  overlapping radius bands (HOUGH_GRADIENT gives each centre only its strongest radius, so one pass
+  over 0.08–0.30 × width only ever returned the inner white 10 kg plate) and `largestConcentricCircle`
+  picks the LARGEST circle whose centre is within 15% of its radius from the tap → the outer 45 cm
+  bumper. `PlateCircleDetector.detect` takes the video width and maps tap/circle between video px and
+  the decoded frame's px, so the circle, the "1 px = x mm" label and metersPerPixel are all in video
+  px — the tracker's space. Confirm screen (drag edge / RESET CIRCLE / ANALYZE) unchanged.
+  (2) Lift-off (`VideoRepDetector.liftOffIndex`): rep's peak velocity first, then walk BACKWARDS to the
+  last sample with v < 0.05 m/s and < 3 cm above the ascent's lowest point. Floor (`floorBefore`) =
+  median height in the 0.5 s before lift-off, over the samples there that are at rest (still, < 3 cm
+  up) — for a deadlift that is the whole window; restricting it keeps a squat/bench bounce (no rest)
+  from raising the floor (the plain median cost a squat 4 cm of ROM in the tests). The old "first
+  sample above max(0.5 cm, 4σ)" rule is gone; the noise calibration now only sizes the zigzag deadband.
+  (3) Sticking point: slowest local minimum strictly between the first velocity peak (first local max
+  ≥ 50% of the rep's peak, so lift-off ripples don't count) and concentricEnd; no 60% search window;
+  a dip < 5% of the first peak → no sticking point and no second peak (detail panel shows "no
+  sticking point"). Second peak searched only after the sticking point.
+  (4) Chart markers drawn on their own series sample (`markerSample`); the DB reload mapper now
+  recovers marker samples only inside the concentric and uses the sample's own values.
+  (5) Lifter facing was already saved/loaded via DataStore — no change.
+  Tests: stacked-plate Hough, largest-concentric selection, radius bands, long-setup lift-off, <5% dip,
+  first-peak/second-peak order, marker-on-sample (2). 3 old pipeline tests updated for the new lift-off
+  definition. Regression test now detects in video px and also asserts plate ≈ 34% of width, lift-off
+  8.4 ± 0.4 s and concentric time 2.1 ± 0.3 s. KNOWN GAP: regression NOT RUN — no phone connected and
+  22778.mp4 not on this PC.
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

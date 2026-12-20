@@ -45,8 +45,21 @@ class VideoSetRegressionTest {
             }
         }
         assertNotNull("Couldn't read the frame at ${TAP_MS} ms", frame)
-        val circle = PlateCircleDetector().detect(frame!!, TAP_X, TAP_Y)
-        val metersPerPixel = PLATE_DIAMETER_M / (2 * circle.radiusPx)
+        val videoWidth = MediaMetadataRetriever().run {
+            try {
+                setDataSource(clip!!.absolutePath)
+                val w = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)!!.toInt()
+                val h = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)!!.toInt()
+                val rotation = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                if (rotation == 90 || rotation == 270) h else w
+            } finally {
+                release()
+            }
+        }
+        // Circle in VIDEO px — the same space as the tracked samples, as in the app.
+        val circle = PlateCircleDetector().detect(frame!!, TAP_X, TAP_Y, videoWidth)
+        val metersPerPixel = metersPerPixel(PLATE_DIAMETER_M, 2 * circle.radiusPx)
+        Log.i(TAG, "plate: diameter ${"%.0f".format(2 * circle.radiusPx)} px = ${"%.1f".format(200 * circle.radiusPx / videoWidth)}% of width ($videoWidth px), ${scaleLabel(metersPerPixel)}")
 
         // 2. Whole-video track from the one tap.
         val samples = PlateHubTracker(VideoFrameSource()).trackClip(
@@ -68,8 +81,12 @@ class VideoSetRegressionTest {
         )
         reps.forEach { Log.i(TAG, "rep ${it.index}: ${it.analysis.metrics}") }
 
+        // The outer 45 cm plate is ~34% of the frame width (the inner 10 kg plate is ~21%).
+        assertEquals("plate diameter / frame width", 0.34, 2 * circle.radiusPx / videoWidth, 0.03)
         assertEquals("rep count", 1, reps.size)
         val m = reps.single().analysis.metrics!!
+        assertEquals("lift-off (ms)", 8_400.0, m.liftOffMs.toDouble(), 400.0)
+        assertEquals("concentric time (ms)", 2_100.0, (m.concentricEndMs - m.liftOffMs).toDouble(), 300.0)
         assertEquals("ROM (cm)", 57.0, m.romCm, 3.0)
         assertEquals("mean concentric velocity (m/s)", 0.28, m.meanConcentricVelocityMs, 0.03)
         assertEquals("peak velocity (m/s)", 0.39, m.peakVelocity.velocityMs, 0.04)

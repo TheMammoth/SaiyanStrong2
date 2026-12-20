@@ -87,8 +87,8 @@ class VideoRepPipelineTest {
         val m = RepMetricsCalculator.compute(s, detection)
         m.forEachIndexed { i, rep ->
             val liftStartMs = 1000.0 + i * 3000.0
-            // h = 0.25·(1−cos πu) crosses 0.5 cm at u ≈ 0.09 → ~90 ms after the lift starts.
-            assertEquals(liftStartMs + 90, rep.liftOffMs.toDouble(), 60.0)
+            // Lift-off = the last still sample before the peak velocity: right at the lift's start.
+            assertEquals(liftStartMs, rep.liftOffMs.toDouble(), 60.0)
             assertEquals(50.0, rep.romCm, 1.5)
             assertEquals(50.0, rep.fullLockoutCm, 1.0)
             assertEquals(0.785, rep.peakVelocity.velocityMs, 0.05)  // 0.5·π/2 per s
@@ -123,8 +123,8 @@ class VideoRepPipelineTest {
         assertTrue(detection.calibration.liftOffThresholdM >= VideoRepDetector.MIN_LIFT_OFF_M)
         assertEquals(1, detection.reps.size)
         val liftOffMs = s.tMs[detection.reps.single().liftOffIndex]
-        assertTrue("lift-off $liftOffMs before the real lift", liftOffMs >= 1500.0)
-        assertTrue(liftOffMs < 1700.0)
+        assertTrue("lift-off $liftOffMs before the real lift", liftOffMs >= 1440.0)
+        assertTrue(liftOffMs < 1600.0)
     }
 
     @Test
@@ -180,5 +180,65 @@ class VideoRepPipelineTest {
             assertTrue(a.peakPowerWatts in 600.0..1100.0)
             assertTrue(abs(a.barPathDeviationCm) < 0.5)
         }
+    }
+
+    @Test
+    fun `long setup with wiggles - lift-off is found walking back from the peak, not in the setup`() {
+        // 22778-style: bar on the floor, then ~6 s of setup (rocking the bar, pulling the slack out —
+        // 1–2.5 cm moves) before the real pull starts at 7.0 s.
+        val setup = listOf(
+            still(1.0, 0.0), cosine(0.4, 0.0, 0.015), cosine(0.4, 0.015, 0.0), still(1.0, 0.0),
+            cosine(0.3, 0.0, 0.025), still(0.6, 0.025), cosine(0.3, 0.025, 0.0), still(1.5, 0.0),
+            cosine(0.25, 0.0, 0.01), still(0.25, 0.01),
+        )
+        val pullStartMs = setup.sumOf { it.durationS } * 1000
+        val s = signal(track(setup + listOf(cosine(2.0, 0.01, 0.58), still(0.6, 0.58)), noiseMm = 0.8))
+        val detection = VideoRepDetector.detect(s)
+        assertEquals(1, detection.reps.size)
+        val rep = detection.reps.single()
+        val liftOffMs = s.tMs[rep.liftOffIndex]
+        assertTrue("lift-off $liftOffMs ms is in the setup (pull starts at $pullStartMs ms)", liftOffMs >= pullStartMs - 100)
+        assertTrue("lift-off $liftOffMs ms is late", liftOffMs <= pullStartMs + 300)
+        // Floor = median of the 0.5 s before lift-off: the 1 cm slack-pull hold.
+        assertEquals(0.01, rep.floorM, 0.003)
+        val metrics = RepMetricsCalculator.compute(s, detection).single()
+        assertEquals(57.0, metrics.romCm, 1.5)
+    }
+
+    @Test
+    fun `a dip under 5 percent of the first peak is no sticking point and no second peak`() {
+        val duration = 1.4
+        fun v(t: Double) = 0.6 * sin(PI * t / duration) * (1 - 0.03 * exp(-((t - 0.6) / 0.08).let { it * it }))
+        val steps = 2000
+        val heights = DoubleArray(steps + 1)
+        for (k in 1..steps) {
+            val dt = duration / steps
+            heights[k] = heights[k - 1] + (v((k - 1) * dt) + v(k * dt)) / 2 * dt
+        }
+        val lift = Segment(duration, { u -> heights[(u * steps).toInt().coerceIn(0, steps)] })
+        val s = signal(track(listOf(still(1.0, 0.0), lift, still(0.6, heights.last()))))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertNull(rep.stickingPoint)
+        assertNull(rep.secondPeak)
+    }
+
+    @Test
+    fun `sticking point search starts after the first velocity peak, second peak after the sticking point`() {
+        // Velocity samples: ripple at lift-off (0.10), first peak 0.40, dip 0.25, second peak 0.35, slows to the top.
+        val v = doubleArrayOf(0.0, 0.10, 0.08, 0.2, 0.40, 0.33, 0.25, 0.30, 0.35, 0.2, 0.02)
+        val sticking = RepMetricsCalculator.stickingPoint(v, liftOff = 0, concentricEnd = 10)
+        assertEquals(6, sticking)
+        // A slow-down to the top with no dip has no sticking point.
+        assertNull(RepMetricsCalculator.stickingPoint(doubleArrayOf(0.0, 0.2, 0.4, 0.3, 0.2, 0.1, 0.02), 0, 6))
+    }
+
+    @Test
+    fun `chart markers sit on the exact series samples`() {
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5))))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        val p = rep.peakVelocity
+        val sample = rep.series.single { it.tMs == p.tMs }
+        assertEquals(sample.velocityMs, p.velocityMs, 1e-12)
+        assertEquals(sample.heightM * 100, p.heightCm, 1e-9)
     }
 }

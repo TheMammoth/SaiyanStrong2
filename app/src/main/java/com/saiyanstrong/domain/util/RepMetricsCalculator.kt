@@ -13,10 +13,10 @@ object RepMetricsCalculator {
     const val CONCENTRIC_END_VELOCITY_MS = 0.05
     /** The bar is lowering while velocity is below −this (m/s). */
     const val LOWERING_VELOCITY_MS = 0.05
-    /** The sticking point is searched in this fraction of the first-peak → concentric-end span. */
-    const val STICKING_SEARCH_FRACTION = 0.6
-    /** A dip/second peak must differ from its neighbour peak/dip by at least this (m/s). */
-    const val MIN_DIP_MS = 0.02
+    /** A dip shallower than this fraction of the first peak's velocity is not a sticking point. */
+    const val MIN_DIP_FRACTION = 0.05
+    /** The first velocity peak must reach this fraction of the rep's peak (skips lift-off ripples). */
+    const val FIRST_PEAK_FRACTION = 0.5
     /** Stored series context around the rep (ms). */
     const val SERIES_LEAD_MS = 500.0
     const val SERIES_TAIL_MS = 300.0
@@ -41,8 +41,9 @@ object RepMetricsCalculator {
         val concentricSeconds = (t[concentricEnd] - t[liftOff]) / 1000.0
 
         val sticking = stickingPoint(v, liftOff, concentricEnd)
+        // Searched only after the sticking point; no sticking point → no second peak.
         val secondPeak = sticking?.let { s ->
-            ((s + 1)..concentricEnd).maxByOrNull { v[it] }?.takeIf { v[it] > v[s] + MIN_DIP_MS }
+            ((s + 1) until concentricEnd).maxByOrNull { v[it] }?.takeIf { v[it] > v[s] }
         }
 
         val x0 = signal.xM[liftOff]
@@ -90,16 +91,21 @@ object RepMetricsCalculator {
     }
 
     /**
-     * Slowest point between the first velocity peak after lift-off and [concentricEnd], searched in
-     * the first 60% of that span. Must be a real dip (a local minimum ≥ 0.02 m/s below the first
-     * peak) — a bar that just decelerates to the top has no sticking point.
+     * Sticking point = the slowest local minimum of velocity strictly between the first velocity
+     * peak and [concentricEnd]. The first peak is the first local maximum after lift-off that reaches
+     * half the rep's peak velocity (small ripples at lift-off don't count). The dip must be at least
+     * 5% of the first peak's velocity below it — otherwise there is no sticking point (a bar that just
+     * slows towards the top has none).
      */
     internal fun stickingPoint(v: DoubleArray, liftOff: Int, concentricEnd: Int): Int? {
-        val firstPeak = ((liftOff + 1) until concentricEnd).firstOrNull { v[it] >= v[it - 1] && v[it] > v[it + 1] }
-            ?: return null
-        val searchEnd = firstPeak + (STICKING_SEARCH_FRACTION * (concentricEnd - firstPeak)).toInt()
-        val dip = ((firstPeak + 1) until searchEnd).minByOrNull { v[it] } ?: return null
-        val isLocalMin = v[dip] < v[dip - 1] && v[dip] <= v[dip + 1]
-        return dip.takeIf { isLocalMin && v[dip] < v[firstPeak] - MIN_DIP_MS }
+        if (concentricEnd - liftOff < 3) return null
+        val repPeak = (liftOff..concentricEnd).maxOf { v[it] }
+        val firstPeak = ((liftOff + 1) until concentricEnd).firstOrNull {
+            v[it] >= v[it - 1] && v[it] > v[it + 1] && v[it] >= FIRST_PEAK_FRACTION * repPeak
+        } ?: return null
+        val dip = ((firstPeak + 1) until concentricEnd)
+            .filter { v[it] < v[it - 1] && v[it] <= v[it + 1] }
+            .minByOrNull { v[it] } ?: return null
+        return dip.takeIf { v[firstPeak] - v[dip] >= MIN_DIP_FRACTION * v[firstPeak] }
     }
 }

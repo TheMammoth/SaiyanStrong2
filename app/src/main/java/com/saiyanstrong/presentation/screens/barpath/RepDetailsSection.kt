@@ -43,7 +43,7 @@ fun RepDetailsSection(
     DetailRow("Concentric time", "%.2f s".format((metrics.concentricEndMs - metrics.liftOffMs) / 1000.0))
     DetailRow("Lockout height", "%.1f cm".format(metrics.fullLockoutCm))
     DetailRow("Peak velocity", metrics.peakVelocity.describe())
-    DetailRow("Sticking point", metrics.stickingPoint?.describe() ?: "none — no slow-down")
+    DetailRow("Sticking point", metrics.stickingPoint?.describe() ?: "no sticking point")
     DetailRow("Second peak", metrics.secondPeak?.describe() ?: "—")
     DetailRow("Drift", driftText(metrics, lifterFacesRight))
     DetailRow(

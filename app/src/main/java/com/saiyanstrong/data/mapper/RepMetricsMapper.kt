@@ -53,10 +53,16 @@ fun RepDetailColumns.toRepMetrics(romCm: Double, meanConcentricVelocityMs: Doubl
     }?.let { s ->
         s.t.indices.map { i -> SeriesPoint(s.t[i], s.h[i], s.v[i], s.x[i]) }
     }.orEmpty()
-    // Marker times aren't stored: recover them from the series (the sample nearest in velocity + height).
-    fun timeOf(v: Double, h: Double): Long =
-        series.minByOrNull { abs(it.velocityMs - v) + abs(it.heightM * 100 - h) * 0.01 }?.tMs ?: -1
-    fun point(v: Double?, h: Double?) = if (v != null && h != null) VelocityAtHeight(v, h, timeOf(v, h)) else null
+    // Marker times aren't stored: recover each marker's sample from the series — only inside the
+    // concentric (where the markers were found), nearest in velocity + height — and take that
+    // sample's own values, so the marker sits exactly on the plotted line.
+    val concentric = series.filter { it.tMs in liftOff..concentricEnd }.ifEmpty { series }
+    fun point(v: Double?, h: Double?): VelocityAtHeight? {
+        if (v == null || h == null) return null
+        val s = concentric.minByOrNull { abs(it.velocityMs - v) + abs(it.heightM * 100 - h) * 0.01 }
+            ?: return VelocityAtHeight(v, h, -1)
+        return VelocityAtHeight(s.velocityMs, s.heightM * 100, s.tMs)
+    }
     return RepMetrics(
         liftOffMs = liftOff,
         concentricEndMs = concentricEnd,
