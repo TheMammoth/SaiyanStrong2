@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.util.GyroTimeline
+import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
@@ -146,6 +147,7 @@ fun BarPathCaptureScreen(
                     onResetCircle = viewModel::onResetScaleCircle,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
+                    onRpeChanged = viewModel::onRpeChanged,
                     onConfirm = viewModel::onConfirmScale,
                     onBack = viewModel::onBackToPlayer
                 )
@@ -553,9 +555,11 @@ private fun ScaleStep(
     onResetCircle: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
+    onRpeChanged: (Float?) -> Unit,
     onConfirm: () -> Unit,
     onBack: () -> Unit
 ) {
+    var showRpeSheet by remember { mutableStateOf(false) }
     val frame = uiState.calibrationFrame
     val circle = uiState.scaleCircle
     val latestCircle by rememberUpdatedState(circle)
@@ -669,6 +673,21 @@ private fun ScaleStep(
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+            // Optional — only used by the Coach summary (speed vs how hard it felt).
+            OutlinedButton(onClick = { showRpeSheet = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    uiState.rpe?.let { "RPE ${formatRpe(it)}" } ?: "+ RPE (optional)",
+                    fontSize = 12.sp, color = if (uiState.rpe != null) NeonGreen else Color.White.copy(alpha = 0.7f)
+                )
+            }
+            if (showRpeSheet) {
+                RpeBottomSheet(
+                    currentRpe = uiState.rpe,
+                    onSelect = { onRpeChanged(it); showRpeSheet = false },
+                    onDismiss = { showRpeSheet = false }
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -925,3 +944,6 @@ private fun ErrorStep(message: String?, onRetry: () -> Unit) {
         OutlinedButton(onClick = onRetry) { Text("TRY AGAIN") }
     }
 }
+
+/** "8" / "8.5" — RPE as logged elsewhere in the app. */
+private fun formatRpe(rpe: Float): String = if (rpe % 1f == 0f) rpe.toInt().toString() else rpe.toString()

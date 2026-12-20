@@ -3647,8 +3647,9 @@ _(Claude Code appends here after each completed task)_
   `coach_summaries(request_hash PK, summary, created_at_ms)` — key = SHA-256 of the exact payload, so
   the same rep is never sent twice, saved or not. `CoachSummaryRepository`/Impl (cache → invoke →
   cache), `GetCoachSummaryUseCase` (IsCoachUseCase gate, null on any failure). RPE = the linked set's
-  logged RPE (`SessionRepository.getSetRpe`); standalone analyses send null (the prompt then says what
-  RPE the speed suggests). The payload has no time series, video times or user data. Flipping
+  logged RPE (`SessionRepository.getSetRpe`); standalone analyses take an optional RPE from a
+  "+ RPE (optional)" button on the confirm screen (reuses `RpeBottomSheet`, `uiState.rpe`); none picked
+  → null, and the prompt says what RPE the speed suggests. The payload has no time series, video times or user data. Flipping
   LIFTER FACES refetches (drift reads differently). Bug caught by the new test: `JsonObjectBuilder.put`
   returns the previous value, so `x?.let { put(..) } ?: put(key, JsonNull)` always wrote null.
   Tests: `CoachSummaryPayloadTest` (4). KNOWN GAP: nothing deployed — run the migration, set the

@@ -86,6 +86,9 @@ data class BarPathCaptureUiState(
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
     val scaleLabel: String? = null,
     val weightKgInput: String = "",
+    /** Optional RPE picked on the confirm screen (standalone only — a set-linked recording uses the
+     * RPE logged on the set). Sent with the Coach summary. */
+    val rpe: Float? = null,
     val errorMessage: String? = null,
     val analysis: BarPathAnalysis? = null,
     /** Per-rep results for a multi-rep set (empty for a single-rep clip, where [analysis] is used). */
@@ -511,6 +514,11 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(weightKgInput = kg) }
     }
 
+    /** Confirm screen — RPE for this video (null = none). */
+    fun onRpeChanged(rpe: Float?) {
+        _uiState.update { it.copy(rpe = rpe) }
+    }
+
     /**
      * PLAYER — the user paused on a frame with the bar still on the floor and tapped the plate hub
      * at ([videoX],[videoY]) (full-res video px) at playback time [atMs]. Finds the plate around the
@@ -704,10 +712,11 @@ class BarPathCaptureViewModel @Inject constructor(
             ?: state.analysis?.metrics?.takeIf { state.repResults.isEmpty() }
             ?: return
         val facesRight = state.lifterFacesRight
+        val pickedRpe = state.rpe
         viewModelScope.launch {
             val summary = runCatching {
                 val lift = exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name ?: return@launch
-                val rpe = if (isStandalone) null else sessionRepository.getSetRpe(setLogId)
+                val rpe = if (isStandalone) pickedRpe else sessionRepository.getSetRpe(setLogId)
                 getCoachSummaryUseCase.execute(
                     CoachSummaryRequest(lift, resultsMassKg, rpe, facesRight, metrics)
                 )
