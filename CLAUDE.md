@@ -3659,7 +3659,7 @@ _(Claude Code appends here after each completed task)_
   stays hidden until the Supabase migration 0005, the ANTHROPIC_API_KEY secret and the vbt-summary
   function are deployed. versionCode 103, versionName 0.74.0.
 
-- [x] VBT number fixes for 22778.mp4 (no version bump, not released). (1) Scale: HoughCircles now runs in
+- [x] VBT number fixes for 22778.mp4 (released as v0.74.1, versionCode 104). (1) Scale: HoughCircles now runs in
   overlapping radius bands (HOUGH_GRADIENT gives each centre only its strongest radius, so one pass
   over 0.08–0.30 × width only ever returned the inner white 10 kg plate) and `largestConcentricCircle`
   picks the LARGEST circle whose centre is within 15% of its radius from the tap → the outer 45 cm
