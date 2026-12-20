@@ -6,6 +6,7 @@ import com.saiyanstrong.domain.model.SeriesPoint
 import com.saiyanstrong.domain.model.VelocityAtHeight
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /** Column-wise series: one array per channel keeps the JSON compact (~25 bytes per sample). */
@@ -39,6 +40,7 @@ fun RepMetrics.toColumns() = RepDetailColumns(
     driftMaxCm = driftMaxCm,
     eccentricDurationMs = eccentricDurationMs,
     peakEccentricVelocityMs = peakEccentricVelocityMs,
+    eccentricStartMs = eccentricStartMs,
 )
 
 /** Rebuilds [RepMetrics]; the summary numbers stored in the main columns are passed in. Null when
@@ -51,14 +53,17 @@ fun RepDetailColumns.toRepMetrics(romCm: Double, meanConcentricVelocityMs: Doubl
     }?.let { s ->
         s.t.indices.map { i -> SeriesPoint(s.t[i], s.h[i], s.v[i], s.x[i]) }
     }.orEmpty()
-    fun point(v: Double?, h: Double?) = if (v != null && h != null) VelocityAtHeight(v, h) else null
+    // Marker times aren't stored: recover them from the series (the sample nearest in velocity + height).
+    fun timeOf(v: Double, h: Double): Long =
+        series.minByOrNull { abs(it.velocityMs - v) + abs(it.heightM * 100 - h) * 0.01 }?.tMs ?: -1
+    fun point(v: Double?, h: Double?) = if (v != null && h != null) VelocityAtHeight(v, h, timeOf(v, h)) else null
     return RepMetrics(
         liftOffMs = liftOff,
         concentricEndMs = concentricEnd,
         romCm = romCm,
         fullLockoutCm = fullLockoutCm ?: romCm,
         meanConcentricVelocityMs = meanConcentricVelocityMs,
-        peakVelocity = VelocityAtHeight(peakVelocityMs, peakVelocityHeightCm ?: 0.0),
+        peakVelocity = point(peakVelocityMs, peakVelocityHeightCm ?: 0.0)!!,
         stickingPoint = point(stickingVelocityMs, stickingHeightCm),
         secondPeak = point(secondPeakVelocityMs, secondPeakHeightCm),
         driftMinCm = driftMinCm ?: 0.0,
@@ -66,5 +71,6 @@ fun RepDetailColumns.toRepMetrics(romCm: Double, meanConcentricVelocityMs: Doubl
         eccentricDurationMs = eccentricDurationMs,
         peakEccentricVelocityMs = peakEccentricVelocityMs,
         series = series,
+        eccentricStartMs = eccentricStartMs,
     )
 }

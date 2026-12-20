@@ -60,4 +60,5 @@ data class RepDetailColumns(
     @ColumnInfo(name = "drift_max_cm") val driftMaxCm: Double? = null,
     @ColumnInfo(name = "eccentric_duration_ms") val eccentricDurationMs: Long? = null,
     @ColumnInfo(name = "peak_eccentric_velocity_ms") val peakEccentricVelocityMs: Double? = null,
+    @ColumnInfo(name = "eccentric_start_ms") val eccentricStartMs: Long? = null,
 )

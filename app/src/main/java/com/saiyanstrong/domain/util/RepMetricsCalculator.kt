@@ -68,7 +68,7 @@ object RepMetricsCalculator {
         val seriesStart = max(0, min(lowering?.first ?: liftOff, liftOff) - lead)
         val seriesEnd = min(n - 1, max(lowering?.last ?: concentricEnd, lockoutEnd) + tail)
 
-        fun at(i: Int) = VelocityAtHeight(v[i], height(i) * 100.0)
+        fun at(i: Int) = VelocityAtHeight(v[i], height(i) * 100.0, t[i].toLong())
         return RepMetrics(
             liftOffMs = t[liftOff].toLong(),
             concentricEndMs = t[concentricEnd].toLong(),
@@ -85,6 +85,7 @@ object RepMetricsCalculator {
             series = (seriesStart..seriesEnd).map { i ->
                 SeriesPoint(t[i].toLong(), height(i), v[i], signal.xM[i] - x0)
             },
+            eccentricStartMs = lowering?.let { t[it.first].toLong() },
         )
     }
 

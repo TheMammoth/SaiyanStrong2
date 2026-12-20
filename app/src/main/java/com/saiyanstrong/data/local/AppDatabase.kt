@@ -99,7 +99,7 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
             "series_json TEXT", "lift_off_ms INTEGER", "concentric_end_ms INTEGER", "full_lockout_cm REAL",
             "peak_velocity_height_cm REAL", "sticking_velocity_ms REAL", "sticking_height_cm REAL",
             "second_peak_velocity_ms REAL", "second_peak_height_cm REAL", "drift_min_cm REAL", "drift_max_cm REAL",
-            "eccentric_duration_ms INTEGER", "peak_eccentric_velocity_ms REAL",
+            "eccentric_duration_ms INTEGER", "peak_eccentric_velocity_ms REAL", "eccentric_start_ms INTEGER",
         ).forEach { database.execSQL("ALTER TABLE `bar_path_metrics` ADD COLUMN $it") }
     }
 }

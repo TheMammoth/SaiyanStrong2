@@ -1,0 +1,129 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.model.SeriesPoint
+import com.saiyanstrong.domain.model.VelocityAtHeight
+import com.saiyanstrong.util.barpath.toSourcePx
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SetResultOverlayTest {
+
+    /** Camera shifted by (dx, dy) relative to the reference frame: current → reference = translate(-dx, -dy). */
+    private fun shift(dx: Double, dy: Double) = doubleArrayOf(1.0, 0.0, -dx, 0.0, 1.0, -dy, 0.0, 0.0, 1.0)
+
+    private fun rep(liftOff: Long, concEnd: Long, eccStart: Long? = null, eccDuration: Long? = null, series: List<SeriesPoint> = emptyList()) =
+        RepMetrics(
+            liftOffMs = liftOff, concentricEndMs = concEnd, romCm = 50.0, fullLockoutCm = 50.0,
+            meanConcentricVelocityMs = 0.5, peakVelocity = VelocityAtHeight(0.8, 20.0, liftOff + 100),
+            stickingPoint = null, secondPeak = null, driftMinCm = 0.0, driftMaxCm = 0.0,
+            eccentricDurationMs = eccDuration, peakEccentricVelocityMs = eccDuration?.let { 0.9 },
+            series = series, eccentricStartMs = eccStart,
+        )
+
+    @Test
+    fun `inverse homography undoes the homography`() {
+        val h = doubleArrayOf(1.02, 0.03, 12.0, -0.01, 0.98, -7.0, 1e-5, -2e-5, 1.0)
+        val inv = invertHomography(h)!!
+        val (x, y) = applyHomography(h, 300.0, 400.0)
+        val (bx, by) = applyHomography(inv, x, y)
+        assertEquals(300.0, bx, 1e-6)
+        assertEquals(400.0, by, 1e-6)
+        assertNull(invertHomography(DoubleArray(9)))
+    }
+
+    @Test
+    fun `path is drawn in the current frame - a reference point lands where the plate is now`() {
+        // Plate rises 0 → -40 px in the reference frame; the phone pans +30 px right during the clip.
+        val samples = (0..4).map { i ->
+            val pan = 7.5 * i
+            val refY = 500.0 - 10.0 * i
+            BarPathSample(
+                timestampMs = 1000L + 100 * i, xPx = 200.0 + pan, yPx = refY,
+                stableXPx = 200.0, stableYPx = refY, homography = shift(pan, 0.0)
+            )
+        }
+        val segments = overlaySegments(samples, listOf(rep(1000, 1400)), currentMs = 1400)
+        assertEquals(4, segments.size)
+        assertTrue(segments.all { it.phase == PathPhase.CONCENTRIC })
+        // Every point is shifted by the CURRENT frame's pan (30 px), so the line ends on the plate.
+        assertEquals(230.0, segments.last().x1, 1e-9)
+        assertEquals(460.0, segments.last().y1, 1e-9)
+        assertEquals(230.0, segments.first().x0, 1e-9)
+    }
+
+    @Test
+    fun `only the path up to playback time is drawn, split into concentric and eccentric`() {
+        val samples = (0..9).map { i -> BarPathSample(timestampMs = 100L * i, xPx = 0.0, yPx = i.toDouble()) }
+        val reps = listOf(rep(liftOff = 0, concEnd = 400, eccStart = 500, eccDuration = 400))
+        val upTo300 = overlaySegments(samples, reps, currentMs = 300)
+        assertEquals(3, upTo300.size)
+        val all = overlaySegments(samples, reps, currentMs = 900)
+        assertEquals(4, all.count { it.phase == PathPhase.CONCENTRIC })
+        assertEquals(4, all.count { it.phase == PathPhase.ECCENTRIC })
+        // 400 → 500 ms is between the phases (lockout): not drawn.
+        assertEquals(8, all.size)
+    }
+
+    @Test
+    fun `no camera data falls back to raw positions`() {
+        val samples = listOf(
+            BarPathSample(timestampMs = 0, xPx = 10.0, yPx = 20.0, stableXPx = 99.0, stableYPx = 99.0),
+            BarPathSample(timestampMs = 100, xPx = 11.0, yPx = 21.0, stableXPx = 99.0, stableYPx = 99.0),
+        )
+        val seg = overlaySegments(samples, listOf(rep(0, 100)), 100).single()
+        assertEquals(10.0, seg.x0, 0.0)
+        assertEquals(21.0, seg.y1, 0.0)
+    }
+
+    @Test
+    fun `readout shows live speed and height, and the finished rep after its concentric`() {
+        val series = listOf(SeriesPoint(900, 0.0, 0.0, 0.0), SeriesPoint(1200, 0.25, 0.6, 0.0), SeriesPoint(1500, 0.5, 0.0, 0.0))
+        val r = rep(1000, 1500, series = series)
+        val during = readoutAt(1210, listOf(r))
+        assertEquals(0.6, during.speedMs!!, 0.0)
+        assertEquals(25.0, during.heightCm!!, 1e-9)
+        assertNull(during.finished)
+        assertEquals(r, readoutAt(1500, listOf(r)).finished)
+        val outside = readoutAt(5000, listOf(r))
+        assertNull(outside.speedMs)
+        assertEquals(r, outside.finished)
+    }
+
+    @Test
+    fun `working-frame homography re-expressed in source px maps source points the same way`() {
+        val scale = 0.5 // working frame = half the source size
+        val hWork = doubleArrayOf(1.01, 0.02, 6.0, -0.02, 0.99, -3.0, 2e-5, 1e-5, 1.0)
+        val hSrc = toSourcePx(hWork, scale)
+        val (wx, wy) = applyHomography(hWork, 640.0 * scale, 900.0 * scale)
+        val (sx, sy) = applyHomography(hSrc, 640.0, 900.0)
+        assertEquals(wx / scale, sx, 1e-9)
+        assertEquals(wy / scale, sy, 1e-9)
+    }
+
+    @Test
+    fun `progress label and chart axis`() {
+        assertEquals("120 / 450 frames", framesLabel(120, 450))
+        assertEquals("120 frames", framesLabel(120, 0))
+        val series = listOf(SeriesPoint(500, 0.0, 0.0, 0.0), SeriesPoint(2500, 0.5, 0.1, 0.0))
+        assertEquals(500L..2500L, chartTimeRange(listOf(rep(600, 2000, series = series))))
+        assertNull(chartTimeRange(emptyList()))
+        val range = chartValueRange(listOf(-0.4, 0.8))
+        assertTrue(range.start < -0.4 && range.endInclusive > 0.8)
+        assertTrue(chartValueRange(listOf(10.0, 50.0)).start < 0.0) // baseline 0 always on the chart
+    }
+
+    @Test
+    fun `rep card gains peak height and sticking point when detail metrics exist`() {
+        val base = RepCardData(emptyList(), "Deadlift", 140.0, 0.5, 0.8, 0.5, 1.0, 0L)
+        assertEquals(4, repCardCells(base).size)
+        val withSticking = rep(0, 1000).copy(stickingPoint = VelocityAtHeight(0.3, 34.0, 500))
+        val cells = repCardCells(base.copy(metrics = withSticking))
+        assertEquals(6, cells.size)
+        assertEquals(Triple("PEAK AT HEIGHT", "20", "cm"), cells[4])
+        assertEquals("34", cells[5].second)
+    }
+}

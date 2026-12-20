@@ -3,6 +3,7 @@ package com.saiyanstrong.presentation.screens.barpath
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.util.barpath.BarPathVideoTracker
 import com.saiyanstrong.util.barpath.RepMark
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,8 +18,8 @@ import javax.inject.Singleton
 
 /**
  * The video's plate track, built from ONE tap. Survives the capture ViewModel being cleared (the
- * runner is app-scoped), so leaving/returning keeps it. [partialSamples] grow while tracking (for the
- * live dot); [videoPath]/dims are kept for the leave-and-return restore.
+ * runner is app-scoped), so leaving/returning keeps it. [videoPath]/dims are kept for the
+ * leave-and-return restore.
  */
 data class SetTrackState(
     val videoPath: String? = null,
@@ -30,7 +31,9 @@ data class SetTrackState(
     val samples: List<BarPathSample> = emptyList(),
     val tracking: Boolean = false,
     val progress: Float = 0f,
-    val partialSamples: List<BarPathSample> = emptyList(),
+    /** Frames tracked so far / frames in the video (0 = unknown). */
+    val framesProcessed: Int = 0,
+    val framesTotal: Int = 0,
     val failedMessage: String? = null
 )
 
@@ -56,24 +59,27 @@ class BarPathTrackingRunner @Inject constructor(
             mark = mark, tracking = true
         )
         job = scope.launch {
-            val acc = ArrayList<BarPathSample>()
-            val samples = runCatching {
+            val samples = try {
                 videoTracker.trackClip(
                     videoPath = videoPath,
                     tap = RepMark(
                         mark.tap.xPx.toDouble(), mark.tap.yPx.toDouble(), mark.atMs,
                         plateRadiusPx = mark.selection.diameterVideo / 2.0
                     ),
-                    onProgress = { p -> _state.update { it.copy(progress = p, partialSamples = acc.toList()) } },
-                    onSample = { s -> acc.add(s); _state.update { it.copy(partialSamples = acc.toList()) } }
+                    onProgress = { p -> _state.update { it.copy(progress = p) } },
+                    onFrames = { done, total -> _state.update { it.copy(framesProcessed = done, framesTotal = total) } }
                 )
-            }.getOrElse { emptyList() }
+            } catch (e: CancellationException) {
+                throw e // cancelled (Cancel / reset): never write a failure onto the cleared state
+            } catch (t: Throwable) {
+                emptyList()
+            }
             _state.update {
                 if (samples.size >= 2) {
-                    it.copy(samples = samples, tracking = false, progress = 1f, partialSamples = samples)
+                    it.copy(samples = samples, tracking = false, progress = 1f)
                 } else {
                     it.copy(
-                        tracking = false, progress = 0f, partialSamples = emptyList(),
+                        tracking = false, progress = 0f,
                         failedMessage = "Lost the plate — tap the plate hub on a frame where it's sharp, " +
                             "or trim the video to the set."
                     )

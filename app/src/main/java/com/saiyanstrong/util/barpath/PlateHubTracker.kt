@@ -35,6 +35,8 @@ data class TrackPoint(
     val xRef: Double = xImg,
     val yRef: Double = yImg,
     val lowStability: Boolean = false,
+    /** Camera homography current → reference frame, in WORKING (downscaled) frame px. */
+    val homography: DoubleArray? = null,
 ) {
     val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
 }
@@ -99,10 +101,16 @@ class PlateHubTracker @Inject constructor(
         tap: RepMark,
         onProgress: ((Float) -> Unit)?,
         onSample: ((BarPathSample) -> Unit)?,
-    ): List<BarPathSample> = track(
-        frames = frameSource.frames(videoPath),
-        tap = tap, spanUs = videoDurationUs(videoPath), onProgress = onProgress, onSample = onSample, label = "clip",
-    )
+        onFrames: ((processed: Int, total: Int) -> Unit)?,
+    ): List<BarPathSample> {
+        val total = videoFrameCount(videoPath)
+        var processed = 0
+        return track(
+            frames = frameSource.frames(videoPath),
+            tap = tap, spanUs = videoDurationUs(videoPath), onProgress = onProgress, onSample = onSample, label = "clip",
+            onPoint = { processed++; onFrames?.invoke(processed, maxOf(total, processed)) },
+        )
+    }
 
     /** Shared adapter: runs [trackHub], logs timing, maps the result to samples (empty on failure). */
     private suspend fun track(
@@ -112,6 +120,7 @@ class PlateHubTracker @Inject constructor(
         onProgress: ((Float) -> Unit)?,
         onSample: ((BarPathSample) -> Unit)?,
         label: String,
+        onPoint: (() -> Unit)? = null,
     ): List<BarPathSample> {
         val refUs = tap.atMs * 1000
         val span = spanUs.coerceAtLeast(1).toFloat()
@@ -130,6 +139,7 @@ class PlateHubTracker @Inject constructor(
                     earliest = min(earliest, p.timestampUs)
                     latest = max(latest, p.timestampUs)
                     onProgress?.invoke(((latest - earliest) / span).coerceIn(0f, 1f))
+                    onPoint?.invoke()
                 },
             )
         } catch (e: CancellationException) {
@@ -146,6 +156,18 @@ class PlateHubTracker @Inject constructor(
             is HubTrackResult.Success -> toSamples(result).also { samples -> samples.forEach { onSample?.invoke(it) } }
         }
     }
+
+    /** Frame count from the container (API 28+); 0 when unknown — the caller then shows a count only. */
+    private fun videoFrameCount(videoPath: String): Int = runCatching {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return 0
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(videoPath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: 0
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0)
 
     private fun videoDurationUs(videoPath: String): Long = runCatching {
         val retriever = MediaMetadataRetriever()
@@ -194,9 +216,17 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             stableYPx = stable[i].second / result.scale,
             interpolated = p.isLost,
             lowStability = p.lowStability,
+            homography = p.homography?.let { toSourcePx(it, result.scale) },
         )
     }
 }
+
+/** Re-expresses a working-frame homography in source px: H_src = S⁻¹·H·S with S = diag(s, s, 1). */
+internal fun toSourcePx(h: DoubleArray, scale: Double): DoubleArray = doubleArrayOf(
+    h[0], h[1], h[2] / scale,
+    h[3], h[4], h[5] / scale,
+    h[6] * scale, h[7] * scale, h[8],
+)
 
 private class TrackingFailed(val failure: HubTrackResult.Failure) : Exception(failure.reason)
 
@@ -297,7 +327,7 @@ private fun compensated(tracked: List<Tracked>): List<TrackPoint> {
     val homographies = interpolateHomographies(sorted.map { it.point.timestampUs }, sorted.map { it.homography })
     return sorted.mapIndexed { i, t ->
         val (xRef, yRef) = Homography.apply(homographies[i], t.point.xImg, t.point.yImg)
-        t.point.copy(xRef = xRef, yRef = yRef)
+        t.point.copy(xRef = xRef, yRef = yRef, homography = homographies[i])
     }
 }
 

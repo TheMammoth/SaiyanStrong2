@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.graphics.Typeface
+import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.TrackedFrame
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,8 +28,26 @@ data class RepCardData(
     val peakVelocityMps: Double,
     val romMeters: Double,
     val tutSeconds: Double,
-    val dateMs: Long
+    val dateMs: Long,
+    /** Detail metrics from the video pipeline; adds peak height, sticking point, lockout and lowering. */
+    val metrics: RepMetrics? = null
 )
+
+/** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
+internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
+    val base = listOf(
+        Triple("MEAN VELOCITY", "%.2f".format(data.meanVelocityMps), "m/s"),
+        Triple("PEAK VELOCITY", "%.2f".format(data.peakVelocityMps), "m/s"),
+        Triple("RANGE OF MOTION", "%.2f".format(data.romMeters), "m"),
+        Triple("TIME UNDER TENSION", "%.1f".format(data.tutSeconds), "s")
+    )
+    val m = data.metrics ?: return base
+    return base + listOf(
+        Triple("PEAK AT HEIGHT", "%.0f".format(m.peakVelocity.heightCm), "cm"),
+        m.stickingPoint?.let { Triple("STICKING POINT", "%.0f".format(it.heightCm), "cm · %.2f m/s".format(it.velocityMs)) }
+            ?: Triple("STICKING POINT", "—", "none"),
+    )
+}
 
 /**
  * Renders a 1080×1920 (9:16 Stories) shareable "rep card" via android.graphics only — no XML, no
@@ -118,15 +137,12 @@ object RepCardGenerator {
     }
 
     private fun drawMetrics(canvas: Canvas, data: RepCardData) {
-        // Middle 30% (768..1344), 2x2 grid.
-        val cells = listOf(
-            Triple("MEAN VELOCITY", "%.2f".format(data.meanVelocityMps), "m/s"),
-            Triple("PEAK VELOCITY", "%.2f".format(data.peakVelocityMps), "m/s"),
-            Triple("RANGE OF MOTION", "%.2f".format(data.romMeters), "m"),
-            Triple("TIME UNDER TENSION", "%.1f".format(data.tutSeconds), "s")
-        )
+        // Middle 30% (768..1344), 2 columns × 2 or 3 rows.
+        val cells = repCardCells(data)
+        val rows = (cells.size + 1) / 2
+        val compact = rows > 2
         val numberPaint = Paint().apply {
-            color = WHITE; textSize = 96f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            color = WHITE; textSize = if (compact) 72f else 96f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             isAntiAlias = true; textAlign = Paint.Align.CENTER
         }
         val unitPaint = Paint().apply {
@@ -138,14 +154,14 @@ object RepCardGenerator {
             isAntiAlias = true; textAlign = Paint.Align.CENTER
         }
         val cellW = W / 2f
-        val cellH = 576f / 2f
+        val cellH = 576f / rows
         cells.forEachIndexed { i, (name, value, unit) ->
             val cx = (i % 2) * cellW + cellW / 2f
             val cyTop = 768f + (i / 2) * cellH
-            val cy = cyTop + cellH / 2f
+            val cy = cyTop + cellH / 2f + if (compact) 16f else 0f
             canvas.drawText(value, cx, cy, numberPaint)
-            canvas.drawText(unit, cx, cy + 44f, unitPaint)
-            canvas.drawText(name, cx, cy - 84f, namePaint)
+            canvas.drawText(unit, cx, cy + 40f, unitPaint)
+            canvas.drawText(name, cx, cy - if (compact) 66f else 84f, namePaint)
         }
     }
 

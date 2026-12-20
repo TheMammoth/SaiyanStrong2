@@ -1,0 +1,94 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
+import kotlin.math.abs
+
+/**
+ * Pure geometry/timing for the result player's overlay (no Android/Compose — unit-tested).
+ *
+ * The path is stored camera-compensated, in REFERENCE-frame source px ([BarPathSample.stableXPx]).
+ * Each sample carries its frame's homography H (current → reference). To draw the path on the frame
+ * being shown, every reference point is mapped through H⁻¹ of THAT frame — so the line stays glued to
+ * the plate even when the phone moved.
+ */
+
+enum class PathPhase { CONCENTRIC, ECCENTRIC }
+
+/** One drawable piece of the path, in the shown frame's source px. */
+data class PathSegment(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val phase: PathPhase)
+
+/** Live numbers at the playback time: speed/height while inside a rep's series; [finished] is the
+ * latest rep whose concentric has ended (its Average / Peak / ROM are shown after the rep). */
+data class LiveReadout(val speedMs: Double?, val heightCm: Double?, val finished: RepMetrics?)
+
+/** Inverse of a 3×3 row-major homography; null when singular. */
+internal fun invertHomography(h: DoubleArray): DoubleArray? {
+    val a = h[0]; val b = h[1]; val c = h[2]
+    val d = h[3]; val e = h[4]; val f = h[5]
+    val g = h[6]; val i = h[7]; val k = h[8]
+    val co0 = e * k - f * i
+    val co1 = -(d * k - f * g)
+    val co2 = d * i - e * g
+    val det = a * co0 + b * co1 + c * co2
+    if (abs(det) < 1e-12) return null
+    return doubleArrayOf(
+        co0 / det, -(b * k - c * i) / det, (b * f - c * e) / det,
+        co1 / det, (a * k - c * g) / det, -(a * f - c * d) / det,
+        co2 / det, -(a * i - b * g) / det, (a * e - b * d) / det,
+    )
+}
+
+internal fun applyHomography(h: DoubleArray, x: Double, y: Double): Pair<Double, Double> {
+    val w = h[6] * x + h[7] * y + h[8]
+    return (h[0] * x + h[1] * y + h[2]) / w to (h[3] * x + h[4] * y + h[5]) / w
+}
+
+/** Which phase of which rep [tMs] falls in; null between phases (setup, standing, racking). */
+internal fun phaseAt(tMs: Long, reps: List<RepMetrics>): PathPhase? {
+    for (rep in reps) {
+        if (tMs in rep.liftOffMs..rep.concentricEndMs) return PathPhase.CONCENTRIC
+        val start = rep.eccentricStartMs
+        val duration = rep.eccentricDurationMs
+        if (start != null && duration != null && tMs in start..(start + duration)) return PathPhase.ECCENTRIC
+    }
+    return null
+}
+
+/** The sample shown at playback time [tMs] (nearest by time); null when empty. */
+internal fun sampleAt(samples: List<BarPathSample>, tMs: Long): BarPathSample? =
+    samples.minByOrNull { abs(it.timestampMs - tMs) }
+
+/**
+ * The path drawn up to playback time [currentMs], mapped into the shown frame: reference points →
+ * H⁻¹ of the current frame. Only segments inside a concentric or eccentric phase are returned. Falls
+ * back to the raw positions when the samples carry no camera data.
+ */
+internal fun overlaySegments(samples: List<BarPathSample>, reps: List<RepMetrics>, currentMs: Long): List<PathSegment> {
+    val current = sampleAt(samples, currentMs) ?: return emptyList()
+    val inverse = current.homography?.let { invertHomography(it) }
+    fun shown(s: BarPathSample): Pair<Double, Double> {
+        val rx = s.stableXPx
+        val ry = s.stableYPx
+        return if (inverse != null && rx != null && ry != null) applyHomography(inverse, rx, ry) else s.xPx to s.yPx
+    }
+    val visible = samples.filter { it.timestampMs <= currentMs }
+    if (visible.size < 2) return emptyList()
+    val segments = ArrayList<PathSegment>(visible.size)
+    var previous = shown(visible[0])
+    for (i in 1 until visible.size) {
+        val point = shown(visible[i])
+        val midMs = (visible[i - 1].timestampMs + visible[i].timestampMs) / 2
+        phaseAt(midMs, reps)?.let { segments += PathSegment(previous.first, previous.second, point.first, point.second, it) }
+        previous = point
+    }
+    return segments
+}
+
+/** Speed / height at [tMs] from the rep series covering it, plus the latest finished rep. */
+internal fun readoutAt(tMs: Long, reps: List<RepMetrics>): LiveReadout {
+    val inSeries = reps.firstOrNull { rep -> rep.series.isNotEmpty() && tMs in rep.series.first().tMs..rep.series.last().tMs }
+    val point = inSeries?.series?.minByOrNull { abs(it.tMs - tMs) }
+    val finished = reps.filter { it.concentricEndMs <= tMs }.maxByOrNull { it.concentricEndMs }
+    return LiveReadout(point?.velocityMs, point?.heightM?.times(100), finished)
+}

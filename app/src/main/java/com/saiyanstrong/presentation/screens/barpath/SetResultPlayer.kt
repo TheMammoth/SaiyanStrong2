@@ -1,0 +1,149 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.presentation.theme.MatteBlack
+import java.io.File
+
+/**
+ * RESULTS: the analysed video with the bar path drawn in the CURRENT frame's coordinates (reference
+ * points through that frame's inverse homography — see [overlaySegments]), concentric in the theme's
+ * primary colour (6 px), eccentric in the secondary (4 px), and a live readout box. Under it the
+ * stacked height / velocity charts share the time axis and follow playback.
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun SetResultPlayer(
+    videoPath: String,
+    videoWidthPx: Int,
+    videoHeightPx: Int,
+    samples: List<BarPathSample>,
+    reps: List<RepMetrics>,
+) {
+    val context = LocalContext.current
+    val exoPlayer = remember(videoPath) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(Uri.fromFile(File(videoPath))))
+            repeatMode = Player.REPEAT_MODE_ALL
+            volume = 0f
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
+
+    var playbackMs by remember { mutableStateOf(0L) }
+    var playing by remember { mutableStateOf(true) }
+    LaunchedEffect(exoPlayer) {
+        while (true) {
+            playbackMs = exoPlayer.currentPosition
+            kotlinx.coroutines.delay(16)
+        }
+    }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val aspect = if (videoWidthPx > 0 && videoHeightPx > 0) videoWidthPx.toFloat() / videoHeightPx else 9f / 16f
+
+    Column(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(max = 460.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
+                .align(Alignment.CenterHorizontally).background(MatteBlack)
+        ) {
+            AndroidView(
+                factory = {
+                    PlayerView(it).apply {
+                        player = exoPlayer
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+            Canvas(Modifier.fillMaxSize()) {
+                val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
+                val sx = rect.width / videoWidthPx
+                val sy = rect.height / videoHeightPx
+                overlaySegments(samples, reps, playbackMs).forEach { seg ->
+                    val concentric = seg.phase == PathPhase.CONCENTRIC
+                    drawLine(
+                        color = if (concentric) primary else secondary,
+                        start = Offset(rect.left + seg.x0.toFloat() * sx, rect.top + seg.y0.toFloat() * sy),
+                        end = Offset(rect.left + seg.x1.toFloat() * sx, rect.top + seg.y1.toFloat() * sy),
+                        strokeWidth = if (concentric) 6f else 4f,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+            LiveReadoutBox(readoutAt(playbackMs, reps), Modifier.align(Alignment.TopEnd).padding(8.dp))
+            TextButton(
+                onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); playing = exoPlayer.playWhenReady },
+                modifier = Modifier.align(Alignment.BottomStart)
+            ) {
+                Text(if (playing) "❚❚ PAUSE" else "▶ PLAY", color = primary, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            }
+        }
+        HeightVelocityCharts(reps = reps, currentMs = playbackMs, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun LiveReadoutBox(readout: LiveReadout, modifier: Modifier = Modifier) {
+    Column(
+        modifier.background(MatteBlack.copy(alpha = 0.75f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        ReadoutLine("Speed", readout.speedMs?.let { "%.2f m/s".format(it) } ?: "—")
+        ReadoutLine("Height", readout.heightCm?.let { "%.0f cm".format(it) } ?: "—")
+        readout.finished?.let { rep ->
+            ReadoutLine("Average", "%.2f m/s".format(rep.meanConcentricVelocityMs))
+            ReadoutLine("Peak", "%.2f m/s".format(rep.peakVelocity.velocityMs))
+            ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
+        }
+    }
+}
+
+@Composable
+private fun ReadoutLine(label: String, value: String) {
+    Text(
+        "$label  $value", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
+        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold
+    )
+}

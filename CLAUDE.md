@@ -3595,6 +3595,42 @@ _(Claude Code appends here after each completed task)_
   the plate is lost for 5 frames anywhere (walk-out, occlusion) — trim the clip; it also costs a
   full-video decode + ORB per frame (check the clip timing log). Thresholds (0.05 m/s still,
   10 cm / 50% ROM gate, 3 cm deadband) are first-pass. `MIGRATION_9_10` not run on a device.
+- [x] Upload flow finished + regression test (no version bump, not released). Asked first: merge the
+  circle confirm with diameter/weight into ONE confirm screen; write the instrumented test now, run
+  it later (22778.mp4 not in the repo, no device connected).
+  (1) Flow: PLAYER = frame scrubber (`BarPathTrackPlaybackContent` stripped to play/scrub/tap; its
+  tracking/loupe/trail branches + 3 private composables removed) → tap on a floor frame → CONFIRM
+  (SCALE step: Hough circle drag-to-fix, plate diameter, weight, TAP AGAIN / RESET CIRCLE / ANALYZE)
+  → PROCESSING (`AnalysisProgressStep`: linear bar, "n / total frames" from container
+  METADATA_KEY_VIDEO_FRAME_COUNT, CANCEL → back to confirm) → automatic analysis → RESULTS.
+  Nothing is tracked before ANALYZE; the (possibly dragged) circle sizes the template. ViewModel:
+  `pendingAnalysis` waits for the runner; failure / no reps → back to confirm with the reason; a track
+  for the same mark is reused; restored ViewModel → PROCESSING while tracking, else confirm.
+  `onGetVelocityNumbers`/`onReMark`/`liveSamples`/`placementFrame`/`isTracked`/`isTracking`/
+  `trackingProgress` and runner `partialSamples` removed. Runner bug fixed: `runCatching` swallowed
+  `CancellationException`, so a cancel wrote "Lost the plate" onto the cleared state.
+  (2) `BarPathVideoTracker.trackClip` gained `onFrames(processed, total)`.
+  (3) Per-frame homography: `TrackPoint.homography` (working px) → `BarPathSample.homography` in
+  SOURCE px via `toSourcePx` (H_src = S⁻¹·H·S, S = diag(scale, scale, 1)).
+  (4) RESULTS top = `SetResultPlayer`: ExoPlayer (RESIZE_MODE_FIT) + Canvas overlay. `overlaySegments`
+  maps every reference-frame point through the CURRENT frame's H⁻¹ (`invertHomography`), drawn up to
+  playback time; concentric (liftOff → concentricEnd) in colorScheme.primary 6 px, eccentric
+  (`RepMetrics.eccentricStartMs` + duration — new field, stored as `eccentric_start_ms` in v10) in
+  colorScheme.secondary 4 px; other segments not drawn. Live readout box (`readoutAt`): Speed,
+  Height while inside a rep's series; Average / Peak / ROM of the latest finished rep.
+  (5) `HeightVelocityCharts`: two stacked Canvas charts, one shared time axis (`chartTimeRange`),
+  0 always on the y range; peak (green) / sticking (red) / second peak (amber) on both; playback
+  cursor. `VelocityAtHeight` gained `tMs` (calculator fills it; mapper recovers it from the series).
+  (6) Rep card: `repCardCells` adds PEAK AT HEIGHT + STICKING POINT (3 rows) when metrics exist;
+  TUT = concentric time from the metrics.
+  (7) Tests: `SetResultOverlayTest` (8: inverse homography, current-frame projection under a pan,
+  phase split + up-to-playback, raw fallback, readout, toSourcePx, progress label/chart axis, rep
+  card cells); mapper test updated. Instrumented `VideoSetRegressionTest` (androidTest
+  util/barpath): asset 22778.mp4, tap (1222, 3430) at 3.0 s, 45 cm → asserts 1 rep, ROM 57±3,
+  MCV 0.28±0.03, peak 0.39±0.04 at 19±4 cm, sticking at 34±5 cm; logs analysis time under logcat
+  tag `VideoSetRegression`; SKIPS when the asset is missing. KNOWN GAP: NOT RUN — needs the clip in
+  app/src/androidTest/assets and an ARM phone (`.\gradlew connectedGithubDebugAndroidTest`). Assumes
+  the 4K tap coords are display (rotation-applied) px.
 
 ## Release rules
 

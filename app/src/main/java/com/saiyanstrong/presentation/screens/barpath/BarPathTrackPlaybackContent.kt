@@ -59,32 +59,19 @@ import com.saiyanstrong.presentation.theme.PowerAmber
 import java.io.File
 
 /**
- * The live player: the video plays and loops immediately; the user scrubs to where the lift is and
- * taps the bar to mark it ([onMarkTap] with the tap already in video-pixel space). Tracking runs in
- * the background from the mark point and streams positions into [samples], so the dot follows the
- * bar and a single-colour trail grows behind it — filling in over the first loop, fully live after.
- *
- * Single neon colour (not velocity-coloured): there's no scale in this mode, so a speed colour would
- * imply a real reading it doesn't have (the velocity-coloured [BarPathReplayContent] comes later,
- * after GET VELOCITY NUMBERS). Reuses [computeFittedVideoRect]/[screenToVideoPx] for the letterbox
- * mapping. Ephemeral; this screen IS the on-device tracking-verification tool.
+ * The frame scrubber: the video plays and loops; the user scrubs/pauses on a frame where the bar is
+ * still on the floor and taps the plate hub ([onSegmentTap], tap already in video-pixel space). The
+ * plate circle is then confirmed on the next screen — nothing is tracked here. Reuses
+ * [screenToVideoPx] (RESIZE_MODE_FIT letterbox) for the tap mapping.
  */
 @OptIn(UnstableApi::class)
 @Composable
 fun BarPathTrackPlaybackContent(
     videoPath: String,
-    currentRepSamples: List<BarPathSample>,
     videoWidthPx: Int,
     videoHeightPx: Int,
-    isTracked: Boolean,
-    isTracking: Boolean,
-    trackingProgress: Float,
-    placementFrame: android.graphics.Bitmap?,
-    selections: List<PlateSelectionUi>,
     errorMessage: String?,
     onSegmentTap: (videoX: Float, videoY: Float, atMs: Long) -> Unit,
-    onReMark: () -> Unit,
-    onDone: () -> Unit
 ) {
     val context = LocalContext.current
     val exoPlayer = remember {
@@ -92,7 +79,7 @@ fun BarPathTrackPlaybackContent(
             setMediaItem(MediaItem.fromUri(Uri.fromFile(File(videoPath))))
             repeatMode = Player.REPEAT_MODE_ALL // loop for review
             volume = 0f
-            playWhenReady = true                 // play immediately — the point is to watch
+            playWhenReady = true
             prepare()
         }
     }
@@ -112,59 +99,30 @@ fun BarPathTrackPlaybackContent(
 
     var boxSize by remember { mutableStateOf(Size.Zero) }
 
-    // The last tap point (VIDEO-pixel space), for the magnifier loupe. The selection itself comes
-    // back from the ViewModel as `plateSelection` (the flood-fill result).
-    var lastTap by remember { mutableStateOf<Offset?>(null) }
-    // Placing the current rep (or between reps) whenever a rep isn't currently tracking.
-    val placing = !isTracking
-
-    // When tracking finishes, play the video from the start so the user sees the dot follow.
-    LaunchedEffect(isTracked, isTracking) {
-        if (!isTracking && isTracked && currentRepSamples.size >= 2) {
-            exoPlayer.seekTo(currentRepSamples.first().timestampMs)
-            exoPlayer.play()
-        }
-    }
-
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when {
-                    isTracking -> "Tracking the whole video…"
-                    isTracked -> "Tracked — check the dot follows the plate"
-                    else -> "Pause on a sharp frame and tap the plate hub"
-                },
-                color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-                modifier = Modifier.weight(1f)
-            )
-            if (isTracked || isTracking) {
-                TextButton(onClick = { lastTap = null; onReMark() }) {
-                    Text("RESET", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 12.sp)
-                }
-            }
-        }
+        Text(
+            "Pause where the bar is still on the floor, then tap the plate hub",
+            color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)
+        )
 
         Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .onSizeChanged { boxSize = Size(it.width.toFloat(), it.height.toFloat()) }
-                // Tap the plate → one-tap segmentation (only while placing).
-                .pointerInput(videoWidthPx, videoHeightPx, placing) {
-                    if (!placing) return@pointerInput
+                .pointerInput(videoWidthPx, videoHeightPx) {
                     detectTapGestures { offset ->
                         val videoPx = screenToVideoPx(
                             offset.x, offset.y, boxSize.width, boxSize.height, videoWidthPx, videoHeightPx
                         ) ?: return@detectTapGestures
                         exoPlayer.pause()
-                        lastTap = Offset(videoPx.first, videoPx.second)
                         onSegmentTap(videoPx.first, videoPx.second, exoPlayer.currentPosition)
                     }
                 }
         ) {
             AndroidView(
-                // RESIZE_MODE_FIT = aspect-preserving letterbox, matching computeFittedVideoRect /
-                // screenToVideoPx, so a tap maps to the right video pixel and overlays line up.
+                // RESIZE_MODE_FIT = aspect-preserving letterbox, matching screenToVideoPx.
                 factory = {
                     PlayerView(it).apply {
                         player = exoPlayer
@@ -174,56 +132,6 @@ fun BarPathTrackPlaybackContent(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-            if (videoWidthPx > 0 && videoHeightPx > 0) {
-                if (selections.isNotEmpty()) {
-                    // Placing the current rep: bottom green, top amber.
-                    selections.forEachIndexed { i, sel ->
-                        PlateSelectionOverlay(
-                            sel, videoWidthPx, videoHeightPx,
-                            color = if (i == 0) NeonGreen else PowerAmber,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                } else if (currentRepSamples.size >= 2) {
-                    // Tracking / just-tracked rep: show its dot + trail (played back for confirmation).
-                    TrackTrailOverlay(
-                        samples = currentRepSamples,
-                        playbackMs = playbackMs,
-                        videoWidthPx = videoWidthPx,
-                        videoHeightPx = videoHeightPx,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            // Magnifier loupe — zoomed crop of the paused frame under the tap, so a small/precise
-            // plate feature can be tapped accurately. Pinned top-start.
-            if (placing && placementFrame != null) {
-                lastTap?.let { tap ->
-                    PlacementLoupe(
-                        frame = placementFrame,
-                        centerX = tap.x, centerY = tap.y,
-                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
-                    )
-                }
-            }
-            if (isTracking) {
-                Column(
-                    Modifier.align(Alignment.Center)
-                        .background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator(
-                        progress = { trackingProgress.coerceIn(0f, 1f) },
-                        color = NeonGreen, modifier = Modifier.size(56.dp)
-                    )
-                    Text(
-                        "Tracking… ${(trackingProgress * 100).toInt()}%",
-                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-            }
             errorMessage?.let {
                 Text(
                     it, color = DangerRed, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -247,6 +155,7 @@ fun BarPathTrackPlaybackContent(
                 value = if (durationMs > 0L) (playbackMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
                 onValueChange = { fraction ->
                     if (durationMs > 0L) {
+                        exoPlayer.pause()
                         val target = (fraction * durationMs).toLong()
                         exoPlayer.seekTo(target)
                         playbackMs = target
@@ -255,114 +164,6 @@ fun BarPathTrackPlaybackContent(
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
             )
         }
-
-        if (isTracked && !isTracking) {
-            SaiyanButton(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("GET VELOCITY  >>>", fontWeight = FontWeight.Black, fontSize = 13.sp)
-            }
-        }
-    }
-}
-
-/** Draws the one-tap plate selection over the paused frame: a neon circle at the plate's detected
- * centre with its detected radius + a centre crosshair, so the user sees exactly what got selected.
- * Mapped from video-px through the same fitted-rect letterbox math as everything else. */
-@Composable
-private fun PlateSelectionOverlay(
-    selection: PlateSelectionUi,
-    videoWidthPx: Int,
-    videoHeightPx: Int,
-    color: Color = NeonGreen,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier) {
-        val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-        val scaleX = rect.width / videoWidthPx
-        val scaleY = rect.height / videoHeightPx
-        val cx = rect.left + selection.centerXVideo * scaleX
-        val cy = rect.top + selection.centerYVideo * scaleY
-        val radius = selection.diameterVideo * ((scaleX + scaleY) / 2f) / 2f
-        drawCircle(color, radius = radius, center = Offset(cx, cy), style = Stroke(width = 3.dp.toPx()))
-        val cross = 8.dp.toPx()
-        drawLine(color, Offset(cx - cross, cy), Offset(cx + cross, cy), strokeWidth = 2.dp.toPx())
-        drawLine(color, Offset(cx, cy - cross), Offset(cx, cy + cross), strokeWidth = 2.dp.toPx())
-    }
-}
-
-/**
- * Circular magnifier of the paused frame around the box centre ([centerX],[centerY] in bitmap-px),
- * zoomed 3×, with a crosshair on the exact tracked point — so a small hub can be centred precisely.
- * The crosshair is placed at the box centre's position WITHIN the (edge-clamped) magnified window,
- * so it stays accurate even when the window shifts near a frame edge.
- */
-@Composable
-private fun PlacementLoupe(
-    frame: android.graphics.Bitmap,
-    centerX: Float,
-    centerY: Float,
-    modifier: Modifier = Modifier
-) {
-    val image = remember(frame) { frame.asImageBitmap() }
-    Canvas(modifier.size(110.dp)) {
-        val loupePx = size.minDimension.toInt()
-        val src = loupeSource(centerX.toDouble(), centerY.toDouble(), frame.width, frame.height, loupePx, 3f)
-            ?: return@Canvas
-        val circle = Path().apply {
-            addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-        }
-        clipPath(circle) {
-            drawImage(
-                image = image,
-                srcOffset = IntOffset(src.x, src.y),
-                srcSize = IntSize(src.size, src.size),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(loupePx, loupePx)
-            )
-        }
-        drawCircle(NeonGreen, radius = size.minDimension / 2f, style = Stroke(width = 3.dp.toPx()))
-        // Box centre mapped into the loupe (accounts for edge-clamping of the source window).
-        val cxL = ((centerX - src.x) / src.size) * loupePx
-        val cyL = ((centerY - src.y) / src.size) * loupePx
-        val cross = 10.dp.toPx()
-        drawLine(NeonGreen, Offset(cxL - cross, cyL), Offset(cxL + cross, cyL), strokeWidth = 2.dp.toPx())
-        drawLine(NeonGreen, Offset(cxL, cyL - cross), Offset(cxL, cyL + cross), strokeWidth = 2.dp.toPx())
-    }
-}
-
-/** Single-colour growing trail + a marker dot at the current playback moment. Draws nothing until
- * playback reaches a tracked sample (tracking starts at the mark time), so no phantom dot appears
- * before the marked point. Nothing cached — sample counts are small (one rep), redraw is cheap. */
-@Composable
-private fun TrackTrailOverlay(
-    samples: List<BarPathSample>,
-    playbackMs: Long,
-    videoWidthPx: Int,
-    videoHeightPx: Int,
-    modifier: Modifier = Modifier
-) {
-    // Smoothed once per sample-list change; index-aligned to `samples`. Draws a clean line instead
-    // of the jittery raw per-frame points.
-    val smoothed = remember(samples) { smoothedPathPoints(samples) }
-    Canvas(modifier) {
-        // Latest sample at/before the current playback time; -1 means playback hasn't reached the
-        // first tracked frame yet (before the mark) — draw nothing.
-        val currentIndex = samples.indexOfLast { it.timestampMs <= playbackMs }
-        if (currentIndex < 0 || currentIndex >= smoothed.size) return@Canvas
-        val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-        fun px(p: Pair<Double, Double>) = Offset(
-            rect.left + (p.first.toFloat() / videoWidthPx) * rect.width,
-            rect.top + (p.second.toFloat() / videoHeightPx) * rect.height
-        )
-        for (i in 1..currentIndex) {
-            drawLine(
-                color = NeonGreen.copy(alpha = 0.9f),
-                start = px(smoothed[i - 1]), end = px(smoothed[i]),
-                strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round
-            )
-        }
-        val c = px(smoothed[currentIndex])
-        drawCircle(Color.White, radius = 11.dp.toPx() / 2, center = c)
-        drawCircle(NeonGreen, radius = 11.dp.toPx() / 2, center = c, style = Stroke(width = 3.dp.toPx()))
     }
 }
 

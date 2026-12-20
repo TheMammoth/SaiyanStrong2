@@ -31,5 +31,8 @@ data class BarPathSample(
     val stableXPx: Double? = null,
     val stableYPx: Double? = null,
     val interpolated: Boolean = false,
-    val lowStability: Boolean = false
+    val lowStability: Boolean = false,
+    /** Camera homography of this frame, current → reference frame, row-major 3×3 in source px.
+     * Its inverse maps reference-frame points (the stable path) onto this frame. Null = no motion data. */
+    val homography: DoubleArray? = null
 )

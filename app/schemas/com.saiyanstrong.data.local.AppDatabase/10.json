@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "2d92dc075512ffd71fe8ee83b734f230",
+    "identityHash": "b0c2ba91506dd604fcf7e61f1a444748",
     "entities": [
       {
         "tableName": "exercises",
@@ -444,7 +444,7 @@
       },
       {
         "tableName": "bar_path_metrics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `set_log_id` INTEGER, `exercise_id` INTEGER NOT NULL, `created_at_ms` INTEGER NOT NULL, `peak_velocity_ms` REAL NOT NULL, `mean_concentric_velocity_ms` REAL NOT NULL, `peak_power_watts` REAL NOT NULL, `mean_power_watts` REAL NOT NULL, `range_of_motion_cm` REAL NOT NULL, `bar_path_deviation_cm` REAL NOT NULL, `velocity_zone` TEXT NOT NULL, `series_json` TEXT, `lift_off_ms` INTEGER, `concentric_end_ms` INTEGER, `full_lockout_cm` REAL, `peak_velocity_height_cm` REAL, `sticking_velocity_ms` REAL, `sticking_height_cm` REAL, `second_peak_velocity_ms` REAL, `second_peak_height_cm` REAL, `drift_min_cm` REAL, `drift_max_cm` REAL, `eccentric_duration_ms` INTEGER, `peak_eccentric_velocity_ms` REAL, FOREIGN KEY(`set_log_id`) REFERENCES `set_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`exercise_id`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `set_log_id` INTEGER, `exercise_id` INTEGER NOT NULL, `created_at_ms` INTEGER NOT NULL, `peak_velocity_ms` REAL NOT NULL, `mean_concentric_velocity_ms` REAL NOT NULL, `peak_power_watts` REAL NOT NULL, `mean_power_watts` REAL NOT NULL, `range_of_motion_cm` REAL NOT NULL, `bar_path_deviation_cm` REAL NOT NULL, `velocity_zone` TEXT NOT NULL, `series_json` TEXT, `lift_off_ms` INTEGER, `concentric_end_ms` INTEGER, `full_lockout_cm` REAL, `peak_velocity_height_cm` REAL, `sticking_velocity_ms` REAL, `sticking_height_cm` REAL, `second_peak_velocity_ms` REAL, `second_peak_height_cm` REAL, `drift_min_cm` REAL, `drift_max_cm` REAL, `eccentric_duration_ms` INTEGER, `peak_eccentric_velocity_ms` REAL, `eccentric_start_ms` INTEGER, FOREIGN KEY(`set_log_id`) REFERENCES `set_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`exercise_id`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -589,6 +589,12 @@
             "columnName": "peak_eccentric_velocity_ms",
             "affinity": "REAL",
             "notNull": false
+          },
+          {
+            "fieldPath": "details.eccentricStartMs",
+            "columnName": "eccentric_start_ms",
+            "affinity": "INTEGER",
+            "notNull": false
           }
         ],
         "primaryKey": {
@@ -655,7 +661,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2d92dc075512ffd71fe8ee83b734f230')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b0c2ba91506dd604fcf7e61f1a444748')"
     ]
   }
 }

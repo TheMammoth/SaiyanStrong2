@@ -110,23 +110,14 @@ fun BarPathCaptureScreen(
         return
     }
 
-    // Live player — full-screen: video plays immediately, tap the bar to mark + track live.
+    // Frame scrubber — full-screen: pause on a floor frame and tap the plate hub.
     if (uiState.step == CaptureStep.PLAYER && uiState.videoPath != null) {
-        val liveSamples by viewModel.liveSamples.collectAsStateWithLifecycle()
         BarPathTrackPlaybackContent(
             videoPath = uiState.videoPath!!,
-            currentRepSamples = liveSamples,
             videoWidthPx = uiState.videoWidthPx,
             videoHeightPx = uiState.videoHeightPx,
-            isTracked = uiState.isTracked,
-            isTracking = uiState.isTracking,
-            trackingProgress = uiState.trackingProgress,
-            placementFrame = uiState.placementFrame,
-            selections = uiState.currentMarks.map { it.selection },
             errorMessage = uiState.errorMessage,
-            onSegmentTap = viewModel::onSegmentTap,
-            onReMark = viewModel::onReMark,
-            onDone = viewModel::onGetVelocityNumbers
+            onSegmentTap = viewModel::onSegmentTap
         )
         return
     }
@@ -154,10 +145,15 @@ fun BarPathCaptureScreen(
                     onResetCircle = viewModel::onResetScaleCircle,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
-                    onConfirm = viewModel::onConfirmScale
+                    onConfirm = viewModel::onConfirmScale,
+                    onBack = viewModel::onBackToPlayer
                 )
                 CaptureStep.PLAYER -> Unit // handled full-screen above
-                CaptureStep.PROCESSING -> ProcessingStep(progress = uiState.trackingProgress)
+                CaptureStep.PROCESSING -> AnalysisProgressStep(
+                    framesProcessed = uiState.framesProcessed,
+                    framesTotal = uiState.framesTotal,
+                    onCancel = viewModel::onCancelAnalysis
+                )
                 CaptureStep.RESULTS -> ResultsStep(
                     analysis = uiState.analysis,
                     repResults = uiState.repResults,
@@ -172,6 +168,9 @@ fun BarPathCaptureScreen(
                     onShareRep = viewModel::onShareRep,
                     lifterFacesRight = uiState.lifterFacesRight,
                     onToggleFacing = viewModel::onToggleLifterFacing,
+                    videoPath = uiState.videoPath,
+                    videoWidthPx = uiState.videoWidthPx,
+                    videoHeightPx = uiState.videoHeightPx,
                     onSave = viewModel::onSave
                 )
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
@@ -551,7 +550,8 @@ private fun ScaleStep(
     onResetCircle: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    onBack: () -> Unit
 ) {
     val frame = uiState.calibrationFrame
     val circle = uiState.scaleCircle
@@ -565,7 +565,7 @@ private fun ScaleStep(
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(
-            "Check the circle sits on the plate's outer rim. Drag its edge to fix it.",
+            "Confirm the plate: the circle should sit on its outer rim. Drag its edge to fix it.",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
@@ -671,6 +671,9 @@ private fun ScaleStep(
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                Text("TAP AGAIN", fontSize = 12.sp)
+            }
             OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
                 Text("RESET CIRCLE", fontSize = 12.sp)
             }
@@ -688,27 +691,6 @@ private fun ScaleStep(
 /** How close (dp) to the circle's edge a drag must start to resize it. */
 private const val EDGE_GRAB_DP = 28
 
-@Composable
-private fun ProcessingStep(progress: Float = 0f) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // A determinate ring once tracking reports progress, so a slow extraction never looks
-        // frozen; indeterminate before the first frame lands (and for the fast analyze pass).
-        if (progress > 0f) {
-            CircularProgressIndicator(progress = { progress }, color = NeonGreen)
-        } else {
-            CircularProgressIndicator(color = NeonGreen)
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(
-            if (progress > 0f) "Tracking the marker… ${(progress * 100).toInt()}%" else "Tracking the marker…",
-            color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp
-        )
-    }
-}
 
 @Composable
 private fun ResultsStep(
@@ -724,6 +706,9 @@ private fun ResultsStep(
     onShareRep: () -> Unit = {},
     lifterFacesRight: Boolean = true,
     onToggleFacing: () -> Unit = {},
+    videoPath: String? = null,
+    videoWidthPx: Int = 0,
+    videoHeightPx: Int = 0,
     onSave: () -> Unit
 ) {
     if (analysis == null) return
@@ -744,7 +729,11 @@ private fun ResultsStep(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
-        if (calibrationFrame != null && trackedSamples.size >= 2) {
+        val repMetrics = repResults.mapNotNull { it.analysis.metrics }
+        if (videoPath != null && repMetrics.isNotEmpty() && trackedSamples.size >= 2) {
+            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics)
+            Spacer(Modifier.height(16.dp))
+        } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
                 "TRACKED PATH — should follow the bar in a clean line", color = PowerAmber, fontSize = 11.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 6.dp)

@@ -4,8 +4,9 @@ package com.saiyanstrong.domain.model
  * (up positive) and horizontal position relative to lift-off — metres, m/s, ms. */
 data class SeriesPoint(val tMs: Long, val heightM: Double, val velocityMs: Double, val xM: Double)
 
-/** A velocity reading and the bar height (above the rep's floor) where it happened. */
-data class VelocityAtHeight(val velocityMs: Double, val heightCm: Double)
+/** A velocity reading, the bar height (above the rep's floor) where it happened, and when
+ * ([tMs] video time; -1 when unknown). */
+data class VelocityAtHeight(val velocityMs: Double, val heightCm: Double, val tMs: Long = -1)
 
 /**
  * Per-rep metrics from the offline video pipeline (compensated track → metres → uniform grid →
@@ -32,6 +33,8 @@ data class RepMetrics(
     val eccentricDurationMs: Long?,
     val peakEccentricVelocityMs: Double?,
     val series: List<SeriesPoint>,
+    /** Video time the lowering phase starts (ends at + [eccentricDurationMs]); null with it. */
+    val eccentricStartMs: Long? = null,
 )
 
 /** "towards the body" / "away from the body" for a horizontal drift of [dxCm] (+ = right of the

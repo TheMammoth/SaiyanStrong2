@@ -1,0 +1,129 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.model.VelocityAtHeight
+import com.saiyanstrong.presentation.theme.DangerRed
+import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.PowerAmber
+
+/** Shared time axis of the stacked charts: first to last series sample over all reps (ms). */
+internal fun chartTimeRange(reps: List<RepMetrics>): LongRange? {
+    val times = reps.flatMap { it.series }.map { it.tMs }
+    if (times.size < 2) return null
+    val first = times.min()
+    val last = times.max()
+    return if (last > first) first..last else null
+}
+
+/** Y range covering [values] (and 0, so the baseline is always on the chart), padded 5%. */
+internal fun chartValueRange(values: List<Double>): ClosedFloatingPointRange<Double> {
+    val lo = minOf(0.0, values.minOrNull() ?: 0.0)
+    val hi = maxOf(0.0, values.maxOrNull() ?: 0.0)
+    val pad = (hi - lo).coerceAtLeast(1e-6) * 0.05
+    return (lo - pad)..(hi + pad)
+}
+
+/**
+ * Height (cm) on top, velocity (m/s) below — two charts, ONE time axis (never one chart with two
+ * y-axes). Peak, sticking point and second peak are marked on both; a cursor follows playback.
+ */
+@Composable
+fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, modifier: Modifier = Modifier) {
+    val time = chartTimeRange(reps) ?: return
+    val heights = chartValueRange(reps.flatMap { r -> r.series.map { it.heightM * 100 } })
+    val velocities = chartValueRange(reps.flatMap { r -> r.series.map { it.velocityMs } })
+    val line = MaterialTheme.colorScheme.primary
+    val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+    Column(modifier) {
+        ChartTitle("HEIGHT (cm)", "%.0f … %.0f".format(heights.start, heights.endInclusive))
+        SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 }, marker = { it.heightCm })
+        ChartTitle("VELOCITY (m/s)", "%.2f … %.2f".format(velocities.start, velocities.endInclusive))
+        SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs }, marker = { it.velocityMs })
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            AxisLabel("0 s", Modifier.weight(1f))
+            AxisLabel("%.1f s".format((time.last - time.first) / 1000.0))
+        }
+        Row(Modifier.padding(top = 4.dp)) {
+            Legend("● peak", NeonGreen)
+            Legend("● sticking point", DangerRed)
+            Legend("● second peak", PowerAmber)
+        }
+    }
+}
+
+@Composable
+private fun SeriesChart(
+    reps: List<RepMetrics>,
+    time: LongRange,
+    range: ClosedFloatingPointRange<Double>,
+    currentMs: Long,
+    lineColor: Color,
+    axisColor: Color,
+    value: (com.saiyanstrong.domain.model.SeriesPoint) -> Double,
+    marker: (VelocityAtHeight) -> Double,
+) {
+    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        fun x(tMs: Long) = ((tMs - time.first).toFloat() / (time.last - time.first)) * size.width
+        fun y(v: Double) = (size.height * (1 - (v - range.start) / (range.endInclusive - range.start))).toFloat()
+        drawLine(axisColor, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), strokeWidth = 1f)
+        reps.forEach { rep ->
+            if (rep.series.size < 2) return@forEach
+            val path = Path()
+            rep.series.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.tMs), y(value(p))) else path.lineTo(x(p.tMs), y(value(p))) }
+            drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
+            drawMarker(rep.peakVelocity, NeonGreen, ::x, ::y, marker)
+            rep.stickingPoint?.let { drawMarker(it, DangerRed, ::x, ::y, marker) }
+            rep.secondPeak?.let { drawMarker(it, PowerAmber, ::x, ::y, marker) }
+        }
+        if (currentMs in time) drawLine(axisColor, Offset(x(currentMs), 0f), Offset(x(currentMs), size.height), strokeWidth = 2f)
+    }
+}
+
+private fun DrawScope.drawMarker(
+    point: VelocityAtHeight,
+    color: Color,
+    x: (Long) -> Float,
+    y: (Double) -> Float,
+    value: (VelocityAtHeight) -> Double,
+) {
+    if (point.tMs < 0) return
+    drawLine(color.copy(alpha = 0.35f), Offset(x(point.tMs), 0f), Offset(x(point.tMs), size.height), strokeWidth = 1f)
+    drawCircle(color, radius = 4.dp.toPx(), center = Offset(x(point.tMs), y(value(point))))
+}
+
+@Composable
+private fun ChartTitle(title: String, range: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
+        Text(title, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        AxisLabel(range)
+    }
+}
+
+@Composable
+private fun AxisLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = modifier)
+}
+
+@Composable
+private fun Legend(text: String, color: Color) {
+    Text(text, color = color, fontSize = 10.sp, modifier = Modifier.padding(end = 12.dp))
+}
