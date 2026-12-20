@@ -73,6 +73,13 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setDefaultRestSeconds(seconds)
     }
 
+    override fun getPlateDiameterCm(): Flow<Double> =
+        userPreferencesDataStore.plateDiameterCm
+
+    override suspend fun setPlateDiameterCm(cm: Double) {
+        userPreferencesDataStore.setPlateDiameterCm(cm)
+    }
+
     override fun getOnboardingComplete(): Flow<Boolean> =
         userPreferencesDataStore.onboardingComplete
 

@@ -63,7 +63,10 @@ class BarPathTrackingRunner @Inject constructor(
             val samples = runCatching {
                 videoTracker.trackRep(
                     videoPath = videoPath,
-                    bottom = RepMark(bottom.tap.xPx.toDouble(), bottom.tap.yPx.toDouble(), bottom.atMs),
+                    bottom = RepMark(
+                        bottom.tap.xPx.toDouble(), bottom.tap.yPx.toDouble(), bottom.atMs,
+                        plateRadiusPx = bottom.selection.diameterVideo / 2.0
+                    ),
                     top = RepMark(top.tap.xPx.toDouble(), top.tap.yPx.toDouble(), top.atMs),
                     onProgress = { p -> _state.update { it.copy(progress = p, partialSamples = acc.toList()) } },
                     onSample = { s -> acc.add(s); _state.update { it.copy(partialSamples = acc.toList()) } }

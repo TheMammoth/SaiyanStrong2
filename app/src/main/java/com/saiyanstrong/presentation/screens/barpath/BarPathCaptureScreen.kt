@@ -11,6 +11,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,11 +70,15 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.TelemetryGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.util.barpath.BarPathVideoRecorder
+import com.saiyanstrong.util.barpath.metersPerPixel
+import com.saiyanstrong.util.barpath.scaleLabel
+import kotlin.math.abs
+import kotlin.math.hypot
 
-private val MarkerGreen = Color(0xFF39FF14)
 
 /**
  * The VBT flow: record (or import) a set → tap the marker → WATCH the marker tracked over playback
@@ -145,9 +151,9 @@ fun BarPathCaptureScreen(
                 CaptureStep.SCALE -> ScaleStep(
                     uiState = uiState,
                     isStandalone = viewModel.isStandalone,
-                    onTap = viewModel::onScaleTap,
-                    onResetPoints = viewModel::onResetScalePoints,
-                    onReferenceLengthChanged = viewModel::onReferenceLengthChanged,
+                    onCircleRadius = viewModel::onScaleCircleRadius,
+                    onResetCircle = viewModel::onResetScaleCircle,
+                    onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onConfirm = viewModel::onConfirmScale
                 )
@@ -157,6 +163,7 @@ fun BarPathCaptureScreen(
                     analysis = uiState.analysis,
                     repResults = uiState.repResults,
                     cameraWarning = uiState.cameraWarning,
+                    scaleLabel = uiState.scaleLabel,
                     calibrationFrame = uiState.calibrationFrame,
                     trackedSamples = uiState.trackedSamples,
                     canReplay = uiState.trackedFrames.size >= 2 && uiState.videoPath != null &&
@@ -539,25 +546,25 @@ private fun CalibrationControls(
 private fun ScaleStep(
     uiState: BarPathCaptureUiState,
     isStandalone: Boolean,
-    onTap: (TapPoint) -> Unit,
-    onResetPoints: () -> Unit,
-    onReferenceLengthChanged: (String) -> Unit,
+    onCircleRadius: (Float) -> Unit,
+    onResetCircle: () -> Unit,
+    onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
     onConfirm: () -> Unit
 ) {
     val frame = uiState.calibrationFrame
+    val circle = uiState.scaleCircle
+    val latestCircle by rememberUpdatedState(circle)
     var boxWidthPx by remember { mutableStateOf(1f) }
     var boxHeightPx by remember { mutableStateOf(1f) }
-
-    val instruction = when {
-        uiState.calibrationPoint1 == null -> "Tap one edge of a weight plate."
-        uiState.calibrationPoint2 == null -> "Now tap the opposite edge of that same plate."
-        else -> "Ready — RESET POINTS to redo, or ANALYZE."
-    }
+    val plateCm = uiState.plateDiameterCm.replace(',', '.').toDoubleOrNull()
+    val liveScale = if (circle != null && circle.diameterVideo > 0f && plateCm != null && plateCm > 0.0) {
+        scaleLabel(metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.diameterVideo.toDouble()))
+    } else null
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(
-            instruction,
+            "Check the circle sits on the plate's outer rim. Drag its edge to fix it.",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
@@ -569,23 +576,60 @@ private fun ScaleStep(
                     .aspectRatio(frame.width.toFloat() / frame.height.toFloat())
                     .onSizeChanged { size -> boxWidthPx = size.width.toFloat(); boxHeightPx = size.height.toFloat() }
                     .pointerInput(frame) {
-                        detectTapGestures { offset ->
-                            val scaleX = frame.width / boxWidthPx
-                            val scaleY = frame.height / boxHeightPx
-                            onTap(TapPoint(offset.x * scaleX, offset.y * scaleY))
-                        }
+                        // Drag that STARTS on the circle's edge resizes it (radius = finger's distance
+                        // from the centre); a drag anywhere else does nothing.
+                        var resizing = false
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                val c = latestCircle
+                                resizing = c != null && run {
+                                    val sx = boxWidthPx / frame.width
+                                    val sy = boxHeightPx / frame.height
+                                    val radiusOnScreen = c.diameterVideo / 2f * (sx + sy) / 2f
+                                    val fromCentre = hypot(start.x - c.centerXVideo * sx, start.y - c.centerYVideo * sy)
+                                    abs(fromCentre - radiusOnScreen) <= EDGE_GRAB_DP.dp.toPx()
+                                }
+                            },
+                            onDragEnd = { resizing = false },
+                            onDragCancel = { resizing = false },
+                            onDrag = { change, _ ->
+                                val c = latestCircle
+                                if (resizing && c != null) {
+                                    change.consume()
+                                    val videoX = change.position.x * frame.width / boxWidthPx
+                                    val videoY = change.position.y * frame.height / boxHeightPx
+                                    onCircleRadius(hypot(videoX - c.centerXVideo, videoY - c.centerYVideo))
+                                }
+                            }
+                        )
                     }
             ) {
                 Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
-                Canvas(Modifier.fillMaxSize()) {
-                    val scaleX = boxWidthPx / frame.width
-                    val scaleY = boxHeightPx / frame.height
-                    uiState.calibrationPoint1?.let {
-                        drawCircle(color = MarkerGreen, radius = 12f, center = Offset(it.xPx * scaleX, it.yPx * scaleY))
+                if (circle != null) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val sx = size.width / frame.width
+                        val sy = size.height / frame.height
+                        val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
+                        val radius = circle.diameterVideo / 2f * (sx + sy) / 2f
+                        drawCircle(NeonGreen, radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
+                        // Grab handles where the horizontal diameter is measured.
+                        drawCircle(NeonGreen, radius = 7.dp.toPx(), center = Offset(center.x - radius, center.y))
+                        drawCircle(NeonGreen, radius = 7.dp.toPx(), center = Offset(center.x + radius, center.y))
+                        drawLine(
+                            NeonGreen.copy(alpha = 0.6f), Offset(center.x - radius, center.y), Offset(center.x + radius, center.y),
+                            strokeWidth = 1.5.dp.toPx()
+                        )
                     }
-                    uiState.calibrationPoint2?.let {
-                        drawCircle(color = MarkerGreen, radius = 12f, center = Offset(it.xPx * scaleX, it.yPx * scaleY))
-                    }
+                }
+                liveScale?.let {
+                    Text(
+                        it, color = TelemetryGreen, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    )
                 }
             }
         }
@@ -593,9 +637,9 @@ private fun ScaleStep(
         Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
-            value = uiState.referenceLengthCm,
-            onValueChange = onReferenceLengthChanged,
-            label = { Text("Reference length in cm (a plate is ~45)", fontSize = 12.sp) },
+            value = uiState.plateDiameterCm,
+            onValueChange = onPlateDiameterChanged,
+            label = { Text("Plate diameter in cm (45 for 20/25 kg plates and bumpers)", fontSize = 12.sp) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NeonGreen,
@@ -626,8 +670,8 @@ private fun ScaleStep(
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onResetPoints, modifier = Modifier.weight(1f)) {
-                Text("RESET POINTS", fontSize = 12.sp)
+            OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
+                Text("RESET CIRCLE", fontSize = 12.sp)
             }
             SaiyanButton(onClick = onConfirm, modifier = Modifier.weight(1f)) {
                 Text("ANALYZE", fontWeight = FontWeight.Black)
@@ -639,6 +683,9 @@ private fun ScaleStep(
         }
     }
 }
+
+/** How close (dp) to the circle's edge a drag must start to resize it. */
+private const val EDGE_GRAB_DP = 28
 
 @Composable
 private fun ProcessingStep(progress: Float = 0f) {
@@ -667,6 +714,7 @@ private fun ResultsStep(
     analysis: BarPathAnalysis?,
     repResults: List<RepResult> = emptyList(),
     cameraWarning: String? = null,
+    scaleLabel: String? = null,
     calibrationFrame: Bitmap? = null,
     trackedSamples: List<BarPathSample> = emptyList(),
     canReplay: Boolean = false,
@@ -682,6 +730,12 @@ private fun ResultsStep(
             Text(
                 "⚠ $cameraWarning", color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
+        scaleLabel?.let {
+            Text(
+                "Scale: $it", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
         }
         if (calibrationFrame != null && trackedSamples.size >= 2) {

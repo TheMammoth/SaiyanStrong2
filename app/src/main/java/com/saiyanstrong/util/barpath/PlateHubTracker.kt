@@ -96,6 +96,7 @@ class PlateHubTracker @Inject constructor(
             trackHub(
                 frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
                 reference = ReferenceTap(refUs, bottom.xPx, bottom.yPx),
+                plateRadiusPx = bottom.plateRadiusPx,
                 orbStride = ORB_FRAME_STRIDE,
                 timings = timings,
                 onPoint = { p ->
@@ -172,7 +173,7 @@ private class TrackingFailed(val failure: HubTrackResult.Failure) : Exception(fa
  * the reference frame. With [orbStride] > 1, ORB runs only every n-th frame of each pass and the
  * frames in between get homographies interpolated in time. [motion] = false skips all of it.
  *
- * @param plateRadiusPx plate radius in IMAGE px; null → [PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION] · width.
+ * @param plateRadiusPx plate radius in SOURCE px (like the tap); null → [PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION] · width.
  * @param onPoint called for every point as it's produced (backward-pass points arrive in reverse time
  * order; [TrackPoint.xRef]/[yRef] are only final in the returned result).
  */
@@ -199,7 +200,7 @@ internal suspend fun trackHub(
     fun startFromPending(frameWidth: Int) {
         val (refTs, refGray) = pending.removeAt(pending.lastIndex)
         try {
-            val radius = plateRadiusPx ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
+            val radius = plateRadiusPx?.times(scale) ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
             val s = HubSession.create(refGray, refTs, reference, scale, radius, motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s

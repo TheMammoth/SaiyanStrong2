@@ -14,7 +14,9 @@ import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.util.ConcentricDetector
 import com.saiyanstrong.domain.util.RepSegmenter
-import com.saiyanstrong.util.barpath.PlateHubTracker
+import com.saiyanstrong.util.barpath.PlateCircleDetector
+import com.saiyanstrong.util.barpath.metersPerPixel
+import com.saiyanstrong.util.barpath.scaleLabel
 import com.saiyanstrong.util.barpath.cameraStabilityWarning
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.LiftPhase
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -80,9 +83,13 @@ data class BarPathCaptureUiState(
     val colorProfile: MarkerColorProfile? = null,
     /** Playback time (ms) of the first (bottom) mark — used to extract the scale-step still. */
     val markMs: Long? = null,
-    val calibrationPoint1: TapPoint? = null,
-    val calibrationPoint2: TapPoint? = null,
-    val referenceLengthCm: String = "45",
+    /** SCALE step: the plate circle on the reference frame (rep 1's bottom tap), draggable to fix. Its
+     * diameter is the plate's HORIZONTAL diameter in video px. */
+    val scaleCircle: PlateSelectionUi? = null,
+    /** Real plate diameter (cm); prefilled from the last saved value. */
+    val plateDiameterCm: String = "45",
+    /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
+    val scaleLabel: String? = null,
     val weightKgInput: String = "",
     val errorMessage: String? = null,
     val analysis: BarPathAnalysis? = null,
@@ -128,7 +135,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val exerciseRepository: ExerciseRepository,
     private val sessionShareImageSaver: SessionShareImageSaver,
-    private val trackingRunner: BarPathTrackingRunner
+    private val trackingRunner: BarPathTrackingRunner,
+    private val plateCircleDetector: PlateCircleDetector
 ) : ViewModel() {
 
     private fun applyTrackState(st: SetTrackState) {
@@ -486,9 +494,19 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
             val state = _uiState.value
-            // Markerless: any tap registers (no colour gate); the circle shows the hub template area.
-            val hubDiameter = state.videoWidthPx * PlateHubTracker.DEFAULT_TEMPLATE_SIDE_WIDTH_FRACTION.toFloat()
-            val sel = PlateSelectionUi(videoX, videoY, hubDiameter)
+            // Any tap registers (no colour gate). BOTTOM tap: find the plate around it (Hough) — the
+            // circle is drawn, sizes the tracker's template, and later sets the scale. TOP tap: same
+            // plate, so reuse the bottom's size centred on the tap.
+            val sel = state.currentMarks.firstOrNull()?.let { bottom ->
+                PlateSelectionUi(videoX, videoY, bottom.selection.diameterVideo)
+            } ?: run {
+                val circle = frame?.let { plateCircleDetector.detect(it, videoX.toDouble(), videoY.toDouble()) }
+                if (circle != null) {
+                    PlateSelectionUi(circle.centerX.toFloat(), circle.centerY.toFloat(), (2 * circle.radiusPx).toFloat())
+                } else {
+                    PlateSelectionUi(videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat())
+                }
+            }
             val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             val newCurrent = state.currentMarks + mark
             if (newCurrent.size >= 2) {
@@ -525,15 +543,11 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
-    /** SCALE step — taps place the two ends of a known-length reference (a plate is ~45 cm). A tap
-     * after both are placed restarts the pair. */
-    fun onScaleTap(point: TapPoint) {
+    /** SCALE step — the user dragged the circle's edge: new radius in video px. */
+    fun onScaleCircleRadius(radiusPx: Float) {
         _uiState.update { state ->
-            when {
-                state.calibrationPoint1 == null -> state.copy(calibrationPoint1 = point)
-                state.calibrationPoint2 == null -> state.copy(calibrationPoint2 = point)
-                else -> state.copy(calibrationPoint1 = point, calibrationPoint2 = null)
-            }
+            val circle = state.scaleCircle ?: return@update state
+            state.copy(scaleCircle = circle.copy(diameterVideo = 2 * radiusPx.coerceAtLeast(MIN_SCALE_RADIUS_PX)))
         }
     }
 
@@ -560,20 +574,23 @@ class BarPathCaptureViewModel @Inject constructor(
         return MarkerColorProfile.sample((sumR / count).toInt(), (sumG / count).toInt(), (sumB / count).toInt())
     }
 
-    fun onResetScalePoints() {
-        _uiState.update { it.copy(calibrationPoint1 = null, calibrationPoint2 = null) }
+    /** SCALE step — restore the circle found at rep 1's bottom tap. */
+    fun onResetScaleCircle() {
+        val detected = trackingRunner.state.value.completedReps.firstOrNull()?.bottomMark?.selection ?: return
+        _uiState.update { it.copy(scaleCircle = detected) }
     }
 
-    fun onReferenceLengthChanged(cm: String) {
-        _uiState.update { it.copy(referenceLengthCm = cm) }
+    fun onPlateDiameterChanged(cm: String) {
+        _uiState.update { it.copy(plateDiameterCm = cm) }
     }
 
-    /** PLAYER → SCALE: user wants real velocity numbers. Extract a still frame at the mark point to
-     * tap the plate on, then collect the plate-scale + weight. */
+    /** PLAYER → SCALE: user wants real velocity numbers. Extract the reference frame (rep 1's bottom
+     * tap) and show the plate circle found there for the user to confirm/fix, plus diameter + weight. */
     fun onGetVelocityNumbers() {
         val state = _uiState.value
         val videoPath = state.videoPath ?: return
-        val atMs = state.markMs ?: 0L
+        val firstBottom = trackingRunner.state.value.completedReps.firstOrNull()?.bottomMark
+        val atMs = firstBottom?.atMs ?: state.markMs ?: 0L
         // Keep the runner's completed reps — onConfirmScale reads them for per-rep analysis.
         _uiState.update { it.copy(isPreparingVideo = true) }
         viewModelScope.launch(Dispatchers.Default) {
@@ -582,7 +599,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 if (frame != null) {
                     it.copy(
                         step = CaptureStep.SCALE, calibrationFrame = frame, isPreparingVideo = false,
-                        calibrationPoint1 = null, calibrationPoint2 = null, errorMessage = null
+                        scaleCircle = firstBottom?.selection, errorMessage = null
                     )
                 } else {
                     it.copy(step = CaptureStep.ERROR, isPreparingVideo = false, errorMessage = "Couldn't read a frame for scaling.")
@@ -592,26 +609,25 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     /**
-     * SCALE → analyze. Reuses the samples already tracked in [onTrackAndPlay] (no re-track); scales
-     * pixels→meters from the two plate-edge taps; analyzes over the auto-detected concentric
+     * SCALE → analyze. Reuses the samples already tracked (no re-track); scales pixels→meters from
+     * the plate circle (metersPerPixel = plate diameter / HORIZONTAL diameter in px); analyzes over the auto-detected concentric
      * (ascent) window ([ConcentricDetector]) so a full descend-then-ascend clip doesn't net ~0.
      */
     fun onConfirmScale() {
         val state = _uiState.value
-        val p1 = state.calibrationPoint1
-        val p2 = state.calibrationPoint2
-        val referenceCm = state.referenceLengthCm.toDoubleOrNull()
+        val circle = state.scaleCircle
+        val plateCm = state.plateDiameterCm.replace(',', '.').toDoubleOrNull()
         val videoPath = state.videoPath
         val completedReps = trackingRunner.state.value.completedReps
         val samples = completedReps.flatMap { it.samples } // all reps' samples, time-ordered
         val massKg = if (isStandalone) state.weightKgInput.toDoubleOrNull() else knownWeightKg
 
-        if (p1 == null || p2 == null) {
-            _uiState.update { it.copy(errorMessage = "Tap each edge of a plate (~45 cm across) to set the scale.") }
+        if (circle == null || circle.diameterVideo <= 0f) {
+            _uiState.update { it.copy(errorMessage = "Drag the circle's edge onto the plate's rim to set the scale.") }
             return
         }
-        if (referenceCm == null || referenceCm <= 0.0) {
-            _uiState.update { it.copy(errorMessage = "Enter a valid reference length in cm.") }
+        if (plateCm == null || plateCm !in 10.0..60.0) {
+            _uiState.update { it.copy(errorMessage = "Enter the plate diameter in cm (10–60; 45 for 20/25 kg plates).") }
             return
         }
         if (isStandalone && (massKg == null || massKg <= 0.0)) {
@@ -620,8 +636,9 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         if (videoPath == null || samples.size < 2) return
 
-        val pixelDistance = hypot((p2.xPx - p1.xPx).toDouble(), (p2.yPx - p1.yPx).toDouble())
-        val pixelsPerMeter = pixelDistance / (referenceCm / 100.0)
+        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.diameterVideo.toDouble())
+        val pixelsPerMeter = 1.0 / mPerPx
+        viewModelScope.launch { userRepository.setPlateDiameterCm(plateCm) }
 
         // Per-rep windows come straight from the tracked reps' marks — no guessing.
         val markWindows = repWindowsFromCompleted(completedReps)
@@ -662,6 +679,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 it.copy(
                     step = CaptureStep.RESULTS, repResults = reps,
                     cameraWarning = cameraStabilityWarning(samples.map { s -> s.lowStability }),
+                    scaleLabel = scaleLabel(mPerPx),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples
                 )
             }
@@ -722,7 +740,7 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onRetry() {
         calibratedProfile = null
         trackingRunner.clear()
-        _uiState.value = BarPathCaptureUiState()
+        _uiState.value = BarPathCaptureUiState(plateDiameterCm = _uiState.value.plateDiameterCm)
     }
 
     // Declared LAST so every StateFlow it touches (_liveSamples/_uiState) is initialised before the
@@ -731,5 +749,16 @@ class BarPathCaptureViewModel @Inject constructor(
         // Mirror/restore the app-scoped tracking pass, so leaving the screen and coming back (or
         // backgrounding) doesn't interrupt a set — a fresh ViewModel restores from the runner.
         viewModelScope.launch { trackingRunner.state.collect { applyTrackState(it) } }
+        viewModelScope.launch {
+            val cm = userRepository.getPlateDiameterCm().first()
+            _uiState.update { it.copy(plateDiameterCm = formatCm(cm)) }
+        }
+    }
+
+    private companion object {
+        /** Smallest radius a dragged scale circle may shrink to (video px). */
+        const val MIN_SCALE_RADIUS_PX = 5f
+
+        fun formatCm(cm: Double): String = if (cm == Math.rint(cm)) cm.toLong().toString() else cm.toString()
     }
 }

@@ -21,6 +21,9 @@ interface UserRepository {
     fun getDefaultRestSeconds(): Flow<Int>
     suspend fun setDefaultRestSeconds(seconds: Int)
 
+    fun getPlateDiameterCm(): Flow<Double>
+    suspend fun setPlateDiameterCm(cm: Double)
+
     fun getOnboardingComplete(): Flow<Boolean>
     suspend fun setOnboardingComplete(complete: Boolean)
 

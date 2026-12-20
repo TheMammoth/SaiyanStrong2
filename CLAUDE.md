@@ -3521,6 +3521,33 @@ _(Claude Code appends here after each completed task)_
   matters: with it disabled the still-camera and featureless tests fail (lifter features hijack
   the homography). KNOWN GAP: no device timing yet — run a 20 s clip and read the logcat line to
   decide on the stride; the 20%/30-inlier thresholds are first-pass.
+- [x] Plate-based scale replaces the manual two-tap calibration (v0.73.0 — also the first release
+  of the markerless tracker / camera compensation / MediaCodec decode work above).
+  (1) `util/barpath/PlateCircleDetector`: on each rep's BOTTOM tap, `Imgproc.HoughCircles`
+  (HOUGH_GRADIENT, dp 1, Canny 100, accumulator 30) on a square region around the tap (half-side
+  1.15 × the max radius, scaled to ≤ 480 px), radius 0.08–0.30 × frame width; picks the circle
+  whose centre is closest to the tap AND contains it. Then `horizontalRadius` measures the
+  HORIZONTAL radius from the strongest |I(x+1)−I(x−1)| edge (5 rows through the centre) within
+  ±30% of the Hough radius on each side — a camera above the bar sees the plate slightly oval, and
+  only the horizontal diameter is true size. Nothing found → a default circle (0.09 × width) at the
+  tap, flagged `detected = false`. TOP taps reuse the bottom's diameter.
+  (2) The circle is what the player draws, and its radius now feeds the tracker:
+  `RepMark.plateRadiusPx` (source px) → `trackHub(plateRadiusPx)` (now SOURCE px, × frame scale),
+  replacing the 0.09 × width default for template size, search margin and ORB mask band.
+  (3) SCALE step: shows rep 1's reference frame (bottom tap) with the detected circle; a drag that
+  starts within 28 dp of the edge sets radius = finger's distance from the centre; RESET CIRCLE
+  restores the detected one. Plate diameter field (DataStore `plate_diameter_cm`, default 45,
+  clamped 10–60, saved on ANALYZE, `UserRepository.get/setPlateDiameterCm`). Live debug label
+  "1 px = 1.2 mm" over the frame; the results screen repeats it as "Scale: …".
+  metersPerPixel = plateDiameterMeters / circle diameter px. `calibrationPoint1/2`,
+  `referenceLengthCm`, `onScaleTap`, `onResetScalePoints` removed.
+  Tests: `PlateCircleDetectorTest` (7, real OpenCV): plate found + centre/radius within 2–3 px,
+  oval plate → horizontal radius (verified: with the horizontal step disabled this test fails),
+  two plates → the tapped one, none → fallback, closest-must-contain-tap, edge profile incl. a
+  frame-cut side, scale maths + label. KNOWN GAP: Hough params are first-pass on synthetic plates;
+  real gym footage (rack uprights, other plates, motion blur) is unverified — if the circle is
+  often wrong, drag-to-fix is the escape hatch and the accumulator threshold is the first knob.
+  versionCode 102, versionName 0.73.0.
 
 ## Release rules
 

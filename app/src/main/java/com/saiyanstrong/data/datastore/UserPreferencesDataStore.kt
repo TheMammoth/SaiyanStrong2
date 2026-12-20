@@ -2,6 +2,7 @@ package com.saiyanstrong.data.datastore
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -28,6 +29,7 @@ private val HIGH_SPEED_MODE_ENABLED         = booleanPreferencesKey("high_speed_
 private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_archetype")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
+private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
 
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
@@ -73,6 +75,16 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setDefaultRestSeconds(seconds: Int) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[DEFAULT_REST_SECONDS] = seconds.coerceIn(10, 600)
+        }
+    }
+
+    /** Real diameter of the plate used as the bar-path scale reference (45 cm = 20/25 kg plates and bumpers). */
+    val plateDiameterCm: Flow<Double> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[PLATE_DIAMETER_CM] ?: 45.0 }
+
+    suspend fun setPlateDiameterCm(cm: Double) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[PLATE_DIAMETER_CM] = cm.coerceIn(10.0, 60.0)
         }
     }
 

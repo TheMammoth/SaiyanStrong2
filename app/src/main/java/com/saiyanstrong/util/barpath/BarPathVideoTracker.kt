@@ -3,8 +3,9 @@ package com.saiyanstrong.util.barpath
 import com.saiyanstrong.domain.model.BarPathSample
 import javax.inject.Inject
 
-/** One user tap on the plate: full-res, rotation-applied video pixels + the video time it was made at. */
-data class RepMark(val xPx: Double, val yPx: Double, val atMs: Long)
+/** One user tap on the plate: full-res, rotation-applied video pixels + the video time it was made at.
+ * [plateRadiusPx] = the plate's detected radius in the same px (null → tracker default). */
+data class RepMark(val xPx: Double, val yPx: Double, val atMs: Long, val plateRadiusPx: Double? = null)
 
 /**
  * Tracks the plate through ONE rep of an offline (recorded/uploaded) video, bounded by the user's
