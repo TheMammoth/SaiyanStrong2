@@ -3428,6 +3428,35 @@ _(Claude Code appends here after each completed task)_
   different paths — NCC absorbs brightness offsets; check on device. Depth correction
   (`apparentDiameterPx`) is not emitted by this tracker.
   versionCode 101, versionName 0.72.0.
+- [x] OpenCV 4.14.0 + `VideoFrameSource` (data layer), no version bump (not wired into any flow yet).
+  (1) OpenCV 4.11.0 → 4.14.0 (latest 4.x on Maven Central; 5.1.0 exists but is a major bump and
+  the tracker uses `TrackerVit`/`calcOpticalFlowPyrLK`). Init stays the idempotent, lazy
+  `OpenCvInitializer.ensureInitialized()` (`initLocal()`) — OpenCV is process-global native state
+  with no instance to inject, and loading 24 MB of .so at app start would tax non-VBT users, so no
+  Hilt provider. abiFilters arm64-v8a + armeabi-v7a confirmed in the built APK. Size: native libs
+  24.66 MB (arm64) + 16.05 MB (armv7) = 40.7 MB, stored uncompressed (+2.5 MB vs 4.11.0's
+  38.2 MB); Java classes.jar 0.44 MB; debug APK 100.0 → 102.3 MB. Per device (AAB/ABI split)
+  ≈ 24.7 MB. The AAR's x86/x86_64 libs (105 MB) are what abiFilters keeps out.
+  (2) `data/video/VideoFrameSource.frames(path): Flow<AnalysisFrame>` — MediaExtractor +
+  MediaCodec sequential decode, Y plane only, real presentation timestamps (non-increasing PTS
+  dropped, never re-derived), rotation from `KEY_ROTATION` (retriever fallback), downscale so the
+  long side ≤ 1280 (never upscales; resize before rotate), `AnalysisFrame.scale` maps points back
+  (`x / scale`). Decode runs on Dispatchers.Default in a producer coroutine 2 frames ahead of the
+  collector (NOT `flowOn` — its channel would let the source release a Mat before the collector
+  read it); each frame's Mat is released when the collector's block returns, queued frames via
+  `onUndeliveredElement`, codec/extractor/scratch Mats in `finally`. Contract: `gray` valid only
+  inside `collect`, `clone()` to keep, no `buffer()` downstream.
+  (3) Tests: `FrameGeometryTest` (7 JVM tests — 4K portrait/rotated → 720x1280, no upscale, scale
+  maps back, rotation normalisation). `androidTest/.../VideoFrameSourceTest` decodes
+  `androidTest/assets/vfr_portrait.mp4` (ffmpeg-generated: 24 frames, H.264 High w/ B-frames, coded
+  1920x1080 + rotation 90, uneven 33/67 ms gaps, white coded-left stripe) and asserts count, strictly
+  increasing PTS matching the container's offsets, 720x1280 output, and that the stripe lands on
+  top (upright). Plus an early-cancel test. Added androidx.test runner/ext-junit +
+  `testInstrumentationRunner`. KNOWN GAP: the instrumented test compiles but has NOT been run — no
+  device this session, and it needs an ARM device (no x86_64 OpenCV libs → x86 emulators can't
+  load OpenCV). Run: `.\gradlew connectedGithubDebugAndroidTest`.
+  Build note: same commit-memory exhaustion as last session; built with `--no-daemon
+  --max-workers=1 -Xmx1024m -XX:+UseSerialGC -Pkotlin.compiler.execution.strategy=in-process`.
 
 ## Release rules
 

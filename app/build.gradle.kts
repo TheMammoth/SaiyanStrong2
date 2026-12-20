@@ -42,6 +42,8 @@ android {
         versionCode = 101
         versionName = "0.72.0"
 
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // OpenCV ships native .so per ABI; drop x86/x86_64 (no real phone needs them) to keep the
         // added APK weight to arm64 + armv7 only — halves the size cost of the tracking library.
         ndk {
@@ -200,4 +202,6 @@ dependencies {
     implementation(libs.opencv)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
