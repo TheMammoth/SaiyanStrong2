@@ -76,15 +76,13 @@ fun BarPathTrackPlaybackContent(
     currentRepSamples: List<BarPathSample>,
     videoWidthPx: Int,
     videoHeightPx: Int,
-    repCount: Int,
+    isTracked: Boolean,
     isTracking: Boolean,
     trackingProgress: Float,
     placementFrame: android.graphics.Bitmap?,
     selections: List<PlateSelectionUi>,
     errorMessage: String?,
     onSegmentTap: (videoX: Float, videoY: Float, atMs: Long) -> Unit,
-    onUndoMark: () -> Unit,
-    onRedoLastRep: () -> Unit,
     onReMark: () -> Unit,
     onDone: () -> Unit
 ) {
@@ -120,10 +118,9 @@ fun BarPathTrackPlaybackContent(
     // Placing the current rep (or between reps) whenever a rep isn't currently tracking.
     val placing = !isTracking
 
-    // After a rep finishes tracking, play it back so the user sees the dot follow (their "play then
-    // 2 more taps"). Keyed on rep count + whether a rep is tracking.
-    LaunchedEffect(repCount, isTracking) {
-        if (!isTracking && repCount >= 1 && currentRepSamples.size >= 2) {
+    // When tracking finishes, play the video from the start so the user sees the dot follow.
+    LaunchedEffect(isTracked, isTracking) {
+        if (!isTracking && isTracked && currentRepSamples.size >= 2) {
             exoPlayer.seekTo(currentRepSamples.first().timestampMs)
             exoPlayer.play()
         }
@@ -133,24 +130,14 @@ fun BarPathTrackPlaybackContent(
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when {
-                    isTracking -> "Tracking rep ${repCount + 1}…"
-                    selections.isEmpty() -> "Reps: $repCount   ·   Tap rep ${repCount + 1} BOTTOM (the plate hub)"
-                    else -> "Reps: $repCount   ·   Now tap rep ${repCount + 1} TOP"
+                    isTracking -> "Tracking the whole video…"
+                    isTracked -> "Tracked — check the dot follows the plate"
+                    else -> "Pause on a sharp frame and tap the plate hub"
                 },
                 color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                 modifier = Modifier.weight(1f)
             )
-            if (placing && selections.isNotEmpty()) {
-                TextButton(onClick = onUndoMark) {
-                    Text("UNDO", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 12.sp)
-                }
-            }
-            if (placing && repCount >= 1 && selections.isEmpty()) {
-                TextButton(onClick = onRedoLastRep) {
-                    Text("REDO REP", color = DangerRed, fontWeight = FontWeight.Black, fontSize = 12.sp)
-                }
-            }
-            if (repCount >= 1 || selections.isNotEmpty()) {
+            if (isTracked || isTracking) {
                 TextButton(onClick = { lastTap = null; onReMark() }) {
                     Text("RESET", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 12.sp)
                 }
@@ -269,9 +256,9 @@ fun BarPathTrackPlaybackContent(
             )
         }
 
-        if (placing && repCount >= 1 && selections.isEmpty()) {
+        if (isTracked && !isTracking) {
             SaiyanButton(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("DONE — $repCount REP${if (repCount > 1) "S" else ""} · GET VELOCITY  >>>", fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text("GET VELOCITY  >>>", fontWeight = FontWeight.Black, fontSize = 13.sp)
             }
         }
     }

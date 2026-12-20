@@ -3548,6 +3548,53 @@ _(Claude Code appends here after each completed task)_
   real gym footage (rack uprights, other plates, motion blur) is unverified — if the circle is
   often wrong, drag-to-fix is the escape hatch and the accumulator threshold is the first knob.
   versionCode 102, versionName 0.73.0.
+- [x] Compensated track → metres → reps → per-rep metrics, one tap per video (no version bump, not
+  released). Decisions asked first: ONE TAP tracks the WHOLE video (the per-rep bottom/top taps had
+  no stationary start or lowering phase to measure); a NEW offline `VideoRepDetector` (the spec's
+  `VideoRepDetector`/`RepMetrics` didn't exist; `LiftPhaseDetector` is live-only, px/frame-count
+  thresholds — left untouched); detail metrics as NEW COLUMNS on `bar_path_metrics`.
+  (1) `domain/util/BarSignal` (`BarSignalBuilder.build`): stableX/Y (raw if absent) → LOST
+  (`interpolated`) samples dropped → linear resample on a uniform grid at the MEDIAN real frame
+  interval → height = −(y − y₀)·m/px (UP positive), x = (x − x₀)·m/px → existing
+  `SavitzkyGolayFilter` (quadratic) `smooth` for height/x and `differentiate` for velocity, window
+  = odd(0.3 s / interval), min 5 (9 at 30 fps). Re-zeroing to a rep's floor happens per rep
+  (h − floorH ≡ −(yRef − yRefFloor)·m/px).
+  (2) `domain/util/VideoRepDetector`: noise calibration from the leading run with |v| < 0.05 m/s
+  (≥ 300 ms → σ = 1.4826·MAD, lift-off threshold max(0.5 cm, 4σ); else 0.5 cm). Hysteresis zigzag
+  (deadband max(3 cm, 3 × threshold)) → bottom→top ascents kept if ≥ 10 cm and ≥ 50% of the biggest.
+  Per rep: floor = median of the still run around the bottom (≥ 100 ms) else the bottom itself;
+  lift-off = first sample above floor + threshold. `concentricFirst` (first movement up = deadlift →
+  lowering after; down = squat/bench → lowering before).
+  (3) `domain/util/RepMetricsCalculator` → `domain/model/RepMetrics`: liftOff, concentricEnd (first
+  v < 0.05 after peak v), rom = height at concentricEnd, fullLockout = max height before the next
+  lowering, MCV = rom / (concentricEnd − liftOff), peak v + its height, sticking point = local min
+  in the first 60% of (first v-peak → concentricEnd), must dip ≥ 0.02 m/s (null otherwise), second
+  peak after it, drift min/max x vs lift-off, lowering duration + peak speed, and the series
+  (t, height, v, x) from 0.5 s before to 0.3 s after the rep. `driftDirection(dx, facesRight)`:
+  bar sits in front of the lifter, so moving the way they face = away from the body.
+  (4) `AnalyzeVideoSetUseCase` builds `BarPathAnalysis` (now with `metrics: RepMetrics?`) per rep,
+  power from the same signal (F = m·(g + a), P = F·v over liftOff → concentricEnd).
+  (5) One tap: `BarPathVideoTracker.trackClip` (default empty; `PlateHubTracker` decodes the whole
+  video, forward + backward from the tap; shared `track()` helper; log line is now
+  `PlateHubTracker: clip timing: …`). Runner `SetTrackState` = one `mark` + whole-video `samples`
+  (`CompletedRep`/`startRep`/`redoLast`/`repWindowsFromCompleted` + their 3 tests removed). Player:
+  one tap → Hough circle → tracks → plays back; RESET; GET VELOCITY. Scale frame = the tap frame.
+  (6) Room v10 (`MIGRATION_9_10`, 13 nullable ADD COLUMNs via `@Embedded RepDetailColumns`):
+  series_json (column-wise compact JSON, 0.01 mm resolution, `data/mapper/RepMetricsMapper`),
+  lift_off_ms, concentric_end_ms, full_lockout_cm, peak_velocity_height_cm, sticking_*, second_peak_*,
+  drift_min/max_cm, eccentric_duration_ms, peak_eccentric_velocity_ms. Backup DTO carries
+  `details` (defaulted → old backups decode).
+  (7) Results: REP DETAILS panel (new `RepDetailsSection.kt`) for the best rep, or the rep row the
+  user taps; LIFTER FACES LEFT/RIGHT toggle (DataStore `lifter_faces_right`, default right) turns
+  drift into towards/away from the body.
+  Tests: `VideoRepPipelineTest` (9: up-positive uniform signal with a LOST spike ignored, SG window
+  sizes, deadlift 3 reps — lift-off ±60 ms, ROM ±1.5 cm, peak v, lowering duration/speed; squat 2
+  reps with lowering before; jittery stationary start → no early lift-off; noise alone → 0 reps;
+  two-hump concentric → sticking point + second peak at the right height; drift + body direction;
+  use case power), `RepMetricsMapperTest` (2). KNOWN GAPS: whole-video tracking fails outright if
+  the plate is lost for 5 frames anywhere (walk-out, occlusion) — trim the clip; it also costs a
+  full-video decode + ORB per frame (check the clip timing log). Thresholds (0.05 m/s still,
+  10 cm / 50% ROM gate, 3 cm deadband) are first-pass. `MIGRATION_9_10` not run on a device.
 
 ## Release rules
 

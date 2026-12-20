@@ -117,11 +117,11 @@ class BackupSerializer @Inject constructor(
 
     private fun BarPathMetricsEntity.toDto() = BarPathMetricsDto(
         id, setLogId, exerciseId, createdAtMs, peakVelocityMs, meanConcentricVelocityMs,
-        peakPowerWatts, meanPowerWatts, rangeOfMotionCm, barPathDeviationCm, velocityZone
+        peakPowerWatts, meanPowerWatts, rangeOfMotionCm, barPathDeviationCm, velocityZone, details
     )
     private fun BarPathMetricsDto.toEntity(resolvedExerciseId: Int) = BarPathMetricsEntity(
         id, setLogId, resolvedExerciseId, createdAtMs.takeIf { it != 0L } ?: System.currentTimeMillis(),
         peakVelocityMs, meanConcentricVelocityMs, peakPowerWatts, meanPowerWatts,
-        rangeOfMotionCm, barPathDeviationCm, velocityZone
+        rangeOfMotionCm, barPathDeviationCm, velocityZone, details
     )
 }

@@ -101,27 +101,6 @@ class BarPathTrackPlaybackContentTest {
     private fun frames(vararg xy: Pair<Double, Double>): List<TrackedFrame> =
         xy.mapIndexed { i, (x, y) -> TrackedFrame(i * 100L, x, y, 0.0) }
 
-    // ── repWindowsFromCompleted (per-rep windows) ──────────────────────────────────────
-
-    private fun mark(ms: Long) = PlateMark(TapPoint(0f, 0f), ms, PlateSelectionUi(0f, 0f, 10f))
-    private fun rep(bottomMs: Long, topMs: Long) = CompletedRep(mark(bottomMs), mark(topMs), emptyList())
-
-    @Test
-    fun `repWindowsFromCompleted maps each rep to an ordered window`() {
-        val windows = repWindowsFromCompleted(listOf(rep(100, 500), rep(1200, 1600)))
-        assertEquals(listOf(100L to 500L, 1200L to 1600L), windows)
-    }
-
-    @Test
-    fun `repWindowsFromCompleted normalises bottom-top order`() {
-        assertEquals(listOf(100L to 500L), repWindowsFromCompleted(listOf(rep(500, 100))))
-    }
-
-    @Test
-    fun `repWindowsFromCompleted is empty for no reps`() {
-        assertEquals(emptyList<Pair<Long, Long>>(), repWindowsFromCompleted(emptyList()))
-    }
-
     @Test
     fun `frame smoothing returns a short series unchanged`() {
         val f = frames(0.0 to 0.0, 10.0 to 10.0)

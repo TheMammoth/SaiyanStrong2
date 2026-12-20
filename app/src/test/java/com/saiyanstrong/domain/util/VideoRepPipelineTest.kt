@@ -1,0 +1,184 @@
+package com.saiyanstrong.domain.util
+
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.driftDirection
+import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+
+/**
+ * The offline video pipeline (metres → uniform grid → SG → rep detection → metrics) on synthetic
+ * tracks with a known answer. 1 px = 1 mm (metersPerPixel 0.001); image y grows DOWN.
+ */
+class VideoRepPipelineTest {
+
+    /** A motion segment: [durationS] long, height (m) and x (m) as functions of u in 0..1. */
+    private class Segment(val durationS: Double, val height: (Double) -> Double, val x: (Double) -> Double = { 0.0 })
+
+    private fun still(s: Double, h: Double, x: Double = 0.0) = Segment(s, { h }, { x })
+    private fun cosine(s: Double, from: Double, to: Double, x: (Double) -> Double = { 0.0 }) =
+        Segment(s, { u -> from + (to - from) * (1 - cos(PI * u)) / 2 }, x)
+
+    /** Samples at uneven 33/34 ms gaps, optional ±[noiseMm] deterministic jitter. */
+    private fun track(segments: List<Segment>, noiseMm: Double = 0.0): List<BarPathSample> {
+        val total = segments.sumOf { it.durationS }
+        val out = ArrayList<BarPathSample>()
+        var tMs = 0L
+        var i = 0
+        while (tMs / 1000.0 <= total) {
+            var local = tMs / 1000.0
+            var seg = segments.first()
+            for (s in segments) { seg = s; if (local <= s.durationS) break; local -= s.durationS }
+            val u = (local / seg.durationS).coerceIn(0.0, 1.0)
+            val jitter = noiseMm * sin(i * 12.9898 + 78.233 * i * i % 7)
+            val y = 500.0 - seg.height(u) * 1000.0 + jitter
+            val x = 300.0 + seg.x(u) * 1000.0
+            out += BarPathSample(tMs, x, y, stableXPx = x, stableYPx = y)
+            tMs += if (i++ % 2 == 0) 33 else 34
+        }
+        return out
+    }
+
+    private fun signal(samples: List<BarPathSample>) = BarSignalBuilder.build(samples, metersPerPixel = 0.001)!!
+
+    private val deadlift = listOf(still(1.0, 0.0)) + List(3) {
+        listOf(cosine(1.0, 0.0, 0.5), still(0.5, 0.5), cosine(0.8, 0.5, 0.0), still(0.7, 0.0))
+    }.flatten()
+
+    private val squat = listOf(still(1.0, 0.0)) + List(2) {
+        listOf(cosine(1.2, 0.0, -0.45), cosine(1.0, -0.45, 0.0), still(0.5, 0.0))
+    }.flatten()
+
+    @Test
+    fun `signal is up positive, uniform, and LOST points are interpolated over`() {
+        val samples = track(listOf(still(0.3, 0.0), cosine(1.0, 0.0, 0.3), still(0.3, 0.3))).toMutableList()
+        val lostIndex = samples.size / 2
+        samples[lostIndex] = samples[lostIndex].copy(yPx = 0.0, stableYPx = 0.0, interpolated = true)
+        val s = signal(samples)
+        assertEquals(33.5, s.intervalMs, 0.01)
+        (1 until s.size).forEach { assertEquals(s.intervalMs, s.tMs[it] - s.tMs[it - 1], 1e-9) }
+        assertEquals(0.3, s.heightM.last(), 0.003)            // rose 300 px = 0.3 m, UP positive
+        assertTrue(s.heightM.all { it < 0.31 })               // the wild LOST point left no spike
+        assertTrue(s.velocityMs.max() in 0.42..0.52)          // 0.3·π/2 / 1 s = 0.47 m/s
+    }
+
+    @Test
+    fun `SG window is about 0_3 s and always odd`() {
+        assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 30))
+        assertEquals(19, BarSignalBuilder.sgWindow(1000.0 / 60))
+        assertEquals(5, BarSignalBuilder.sgWindow(100.0))
+    }
+
+    @Test
+    fun `deadlift - three reps, lowering after each lift, metrics match the motion`() {
+        val s = signal(track(deadlift))
+        val detection = VideoRepDetector.detect(s)
+        assertTrue(detection.concentricFirst)
+        assertEquals(3, detection.reps.size)
+        val m = RepMetricsCalculator.compute(s, detection)
+        m.forEachIndexed { i, rep ->
+            val liftStartMs = 1000.0 + i * 3000.0
+            // h = 0.25·(1−cos πu) crosses 0.5 cm at u ≈ 0.09 → ~90 ms after the lift starts.
+            assertEquals(liftStartMs + 90, rep.liftOffMs.toDouble(), 60.0)
+            assertEquals(50.0, rep.romCm, 1.5)
+            assertEquals(50.0, rep.fullLockoutCm, 1.0)
+            assertEquals(0.785, rep.peakVelocity.velocityMs, 0.05)  // 0.5·π/2 per s
+            assertEquals(25.0, rep.peakVelocity.heightCm, 3.0)
+            assertTrue(rep.meanConcentricVelocityMs in 0.45..0.6)
+            assertEquals(rep.romCm / 100.0 / ((rep.concentricEndMs - rep.liftOffMs) / 1000.0), rep.meanConcentricVelocityMs, 1e-3)  // stored ms are rounded
+            assertNull("a smooth single hump has no sticking point", rep.stickingPoint)
+            assertNotNull(rep.eccentricDurationMs)
+            assertEquals(800.0, rep.eccentricDurationMs!!.toDouble(), 200.0)
+            assertEquals(0.98, rep.peakEccentricVelocityMs!!, 0.08)  // 0.5·π/2 / 0.8 s
+        }
+    }
+
+    @Test
+    fun `squat - lowering comes before each lift and the floor is the bottom`() {
+        val s = signal(track(squat))
+        val detection = VideoRepDetector.detect(s)
+        assertFalse(detection.concentricFirst)
+        assertEquals(2, detection.reps.size)
+        RepMetricsCalculator.compute(s, detection).forEach { rep ->
+            assertEquals(45.0, rep.romCm, 1.5)
+            assertEquals(1200.0, rep.eccentricDurationMs!!.toDouble(), 250.0)
+            assertTrue(rep.series.first().tMs < rep.liftOffMs - 1000)  // stored series covers the descent
+        }
+    }
+
+    @Test
+    fun `noise-floor calibration - jittery stationary start doesn't fake a lift-off`() {
+        val s = signal(track(listOf(still(1.5, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5)), noiseMm = 1.5))
+        val detection = VideoRepDetector.detect(s)
+        assertTrue(detection.calibration.stationaryEndIndex > 0)
+        assertTrue(detection.calibration.liftOffThresholdM >= VideoRepDetector.MIN_LIFT_OFF_M)
+        assertEquals(1, detection.reps.size)
+        val liftOffMs = s.tMs[detection.reps.single().liftOffIndex]
+        assertTrue("lift-off $liftOffMs before the real lift", liftOffMs >= 1500.0)
+        assertTrue(liftOffMs < 1700.0)
+    }
+
+    @Test
+    fun `noise alone is not a rep`() {
+        val s = signal(track(listOf(still(3.0, 0.0)), noiseMm = 2.0))
+        assertTrue(VideoRepDetector.detect(s).reps.isEmpty())
+    }
+
+    @Test
+    fun `sticking point and second peak in a two-hump concentric`() {
+        // Velocity with a dip at 40% of the lift; height = its integral (fine-step trapezoid).
+        val duration = 1.4
+        fun v(t: Double) = 0.8 * sin(PI * t / duration) * (1 - 0.6 * exp(-((t - 0.56) / 0.1).let { it * it }))
+        val steps = 2000
+        val heights = DoubleArray(steps + 1)
+        for (k in 1..steps) {
+            val dt = duration / steps
+            heights[k] = heights[k - 1] + (v((k - 1) * dt) + v(k * dt)) / 2 * dt
+        }
+        val lift = Segment(duration, { u -> heights[(u * steps).toInt().coerceIn(0, steps)] })
+        val top = heights.last()
+        val s = signal(track(listOf(still(1.0, 0.0), lift, still(0.6, top))))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertNotNull(rep.stickingPoint)
+        val sticking = rep.stickingPoint!!
+        val second = rep.secondPeak!!
+        assertTrue(sticking.velocityMs < rep.peakVelocity.velocityMs - 0.1)
+        assertTrue(second.velocityMs > sticking.velocityMs + 0.1)
+        assertTrue(sticking.heightCm < second.heightCm)
+        // True dip ≈ 0.56 s in; the height there ≈ heights at 0.4 of the samples.
+        assertEquals(heights[(0.56 / duration * steps).toInt()] * 100, sticking.heightCm, 3.0)
+    }
+
+    @Test
+    fun `horizontal drift relative to lift-off and its body direction`() {
+        val segments = listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5) { u -> -0.03 * u }, still(0.5, 0.5, x = -0.03))
+        val s = signal(track(segments))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertEquals(-3.0, rep.driftMinCm, 0.4)
+        assertEquals(0.0, rep.driftMaxCm, 0.3)
+        assertEquals("towards the body", driftDirection(rep.driftMinCm, lifterFacesRight = true))
+        assertEquals("away from the body", driftDirection(rep.driftMinCm, lifterFacesRight = false))
+    }
+
+    @Test
+    fun `use case - power and summary come from the same signal`() {
+        val reps = AnalyzeVideoSetUseCase().execute(track(deadlift), metersPerPixel = 0.001, massKg = 100.0)
+        assertEquals(3, reps.size)
+        reps.forEach { r ->
+            val a = r.analysis
+            assertEquals(a.metrics!!.romCm, a.rangeOfMotionCm, 1e-9)
+            // Peak power ≈ m·g·v_peak (+ the acceleration term early in the lift).
+            assertTrue(a.peakPowerWatts in 600.0..1100.0)
+            assertTrue(abs(a.barPathDeviationCm) < 0.5)
+        }
+    }
+}

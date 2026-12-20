@@ -1,5 +1,6 @@
 package com.saiyanstrong.data.backup
 
+import com.saiyanstrong.data.local.entity.RepDetailColumns
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -99,5 +100,7 @@ data class BarPathMetricsDto(
     val meanPowerWatts: Double,
     val rangeOfMotionCm: Double,
     val barPathDeviationCm: Double,
-    val velocityZone: String
+    val velocityZone: String,
+    // v0.74.0+: per-rep detail + time series; absent in older backups.
+    val details: RepDetailColumns? = null
 )

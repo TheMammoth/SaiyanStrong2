@@ -1,5 +1,6 @@
 package com.saiyanstrong.util.barpath
 
+import android.media.MediaMetadataRetriever
 import android.util.Log
 import com.saiyanstrong.data.video.AnalysisFrame
 import com.saiyanstrong.data.video.VideoFrameSource
@@ -86,17 +87,43 @@ class PlateHubTracker @Inject constructor(
     ): List<BarPathSample> {
         val loUs = min(bottom.atMs, top.atMs) * 1000
         val hiUs = max(bottom.atMs, top.atMs) * 1000
-        val refUs = bottom.atMs * 1000
-        val span = (hiUs - loUs).coerceAtLeast(1).toFloat()
+        return track(
+            frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
+            tap = bottom, spanUs = hiUs - loUs, onProgress = onProgress, onSample = onSample, label = "rep",
+        )
+    }
+
+    /** The whole video from one tap: forward and backward from the tap's frame. */
+    override suspend fun trackClip(
+        videoPath: String,
+        tap: RepMark,
+        onProgress: ((Float) -> Unit)?,
+        onSample: ((BarPathSample) -> Unit)?,
+    ): List<BarPathSample> = track(
+        frames = frameSource.frames(videoPath),
+        tap = tap, spanUs = videoDurationUs(videoPath), onProgress = onProgress, onSample = onSample, label = "clip",
+    )
+
+    /** Shared adapter: runs [trackHub], logs timing, maps the result to samples (empty on failure). */
+    private suspend fun track(
+        frames: Flow<AnalysisFrame>,
+        tap: RepMark,
+        spanUs: Long,
+        onProgress: ((Float) -> Unit)?,
+        onSample: ((BarPathSample) -> Unit)?,
+        label: String,
+    ): List<BarPathSample> {
+        val refUs = tap.atMs * 1000
+        val span = spanUs.coerceAtLeast(1).toFloat()
         var earliest = refUs
         var latest = refUs
         val timings = StageTimings()
         val startNanos = System.nanoTime()
         val result = try {
             trackHub(
-                frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
-                reference = ReferenceTap(refUs, bottom.xPx, bottom.yPx),
-                plateRadiusPx = bottom.plateRadiusPx,
+                frames = frames,
+                reference = ReferenceTap(refUs, tap.xPx, tap.yPx),
+                plateRadiusPx = tap.plateRadiusPx,
                 orbStride = ORB_FRAME_STRIDE,
                 timings = timings,
                 onPoint = { p ->
@@ -110,15 +137,25 @@ class PlateHubTracker @Inject constructor(
         } catch (t: Throwable) {
             HubTrackResult.Failure("${t.javaClass.simpleName}: ${t.message}", null)
         }
-        Log.i(TAG, "rep timing: " + timings.summary((System.nanoTime() - startNanos) / 1_000_000))
+        Log.i(TAG, "$label timing: " + timings.summary((System.nanoTime() - startNanos) / 1_000_000))
         return when (result) {
             is HubTrackResult.Failure -> {
-                Log.w(TAG, "rep tracking failed: ${result.reason} at ${result.atTimestampUs} us")
+                Log.w(TAG, "$label tracking failed: ${result.reason} at ${result.atTimestampUs} us")
                 emptyList()
             }
             is HubTrackResult.Success -> toSamples(result).also { samples -> samples.forEach { onSample?.invoke(it) } }
         }
     }
+
+    private fun videoDurationUs(videoPath: String): Long = runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(videoPath)
+            (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) * 1000
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0L)
 
     companion object {
         const val MIN_CONFIDENCE = 0.55

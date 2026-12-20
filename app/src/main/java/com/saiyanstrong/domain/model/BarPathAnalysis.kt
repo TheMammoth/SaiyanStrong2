@@ -7,5 +7,7 @@ data class BarPathAnalysis(
     val meanPowerWatts: Double,
     val rangeOfMotionCm: Double,
     val barPathDeviationCm: Double,
-    val velocityZone: VelocityZone
+    val velocityZone: VelocityZone,
+    /** Detailed per-rep metrics + time series from the offline video pipeline; null for older rows. */
+    val metrics: RepMetrics? = null
 )

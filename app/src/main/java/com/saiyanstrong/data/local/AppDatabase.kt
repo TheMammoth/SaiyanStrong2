@@ -91,6 +91,19 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
 // SQLite can't alter a column's NOT NULL-ness or drop a unique index in place, so this is
 // a full table-recreate migration: build the new shape, backfill exercise_id/created_at_ms
 // for existing (always set-linked) rows via a join, swap the table, recreate indices.
+// v10: per-rep detail metrics + the rep's full time series (JSON) on bar_path_metrics — all nullable,
+// so plain ADD COLUMNs; older rows simply have no details.
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        listOf(
+            "series_json TEXT", "lift_off_ms INTEGER", "concentric_end_ms INTEGER", "full_lockout_cm REAL",
+            "peak_velocity_height_cm REAL", "sticking_velocity_ms REAL", "sticking_height_cm REAL",
+            "second_peak_velocity_ms REAL", "second_peak_height_cm REAL", "drift_min_cm REAL", "drift_max_cm REAL",
+            "eccentric_duration_ms INTEGER", "peak_eccentric_velocity_ms REAL",
+        ).forEach { database.execSQL("ALTER TABLE `bar_path_metrics` ADD COLUMN $it") }
+    }
+}
+
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(
@@ -139,7 +152,7 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         BodyWeightEntity::class,
         BarPathMetricsEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

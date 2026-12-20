@@ -80,6 +80,13 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setPlateDiameterCm(cm)
     }
 
+    override fun getLifterFacesRight(): Flow<Boolean> =
+        userPreferencesDataStore.lifterFacesRight
+
+    override suspend fun setLifterFacesRight(facesRight: Boolean) {
+        userPreferencesDataStore.setLifterFacesRight(facesRight)
+    }
+
     override fun getOnboardingComplete(): Flow<Boolean> =
         userPreferencesDataStore.onboardingComplete
 

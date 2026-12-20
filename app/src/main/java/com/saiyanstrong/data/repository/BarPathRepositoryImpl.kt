@@ -2,6 +2,8 @@ package com.saiyanstrong.data.repository
 
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
+import com.saiyanstrong.data.mapper.toColumns
+import com.saiyanstrong.data.mapper.toRepMetrics
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
@@ -33,7 +35,8 @@ class BarPathRepositoryImpl @Inject constructor(
                 meanPowerWatts = analysis.meanPowerWatts,
                 rangeOfMotionCm = analysis.rangeOfMotionCm,
                 barPathDeviationCm = analysis.barPathDeviationCm,
-                velocityZone = analysis.velocityZone.name
+                velocityZone = analysis.velocityZone.name,
+                details = analysis.metrics?.toColumns()
             )
         )
     }
@@ -64,7 +67,8 @@ class BarPathRepositoryImpl @Inject constructor(
                 meanPowerWatts = analysis.meanPowerWatts,
                 rangeOfMotionCm = analysis.rangeOfMotionCm,
                 barPathDeviationCm = analysis.barPathDeviationCm,
-                velocityZone = analysis.velocityZone.name
+                velocityZone = analysis.velocityZone.name,
+                details = analysis.metrics?.toColumns()
             )
         )
     }
@@ -92,6 +96,7 @@ class BarPathRepositoryImpl @Inject constructor(
         meanPowerWatts = meanPowerWatts,
         rangeOfMotionCm = rangeOfMotionCm,
         barPathDeviationCm = barPathDeviationCm,
-        velocityZone = VelocityZone.valueOf(velocityZone)
+        velocityZone = VelocityZone.valueOf(velocityZone),
+        metrics = details?.toRepMetrics(rangeOfMotionCm, meanConcentricVelocityMs, peakVelocityMs)
     )
 }

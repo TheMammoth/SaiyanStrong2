@@ -11,6 +11,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -117,15 +118,13 @@ fun BarPathCaptureScreen(
             currentRepSamples = liveSamples,
             videoWidthPx = uiState.videoWidthPx,
             videoHeightPx = uiState.videoHeightPx,
-            repCount = uiState.repCount,
+            isTracked = uiState.isTracked,
             isTracking = uiState.isTracking,
             trackingProgress = uiState.trackingProgress,
             placementFrame = uiState.placementFrame,
             selections = uiState.currentMarks.map { it.selection },
             errorMessage = uiState.errorMessage,
             onSegmentTap = viewModel::onSegmentTap,
-            onUndoMark = viewModel::onUndoMark,
-            onRedoLastRep = viewModel::onRedoLastRep,
             onReMark = viewModel::onReMark,
             onDone = viewModel::onGetVelocityNumbers
         )
@@ -171,6 +170,8 @@ fun BarPathCaptureScreen(
                     onReplay = viewModel::onShowReplay,
                     canShare = uiState.trackedFrames.size >= 2,
                     onShareRep = viewModel::onShareRep,
+                    lifterFacesRight = uiState.lifterFacesRight,
+                    onToggleFacing = viewModel::onToggleLifterFacing,
                     onSave = viewModel::onSave
                 )
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
@@ -721,10 +722,15 @@ private fun ResultsStep(
     onReplay: () -> Unit = {},
     canShare: Boolean = false,
     onShareRep: () -> Unit = {},
+    lifterFacesRight: Boolean = true,
+    onToggleFacing: () -> Unit = {},
     onSave: () -> Unit
 ) {
     if (analysis == null) return
     val isSet = repResults.size >= 2
+    // Which rep's details are shown: the best rep until the user taps another one.
+    var selectedIndex by remember(repResults) { mutableStateOf<Int?>(null) }
+    val selected = repResults.firstOrNull { it.index == selectedIndex }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         if (cameraWarning != null) {
             Text(
@@ -751,7 +757,7 @@ private fun ResultsStep(
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {
-            SetResultsSection(repResults)
+            SetResultsSection(repResults, selectedIndex = selected?.index, onSelect = { selectedIndex = it })
             Spacer(Modifier.height(16.dp))
             Text(
                 "BEST REP", color = PowerAmber, fontSize = 11.sp,
@@ -765,6 +771,12 @@ private fun ResultsStep(
         ResultRow("Mean power", "%.0f W".format(analysis.meanPowerWatts))
         ResultRow("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm))
         ResultRow("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm))
+        (selected?.analysis ?: analysis).metrics?.let { metrics ->
+            RepDetailsSection(
+                title = selected?.let { "REP ${it.index} DETAILS" } ?: if (isSet) "BEST REP DETAILS" else "REP DETAILS",
+                metrics = metrics, lifterFacesRight = lifterFacesRight, onToggleFacing = onToggleFacing
+            )
+        }
 
         Spacer(Modifier.height(20.dp))
         if (canReplay) {
@@ -788,7 +800,7 @@ private fun ResultsStep(
 /** Per-rep list + a velocity-drop chart for a multi-rep set — the set's velocity curve is the core
  * VBT signal (velocity falling across reps = fatigue). */
 @Composable
-private fun SetResultsSection(reps: List<RepResult>) {
+private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, onSelect: (Int) -> Unit) {
     Text(
         "SET — ${reps.size} REPS", color = NeonGreen, fontSize = 13.sp,
         fontWeight = FontWeight.Black, letterSpacing = 1.sp
@@ -801,10 +813,10 @@ private fun SetResultsSection(reps: List<RepResult>) {
     Spacer(Modifier.height(8.dp))
     reps.forEach { rep ->
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp),
+            Modifier.fillMaxWidth().clickable { onSelect(rep.index) }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Rep ${rep.index}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("%.2f m/s".format(rep.analysis.meanConcentricVelocityMs), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             Text("pk %.2f".format(rep.analysis.peakVelocityMs), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.9f))
             Text("%.0f cm".format(rep.analysis.rangeOfMotionCm), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.8f))

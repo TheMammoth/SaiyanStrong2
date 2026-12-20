@@ -24,6 +24,9 @@ interface UserRepository {
     fun getPlateDiameterCm(): Flow<Double>
     suspend fun setPlateDiameterCm(cm: Double)
 
+    fun getLifterFacesRight(): Flow<Boolean>
+    suspend fun setLifterFacesRight(facesRight: Boolean)
+
     fun getOnboardingComplete(): Flow<Boolean>
     suspend fun setOnboardingComplete(complete: Boolean)
 

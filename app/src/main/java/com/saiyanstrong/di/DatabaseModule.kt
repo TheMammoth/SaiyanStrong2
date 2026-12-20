@@ -8,6 +8,7 @@ import com.saiyanstrong.data.local.MIGRATION_5_6
 import com.saiyanstrong.data.local.MIGRATION_6_7
 import com.saiyanstrong.data.local.MIGRATION_7_8
 import com.saiyanstrong.data.local.MIGRATION_8_9
+import com.saiyanstrong.data.local.MIGRATION_9_10
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
@@ -47,7 +48,8 @@ object DatabaseModule {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
-                MIGRATION_8_9
+                MIGRATION_8_9,
+                MIGRATION_9_10
             )
             .build()
 

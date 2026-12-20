@@ -30,6 +30,7 @@ private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_arc
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
+private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
 
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
@@ -85,6 +86,16 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setPlateDiameterCm(cm: Double) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[PLATE_DIAMETER_CM] = cm.coerceIn(10.0, 60.0)
+        }
+    }
+
+    /** Bar-path results: which way the lifter faces in the video (drift → towards/away from the body). */
+    val lifterFacesRight: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[LIFTER_FACES_RIGHT] ?: true }
+
+    suspend fun setLifterFacesRight(facesRight: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[LIFTER_FACES_RIGHT] = facesRight
         }
     }
 

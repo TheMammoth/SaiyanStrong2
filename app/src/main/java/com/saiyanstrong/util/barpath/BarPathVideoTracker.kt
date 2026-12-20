@@ -21,6 +21,15 @@ interface BarPathVideoTracker {
         onProgress: ((Float) -> Unit)? = null,
         onSample: ((BarPathSample) -> Unit)? = null
     ): List<BarPathSample>
+
+    /** Tracks the plate through the WHOLE video from one tap (forwards and backwards from the tap's
+     * frame). Trackers that only support bounded reps return an empty list. */
+    suspend fun trackClip(
+        videoPath: String,
+        tap: RepMark,
+        onProgress: ((Float) -> Unit)? = null,
+        onSample: ((BarPathSample) -> Unit)? = null
+    ): List<BarPathSample> = emptyList()
 }
 
 /** The HSV plate-colour re-detection tracker (v0.68.0), behind the [BarPathVideoTracker] seam. */
