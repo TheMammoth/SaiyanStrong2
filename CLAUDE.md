@@ -3684,7 +3684,7 @@ _(Claude Code appends here after each completed task)_
   definition. Regression test now detects in video px and also asserts plate ≈ 34% of width, lift-off
   8.4 ± 0.4 s and concentric time 2.1 ± 0.3 s. KNOWN GAP: regression NOT RUN — no phone connected and
   22778.mp4 not on this PC.
-- [x] VBT wrong-rep fix for 22778.mp4 (no version bump, not released). A tracking glitch in the first
+- [x] VBT wrong-rep fix for 22778.mp4 (released as v0.74.2, versionCode 105). A tracking glitch in the first
   ~0.5 s (0.83 m/s spike, path off-screen) was taken as the rep and the real pull at ~7 s ignored.
   (1) Camera homography sanity check (`homographyAcceptable`, CameraMotionCompensator.kt): vs the last
   GOOD homography of the pass — frame centre moves > 5% of width, scale changes > 3%, rotation > 2°,
