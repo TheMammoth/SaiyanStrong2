@@ -15,6 +15,7 @@ import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.util.ConcentricDetector
 import com.saiyanstrong.domain.util.RepSegmenter
 import com.saiyanstrong.util.barpath.PlateHubTracker
+import com.saiyanstrong.util.barpath.cameraStabilityWarning
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.LiftPhase
 import com.saiyanstrong.domain.util.LockOnTracker
@@ -87,6 +88,8 @@ data class BarPathCaptureUiState(
     val analysis: BarPathAnalysis? = null,
     /** Per-rep results for a multi-rep set (empty for a single-rep clip, where [analysis] is used). */
     val repResults: List<RepResult> = emptyList(),
+    /** Shown on the results screen when too many frames had unreliable camera-motion correction. */
+    val cameraWarning: String? = null,
     val trackedSamples: List<BarPathSample> = emptyList(),
     // Per-frame path + video dimensions for the (ephemeral, in-session) replay overlay.
     val trackedFrames: List<TrackedFrame> = emptyList(),
@@ -658,6 +661,7 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     step = CaptureStep.RESULTS, repResults = reps,
+                    cameraWarning = cameraStabilityWarning(samples.map { s -> s.lowStability }),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples
                 )
             }

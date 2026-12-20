@@ -19,6 +19,8 @@ package com.saiyanstrong.domain.model
  * stabilisation (colour tracker, live path, tests).
  * @param interpolated true when the tracker lost the plate on this frame and the position was
  * interpolated from good neighbours — fine for the path, excluded from velocity/power peaks.
+ * @param lowStability true when too few background features matched to measure camera motion on
+ * this frame; the previous camera correction was reused.
  */
 data class BarPathSample(
     val timestampMs: Long,
@@ -28,5 +30,6 @@ data class BarPathSample(
     val perFramePixelsPerMeter: Double? = null,
     val stableXPx: Double? = null,
     val stableYPx: Double? = null,
-    val interpolated: Boolean = false
+    val interpolated: Boolean = false,
+    val lowStability: Boolean = false
 )

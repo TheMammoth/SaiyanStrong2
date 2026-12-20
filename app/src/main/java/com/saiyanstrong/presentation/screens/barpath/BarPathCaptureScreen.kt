@@ -156,6 +156,7 @@ fun BarPathCaptureScreen(
                 CaptureStep.RESULTS -> ResultsStep(
                     analysis = uiState.analysis,
                     repResults = uiState.repResults,
+                    cameraWarning = uiState.cameraWarning,
                     calibrationFrame = uiState.calibrationFrame,
                     trackedSamples = uiState.trackedSamples,
                     canReplay = uiState.trackedFrames.size >= 2 && uiState.videoPath != null &&
@@ -665,6 +666,7 @@ private fun ProcessingStep(progress: Float = 0f) {
 private fun ResultsStep(
     analysis: BarPathAnalysis?,
     repResults: List<RepResult> = emptyList(),
+    cameraWarning: String? = null,
     calibrationFrame: Bitmap? = null,
     trackedSamples: List<BarPathSample> = emptyList(),
     canReplay: Boolean = false,
@@ -676,6 +678,12 @@ private fun ResultsStep(
     if (analysis == null) return
     val isSet = repResults.size >= 2
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+        if (cameraWarning != null) {
+            Text(
+                "⚠ $cameraWarning", color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
         if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
                 "TRACKED PATH — should follow the bar in a clean line", color = PowerAmber, fontSize = 11.sp,

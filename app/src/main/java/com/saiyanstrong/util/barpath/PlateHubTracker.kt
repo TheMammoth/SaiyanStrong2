@@ -22,8 +22,19 @@ import kotlin.math.roundToInt
  * One tracked frame, in analysis-image pixels ([AnalysisFrame] space).
  * [confidence] is the TM_CCOEFF_NORMED peak; below [PlateHubTracker.MIN_CONFIDENCE] the point is
  * LOST: it sits at the last good position and must be interpolated, never used for velocity peaks.
+ * [xRef]/[yRef] = the same point mapped into the reference frame (camera motion removed) — the one
+ * the velocity maths uses. [lowStability] = too few background inliers; the last good camera
+ * homography was reused.
  */
-data class TrackPoint(val timestampUs: Long, val xImg: Double, val yImg: Double, val confidence: Double) {
+data class TrackPoint(
+    val timestampUs: Long,
+    val xImg: Double,
+    val yImg: Double,
+    val confidence: Double,
+    val xRef: Double = xImg,
+    val yRef: Double = yImg,
+    val lowStability: Boolean = false,
+) {
     val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
 }
 
@@ -38,7 +49,8 @@ sealed interface HubTrackResult {
 
 /**
  * Markerless plate-hub tracker: one fixed template, cut from the reference frame around the tap,
- * matched in every other frame. Replaces [MarkerlessPlateTracker] behind [BarPathVideoTracker].
+ * matched in every other frame, with hand-held camera motion removed by [CameraMotionCompensator].
+ * Replaces [MarkerlessPlateTracker] behind [BarPathVideoTracker].
  *
  *  1. Reference frame = the last frame at or before the tap time (what the paused player shows).
  *     GaussianBlur 5x5, then a (2r+1)² template centred on the tap, r = 0.65 · plateRadiusPx
@@ -78,10 +90,14 @@ class PlateHubTracker @Inject constructor(
         val span = (hiUs - loUs).coerceAtLeast(1).toFloat()
         var earliest = refUs
         var latest = refUs
+        val timings = StageTimings()
+        val startNanos = System.nanoTime()
         val result = try {
             trackHub(
                 frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
                 reference = ReferenceTap(refUs, bottom.xPx, bottom.yPx),
+                orbStride = ORB_FRAME_STRIDE,
+                timings = timings,
                 onPoint = { p ->
                     earliest = min(earliest, p.timestampUs)
                     latest = max(latest, p.timestampUs)
@@ -93,6 +109,7 @@ class PlateHubTracker @Inject constructor(
         } catch (t: Throwable) {
             HubTrackResult.Failure("${t.javaClass.simpleName}: ${t.message}", null)
         }
+        Log.i(TAG, "rep timing: " + timings.summary((System.nanoTime() - startNanos) / 1_000_000))
         return when (result) {
             is HubTrackResult.Failure -> {
                 Log.w(TAG, "rep tracking failed: ${result.reason} at ${result.atTimestampUs} us")
@@ -110,21 +127,35 @@ class PlateHubTracker @Inject constructor(
         const val SEARCH_MARGIN_FACTOR = 0.9
         const val REFERENCE_INTERVAL_US = 33_333.0
 
+        /**
+         * Run ORB on every n-th frame, interpolating the camera homography in between. 1 = every
+         * frame. Raise to 2 if the logged timing for a 20 s clip exceeds ~30 s on the target phone.
+         */
+        const val ORB_FRAME_STRIDE = 1
+
         /** Template side as a fraction of frame width with the default plate radius (for the tap circle). */
         const val DEFAULT_TEMPLATE_SIDE_WIDTH_FRACTION = 2 * TEMPLATE_RADIUS_FACTOR * DEFAULT_PLATE_RADIUS_WIDTH_FRACTION
         private const val TAG = "PlateHubTracker"
     }
 }
 
-/** LOST points → linear interpolation between good neighbours (ends clamped), flagged; px → source. */
+/**
+ * Image px → source px. Raw position → [BarPathSample.xPx]/[yPx] (the overlay sits on the moving
+ * video); camera-compensated position → [BarPathSample.stableXPx]/[stableYPx] (velocity maths).
+ * LOST points are linearly interpolated between good neighbours (ends clamped) and flagged.
+ */
 internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
-    val filled = fillGaps(result.points.map { if (it.isLost) null else it.xImg to it.yImg })
+    val raw = fillGaps(result.points.map { if (it.isLost) null else it.xImg to it.yImg })
+    val stable = fillGaps(result.points.map { if (it.isLost) null else it.xRef to it.yRef })
     return result.points.mapIndexed { i, p ->
         BarPathSample(
             timestampMs = p.timestampUs / 1000,
-            xPx = filled[i].first / result.scale,
-            yPx = filled[i].second / result.scale,
+            xPx = raw[i].first / result.scale,
+            yPx = raw[i].second / result.scale,
+            stableXPx = stable[i].first / result.scale,
+            stableYPx = stable[i].second / result.scale,
             interpolated = p.isLost,
+            lowStability = p.lowStability,
         )
     }
 }
@@ -133,83 +164,103 @@ private class TrackingFailed(val failure: HubTrackResult.Failure) : Exception(fa
 
 /**
  * The tracker core (see [PlateHubTracker]). Does not release the frames' Mats — the source owns
- * them. Buffers blurred copies of frames before the reference until the reference is known.
+ * them. Buffers copies of frames before the reference until the reference is known.
+ *
+ * Camera motion ([CameraMotionCompensator]) runs in the same frame loop: after the template match,
+ * ORB on the background (band around the matched plate x masked out) gives the homography to the
+ * reference frame. Every point gets [TrackPoint.xRef]/[TrackPoint.yRef] = its position mapped into
+ * the reference frame. With [orbStride] > 1, ORB runs only every n-th frame of each pass and the
+ * frames in between get homographies interpolated in time. [motion] = false skips all of it.
  *
  * @param plateRadiusPx plate radius in IMAGE px; null → [PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION] · width.
- * @param onPoint called for every point as it's produced (backward-pass points arrive in reverse time order).
+ * @param onPoint called for every point as it's produced (backward-pass points arrive in reverse time
+ * order; [TrackPoint.xRef]/[yRef] are only final in the returned result).
  */
 internal suspend fun trackHub(
     frames: Flow<AnalysisFrame>,
     reference: ReferenceTap,
     plateRadiusPx: Double? = null,
+    motion: Boolean = true,
+    orbStride: Int = 1,
+    timings: StageTimings? = null,
     onPoint: ((TrackPoint) -> Unit)? = null,
 ): HubTrackResult {
-    val pending = ArrayList<Pair<Long, Mat>>()  // blurred frames up to the reference
-    val scratch = Mat()
+    val pending = ArrayList<Pair<Long, Mat>>()  // raw frames up to the reference
     var session: HubSession? = null
     var scale = 1.0
-    val points = ArrayList<TrackPoint>()
-    fun record(p: TrackPoint) {
-        points += p
-        onPoint?.invoke(p)
+    val tracked = ArrayList<Tracked>()
+    fun record(t: Tracked) {
+        tracked += t
+        timings?.frameDone()
+        onPoint?.invoke(t.point)
     }
 
     // Starts tracking from the last buffered frame, then runs the backward pass over the rest.
     fun startFromPending(frameWidth: Int) {
-        val (refTs, refBlurred) = pending.removeAt(pending.lastIndex)
+        val (refTs, refGray) = pending.removeAt(pending.lastIndex)
         try {
-            val s = HubSession.create(refBlurred, refTs, reference, scale, plateRadiusPx ?: PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
+            val radius = plateRadiusPx ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
+            val s = HubSession.create(refGray, refTs, reference, scale, radius, motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s
-            record(TrackPoint(refTs, s.refX, s.refY, 1.0))
+            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0), Homography.IDENTITY))
             val back = s.newPass(refTs)
             for (i in pending.indices.reversed()) {
-                val (ts, blurred) = pending[i]
-                record(back.step(blurred, ts))
+                val (ts, gray) = pending[i]
+                record(back.step(gray, ts))
             }
         } finally {
-            refBlurred.release()
+            refGray.release()
             pending.forEach { it.second.release() }
             pending.clear()
         }
     }
 
     var forward: HubSession.Pass? = null
+    var waitStart = System.nanoTime()
     return try {
         frames.collect { frame ->
+            timings?.add(Stage.DECODE_WAIT, System.nanoTime() - waitStart)
             scale = frame.scale
-            val active = session
-            if (active == null) {
+            if (session == null) {
                 if (frame.timestampUs <= reference.timestampUs || pending.isEmpty()) {
-                    pending += frame.timestampUs to blurred(frame.gray, Mat())
-                    if (frame.timestampUs <= reference.timestampUs) return@collect
-                    // First frame is already past the tap: it is the reference.
-                    startFromPending(frame.width)
+                    pending += frame.timestampUs to frame.gray.clone()
+                    // A frame already past the tap with nothing buffered is itself the reference.
+                    if (frame.timestampUs > reference.timestampUs) startFromPending(frame.width)
+                    waitStart = System.nanoTime()
                     return@collect
                 }
                 startFromPending(frame.width)
             }
             val s = session!!
             val pass = forward ?: s.newPass(s.refTimestampUs).also { forward = it }
-            record(pass.step(blurred(frame.gray, scratch), frame.timestampUs))
+            record(pass.step(frame.gray, frame.timestampUs))
+            waitStart = System.nanoTime()
         }
         if (session == null) {
             if (pending.isEmpty()) return HubTrackResult.Failure("no frames decoded", null)
-            startFromPending(pending.last().let { (_, m) -> m.cols() })
+            startFromPending(pending.last().second.cols())
         }
-        HubTrackResult.Success(points.sortedBy { it.timestampUs }, scale)
+        HubTrackResult.Success(compensated(tracked), scale)
     } catch (e: TrackingFailed) {
         e.failure
     } finally {
         pending.forEach { it.second.release() }
-        scratch.release()
         session?.release()
     }
 }
 
-private fun blurred(src: Mat, dst: Mat): Mat {
-    Imgproc.GaussianBlur(src, dst, Size(5.0, 5.0), 0.0)
-    return dst
+/** A point plus its homography to the reference frame (null = ORB skipped, interpolate later). */
+private class Tracked(val point: TrackPoint, val homography: DoubleArray?)
+
+/** Sorts by time, fills skipped homographies, and maps every point into reference coordinates. */
+private fun compensated(tracked: List<Tracked>): List<TrackPoint> {
+    val sorted = tracked.sortedBy { it.point.timestampUs }
+    val homographies = interpolateHomographies(sorted.map { it.point.timestampUs }, sorted.map { it.homography })
+    return sorted.mapIndexed { i, t ->
+        val (xRef, yRef) = Homography.apply(homographies[i], t.point.xImg, t.point.yImg)
+        t.point.copy(xRef = xRef, yRef = yRef)
+    }
 }
 
 /** Reference template + tracking parameters; each [Pass] tracks one direction from the reference. */
@@ -223,8 +274,17 @@ private class HubSession(
     /** Sub-pixel offset of the tap from the template's centre pixel, re-applied to every match. */
     val offsetX: Double,
     val offsetY: Double,
+    val compensator: CameraMotionCompensator?,
+    val orbStride: Int,
+    val timings: StageTimings?,
 ) {
-    fun release() = template.release()
+    private val blurScratch = Mat()
+
+    fun release() {
+        template.release()
+        blurScratch.release()
+        compensator?.close()
+    }
 
     fun newPass(startTimestampUs: Long) = Pass(startTimestampUs)
 
@@ -232,43 +292,84 @@ private class HubSession(
         private var x = refX
         private var y = refY
         private var lostStreak = 0
+        private var framesInPass = 0
+        private var lastGoodHomography = Homography.IDENTITY
 
-        fun step(blurredFrame: Mat, timestampUs: Long): TrackPoint {
+        fun step(gray: Mat, timestampUs: Long): Tracked {
             val interval = abs(timestampUs - lastTimestampUs)
             lastTimestampUs = timestampUs
             val margin = searchMarginPx(plateRadiusPx, interval, lostStreak)
-            val match = matchInWindow(blurredFrame, template, r, x - offsetX, y - offsetY, margin)
+            val blurredFrame = timed(Stage.BLUR) { blurred(gray, blurScratch) }
+            val match = timed(Stage.TEMPLATE) { matchInWindow(blurredFrame, template, r, x - offsetX, y - offsetY, margin) }
             val score = match?.score ?: -1.0
             if (match != null && score >= PlateHubTracker.MIN_CONFIDENCE) {
                 x = match.x + offsetX
                 y = match.y + offsetY
                 lostStreak = 0
-                return TrackPoint(timestampUs, x, y, score)
+            } else {
+                lostStreak++
+                if (lostStreak >= PlateHubTracker.MAX_LOST_FRAMES) {
+                    throw TrackingFailed(
+                        HubTrackResult.Failure("lost the plate for ${PlateHubTracker.MAX_LOST_FRAMES} frames", timestampUs),
+                    )
+                }
             }
-            lostStreak++
-            if (lostStreak >= PlateHubTracker.MAX_LOST_FRAMES) {
-                throw TrackingFailed(
-                    HubTrackResult.Failure("lost the plate for ${PlateHubTracker.MAX_LOST_FRAMES} frames", timestampUs),
-                )
-            }
-            return TrackPoint(timestampUs, x, y, score)
+            // Lost frames keep the last good position (also used to centre the background mask).
+            val point = TrackPoint(timestampUs, x, y, score)
+            framesInPass++
+            if (compensator == null) return Tracked(point, Homography.IDENTITY)
+            if (framesInPass % orbStride != 0) return Tracked(point, null)
+            val estimate = compensator.estimate(gray, x)
+            val h = estimate.homography
+            if (h == null) return Tracked(point.copy(lowStability = true), lastGoodHomography)
+            lastGoodHomography = h
+            return Tracked(point, h)
+        }
+    }
+
+    private inline fun <T> timed(stage: Stage, block: () -> T): T {
+        val start = System.nanoTime()
+        try {
+            return block()
+        } finally {
+            timings?.add(stage, System.nanoTime() - start)
         }
     }
 
     companion object {
-        fun create(blurredRef: Mat, refTimestampUs: Long, tap: ReferenceTap, scale: Double, plateRadiusPx: Double): HubSession? {
+        fun create(
+            refGray: Mat,
+            refTimestampUs: Long,
+            tap: ReferenceTap,
+            scale: Double,
+            plateRadiusPx: Double,
+            motion: Boolean,
+            orbStride: Int,
+            timings: StageTimings?,
+        ): HubSession? {
             val tapX = tap.xSrc * scale
             val tapY = tap.ySrc * scale
             val r = max(2, (PlateHubTracker.TEMPLATE_RADIUS_FACTOR * plateRadiusPx).roundToInt())
             val cx = tapX.roundToInt()
             val cy = tapY.roundToInt()
-            if (cx - r < 0 || cy - r < 0 || cx + r >= blurredRef.cols() || cy + r >= blurredRef.rows()) return null
-            val roi = blurredRef.submat(Rect(cx - r, cy - r, 2 * r + 1, 2 * r + 1))
+            if (cx - r < 0 || cy - r < 0 || cx + r >= refGray.cols() || cy + r >= refGray.rows()) return null
+            val refBlurred = blurred(refGray, Mat())
+            val roi = refBlurred.submat(Rect(cx - r, cy - r, 2 * r + 1, 2 * r + 1))
             val template = roi.clone()
             roi.release()
-            return HubSession(template, r, plateRadiusPx, tapX, tapY, refTimestampUs, tapX - cx, tapY - cy)
+            refBlurred.release()
+            val compensator = if (motion) CameraMotionCompensator(refGray, tapX, plateRadiusPx, timings) else null
+            return HubSession(
+                template, r, plateRadiusPx, tapX, tapY, refTimestampUs, tapX - cx, tapY - cy,
+                compensator, orbStride.coerceAtLeast(1), timings,
+            )
         }
     }
+}
+
+private fun blurred(src: Mat, dst: Mat): Mat {
+    Imgproc.GaussianBlur(src, dst, Size(5.0, 5.0), 0.0)
+    return dst
 }
 
 internal data class HubMatch(val x: Double, val y: Double, val score: Double)

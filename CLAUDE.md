@@ -3492,6 +3492,35 @@ _(Claude Code appends here after each completed task)_
   radius are first-pass until the plate-radius step lands. NOTE: a hook (suspect the ruflo
   `cmd /c` hook-handler on Write/Edit/Bash) creates empty junk files named after code fragments
   containing `<`/`>` (e.g. `blurredRef.cols()`) in the cwd — the ~30 at the repo root are the same.
+- [x] `CameraMotionCompensator` — hand-held shake removed from the hub point (no version bump).
+  Runs inside `trackHub`'s frame loop (frames are decoded once): template match first, then ORB
+  (2000) on a BACKGROUND mask (full-height band 3 plate diameters wide centred on the matched plate
+  x is masked out — lifter + bar), matched straight to the reference frame's features (computed
+  once) with BFMatcher Hamming + cross-check, best 500, `findHomography` RANSAC 3 px. ≥ 30 inliers
+  → homography current→reference; else reuse the pass's last good one and flag LOW_STABILITY.
+  Every `TrackPoint` gets `xRef/yRef` (point mapped into the reference frame; pure 3×3 apply, same
+  maths as `Core.perspectiveTransform`). Adapter: raw → `BarPathSample.xPx/yPx` (overlay stays on
+  the moving video), compensated → `stableXPx/stableYPx` (the analyzer already prefers these for
+  velocity/ROM/deviation), `lowStability` flag. Results screen shows "The camera moved too much —
+  use a fixed phone next time." when > 20% of the set's frames are LOW_STABILITY
+  (`cameraStabilityWarning`, computed in `onConfirmScale` → `uiState.cameraWarning`).
+  Buffered pre-reference frames are now raw (not blurred) so ORB sees full detail.
+  Performance: `PlateHubTracker.ORB_FRAME_STRIDE` (default 1). Set to 2 and ORB runs every 2nd
+  frame per pass, the frames between get homographies interpolated in time
+  (`interpolateHomographies`). FINDING from the tests: interpolation is accurate (< 1 px) for slow
+  sway but misses by ~5 px on fast jitter that changes direction every few frames — only raise the
+  stride if timing demands it, and expect worse compensation on shaky clips. Timing: `StageTimings`
+  per stage (decode wait, blur, template, ORB, match, homography) logged per rep as
+  `PlateHubTracker: rep timing: frames=… total=…ms …` (logcat tag `PlateHubTracker`).
+  Tests: `CameraMotionCompensatorTest` (9, real OpenCV via openpnp) — synthetic gym (textured
+  background + hard-edged shapes), plate rising, a textured "lifter" moving inside the masked band,
+  every frame warped by a known rotation+translation shake: compensated hub < 1 px from truth while
+  raw is > 8 px off; still camera → unchanged; stride 2 on slow sway < 1 px with 12 ORB frames of
+  24; featureless frames → LOW_STABILITY + last good homography; samples raw vs stable; warning
+  threshold (exactly 20% → none); mask band; homography helpers/interpolation. Verified the mask
+  matters: with it disabled the still-camera and featureless tests fail (lifter features hijack
+  the homography). KNOWN GAP: no device timing yet — run a 20 s clip and read the logcat line to
+  decide on the stride; the 20%/30-inlier thresholds are first-pass.
 
 ## Release rules
 
