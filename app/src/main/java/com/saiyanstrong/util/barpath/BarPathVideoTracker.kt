@@ -1,0 +1,42 @@
+package com.saiyanstrong.util.barpath
+
+import com.saiyanstrong.domain.model.BarPathSample
+import javax.inject.Inject
+
+/** One user tap on the plate: full-res, rotation-applied video pixels + the video time it was made at. */
+data class RepMark(val xPx: Double, val yPx: Double, val atMs: Long)
+
+/**
+ * Tracks the plate through ONE rep of an offline (recorded/uploaded) video, bounded by the user's
+ * bottom and top taps. The single seam the offline pipeline depends on — everything downstream
+ * (overlay, rep windows, [com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase]) consumes the
+ * returned [BarPathSample]s and doesn't care which tracker produced them. Empty list = couldn't track.
+ */
+interface BarPathVideoTracker {
+    fun trackRep(
+        videoPath: String,
+        bottom: RepMark,
+        top: RepMark,
+        onProgress: ((Float) -> Unit)? = null,
+        onSample: ((BarPathSample) -> Unit)? = null
+    ): List<BarPathSample>
+}
+
+/** The HSV plate-colour re-detection tracker (v0.68.0), behind the [BarPathVideoTracker] seam. */
+class ColorPlateTracker @Inject constructor(
+    private val frameTracker: BarPathFrameTracker
+) : BarPathVideoTracker {
+    override fun trackRep(
+        videoPath: String,
+        bottom: RepMark,
+        top: RepMark,
+        onProgress: ((Float) -> Unit)?,
+        onSample: ((BarPathSample) -> Unit)?
+    ): List<BarPathSample> = frameTracker.trackPlateTwoMark(
+        videoPath = videoPath,
+        tapAX = bottom.xPx, tapAY = bottom.yPx, atAMs = bottom.atMs,
+        tapBX = top.xPx, tapBY = top.yPx, atBMs = top.atMs,
+        onProgress = onProgress,
+        onSample = onSample
+    )
+}

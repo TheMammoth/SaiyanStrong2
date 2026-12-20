@@ -110,6 +110,110 @@ class BarPathVideoDecoder @Inject constructor() {
         return emitted
     }
 
+    /**
+     * Grayscale variant for the markerless tracker: seeks to [startMs], decodes sequentially to
+     * [endMs], and emits one frame per [sampleIntervalMs] as the raw luma (Y) plane — no YUV→RGB
+     * conversion, so it's cheap — with the frame's REAL presentation timestamp. The luma is the
+     * codec's native orientation (NOT rotation-applied) and cropped to the visible rect; the buffer
+     * is reused, valid only during [onFrame]. Throws on codec failure so the caller can fall back.
+     */
+    fun decodeGrayFrames(
+        videoPath: String,
+        startMs: Long,
+        endMs: Long,
+        sampleIntervalMs: Long,
+        onFrame: (luma: ByteArray, width: Int, height: Int, timestampMs: Long) -> Unit
+    ): Int {
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        var emitted = 0
+        try {
+            extractor.setDataSource(videoPath)
+            val trackIndex = selectVideoTrack(extractor) ?: return 0
+            extractor.selectTrack(trackIndex)
+            val format = extractor.getTrackFormat(trackIndex)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: return 0
+            val startUs = startMs * 1000
+            val endUs = endMs * 1000
+            extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(format, null, null, 0)
+            codec.start()
+
+            val bufferInfo = MediaCodec.BufferInfo()
+            val intervalUs = (sampleIntervalMs * 1000).coerceAtLeast(1)
+            var nextSampleUs = startUs
+            var luma: ByteArray? = null
+            var sawInputEnd = false
+            var sawOutputEnd = false
+
+            while (!sawOutputEnd) {
+                if (!sawInputEnd) {
+                    val inIndex = codec.dequeueInputBuffer(TIMEOUT_US)
+                    if (inIndex >= 0) {
+                        val inputBuffer = codec.getInputBuffer(inIndex)
+                        val sampleSize = inputBuffer?.let { extractor.readSampleData(it, 0) } ?: -1
+                        // Stop feeding a little past the window (B-frame reordering margin).
+                        if (sampleSize < 0 || extractor.sampleTime > endUs + INPUT_MARGIN_US) {
+                            codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            sawInputEnd = true
+                        } else {
+                            codec.queueInputBuffer(inIndex, 0, sampleSize, extractor.sampleTime, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+
+                val outIndex = codec.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+                if (outIndex >= 0) {
+                    if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) sawOutputEnd = true
+                    val presentationUs = bufferInfo.presentationTimeUs
+                    if (presentationUs > endUs) sawOutputEnd = true
+                    val keepFrame = bufferInfo.size > 0 && presentationUs >= nextSampleUs && presentationUs <= endUs
+                    if (keepFrame) {
+                        val image = codec.getOutputImage(outIndex)
+                        if (image != null) {
+                            val crop = image.cropRect
+                            val w = crop.width()
+                            val h = crop.height()
+                            if (luma == null || luma!!.size != w * h) luma = ByteArray(w * h)
+                            copyLuma(image, crop.left, crop.top, w, h, luma!!)
+                            image.close()
+                            onFrame(luma!!, w, h, presentationUs / 1000)
+                            emitted++
+                            do { nextSampleUs += intervalUs } while (nextSampleUs <= presentationUs)
+                        }
+                    }
+                    codec.releaseOutputBuffer(outIndex, false)
+                }
+            }
+        } finally {
+            runCatching { codec?.stop() }
+            codec?.release()
+            extractor.release()
+        }
+        return emitted
+    }
+
+    /** Copies the visible part of the Y plane, honoring its row/pixel strides. */
+    private fun copyLuma(image: Image, left: Int, top: Int, width: Int, height: Int, out: ByteArray) {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        val rowStride = plane.rowStride
+        val pixelStride = plane.pixelStride
+        for (row in 0 until height) {
+            val base = (top + row) * rowStride + left * pixelStride
+            val outBase = row * width
+            if (pixelStride == 1) {
+                buffer.position(base)
+                buffer.get(out, outBase, width)
+            } else {
+                for (col in 0 until width) out[outBase + col] = buffer.get(base + col * pixelStride)
+            }
+        }
+    }
+
     private fun selectVideoTrack(extractor: MediaExtractor): Int? {
         for (i in 0 until extractor.trackCount) {
             val mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME)
@@ -154,6 +258,7 @@ class BarPathVideoDecoder @Inject constructor() {
 
     private companion object {
         const val TIMEOUT_US = 10_000L
+        const val INPUT_MARGIN_US = 500_000L
     }
 }
 

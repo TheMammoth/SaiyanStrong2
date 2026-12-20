@@ -1,7 +1,8 @@
 package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.BarPathSample
-import com.saiyanstrong.util.barpath.BarPathFrameTracker
+import com.saiyanstrong.util.barpath.BarPathVideoTracker
+import com.saiyanstrong.util.barpath.RepMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,12 +36,12 @@ data class SetTrackState(
 
 /**
  * Runs — and accumulates — a set ONE REP AT A TIME on an application-scoped coroutine, so the set
- * survives the user leaving the capture screen. Each rep uses the reliable bounded two-mark tracker
- * ([BarPathFrameTracker.trackPlateTwoMark]); a completed rep is appended to [SetTrackState.completedReps].
+ * survives the user leaving the capture screen. Each rep is tracked by the bound [BarPathVideoTracker]
+ * between its bottom and top taps; a completed rep is appended to [SetTrackState.completedReps].
  */
 @Singleton
 class BarPathTrackingRunner @Inject constructor(
-    private val barPathFrameTracker: BarPathFrameTracker
+    private val videoTracker: BarPathVideoTracker
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
@@ -60,10 +61,10 @@ class BarPathTrackingRunner @Inject constructor(
         job = scope.launch {
             val acc = ArrayList<BarPathSample>()
             val samples = runCatching {
-                barPathFrameTracker.trackPlateTwoMark(
+                videoTracker.trackRep(
                     videoPath = videoPath,
-                    tapAX = bottom.tap.xPx.toDouble(), tapAY = bottom.tap.yPx.toDouble(), atAMs = bottom.atMs,
-                    tapBX = top.tap.xPx.toDouble(), tapBY = top.tap.yPx.toDouble(), atBMs = top.atMs,
+                    bottom = RepMark(bottom.tap.xPx.toDouble(), bottom.tap.yPx.toDouble(), bottom.atMs),
+                    top = RepMark(top.tap.xPx.toDouble(), top.tap.yPx.toDouble(), top.atMs),
                     onProgress = { p -> _state.update { it.copy(progress = p, partialSamples = acc.toList()) } },
                     onSample = { s -> acc.add(s); _state.update { it.copy(partialSamples = acc.toList()) } }
                 )
@@ -77,7 +78,7 @@ class BarPathTrackingRunner @Inject constructor(
                 } else {
                     it.copy(
                         trackingRep = false, progress = 0f, partialSamples = emptyList(),
-                        failedMessage = "Couldn't track that rep — tap the coloured rim at the bottom and the top."
+                        failedMessage = "Couldn't track that rep — tap the plate hub at the bottom and the top."
                     )
                 }
             }

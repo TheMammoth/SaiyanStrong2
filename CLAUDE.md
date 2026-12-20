@@ -3390,6 +3390,44 @@ _(Claude Code appends here after each completed task)_
   every emission. Fix: moved the collector `init { }` to the END of the class (all StateFlow fields
   initialised first). `CrashReporter` kept (genuinely useful given the standing no-logcat constraint).
   versionCode 100, versionName 0.71.2.
+- [x] Sprint — markerless offline tracking: hub template matching + camera-motion compensation
+  (v0.72.0). Replaces the HSV plate-colour tracker in the recorded/uploaded flow (live camera flow
+  untouched). Preceded by a read-only audit the user asked for; plan approved with defaults for the
+  open questions (track plate-centre/hub, keep 2 taps per rep, similarity+RANSAC with a masked band,
+  MediaCodec + retriever fallback, keep colour as last-resort fallback, keep the two-tap scale).
+  (1) **Seam**: new `util/barpath/BarPathVideoTracker` interface (`trackRep(videoPath, bottom: RepMark,
+  top: RepMark, onProgress, onSample)`); `ColorPlateTracker` wraps the old `trackPlateTwoMark`;
+  `BarPathTrackingRunner` depends on the interface; bound to `MarkerlessPlateTracker` in
+  `RepositoryModule`.
+  (2) **Decode**: `BarPathVideoDecoder.decodeGrayFrames` — seeks to the rep window, sequential
+  MediaCodec decode, copies only the Y plane (no YUV→RGB), REAL presentation timestamps. Codec output
+  is unrotated, so the tracker rotates it to display orientation and checks it matches the metadata
+  dims; any codec failure/mismatch reruns the pass via `MediaMetadataRetriever` (grid timestamps).
+  (3) **Pure core** `util/barpath/CameraMotion.kt`: `SimilarityTransform` (apply/compose/inverse),
+  closed-form `fitSimilarity`, seeded `estimateSimilarityRansac` (2-point minimal sample, LS refit),
+  `searchRadii` (window widens 1.5×/miss, capped 3×). 8 unit tests incl. RANSAC rejecting
+  lifter-tracks and a pan being undone.
+  (4) **`MarkerlessPlateTracker`** (OpenCV, half-res gray): anchor templates at BOTH taps (lit bottom
+  + backlit top) + a running template refreshed only when score ≥0.8 AND an anchor agrees (no drift
+  onto the body); per frame Shi-Tomasi corners outside a vertical band around the bar → LK flow →
+  RANSAC similarity = camera motion, used to predict the search window and accumulated into a
+  frame→first-frame map; TM_CCOEFF_NORMED ≥0.5 accepts, else the frame is a gap (coasts on the
+  prediction); gaps interpolated (`fillGaps`), last frame anchored to the top tap. Featureless tap /
+  <40% confident frames / OpenCV unavailable → colour fallback.
+  (5) **Stabilised physics, raw overlay**: `BarPathSample` gained `stableXPx/stableYPx` (defaulted);
+  `AnalyzeBarPathUseCase` uses them for height/velocity/deviation when present, while `xPx/yPx` stay
+  raw so the ExoPlayer overlay still sits on the moving video. +1 analyzer test.
+  (6) Tap no longer gated on colour flood-fill (a grey/chrome hub tap used to be rejected): the mark
+  always registers; circle = hub template size (`HUB_PATCH_FRACTION` 0.08 of the shorter side).
+  Prompt now "tap the plate hub".
+  Build note: the gradle daemon OOM-crashed (system commit memory exhausted by another app); built
+  with `--no-daemon -Dorg.gradle.jvmargs=-Xmx1280m -Pkotlin.compiler.execution.strategy=in-process`.
+  KNOWN GAP: no device this session — the OpenCV/MediaCodec shell is unverified on real footage;
+  thresholds (accept 0.5, update 0.8, patch 0.08, band max(3×patch, 12% width)) are first-pass. Gray
+  frames from MediaCodec vs anchor templates from getFrameAtTime are both BT.601 luma but via
+  different paths — NCC absorbs brightness offsets; check on device. Depth correction
+  (`apparentDiameterPx`) is not emitted by this tracker.
+  versionCode 101, versionName 0.72.0.
 
 ## Release rules
 

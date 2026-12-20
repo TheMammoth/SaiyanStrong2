@@ -13,11 +13,17 @@ package com.saiyanstrong.domain.model
  * — a more accurate depth-drift correction than [apparentDiameterPx]'s single-marker size
  * heuristic, since it's a direct geometric measurement rather than an inferred proxy. Null for
  * single-marker tracking (the normal/legacy path, unaffected).
+ * @param stableXPx/stableYPx the same point with camera motion removed — mapped into the rep's
+ * first frame via background-feature stabilisation. Physics uses these when present; [xPx]/[yPx]
+ * stay the raw on-screen position so the overlay still sits on the moving video. Null = no
+ * stabilisation (colour tracker, live path, tests).
  */
 data class BarPathSample(
     val timestampMs: Long,
     val xPx: Double,
     val yPx: Double,
     val apparentDiameterPx: Double? = null,
-    val perFramePixelsPerMeter: Double? = null
+    val perFramePixelsPerMeter: Double? = null,
+    val stableXPx: Double? = null,
+    val stableYPx: Double? = null
 )

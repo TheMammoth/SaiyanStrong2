@@ -987,7 +987,7 @@ class BarPathFrameTracker @Inject constructor(
     }
 
     /** (sampleIntervalMs, durationMs) — a lightweight metadata-only read, no frame decode. */
-    private fun readTiming(videoPath: String, sampleIntervalMs: Long?): Pair<Long, Long> {
+    internal fun readTiming(videoPath: String, sampleIntervalMs: Long?): Pair<Long, Long> {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(videoPath)

@@ -18,6 +18,8 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
+import com.saiyanstrong.util.barpath.BarPathVideoTracker
+import com.saiyanstrong.util.barpath.MarkerlessPlateTracker
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -53,4 +55,8 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindBiomechanicsRepository(impl: BiomechanicsRepositoryImpl): BiomechanicsRepository
+
+    /** Offline bar-path tracker: markerless (falls back to colour internally). */
+    @Binds
+    abstract fun bindBarPathVideoTracker(impl: MarkerlessPlateTracker): BarPathVideoTracker
 }

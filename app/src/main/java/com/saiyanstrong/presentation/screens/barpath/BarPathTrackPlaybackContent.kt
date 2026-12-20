@@ -134,7 +134,7 @@ fun BarPathTrackPlaybackContent(
             Text(
                 when {
                     isTracking -> "Tracking rep ${repCount + 1}…"
-                    selections.isEmpty() -> "Reps: $repCount   ·   Tap rep ${repCount + 1} BOTTOM (the coloured rim)"
+                    selections.isEmpty() -> "Reps: $repCount   ·   Tap rep ${repCount + 1} BOTTOM (the plate hub)"
                     else -> "Reps: $repCount   ·   Now tap rep ${repCount + 1} TOP"
                 },
                 color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,

@@ -14,6 +14,7 @@ import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.util.ConcentricDetector
 import com.saiyanstrong.domain.util.RepSegmenter
+import com.saiyanstrong.util.barpath.HUB_PATCH_FRACTION
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.LiftPhase
 import com.saiyanstrong.domain.util.LockOnTracker
@@ -481,16 +482,11 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(markerSamplePoint = TapPoint(videoX, videoY), errorMessage = null) }
         viewModelScope.launch(Dispatchers.Default) {
             val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
-            val hit = frame?.let {
-                runCatching { barPathFrameTracker.segmentPlate(it, videoX.toDouble(), videoY.toDouble()) }.getOrNull()
-            }
-            if (hit == null) {
-                _uiState.update { it.copy(placementFrame = frame, errorMessage = "Couldn't select a plate there — tap a clearly coloured part of the plate (the rim).") }
-                return@launch
-            }
-            val sel = PlateSelectionUi(hit.centerX.toFloat(), hit.centerY.toFloat(), hit.diameterPx.toFloat())
-            val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             val state = _uiState.value
+            // Markerless: any tap registers (no colour gate); the circle shows the hub template area.
+            val hubDiameter = minOf(state.videoWidthPx, state.videoHeightPx) * HUB_PATCH_FRACTION.toFloat()
+            val sel = PlateSelectionUi(videoX, videoY, hubDiameter)
+            val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             val newCurrent = state.currentMarks + mark
             if (newCurrent.size >= 2) {
                 // Second tap of the rep — auto-track it and clear the current marks.

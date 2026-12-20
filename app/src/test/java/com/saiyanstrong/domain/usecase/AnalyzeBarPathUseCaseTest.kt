@@ -192,4 +192,16 @@ class AnalyzeBarPathUseCaseTest {
         // Only the first 3 samples (0, 100, 200ms) fall in the window — still constant velocity, same answer.
         assertEquals(0.8, result.meanConcentricVelocityMs, 0.001)
     }
+
+    @Test
+    fun `stabilised coordinates drive the physics while raw ones stay for the overlay`() {
+        // Raw yPx includes a camera tilt adding 30px/frame of fake upward motion; stable yPx is the truth.
+        val shaky = constantVelocitySamples.mapIndexed { i, s ->
+            s.copy(yPx = s.yPx - 30.0 * i, stableYPx = s.yPx, stableXPx = s.xPx)
+        }
+        val result = useCase.execute(shaky, pixelsPerMeter = 1000.0, massKg = 100.0, concentricStartMs = 0, concentricEndMs = 500)
+        assertEquals(0.8, result.meanConcentricVelocityMs, 0.001)
+        val frames = useCase.trackFrames(shaky, 1000.0, 0, 500)
+        assertEquals(shaky.last().yPx, frames.last().yPx, 1e-9)
+    }
 }
