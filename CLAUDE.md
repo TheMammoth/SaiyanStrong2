@@ -3632,6 +3632,23 @@ _(Claude Code appends here after each completed task)_
   app/src/androidTest/assets and an ARM phone (`.\gradlew connectedGithubDebugAndroidTest`). Assumes
   the 4K tap coords are display (rotation-applied) px.
 
+## Next session — VBT open items (as of 2026-12-20)
+
+- Unpushed, unreleased commits: `42ca59d` (one-tap whole-video tracking + metrics, Room v10) and
+  `50f0c93` (upload flow + result player + charts). Last release is v0.73.0. Next release would be
+  v0.74.0 (bump versionCode/versionName, `gh release create` + upload APK) — ask first.
+- Device checks owed (no phone this session): copy `22778.mp4` into `app/src/androidTest/assets/`,
+  connect an ARM phone, run `.\gradlew connectedGithubDebugAndroidTest`, read
+  `adb logcat -s VideoSetRegression` for the analysis time and metrics. This also runs the never-run
+  `VideoFrameSourceTest`. `MIGRATION_9_10` has not run on a device.
+- If the regression numbers miss: thresholds in `VideoRepDetector` / `RepMetricsCalculator` are
+  first-pass; the failing test logs every metric. If tracking fails outright, suspect the tap
+  coordinate space (display vs stored orientation).
+- Possibly orphaned helpers in `BarPathTrackPlaybackContent.kt` (`currentSampleIndex`,
+  `smoothedPathPoints`, `loupeSource` + their tests) — remove if the user agrees.
+- Empty junk files keep appearing in the repo (names are code fragments, e.g. `Unit,`); delete new
+  ones. ~30 older ones at the repo root are untouched pending the user's OK.
+
 ## Release rules
 
 - The project now has two build flavors (`github`, `play`) — see "Play Store
