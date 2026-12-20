@@ -24,6 +24,9 @@ interface SetLogDao {
     @Insert
     suspend fun insert(setLog: SetLogEntity): Long
 
+    @Query("SELECT rpe FROM set_logs WHERE id = :setLogId")
+    suspend fun getRpe(setLogId: Long): Float?
+
     @Insert
     suspend fun insertAll(setLogs: List<SetLogEntity>)
 

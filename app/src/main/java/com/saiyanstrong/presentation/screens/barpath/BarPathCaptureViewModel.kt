@@ -40,6 +40,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.saiyanstrong.domain.model.CoachSummaryRequest
+import com.saiyanstrong.domain.repository.SessionRepository
+import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
 import kotlin.math.hypot
 
 /**
@@ -105,7 +108,10 @@ data class BarPathCaptureUiState(
     val gyroTimeline: GyroTimeline? = null,
     val focalMm: Double = 0.0,
     val sensorWidthMm: Double = 0.0,
-    val videoStartUptimeNs: Long = 0L
+    val videoStartUptimeNs: Long = 0L,
+    /** Coach-tier rep summaries by rep index. A rep missing here shows no card — the summary is
+     * optional and nothing else on the results screen depends on it. */
+    val coachSummaries: Map<Int, String> = emptyMap()
 )
 
 /**
@@ -125,7 +131,9 @@ class BarPathCaptureViewModel @Inject constructor(
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val trackingRunner: BarPathTrackingRunner,
     private val plateCircleDetector: PlateCircleDetector,
-    private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase
+    private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
+    private val sessionRepository: SessionRepository,
+    private val getCoachSummaryUseCase: GetCoachSummaryUseCase
 ) : ViewModel() {
 
     private fun applyTrackState(st: SetTrackState) {
@@ -157,6 +165,10 @@ class BarPathCaptureViewModel @Inject constructor(
      * again on the confirm screen) if the ViewModel is recreated mid-analysis. */
     private data class AnalysisRequest(val metersPerPixel: Double, val massKg: Double)
     private var pendingAnalysis: AnalysisRequest? = null
+    /** Load (kg) of the current results — sent with a Coach summary request. */
+    private var resultsMassKg: Double = 0.0
+    /** Rep indices with a Coach summary request in flight (or already failed this session). */
+    private val coachSummaryRequested = mutableSetOf<Int>()
 
     /** CONFIRM screen for [mark]: its frame, the plate circle (draggable), diameter + weight. */
     private fun showConfirm(mark: PlateMark?) {
@@ -548,7 +560,9 @@ class BarPathCaptureViewModel @Inject constructor(
     /** RESULTS — flip which way the lifter faces (remembered). */
     fun onToggleLifterFacing() {
         val facesRight = !_uiState.value.lifterFacesRight
-        _uiState.update { it.copy(lifterFacesRight = facesRight) }
+        // Drift reads the other way round now, so the summaries are refetched for the new facing.
+        coachSummaryRequested.clear()
+        _uiState.update { it.copy(lifterFacesRight = facesRight, coachSummaries = emptyMap()) }
         viewModelScope.launch { userRepository.setLifterFacesRight(facesRight) }
     }
 
@@ -642,6 +656,8 @@ class BarPathCaptureViewModel @Inject constructor(
         val mPerPx = request.metersPerPixel
         val pixelsPerMeter = 1.0 / mPerPx
         val massKg = request.massKg
+        resultsMassKg = massKg
+        coachSummaryRequested.clear()
         viewModelScope.launch(Dispatchers.Default) {
             // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
             val reps = runCatching {
@@ -670,8 +686,36 @@ class BarPathCaptureViewModel @Inject constructor(
                     step = CaptureStep.RESULTS, repResults = reps,
                     cameraWarning = cameraStabilityWarning(samples.map { s -> s.lowStability }),
                     scaleLabel = scaleLabel(mPerPx),
-                    analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples
+                    analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,
+                    coachSummaries = emptyMap()
                 )
+            }
+        }
+    }
+
+    /**
+     * RESULTS — the rep whose details are on screen. Coach tier only: fetches (or reads from the Room
+     * cache) a short coaching summary for it. Any failure just leaves the card hidden.
+     */
+    fun onCoachSummaryNeeded(repIndex: Int) {
+        if (!coachSummaryRequested.add(repIndex)) return
+        val state = _uiState.value
+        val metrics = state.repResults.firstOrNull { it.index == repIndex }?.analysis?.metrics
+            ?: state.analysis?.metrics?.takeIf { state.repResults.isEmpty() }
+            ?: return
+        val facesRight = state.lifterFacesRight
+        viewModelScope.launch {
+            val summary = runCatching {
+                val lift = exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name ?: return@launch
+                val rpe = if (isStandalone) null else sessionRepository.getSetRpe(setLogId)
+                getCoachSummaryUseCase.execute(
+                    CoachSummaryRequest(lift, resultsMassKg, rpe, facesRight, metrics)
+                )
+            }.getOrNull() ?: return@launch
+            _uiState.update {
+                // Drop a late answer for a facing the user has since flipped away from.
+                if (it.lifterFacesRight != facesRight) it
+                else it.copy(coachSummaries = it.coachSummaries + (repIndex to summary))
             }
         }
     }

@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
+import com.saiyanstrong.data.local.dao.CoachSummaryDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
@@ -12,6 +13,7 @@ import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
+import com.saiyanstrong.data.local.entity.CoachSummaryEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
 import com.saiyanstrong.data.local.entity.ExerciseEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
@@ -104,6 +106,17 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+// v11: Coach summary cache (one row per rep request already answered by the vbt-summary function).
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `coach_summaries` (" +
+                "`request_hash` TEXT NOT NULL, `summary` TEXT NOT NULL, `created_at_ms` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`request_hash`))"
+        )
+    }
+}
+
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(
@@ -150,9 +163,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         TemplateEntity::class,
         TemplateExerciseEntity::class,
         BodyWeightEntity::class,
-        BarPathMetricsEntity::class
+        BarPathMetricsEntity::class,
+        CoachSummaryEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -163,4 +177,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
     abstract fun bodyWeightDao(): BodyWeightDao
     abstract fun barPathMetricsDao(): BarPathMetricsDao
+    abstract fun coachSummaryDao(): CoachSummaryDao
 }

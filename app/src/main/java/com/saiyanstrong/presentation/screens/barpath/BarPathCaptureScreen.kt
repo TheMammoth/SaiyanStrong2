@@ -11,6 +11,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -171,6 +172,8 @@ fun BarPathCaptureScreen(
                     videoPath = uiState.videoPath,
                     videoWidthPx = uiState.videoWidthPx,
                     videoHeightPx = uiState.videoHeightPx,
+                    coachSummaries = uiState.coachSummaries,
+                    onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
                     onSave = viewModel::onSave
                 )
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
@@ -709,6 +712,8 @@ private fun ResultsStep(
     videoPath: String? = null,
     videoWidthPx: Int = 0,
     videoHeightPx: Int = 0,
+    coachSummaries: Map<Int, String> = emptyMap(),
+    onCoachSummaryNeeded: (Int) -> Unit = {},
     onSave: () -> Unit
 ) {
     if (analysis == null) return
@@ -716,6 +721,9 @@ private fun ResultsStep(
     // Which rep's details are shown: the best rep until the user taps another one.
     var selectedIndex by remember(repResults) { mutableStateOf<Int?>(null) }
     val selected = repResults.firstOrNull { it.index == selectedIndex }
+    // The rep whose details are on screen (best rep until another is tapped) — its Coach summary.
+    val shownRep = selected ?: repResults.maxByOrNull { it.analysis.meanConcentricVelocityMs }
+    LaunchedEffect(shownRep?.index, lifterFacesRight) { shownRep?.let { onCoachSummaryNeeded(it.index) } }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         if (cameraWarning != null) {
             Text(
@@ -742,6 +750,15 @@ private fun ResultsStep(
                 frame = calibrationFrame,
                 samples = trackedSamples,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        // Coach tier only, under the charts. Hidden unless a summary actually arrived.
+        val coachSummary = shownRep?.let { coachSummaries[it.index] }
+        if (shownRep != null && coachSummary != null) {
+            CoachSummaryCard(
+                title = if (isSet) "COACH SUMMARY — REP ${shownRep.index}" else "COACH SUMMARY",
+                summary = coachSummary
             )
             Spacer(Modifier.height(16.dp))
         }
@@ -783,6 +800,21 @@ private fun ResultsStep(
         SaiyanButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
             Text("SAVE TO SET  >>>", fontWeight = FontWeight.Black)
         }
+    }
+}
+
+/** A Coach-tier coaching read-out for one rep (from the vbt-summary function, cached in Room). */
+@Composable
+private fun CoachSummaryCard(title: String, summary: String) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(SaiyanGray, RoundedCornerShape(6.dp))
+            .border(1.dp, PowerAmber.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+            .padding(12.dp)
+    ) {
+        Text(title, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(summary, color = Color.White, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }
 

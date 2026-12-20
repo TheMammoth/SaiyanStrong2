@@ -9,8 +9,10 @@ import com.saiyanstrong.data.local.MIGRATION_6_7
 import com.saiyanstrong.data.local.MIGRATION_7_8
 import com.saiyanstrong.data.local.MIGRATION_8_9
 import com.saiyanstrong.data.local.MIGRATION_9_10
+import com.saiyanstrong.data.local.MIGRATION_10_11
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
+import com.saiyanstrong.data.local.dao.CoachSummaryDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
@@ -49,7 +51,8 @@ object DatabaseModule {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
-                MIGRATION_9_10
+                MIGRATION_9_10,
+                MIGRATION_10_11
             )
             .build()
 
@@ -80,4 +83,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideBarPathMetricsDao(database: AppDatabase): BarPathMetricsDao = database.barPathMetricsDao()
+
+    @Provides
+    @Singleton
+    fun provideCoachSummaryDao(database: AppDatabase): CoachSummaryDao = database.coachSummaryDao()
 }

@@ -82,6 +82,8 @@ class SessionRepositoryImpl @Inject constructor(
         sessionDao.updateTotals(sessionId, totalVolumeKg, powerEarned)
     }
 
+    override suspend fun getSetRpe(setLogId: Long): Float? = setLogDao.getRpe(setLogId)
+
     override suspend fun getLastSetsForExercise(exerciseId: Int): List<SetLog> {
         val logId = exerciseLogDao.getMostRecentExerciseLogId(exerciseId) ?: return emptyList()
         return setLogDao.getForExerciseLog(logId).first().map { it.toDomain() }

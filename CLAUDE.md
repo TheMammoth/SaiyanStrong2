@@ -3631,6 +3631,28 @@ _(Claude Code appends here after each completed task)_
   tag `VideoSetRegression`; SKIPS when the asset is missing. KNOWN GAP: NOT RUN — needs the clip in
   app/src/androidTest/assets and an ARM phone (`.\gradlew connectedGithubDebugAndroidTest`). Assumes
   the 4K tap coords are display (rotation-applied) px.
+- [x] VBT Coach summary (no version bump, not released, NOT DEPLOYED). Coach tier only: a 4–6 sentence
+  coaching read-out per rep (speed vs logged RPE, sticking point, bar path, one accessory), in a card
+  under the result player's charts; hidden on any failure, nothing else depends on it.
+  (1) `supabase/functions/vbt-summary` (Verify JWT ON): reads the caller from the JWT, checks
+  `is_coach`, rebuilds the input from whitelisted numeric fields only (body ≤ 4 KB, lift name
+  sanitised, drift turned into towards/away from the body), takes one from the daily quota, calls the
+  Messages API (`npm:@anthropic-ai/sdk@1`, `claude-opus-5-5`, effort low, `fallbacks: "default"` via
+  `server-side-fallback-2026-07-01`), refunds the quota if the call fails. Key = Supabase secret
+  `ANTHROPIC_API_KEY`, never in the app. Type-checked against SDK 1.23.0 with tsc (no Deno locally).
+  (2) Migration `0005_vbt_summary_quota.sql`: `vbt_summary_usage(user_id, day, count)`, RLS on with no
+  policies; `consume_vbt_summary_quota` (atomic upsert, 30/UTC day) + `refund_vbt_summary_quota`,
+  service_role only.
+  (3) App: `functions-kt` added (same supabase BOM), `install(Functions)`. Room v11 (`MIGRATION_10_11`):
+  `coach_summaries(request_hash PK, summary, created_at_ms)` — key = SHA-256 of the exact payload, so
+  the same rep is never sent twice, saved or not. `CoachSummaryRepository`/Impl (cache → invoke →
+  cache), `GetCoachSummaryUseCase` (IsCoachUseCase gate, null on any failure). RPE = the linked set's
+  logged RPE (`SessionRepository.getSetRpe`); standalone analyses send null (the prompt then says what
+  RPE the speed suggests). The payload has no time series, video times or user data. Flipping
+  LIFTER FACES refetches (drift reads differently). Bug caught by the new test: `JsonObjectBuilder.put`
+  returns the previous value, so `x?.let { put(..) } ?: put(key, JsonNull)` always wrote null.
+  Tests: `CoachSummaryPayloadTest` (4). KNOWN GAP: nothing deployed — run the migration, set the
+  secret, deploy the function (commands in the session summary); not run end-to-end or on a device.
 
 ## Next session — VBT open items (as of 2026-12-20)
 
