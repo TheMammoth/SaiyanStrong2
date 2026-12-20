@@ -85,4 +85,12 @@ class HomographyCheckTest {
         val shaky = samples.map { it.copy(lowStability = it.timestampMs in 7000..8000) }
         assertEquals(CAMERA_MOVED_WARNING, cameraStabilityWarning(shaky, reps))
     }
+
+    @Test
+    fun `camera warning ignores frames before lift-off even when the lowering comes first`() {
+        // Squat/bench: the lowering (5.5–7 s) is before lift-off (7 s); shake there doesn't count.
+        val r = rep(liftOff = 7000, end = 9000).copy(eccentricStartMs = 5500, eccentricDurationMs = 1500)
+        val samples = (0 until 330).map { i -> BarPathSample(i * 33L, 0.0, 0.0, lowStability = i * 33L < 7000) }
+        assertNull(cameraStabilityWarning(samples, listOf(r)))
+    }
 }

@@ -243,13 +243,15 @@ const val CAMERA_MOVED_WARNING = "The camera moved too much — use a fixed phon
 const val LOW_STABILITY_WARNING_FRACTION = 0.2
 
 /**
- * The warning, counting only frames INSIDE the reps — from lift-off (or the start of the lowering,
- * when it comes first) to the end of the lowering (or the concentric end) — never the setup.
+ * The warning, counting only frames from each rep's lift-off to the end of its lowering (the
+ * concentric end when the lowering comes before the lift or wasn't found) — never the setup.
  */
 fun cameraStabilityWarning(samples: List<BarPathSample>, reps: List<RepMetrics>): String? {
     val windows = reps.map { r ->
-        val eccentricEnd = r.eccentricStartMs?.let { s -> r.eccentricDurationMs?.let { s + it } }
-        minOf(r.liftOffMs, r.eccentricStartMs ?: r.liftOffMs)..maxOf(r.concentricEndMs, eccentricEnd ?: r.concentricEndMs)
+        val start = r.eccentricStartMs
+        val duration = r.eccentricDurationMs
+        val loweringEnd = if (start != null && duration != null && start >= r.liftOffMs) start + duration else null
+        r.liftOffMs..maxOf(r.concentricEndMs, loweringEnd ?: r.concentricEndMs)
     }
     return cameraStabilityWarning(samples.filter { s -> windows.any { s.timestampMs in it } }.map { it.lowStability })
 }

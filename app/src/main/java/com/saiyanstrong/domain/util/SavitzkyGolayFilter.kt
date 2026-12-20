@@ -40,6 +40,37 @@ object SavitzkyGolayFilter {
     }
 
     /**
+     * ONE Savitzky-Golay pass (quadratic, [windowSize] samples) giving BOTH the smoothed position and
+     * its velocity from the SAME local fit: value = a, velocity = b (the fit's derivative at the
+     * centre), x = real time offsets in seconds. Near the edges the fit uses the partial window that
+     * is available. Velocity is never computed from already-smoothed positions.
+     */
+    fun smoothWithVelocity(positions: List<Double>, timestamps: List<Double>, windowSize: Int): Pair<List<Double>, List<Double>> {
+        require(positions.size == timestamps.size) { "positions and timestamps must be the same size" }
+        val n = positions.size
+        if (n < 3) return positions to List(n) { 0.0 }
+        val k = windowSize.coerceAtLeast(3) / 2
+        val tSec = timestamps.map { it / 1000.0 }
+        val values = DoubleArray(n)
+        val velocities = DoubleArray(n)
+        for (i in 0 until n) {
+            val start = (i - k).coerceAtLeast(0)
+            val end = (i + k).coerceAtMost(n - 1)
+            val xs = DoubleArray(end - start + 1) { j -> tSec[start + j] - tSec[i] }
+            val ys = DoubleArray(end - start + 1) { j -> positions[start + j] }
+            val fit = if (end - start >= 2) fitLocalQuadratic(xs, ys) else null
+            values[i] = fit?.first ?: positions[i]
+            velocities[i] = fit?.second ?: run {
+                val lo = (i - 1).coerceAtLeast(0)
+                val hi = (i + 1).coerceAtMost(n - 1)
+                val dt = tSec[hi] - tSec[lo]
+                if (dt > 0) (positions[hi] - positions[lo]) / dt else 0.0
+            }
+        }
+        return values.toList() to velocities.toList()
+    }
+
+    /**
      * Returns velocity (position-units per second) at every input point. `timestamps` are in
      * milliseconds (converted to seconds internally). One output value per input position.
      *

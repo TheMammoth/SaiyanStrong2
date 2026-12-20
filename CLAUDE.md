@@ -3709,6 +3709,22 @@ _(Claude Code appends here after each completed task)_
   cleans the track first and asserts the floor ≈ 0 cm. KNOWN GAP: not run on the real clip (no
   phone/clip here); the homography thresholds may reject real hand-held shake (then the camera warning
   shows) — check the CSV's homographyAccepted column if compensation looks off.
+- [x] VBT lift-off/velocity follow-up (no version bump, not released). 22778.mp4 on v0.74.2 still found
+  lift-off at the video start (concentric 7.23 s vs ~2.07 s): its setup plateau sits 3–4 cm above the
+  clip's lowest point, so the "< 3 cm above the bottom" lift-off condition never matched. (1)
+  `liftOffIndex` is now velocity only: walk back from the rep's peak velocity to the first v < 0.05 m/s.
+  `floorBefore` = median of the still (|v| < 0.05) samples in the 0.5 s before lift-off — height
+  condition removed there too (same bug); the still-filter stays so a squat/bench bounce's descent
+  doesn't raise the floor. (2) Double smoothing checked: there was none — velocity was already the SG
+  derivative of the RAW grid positions, a separate fit with the same window. Merged into one pass
+  (`SavitzkyGolayFilter.smoothWithVelocity`: value and slope from the same quadratic fit, 9 samples at
+  30 fps) so it's one fit by construction. This does NOT explain a low peak (test: a 2.07 s cosine pull
+  recovers its true 0.43 m/s peak within 2%); if 22778's peak stays ~0.34, look at LOST frames near the
+  peak (interpolated straight across) or rejected homographies in the debug CSV. (3) Camera warning
+  window = lift-off → end of the lowering (lowering only counted when it comes after lift-off). Tests:
+  3.5 cm setup plateau → lift-off 7 s / concentric 2.07 s / floor 0 / mean power ≈ m·g·v̄; SG window
+  and peak; same-fit value+slope; warning ignores a pre-lift lowering. KNOWN GAP: neither 22778 nor
+  the bench clip 22783.mp4 was run — no clips or phone here, and no bench regression test exists.
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

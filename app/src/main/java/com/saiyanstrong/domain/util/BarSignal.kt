@@ -28,8 +28,9 @@ object BarSignalBuilder {
      * Compensated samples ([BarPathSample.stableXPx]/[stableYPx], raw px when absent) → metres,
      * resampled to a uniform grid at the median real frame interval (linear interpolation over the
      * real timestamps). LOST points ([BarPathSample.interpolated]) are dropped first, so the grid
-     * interpolates across them from real measurements. Then Savitzky-Golay (quadratic, window
-     * ≈ 0.3 s, odd) smooths height and x and differentiates height into velocity. Null if fewer
+     * interpolates across them from real measurements. Then ONE Savitzky-Golay pass (quadratic,
+     * window ≈ 0.3 s = 9 samples at 30 fps) on the raw height gives the smoothed height and, from
+     * the same fit, the velocity; x is smoothed the same way. Null if fewer
      * than 3 measured samples.
      */
     fun build(samples: List<BarPathSample>, metersPerPixel: Double): BarSignal? {
@@ -52,10 +53,12 @@ object BarSignalBuilder {
         val xRaw = xGrid.map { (it - xGrid[0]) * metersPerPixel }
         val window = sgWindow(interval)
         val gridList = grid.toList()
+        // One SG pass on the raw height: smoothed height AND velocity from the same fit.
+        val (height, velocity) = SavitzkyGolayFilter.smoothWithVelocity(heightRaw, gridList, window)
         return BarSignal(
             tMs = grid,
-            heightM = SavitzkyGolayFilter.smooth(heightRaw, window).toDoubleArray(),
-            velocityMs = SavitzkyGolayFilter.differentiate(heightRaw, gridList, window).toDoubleArray(),
+            heightM = height.toDoubleArray(),
+            velocityMs = velocity.toDoubleArray(),
             xM = SavitzkyGolayFilter.smooth(xRaw, window).toDoubleArray(),
             intervalMs = interval,
         )

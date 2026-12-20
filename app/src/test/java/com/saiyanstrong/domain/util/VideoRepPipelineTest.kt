@@ -296,4 +296,48 @@ class VideoRepPipelineTest {
         assertEquals(11, last.size)
         assertEquals(50.0, last[8].toDouble(), 1.0)
     }
+
+    @Test
+    fun `22778 - setup plateau 3_5 cm above the video start, lift-off is still the real pull`() {
+        // Video starts low, the bar settles 3.5 cm higher for the setup, the 57 cm pull takes 2.07 s
+        // from 7 s, 250 kg. The old "< 3 cm above the lowest point" rule never matched here.
+        val segments = listOf(
+            still(0.8, 0.0), cosine(0.6, 0.0, 0.035), still(5.6, 0.035),
+            cosine(2.07, 0.035, 0.605), still(1.0, 0.605),
+        )
+        val samples = track(segments, noiseMm = 0.4)
+        val reps = AnalyzeVideoSetUseCase().execute(samples, metersPerPixel = 0.001, massKg = 250.0)
+        assertEquals(1, reps.size)
+        val m = reps.single().analysis.metrics!!
+        assertEquals(7000.0, m.liftOffMs.toDouble(), 100.0)
+        assertEquals(2070.0, (m.concentricEndMs - m.liftOffMs).toDouble(), 200.0)
+        assertEquals(57.0, m.romCm, 1.5)
+        // Floor = the setup plateau → 0 cm on the chart.
+        m.series.filter { it.tMs in (m.liftOffMs - 500)..m.liftOffMs }.forEach { assertEquals(0.0, it.heightM * 100, 0.5) }
+        // Mean power ≈ m·g·mean v (the bar starts and ends at rest, so m·a averages out).
+        val a = reps.single().analysis
+        assertEquals(250.0 * 9.81 * a.meanConcentricVelocityMs, a.meanPowerWatts, 60.0)
+    }
+
+    @Test
+    fun `one SG pass - 9 samples at 30 fps and the peak velocity isn't smoothed away`() {
+        assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 30))
+        // 57 cm in 2.07 s, cosine profile: true peak = 0.57·π/(2·2.07) = 0.4325 m/s.
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(2.07, 0.0, 0.57), still(1.0, 0.57))))
+        val truePeak = 0.57 * PI / (2 * 2.07)
+        assertEquals(truePeak, s.velocityMs.max(), truePeak * 0.02)
+    }
+
+    @Test
+    fun `smoothed height and velocity come from the same fit`() {
+        // A parabola is reproduced exactly by a quadratic fit: value and slope both exact.
+        val t = (0 until 30).map { it * 33.3 }
+        val p = t.map { val ts = it / 1000; 0.2 + 0.5 * ts + 0.3 * ts * ts }
+        val (value, velocity) = SavitzkyGolayFilter.smoothWithVelocity(p, t, 9)
+        t.indices.forEach { i ->
+            val ts = t[i] / 1000
+            assertEquals(p[i], value[i], 1e-9)
+            assertEquals(0.5 + 0.6 * ts, velocity[i], 1e-9)
+        }
+    }
 }

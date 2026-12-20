@@ -51,8 +51,6 @@ object VideoRepDetector {
     const val ROM_FRACTION = 0.5
     /** A rise shorter than this (ms) is a glitch, not a lift. */
     const val MIN_RISE_MS = 400.0
-    /** Lift-off must be within this height of the ascent's lowest point (m). */
-    const val NEAR_FLOOR_M = 0.03
     /** The floor is the median height over this long before lift-off (ms). */
     const val FLOOR_WINDOW_MS = 500.0
 
@@ -72,7 +70,7 @@ object VideoRepDetector {
                 val valley = pair.first.first
                 val peak = pair.second.first
                 val liftOff = liftOffIndex(signal, valley, peak)
-                val floor = floorBefore(signal, liftOff, valley)
+                val floor = floorBefore(signal, liftOff)
                 DetectedRep(
                     valleyIndex = valley, peakIndex = peak, floorM = floor, liftOffIndex = liftOff,
                     previousPeakIndex = pivots.getOrNull(pairIndex - 1)?.takeIf { it.second }?.first,
@@ -84,7 +82,7 @@ object VideoRepDetector {
         val fallback = largestRise(signal) ?: return RepDetection(calibration, concentricFirst, emptyList())
         val (valley, peak) = fallback
         val liftOff = liftOffIndex(signal, valley, peak)
-        val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff, valley), liftOff, null, null)
+        val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff), liftOff, null, null)
         return RepDetection(calibration, concentricFirst, listOf(rep))
     }
 
@@ -143,31 +141,29 @@ object VideoRepDetector {
     }
 
     /**
-     * Lift-off = walk BACKWARDS from the rep's peak velocity to the last sample that is still
-     * (v < 0.05 m/s) and near the bottom (< 3 cm above the ascent's lowest point). Working back from
-     * the lift means a long setup — wiggles, re-grips, pulling the slack out — can't be taken for the
-     * start of the rep. No such sample → the ascent's lowest point.
+     * Lift-off = walk BACKWARDS from the rep's peak velocity to the first sample with v < 0.05 m/s.
+     * Velocity only — no height condition: a setup plateau can sit a few cm above the clip's lowest
+     * point (22778.mp4: 3–4 cm), and a height gate then never matched, pushing lift-off back to the
+     * start of the video. No such sample → the ascent's lowest point.
      */
     internal fun liftOffIndex(signal: BarSignal, valley: Int, peak: Int): Int {
-        val h = signal.heightM
         val v = signal.velocityMs
         val peakVel = (valley..peak).maxBy { v[it] }
-        val bottom = h[valley]
-        return (peakVel downTo valley).firstOrNull { v[it] < STILL_VELOCITY_MS && h[it] - bottom < NEAR_FLOOR_M } ?: valley
+        return (peakVel downTo valley).firstOrNull { v[it] < STILL_VELOCITY_MS } ?: valley
     }
 
     /**
-     * Floor = median height in the 0.5 s before lift-off, over the samples there that are at rest on
-     * the bottom (still, and within 3 cm of the ascent's lowest point). For a bar resting on the floor
-     * (deadlift) that is the whole window; a squat/bench bounce has no rest, and its descent samples
-     * would otherwise lift the floor and shorten the ROM. None qualify → lift-off's own height.
+     * Floor = median height in the 0.5 s before lift-off, over the still samples there (|v| < 0.05).
+     * For a bar resting on the floor (deadlift) that is the whole window; a squat/bench bounce has
+     * no rest, and its descent samples would otherwise lift the floor and shorten the ROM. No height
+     * condition. None still → lift-off's own height. All of the rep's heights are measured from it.
      */
-    internal fun floorBefore(signal: BarSignal, liftOff: Int, valley: Int): Double {
+    internal fun floorBefore(signal: BarSignal, liftOff: Int): Double {
         val h = signal.heightM
         val v = signal.velocityMs
         val window = (FLOOR_WINDOW_MS / signal.intervalMs).roundToInt().coerceAtLeast(1)
         val from = (liftOff - window).coerceAtLeast(0)
-        val resting = (from..liftOff).filter { abs(v[it]) < STILL_VELOCITY_MS && h[it] - h[valley] < NEAR_FLOOR_M }
+        val resting = (from..liftOff).filter { abs(v[it]) < STILL_VELOCITY_MS }
         return if (resting.isEmpty()) h[liftOff] else median(resting.map { h[it] })
     }
 
