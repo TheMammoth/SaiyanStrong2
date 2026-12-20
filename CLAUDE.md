@@ -3709,7 +3709,7 @@ _(Claude Code appends here after each completed task)_
   cleans the track first and asserts the floor ≈ 0 cm. KNOWN GAP: not run on the real clip (no
   phone/clip here); the homography thresholds may reject real hand-held shake (then the camera warning
   shows) — check the CSV's homographyAccepted column if compensation looks off.
-- [x] VBT lift-off/velocity follow-up (no version bump, not released). 22778.mp4 on v0.74.2 still found
+- [x] VBT lift-off/velocity follow-up (released as v0.74.3, versionCode 106). 22778.mp4 on v0.74.2 still found
   lift-off at the video start (concentric 7.23 s vs ~2.07 s): its setup plateau sits 3–4 cm above the
   clip's lowest point, so the "< 3 cm above the bottom" lift-off condition never matched. (1)
   `liftOffIndex` is now velocity only: walk back from the rep's peak velocity to the first v < 0.05 m/s.
