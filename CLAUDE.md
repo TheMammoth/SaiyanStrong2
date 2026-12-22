@@ -3827,6 +3827,8 @@ _(Claude Code appends here after each completed task)_
   playRange) + `ResultVideoSurface` + `ResultCharts`. Old scrolling layout kept only for no-video
   results. Tests written, NOT run: ResultVideoSupportTest (3). Build only verified.
 
+- [x] Release v0.77.0: Prompt 4 (video-first result screen). versionCode 110, versionName 0.77.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
