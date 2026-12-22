@@ -103,15 +103,24 @@ class PlateHubTracker @Inject constructor(
     override suspend fun trackClip(
         videoPath: String,
         tap: RepMark,
+        startUs: Long,
+        endUs: Long,
         onProgress: ((Float) -> Unit)?,
         onSample: ((BarPathSample) -> Unit)?,
         onFrames: ((processed: Int, total: Int) -> Unit)?,
     ): List<BarPathSample> {
-        val total = videoFrameCount(videoPath)
+        val durationUs = videoDurationUs(videoPath)
+        val loUs = startUs.coerceAtLeast(0L)
+        val hiUs = if (durationUs > 0) min(endUs, durationUs) else endUs
+        val spanUs = if (hiUs == Long.MAX_VALUE) durationUs else hiUs - loUs
+        // Frames in the trim range, estimated from the container's count (0 = unknown).
+        val total = videoFrameCount(videoPath).let { all ->
+            if (all > 0 && durationUs > 0 && spanUs in 1 until durationUs) (all * spanUs.toDouble() / durationUs).toInt() else all
+        }
         var processed = 0
         return track(
-            frames = frameSource.frames(videoPath),
-            tap = tap, spanUs = videoDurationUs(videoPath), onProgress = onProgress, onSample = onSample, label = "clip",
+            frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
+            tap = tap, spanUs = spanUs, onProgress = onProgress, onSample = onSample, label = "clip",
             onPoint = { processed++; onFrames?.invoke(processed, maxOf(total, processed)) },
         )
     }

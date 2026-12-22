@@ -72,6 +72,11 @@ fun BarPathTrackPlaybackContent(
     videoHeightPx: Int,
     errorMessage: String?,
     onSegmentTap: (videoX: Float, videoY: Float, atMs: Long) -> Unit,
+    /** The trim range (ms): playback and scrubbing stay inside it. End 0 = to the end. */
+    rangeStartMs: Long = 0L,
+    rangeEndMs: Long = 0L,
+    /** Back to the trim step (null = no back button). */
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember {
@@ -81,6 +86,7 @@ fun BarPathTrackPlaybackContent(
             volume = 0f
             playWhenReady = true
             prepare()
+            if (rangeStartMs > 0) seekTo(rangeStartMs)
         }
     }
     DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
@@ -90,21 +96,35 @@ fun BarPathTrackPlaybackContent(
     var isPlaying by remember { mutableStateOf(false) }
     LaunchedEffect(exoPlayer) {
         while (true) {
-            playbackMs = exoPlayer.currentPosition
             durationMs = exoPlayer.duration.coerceAtLeast(0L)
+            val end = if (rangeEndMs > 0) rangeEndMs else durationMs
+            // Loop inside the trim range.
+            if (end > 0 && (exoPlayer.currentPosition >= end || exoPlayer.currentPosition < rangeStartMs - 150)) {
+                exoPlayer.seekTo(rangeStartMs)
+            }
+            playbackMs = exoPlayer.currentPosition
             isPlaying = exoPlayer.isPlaying
             kotlinx.coroutines.delay(16)
         }
     }
+    val rangeEnd = if (rangeEndMs > 0) rangeEndMs else durationMs
+    val rangeSpan = (rangeEnd - rangeStartMs).coerceAtLeast(0L)
 
     var boxSize by remember { mutableStateOf(Size.Zero) }
 
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        Text(
-            "Pause where the bar is still on the floor, then tap the plate hub",
-            color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                TextButton(onClick = { exoPlayer.pause(); onBack() }) {
+                    Text("◀ TRIM", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Text(
+                "Pause where the bar is still on the floor, then tap the plate hub",
+                color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
+            )
+        }
 
         Box(
             Modifier
@@ -152,11 +172,11 @@ fun BarPathTrackPlaybackContent(
                 Text(if (isPlaying) "❚❚" else "▶", color = NeonGreen, fontSize = 18.sp, fontWeight = FontWeight.Black)
             }
             Slider(
-                value = if (durationMs > 0L) (playbackMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+                value = if (rangeSpan > 0L) ((playbackMs - rangeStartMs).toFloat() / rangeSpan).coerceIn(0f, 1f) else 0f,
                 onValueChange = { fraction ->
-                    if (durationMs > 0L) {
+                    if (rangeSpan > 0L) {
                         exoPlayer.pause()
-                        val target = (fraction * durationMs).toLong()
+                        val target = rangeStartMs + (fraction * rangeSpan).toLong()
                         exoPlayer.seekTo(target)
                         playbackMs = target
                     }

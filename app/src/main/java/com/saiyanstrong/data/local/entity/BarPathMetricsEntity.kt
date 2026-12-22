@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
             childColumns = ["exercise_id"]
         )
     ],
-    indices = [Index("set_log_id"), Index("exercise_id"), Index("created_at_ms")]
+    indices = [Index("set_log_id"), Index("exercise_id"), Index("created_at_ms"), Index("analysis_id")]
 )
 data class BarPathMetricsEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -38,7 +38,9 @@ data class BarPathMetricsEntity(
     @ColumnInfo(name = "bar_path_deviation_cm") val barPathDeviationCm: Double,
     @ColumnInfo(name = "velocity_zone") val velocityZone: String,
     /** Per-rep detail + time series from the offline video pipeline (v10); null for older rows. */
-    @Embedded val details: RepDetailColumns? = null
+    @Embedded val details: RepDetailColumns? = null,
+    /** The video analysis this rep belongs to (DB v12); null for rows saved before v12. */
+    @ColumnInfo(name = "analysis_id") val analysisId: Long? = null
 )
 
 /**

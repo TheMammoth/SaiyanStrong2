@@ -4,12 +4,22 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import kotlinx.coroutines.flow.Flow
 
 interface BarPathRepository {
-    suspend fun saveBarPathMetrics(setLogId: Long, exerciseId: Int, analysis: BarPathAnalysis)
+    /**
+     * Saves one analysed video and its reps. [setLogId] null = not linked to a logged set. A set keeps
+     * only its latest analysis (an older one and its reps are replaced). [trimStartUs]/[trimEndUs] =
+     * the part of the video that was analysed.
+     */
+    suspend fun saveVideoAnalysis(
+        setLogId: Long?,
+        exerciseId: Int,
+        trimStartUs: Long,
+        trimEndUs: Long,
+        reps: List<BarPathAnalysis>
+    )
     fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?>
     fun getBarPathMetricsForSets(setLogIds: List<Long>): Flow<Map<Long, BarPathAnalysis>>
     suspend fun deleteBarPathMetrics(setLogId: Long)
 
-    suspend fun saveFreestandingBarPathMetrics(exerciseId: Int, analysis: BarPathAnalysis)
     fun getFreestandingAnalysesForExercise(exerciseId: Int): Flow<List<TimestampedBarPathAnalysis>>
     fun getFreestandingCountThisMonth(): Flow<Int>
 }

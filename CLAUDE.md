@@ -3725,6 +3725,22 @@ _(Claude Code appends here after each completed task)_
   3.5 cm setup plateau → lift-off 7 s / concentric 2.07 s / floor 0 / mean power ≈ m·g·v̄; SG window
   and peak; same-fit value+slope; warning ignores a pre-lift lowering. KNOWN GAP: neither 22778 nor
   the bench clip 22783.mp4 was run — no clips or phone here, and no bench regression test exists.
+- [x] Prompt 1 — Trim before analysis (docs/saiyanstrong_spyke_features_prompts.md; no version
+  bump). New TRIM step between picking/recording a video and the plate tap (`TrimStep.kt`): looping
+  preview, thumbnail strip (one per 0.5 s, `VideoTimelineThumbnails`), Material3 RangeSlider, "4.2 s
+  of 17.0 s" label, AUTO + NEXT. AUTO = `MotionEnergyScanner` (every 3rd frame at 320 px wide, mean
+  abs frame difference in the lower half) → pure `AutoTrimDetector` (threshold = median + 30% of
+  peak−median after 3-sample smoothing; 1.0 s pad; null when no clear movement). The plate-tap player
+  loops/scrubs only inside the range and has ◀ TRIM; taps are clamped into it; `trackClip` gained
+  startUs/endUs and decodes only the range (runner + reuse check carry it); the result player loops
+  inside it. Room v12 (`MIGRATION_11_12`): new `video_analyses` table (one per analysed video:
+  set_log_id unique/CASCADE, exercise_id, created_at_ms, video_path (null for now), trim_start_us,
+  trim_end_us) + `bar_path_metrics.analysis_id` (indexed, no FK). `saveVideoAnalysis` replaces
+  saveBarPathMetrics/saveFreestandingBarPathMetrics (same rep choice as before, one transaction).
+  Backup carries `videoAnalyses` + `analysisId` (defaulted). Tests written, NOT run (per the user's
+  rules): `AutoTrimDetectorTest` (5) + instrumented `AutoTrimRegressionTest` on 22778.mp4 (skips
+  without the clip). Build only verified (`assembleDebug`).
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

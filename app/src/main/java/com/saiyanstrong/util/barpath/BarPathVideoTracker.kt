@@ -24,10 +24,13 @@ interface BarPathVideoTracker {
 
     /** Tracks the plate through the WHOLE video from one tap (forwards and backwards from the tap's
      * frame). Trackers that only support bounded reps return an empty list. [onFrames] reports
-     * (frames processed, total frames in the video — 0 when unknown). */
+     * (frames processed, total frames in the video — 0 when unknown). Only frames inside
+     * [startUs]..[endUs] (the trim range) are decoded and tracked. */
     suspend fun trackClip(
         videoPath: String,
         tap: RepMark,
+        startUs: Long = 0L,
+        endUs: Long = Long.MAX_VALUE,
         onProgress: ((Float) -> Unit)? = null,
         onSample: ((BarPathSample) -> Unit)? = null,
         onFrames: ((processed: Int, total: Int) -> Unit)? = null

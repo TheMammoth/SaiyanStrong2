@@ -1,6 +1,10 @@
 package com.saiyanstrong.data.repository
 
+import androidx.room.withTransaction
+import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
+import com.saiyanstrong.data.local.dao.VideoAnalysisDao
+import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.mapper.toColumns
 import com.saiyanstrong.data.mapper.toRepMetrics
@@ -17,28 +21,33 @@ import javax.inject.Singleton
 
 @Singleton
 class BarPathRepositoryImpl @Inject constructor(
-    private val barPathMetricsDao: BarPathMetricsDao
+    private val appDatabase: AppDatabase,
+    private val barPathMetricsDao: BarPathMetricsDao,
+    private val videoAnalysisDao: VideoAnalysisDao
 ) : BarPathRepository {
 
-    // No unique DB constraint on set_log_id anymore (dropped in the v8->9 migration to
-    // allow multiple freestanding/null rows) — "one row per set" is enforced here instead.
-    override suspend fun saveBarPathMetrics(setLogId: Long, exerciseId: Int, analysis: BarPathAnalysis) {
-        barPathMetricsDao.deleteForSetLog(setLogId)
-        barPathMetricsDao.insert(
-            BarPathMetricsEntity(
-                setLogId = setLogId,
-                exerciseId = exerciseId,
-                createdAtMs = System.currentTimeMillis(),
-                peakVelocityMs = analysis.peakVelocityMs,
-                meanConcentricVelocityMs = analysis.meanConcentricVelocityMs,
-                peakPowerWatts = analysis.peakPowerWatts,
-                meanPowerWatts = analysis.meanPowerWatts,
-                rangeOfMotionCm = analysis.rangeOfMotionCm,
-                barPathDeviationCm = analysis.barPathDeviationCm,
-                velocityZone = analysis.velocityZone.name,
-                details = analysis.metrics?.toColumns()
+    override suspend fun saveVideoAnalysis(
+        setLogId: Long?,
+        exerciseId: Int,
+        trimStartUs: Long,
+        trimEndUs: Long,
+        reps: List<BarPathAnalysis>
+    ) {
+        val now = System.currentTimeMillis()
+        appDatabase.withTransaction {
+            if (setLogId != null) {
+                // One analysis per set: replace the old one (and its reps, incl. pre-v12 rows).
+                barPathMetricsDao.deleteForSetLog(setLogId)
+                videoAnalysisDao.deleteForSetLog(setLogId)
+            }
+            val analysisId = videoAnalysisDao.insert(
+                VideoAnalysisEntity(
+                    setLogId = setLogId, exerciseId = exerciseId, createdAtMs = now,
+                    trimStartUs = trimStartUs, trimEndUs = trimEndUs
+                )
             )
-        )
+            barPathMetricsDao.insertAll(reps.map { it.toEntity(setLogId, exerciseId, now, analysisId) })
+        }
     }
 
     override fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?> =
@@ -53,24 +62,6 @@ class BarPathRepositoryImpl @Inject constructor(
 
     override suspend fun deleteBarPathMetrics(setLogId: Long) {
         barPathMetricsDao.deleteForSetLog(setLogId)
-    }
-
-    override suspend fun saveFreestandingBarPathMetrics(exerciseId: Int, analysis: BarPathAnalysis) {
-        barPathMetricsDao.insert(
-            BarPathMetricsEntity(
-                setLogId = null,
-                exerciseId = exerciseId,
-                createdAtMs = System.currentTimeMillis(),
-                peakVelocityMs = analysis.peakVelocityMs,
-                meanConcentricVelocityMs = analysis.meanConcentricVelocityMs,
-                peakPowerWatts = analysis.peakPowerWatts,
-                meanPowerWatts = analysis.meanPowerWatts,
-                rangeOfMotionCm = analysis.rangeOfMotionCm,
-                barPathDeviationCm = analysis.barPathDeviationCm,
-                velocityZone = analysis.velocityZone.name,
-                details = analysis.metrics?.toColumns()
-            )
-        )
     }
 
     override fun getFreestandingAnalysesForExercise(exerciseId: Int): Flow<List<TimestampedBarPathAnalysis>> =
@@ -88,6 +79,22 @@ class BarPathRepositoryImpl @Inject constructor(
         }.timeInMillis
         return barPathMetricsDao.countFreestandingSince(monthStartMs)
     }
+
+    private fun BarPathAnalysis.toEntity(setLogId: Long?, exerciseId: Int, createdAtMs: Long, analysisId: Long) =
+        BarPathMetricsEntity(
+            setLogId = setLogId,
+            exerciseId = exerciseId,
+            createdAtMs = createdAtMs,
+            peakVelocityMs = peakVelocityMs,
+            meanConcentricVelocityMs = meanConcentricVelocityMs,
+            peakPowerWatts = peakPowerWatts,
+            meanPowerWatts = meanPowerWatts,
+            rangeOfMotionCm = rangeOfMotionCm,
+            barPathDeviationCm = barPathDeviationCm,
+            velocityZone = velocityZone.name,
+            details = metrics?.toColumns(),
+            analysisId = analysisId
+        )
 
     private fun BarPathMetricsEntity.toDomain() = BarPathAnalysis(
         peakVelocityMs = peakVelocityMs,

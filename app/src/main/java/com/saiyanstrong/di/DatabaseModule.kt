@@ -10,6 +10,7 @@ import com.saiyanstrong.data.local.MIGRATION_7_8
 import com.saiyanstrong.data.local.MIGRATION_8_9
 import com.saiyanstrong.data.local.MIGRATION_9_10
 import com.saiyanstrong.data.local.MIGRATION_10_11
+import com.saiyanstrong.data.local.MIGRATION_11_12
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.CoachSummaryDao
@@ -19,6 +20,7 @@ import com.saiyanstrong.data.local.dao.ExerciseLogDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
+import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -52,7 +54,8 @@ object DatabaseModule {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
-                MIGRATION_10_11
+                MIGRATION_10_11,
+                MIGRATION_11_12
             )
             .build()
 
@@ -87,4 +90,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideCoachSummaryDao(database: AppDatabase): CoachSummaryDao = database.coachSummaryDao()
+
+    @Provides
+    @Singleton
+    fun provideVideoAnalysisDao(database: AppDatabase): VideoAnalysisDao = database.videoAnalysisDao()
 }

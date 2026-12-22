@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.saiyanstrong.data.datastore.UserPreferencesDataStore
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
+import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
@@ -11,6 +12,7 @@ import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
+import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
@@ -32,6 +34,7 @@ class BackupSerializer @Inject constructor(
     private val bodyWeightDao: BodyWeightDao,
     private val exerciseDao: ExerciseDao,
     private val barPathMetricsDao: BarPathMetricsDao,
+    private val videoAnalysisDao: VideoAnalysisDao,
     private val userPreferencesDataStore: UserPreferencesDataStore
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -50,7 +53,8 @@ class BackupSerializer @Inject constructor(
         lifetimePowerEarned = userPreferencesDataStore.lifetimePowerEarned.first(),
         useFemaleDotsFormula = userPreferencesDataStore.useFemaleDotsFormula.first(),
         defaultRestSeconds = userPreferencesDataStore.defaultRestSeconds.first(),
-        barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() }
+        barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() },
+        videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -66,6 +70,7 @@ class BackupSerializer @Inject constructor(
             templateDao.deleteAll()
             bodyWeightDao.deleteAll()
             barPathMetricsDao.deleteAll()
+            videoAnalysisDao.deleteAll()
 
             sessionDao.insertAll(payload.sessions.map { it.toEntity() })
             exerciseLogDao.insertAll(payload.exerciseLogs.map { it.toEntity() })
@@ -79,6 +84,7 @@ class BackupSerializer @Inject constructor(
             // since these lists are already in memory here.
             val exerciseLogIdToExerciseId = payload.exerciseLogs.associate { it.id to it.exerciseId }
             val setLogIdToExerciseLogId = payload.setLogs.associate { it.id to it.exerciseLogId }
+            videoAnalysisDao.insertAll(payload.videoAnalyses.map { it.toEntity() })
             barPathMetricsDao.insertAll(
                 payload.barPathMetrics.map { dto ->
                     val resolvedExerciseId = dto.exerciseId.takeIf { it != 0 }
@@ -117,11 +123,16 @@ class BackupSerializer @Inject constructor(
 
     private fun BarPathMetricsEntity.toDto() = BarPathMetricsDto(
         id, setLogId, exerciseId, createdAtMs, peakVelocityMs, meanConcentricVelocityMs,
-        peakPowerWatts, meanPowerWatts, rangeOfMotionCm, barPathDeviationCm, velocityZone, details
+        peakPowerWatts, meanPowerWatts, rangeOfMotionCm, barPathDeviationCm, velocityZone, details, analysisId
     )
     private fun BarPathMetricsDto.toEntity(resolvedExerciseId: Int) = BarPathMetricsEntity(
         id, setLogId, resolvedExerciseId, createdAtMs.takeIf { it != 0L } ?: System.currentTimeMillis(),
         peakVelocityMs, meanConcentricVelocityMs, peakPowerWatts, meanPowerWatts,
-        rangeOfMotionCm, barPathDeviationCm, velocityZone, details
+        rangeOfMotionCm, barPathDeviationCm, velocityZone, details, analysisId
     )
+
+    private fun VideoAnalysisEntity.toDto() =
+        VideoAnalysisDto(id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs)
+    private fun VideoAnalysisDto.toEntity() =
+        VideoAnalysisEntity(id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs)
 }

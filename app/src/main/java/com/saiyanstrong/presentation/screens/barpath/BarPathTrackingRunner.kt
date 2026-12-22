@@ -27,6 +27,9 @@ data class SetTrackState(
     val videoHeightPx: Int = 0,
     /** The tap the whole video was tracked from (its frame is the reference frame for the scale). */
     val mark: PlateMark? = null,
+    /** The trim range (µs) the track was limited to. */
+    val trimStartUs: Long = 0L,
+    val trimEndUs: Long = Long.MAX_VALUE,
     /** The finished track of the whole video (empty until tracked). */
     val samples: List<BarPathSample> = emptyList(),
     val tracking: Boolean = false,
@@ -52,11 +55,14 @@ class BarPathTrackingRunner @Inject constructor(
     private val _state = MutableStateFlow(SetTrackState())
     val state: StateFlow<SetTrackState> = _state.asStateFlow()
 
-    fun startClip(videoPath: String, videoWidthPx: Int, videoHeightPx: Int, mark: PlateMark) {
+    fun startClip(
+        videoPath: String, videoWidthPx: Int, videoHeightPx: Int, mark: PlateMark,
+        trimStartUs: Long = 0L, trimEndUs: Long = Long.MAX_VALUE
+    ) {
         job?.cancel()
         _state.value = SetTrackState(
             videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
-            mark = mark, tracking = true
+            mark = mark, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
         )
         job = scope.launch {
             val samples = try {
@@ -66,6 +72,8 @@ class BarPathTrackingRunner @Inject constructor(
                         mark.tap.xPx.toDouble(), mark.tap.yPx.toDouble(), mark.atMs,
                         plateRadiusPx = mark.selection.diameterVideo / 2.0
                     ),
+                    startUs = trimStartUs,
+                    endUs = trimEndUs,
                     onProgress = { p -> _state.update { it.copy(progress = p) } },
                     onFrames = { done, total -> _state.update { it.copy(framesProcessed = done, framesTotal = total) } }
                 )

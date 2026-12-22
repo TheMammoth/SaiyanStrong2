@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface BarPathMetricsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(metrics: BarPathMetricsEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(metrics: List<BarPathMetricsEntity>)
 
     @Query("SELECT * FROM bar_path_metrics WHERE set_log_id = :setLogId")

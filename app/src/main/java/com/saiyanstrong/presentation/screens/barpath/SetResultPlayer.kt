@@ -58,6 +58,9 @@ fun SetResultPlayer(
     videoHeightPx: Int,
     samples: List<BarPathSample>,
     reps: List<RepMetrics>,
+    /** The trim range (ms): playback loops inside it. End 0 = to the end. */
+    trimStartMs: Long = 0L,
+    trimEndMs: Long = 0L,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(videoPath) {
@@ -67,6 +70,7 @@ fun SetResultPlayer(
             volume = 0f
             playWhenReady = true
             prepare()
+            if (trimStartMs > 0) seekTo(trimStartMs)
         }
     }
     DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
@@ -75,6 +79,8 @@ fun SetResultPlayer(
     var playing by remember { mutableStateOf(true) }
     LaunchedEffect(exoPlayer) {
         while (true) {
+            val pos = exoPlayer.currentPosition
+            if (trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) exoPlayer.seekTo(trimStartMs)
             playbackMs = exoPlayer.currentPosition
             kotlinx.coroutines.delay(16)
         }

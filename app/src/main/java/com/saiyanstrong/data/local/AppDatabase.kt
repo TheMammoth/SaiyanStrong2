@@ -12,6 +12,7 @@ import com.saiyanstrong.data.local.dao.ExerciseLogDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
+import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.local.entity.CoachSummaryEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
@@ -21,6 +22,7 @@ import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
 import com.saiyanstrong.data.local.entity.TemplateExerciseEntity
+import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(database: SupportSQLiteDatabase) {
@@ -117,6 +119,28 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     }
 }
 
+/** v12: one row per analysed video (trim range, set link); reps point to it via analysis_id. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `video_analyses` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`set_log_id` INTEGER, " +
+                "`exercise_id` INTEGER NOT NULL, " +
+                "`created_at_ms` INTEGER NOT NULL, " +
+                "`video_path` TEXT, " +
+                "`trim_start_us` INTEGER NOT NULL, " +
+                "`trim_end_us` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`set_log_id`) REFERENCES `set_logs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                "FOREIGN KEY(`exercise_id`) REFERENCES `exercises`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)"
+        )
+        database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_video_analyses_set_log_id` ON `video_analyses` (`set_log_id`)")
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_video_analyses_exercise_id` ON `video_analyses` (`exercise_id`)")
+        database.execSQL("ALTER TABLE `bar_path_metrics` ADD COLUMN `analysis_id` INTEGER")
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_bar_path_metrics_analysis_id` ON `bar_path_metrics` (`analysis_id`)")
+    }
+}
+
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(
@@ -164,9 +188,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         TemplateExerciseEntity::class,
         BodyWeightEntity::class,
         BarPathMetricsEntity::class,
-        CoachSummaryEntity::class
+        CoachSummaryEntity::class,
+        VideoAnalysisEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -178,4 +203,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bodyWeightDao(): BodyWeightDao
     abstract fun barPathMetricsDao(): BarPathMetricsDao
     abstract fun coachSummaryDao(): CoachSummaryDao
+    abstract fun videoAnalysisDao(): VideoAnalysisDao
 }

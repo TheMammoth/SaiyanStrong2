@@ -122,7 +122,28 @@ fun BarPathCaptureScreen(
             videoWidthPx = uiState.videoWidthPx,
             videoHeightPx = uiState.videoHeightPx,
             errorMessage = uiState.errorMessage,
-            onSegmentTap = viewModel::onSegmentTap
+            onSegmentTap = viewModel::onSegmentTap,
+            rangeStartMs = uiState.trimStartMs,
+            rangeEndMs = uiState.trimEndMs,
+            onBack = if (uiState.videoDurationMs > 0) viewModel::onBackToTrim else null
+        )
+        return
+    }
+
+    // Trim — full-screen: pick the part of the video to analyse.
+    if (uiState.step == CaptureStep.TRIM && uiState.videoPath != null) {
+        TrimStep(
+            videoPath = uiState.videoPath!!,
+            durationMs = uiState.videoDurationMs,
+            startMs = uiState.trimStartMs,
+            endMs = uiState.trimEndMs,
+            thumbnails = uiState.trimThumbnails,
+            isAutoTrimming = uiState.isAutoTrimming,
+            autoTrimProgress = uiState.autoTrimProgress,
+            message = uiState.trimMessage,
+            onRangeChanged = viewModel::onTrimRangeChanged,
+            onAuto = viewModel::onAutoTrim,
+            onNext = viewModel::onConfirmTrim
         )
         return
     }
@@ -154,7 +175,7 @@ fun BarPathCaptureScreen(
                     onConfirm = viewModel::onConfirmScale,
                     onBack = viewModel::onBackToPlayer
                 )
-                CaptureStep.PLAYER -> Unit // handled full-screen above
+                CaptureStep.PLAYER, CaptureStep.TRIM -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(
                     framesProcessed = uiState.framesProcessed,
                     framesTotal = uiState.framesTotal,
@@ -177,6 +198,8 @@ fun BarPathCaptureScreen(
                     videoPath = uiState.videoPath,
                     videoWidthPx = uiState.videoWidthPx,
                     videoHeightPx = uiState.videoHeightPx,
+                    trimStartMs = uiState.trimStartMs,
+                    trimEndMs = uiState.trimEndMs,
                     coachSummaries = uiState.coachSummaries,
                     onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
                     onExportCsv = viewModel::onExportCsv,
@@ -735,6 +758,8 @@ private fun ResultsStep(
     videoPath: String? = null,
     videoWidthPx: Int = 0,
     videoHeightPx: Int = 0,
+    trimStartMs: Long = 0L,
+    trimEndMs: Long = 0L,
     coachSummaries: Map<Int, String> = emptyMap(),
     onCoachSummaryNeeded: (Int) -> Unit = {},
     onExportCsv: () -> Unit = {},
@@ -763,7 +788,7 @@ private fun ResultsStep(
         }
         val repMetrics = repResults.mapNotNull { it.analysis.metrics }
         if (videoPath != null && repMetrics.isNotEmpty() && trackedSamples.size >= 2) {
-            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics)
+            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs)
             Spacer(Modifier.height(16.dp))
         } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(

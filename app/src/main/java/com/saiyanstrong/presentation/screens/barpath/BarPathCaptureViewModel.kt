@@ -27,6 +27,9 @@ import com.saiyanstrong.util.barpath.BarPathVideoImporter
 import com.saiyanstrong.util.barpath.LiveFrameResult
 import com.saiyanstrong.util.barpath.MarkerColorProfile
 import com.saiyanstrong.util.barpath.VitBarTrackerSupport
+import com.saiyanstrong.util.barpath.MotionEnergyScanner
+import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
+import com.saiyanstrong.domain.util.AutoTrimDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,12 +49,12 @@ import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
 import kotlin.math.hypot
 
 /**
- * RECORDING → PLAYER (video plays immediately; scrub + tap the bar to mark it, marker tracks live
+ * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (video plays immediately; scrub + tap the bar to mark it, marker tracks live
  * from that point as playback loops) → optionally SCALE (tap plate edges + weight) → PROCESSING
  * (analyze the already-tracked samples) → RESULTS. Tracking streams in the background from the mark
  * time; those samples are reused by the analysis, so getting numbers never re-tracks.
  */
-enum class CaptureStep { RECORDING, PLAYER, PROCESSING, SCALE, RESULTS, ERROR }
+enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
 
@@ -68,6 +71,18 @@ data class RepResult(val index: Int, val analysis: BarPathAnalysis, val trackedF
 data class BarPathCaptureUiState(
     val step: CaptureStep = CaptureStep.RECORDING,
     val videoPath: String? = null,
+    /** Video length (ms); 0 = unknown (the trim step is then skipped). */
+    val videoDurationMs: Long = 0L,
+    /** TRIM: the part of the video everything after this step uses (ms). End 0 = to the end. */
+    val trimStartMs: Long = 0L,
+    val trimEndMs: Long = 0L,
+    /** TRIM: timeline strip, one frame per slot (null until that slot's frame is decoded). */
+    val trimThumbnails: List<Bitmap?> = emptyList(),
+    /** TRIM: AUTO pass running; its progress 0..1. */
+    val isAutoTrimming: Boolean = false,
+    val autoTrimProgress: Float = 0f,
+    /** TRIM: a note from the AUTO pass (e.g. no clear movement found). */
+    val trimMessage: String? = null,
     val calibrationFrame: Bitmap? = null,
     /** The tap (0 or 1) the video is being / was tracked from — its plate circle is drawn while
      * tracking. The track itself lives in the app-scoped runner. */
@@ -136,8 +151,17 @@ class BarPathCaptureViewModel @Inject constructor(
     private val plateCircleDetector: PlateCircleDetector,
     private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
     private val sessionRepository: SessionRepository,
-    private val getCoachSummaryUseCase: GetCoachSummaryUseCase
+    private val getCoachSummaryUseCase: GetCoachSummaryUseCase,
+    private val motionEnergyScanner: MotionEnergyScanner,
+    private val timelineThumbnails: VideoTimelineThumbnails
 ) : ViewModel() {
+
+    private var thumbnailJob: Job? = null
+    private var autoTrimJob: Job? = null
+
+    /** The trim range in µs for the tracker / Room (end = Long.MAX_VALUE when the length is unknown). */
+    private fun BarPathCaptureUiState.trimStartUs(): Long = trimStartMs * 1000
+    private fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEndMs * 1000 else Long.MAX_VALUE
 
     private fun applyTrackState(st: SetTrackState) {
         _uiState.update { base ->
@@ -200,6 +224,8 @@ class BarPathCaptureViewModel @Inject constructor(
                 else -> CaptureStep.PLAYER
             },
             videoPath = videoPath ?: st.videoPath,
+            trimStartMs = if (videoPath != null) trimStartMs else st.trimStartUs / 1000,
+            trimEndMs = if (videoPath != null) trimEndMs else if (st.trimEndUs == Long.MAX_VALUE) 0L else st.trimEndUs / 1000,
             videoWidthPx = if (videoWidthPx > 0) videoWidthPx else st.videoWidthPx,
             videoHeightPx = if (videoHeightPx > 0) videoHeightPx else st.videoHeightPx,
             markMs = markMs ?: st.mark?.atMs
@@ -490,18 +516,23 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
-    /** Go straight to the live player — read only the video dimensions (a fast metadata read, needed
-     * to map taps and draw the overlay); no blocking frame extraction, so playback starts at once. */
+    /** Read the video dimensions + length (fast metadata reads), then the TRIM step (the plate-tap
+     * player directly when the length is unknown). The timeline strip loads in the background. */
     private fun loadVideo(path: String, failureMessage: String) {
         trackingRunner.clear() // a new video discards any previous (possibly restored) tracking pass
+        thumbnailJob?.cancel()
+        autoTrimJob?.cancel()
         _uiState.update { it.copy(isPreparingVideo = true) }
         viewModelScope.launch(Dispatchers.Default) {
             val (vw, vh) = runCatching { barPathFrameTracker.videoDimensions(path) }.getOrDefault(0 to 0)
+            val durationMs = timelineThumbnails.durationMs(path)
             _uiState.update {
                 if (vw > 0 && vh > 0) {
                     it.copy(
-                        step = CaptureStep.PLAYER, videoPath = path,
+                        step = if (durationMs > 0) CaptureStep.TRIM else CaptureStep.PLAYER, videoPath = path,
                         videoWidthPx = vw, videoHeightPx = vh, isPreparingVideo = false,
+                        videoDurationMs = durationMs, trimStartMs = 0L, trimEndMs = durationMs,
+                        trimThumbnails = emptyList(), isAutoTrimming = false, autoTrimProgress = 0f, trimMessage = null,
                         markMs = null, colorProfile = null, markerSamplePoint = null,
                         currentMarks = emptyList()
                     )
@@ -509,7 +540,77 @@ class BarPathCaptureViewModel @Inject constructor(
                     it.copy(step = CaptureStep.ERROR, isPreparingVideo = false, errorMessage = failureMessage)
                 }
             }
+            if (vw > 0 && vh > 0 && durationMs > 0) loadThumbnails(path, durationMs)
         }
+    }
+
+    private fun loadThumbnails(path: String, durationMs: Long) {
+        thumbnailJob = viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                timelineThumbnails.extract(path, durationMs) { index, count, bitmap ->
+                    _uiState.update { state ->
+                        if (state.videoPath != path) return@update state
+                        val slots = state.trimThumbnails.takeIf { it.size == count } ?: List(count) { null }
+                        state.copy(trimThumbnails = slots.toMutableList().also { it[index] = bitmap })
+                    }
+                }
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+    }
+
+    /** TRIM — the user dragged a handle (ms). Keeps at least [MIN_TRIM_MS] between the handles. */
+    fun onTrimRangeChanged(startMs: Long, endMs: Long) {
+        _uiState.update { state ->
+            val duration = state.videoDurationMs
+            if (duration <= 0) return@update state
+            val start = startMs.coerceIn(0L, (duration - MIN_TRIM_MS).coerceAtLeast(0L))
+            val end = endMs.coerceIn((start + MIN_TRIM_MS).coerceAtMost(duration), duration)
+            state.copy(trimStartMs = start, trimEndMs = end, trimMessage = null)
+        }
+    }
+
+    /** TRIM — AUTO: quick low-res motion pass; suggests 1 s before the first big movement to 1 s after
+     * the last one. Keeps the current range when no clear movement is found. */
+    fun onAutoTrim() {
+        val state = _uiState.value
+        val path = state.videoPath ?: return
+        if (state.isAutoTrimming) return
+        autoTrimJob?.cancel()
+        _uiState.update { it.copy(isAutoTrimming = true, autoTrimProgress = 0f, trimMessage = null) }
+        autoTrimJob = viewModelScope.launch(Dispatchers.Default) {
+            val durationUs = state.videoDurationMs * 1000
+            val range = runCatching {
+                val samples = motionEnergyScanner.scan(
+                    path, state.videoWidthPx, state.videoHeightPx,
+                    onProgress = { p -> _uiState.update { it.copy(autoTrimProgress = p) } },
+                    durationUs = durationUs
+                )
+                AutoTrimDetector.suggest(samples, durationUs)
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            _uiState.update {
+                if (range != null) {
+                    it.copy(
+                        isAutoTrimming = false, trimStartMs = range.startUs / 1000,
+                        trimEndMs = (range.endUs / 1000).coerceAtMost(it.videoDurationMs)
+                    )
+                } else {
+                    it.copy(isAutoTrimming = false, trimMessage = "No clear movement found — set the range by hand.")
+                }
+            }
+        }
+    }
+
+    /** TRIM → the plate-tap player (only frames inside the range). */
+    fun onConfirmTrim() {
+        autoTrimJob?.cancel()
+        _uiState.update { it.copy(step = CaptureStep.PLAYER, isAutoTrimming = false, errorMessage = null) }
+    }
+
+    /** PLAYER → back to TRIM to change the range. */
+    fun onBackToTrim() {
+        if (_uiState.value.videoDurationMs <= 0) return
+        trackingRunner.clear()
+        _uiState.update { it.copy(step = CaptureStep.TRIM, errorMessage = null, currentMarks = emptyList()) }
     }
 
     fun onWeightKgChanged(kg: String) {
@@ -527,8 +628,11 @@ class BarPathCaptureViewModel @Inject constructor(
      * tap (Hough) and opens the CONFIRM screen (circle + diameter + weight). Nothing is tracked until
      * the user confirms (ANALYZE).
      */
-    fun onSegmentTap(videoX: Float, videoY: Float, atMs: Long) {
+    fun onSegmentTap(videoX: Float, videoY: Float, tappedAtMs: Long) {
         val videoPath = _uiState.value.videoPath ?: return
+        val atMs = _uiState.value.let { st ->
+            tappedAtMs.coerceIn(st.trimStartMs, if (st.trimEndMs > 0) st.trimEndMs else Long.MAX_VALUE)
+        }
         _uiState.update { it.copy(markerSamplePoint = TapPoint(videoX, videoY), errorMessage = null) }
         viewModelScope.launch(Dispatchers.Default) {
             val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
@@ -668,11 +772,15 @@ class BarPathCaptureViewModel @Inject constructor(
         val request = AnalysisRequest(mPerPx, massKg ?: 0.0)
         val runner = trackingRunner.state.value
         _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, framesProcessed = 0, framesTotal = 0) }
-        if (!runner.tracking && runner.mark == mark && runner.samples.size >= 2) {
+        val trimStartUs = state.trimStartUs()
+        val trimEndUs = state.trimEndUs()
+        if (!runner.tracking && runner.mark == mark && runner.samples.size >= 2 &&
+            runner.trimStartUs == trimStartUs && runner.trimEndUs == trimEndUs
+        ) {
             runAnalysis(request, runner.samples)
         } else {
             pendingAnalysis = request
-            trackingRunner.startClip(videoPath, state.videoWidthPx, state.videoHeightPx, mark)
+            trackingRunner.startClip(videoPath, state.videoWidthPx, state.videoHeightPx, mark, trimStartUs, trimEndUs)
         }
     }
 
@@ -790,14 +898,17 @@ class BarPathCaptureViewModel @Inject constructor(
         val analyses = if (reps.isNotEmpty()) reps.map { it.analysis } else listOfNotNull(state.analysis)
         if (analyses.isEmpty()) return
         viewModelScope.launch {
-            if (isStandalone) {
-                // Standalone: save every rep so the exercise's velocity chart shows the whole set.
-                analyses.forEach { barPathRepository.saveFreestandingBarPathMetrics(exerciseId, it) }
-            } else {
-                // Set-linked: one metric per set log — save the best (highest mean velocity) rep.
-                val best = reps.maxByOrNull { it.analysis.meanConcentricVelocityMs }?.analysis ?: analyses.first()
-                barPathRepository.saveBarPathMetrics(setLogId, exerciseId, best)
-            }
+            // Standalone: every rep, so the exercise's velocity chart shows the whole set.
+            // Set-linked: one metric per set log — the best (highest mean velocity) rep.
+            val saved = if (isStandalone) analyses
+                else listOf(reps.maxByOrNull { it.analysis.meanConcentricVelocityMs }?.analysis ?: analyses.first())
+            barPathRepository.saveVideoAnalysis(
+                setLogId = setLogId.takeIf { !isStandalone },
+                exerciseId = exerciseId,
+                trimStartUs = state.trimStartUs(),
+                trimEndUs = if (state.trimEndMs > 0) state.trimEndMs * 1000 else state.videoDurationMs * 1000,
+                reps = saved
+            )
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update { it.copy(isSaved = true) }
         }
@@ -805,6 +916,8 @@ class BarPathCaptureViewModel @Inject constructor(
 
     fun onRetry() {
         calibratedProfile = null
+        thumbnailJob?.cancel()
+        autoTrimJob?.cancel()
         trackingRunner.clear()
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight
@@ -827,6 +940,9 @@ class BarPathCaptureViewModel @Inject constructor(
     private companion object {
         /** Smallest radius a dragged scale circle may shrink to (video px). */
         const val MIN_SCALE_RADIUS_PX = 5f
+
+        /** Shortest trim range (ms). */
+        const val MIN_TRIM_MS = 500L
 
         fun formatCm(cm: Double): String = if (cm == Math.rint(cm)) cm.toLong().toString() else cm.toString()
     }

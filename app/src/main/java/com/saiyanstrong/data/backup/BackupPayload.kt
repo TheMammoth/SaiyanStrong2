@@ -22,7 +22,9 @@ data class BackupPayload(
     val lifetimePowerEarned: Int,
     val useFemaleDotsFormula: Boolean,
     val defaultRestSeconds: Int,
-    val barPathMetrics: List<BarPathMetricsDto> = emptyList()
+    val barPathMetrics: List<BarPathMetricsDto> = emptyList(),
+    // v12+: one row per analysed video; absent in older backups.
+    val videoAnalyses: List<VideoAnalysisDto> = emptyList()
 )
 
 @Serializable
@@ -102,5 +104,18 @@ data class BarPathMetricsDto(
     val barPathDeviationCm: Double,
     val velocityZone: String,
     // v0.74.0+: per-rep detail + time series; absent in older backups.
-    val details: RepDetailColumns? = null
+    val details: RepDetailColumns? = null,
+    // v12+: the video analysis this rep belongs to.
+    val analysisId: Long? = null
+)
+
+@Serializable
+data class VideoAnalysisDto(
+    val id: Long,
+    val setLogId: Long? = null,
+    val exerciseId: Int,
+    val createdAtMs: Long,
+    val videoPath: String? = null,
+    val trimStartUs: Long,
+    val trimEndUs: Long
 )
