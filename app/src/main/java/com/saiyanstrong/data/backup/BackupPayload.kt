@@ -56,7 +56,8 @@ data class SetLogDto(
     val rpe: Float?,
     val isFailure: Boolean,
     val volumeKg: Double,
-    val timestampMs: Long
+    val timestampMs: Long,
+    val setType: String = "WORK"
 )
 
 @Serializable
@@ -121,5 +122,13 @@ data class VideoAnalysisDto(
     val confidenceLevel: String? = null,
     val camShiftPct: Double? = null,
     val rejectedFrac: Double? = null,
-    val medianInliers: Int? = null
+    val medianInliers: Int? = null,
+    // Paths point at files on the phone that made the backup; the video files aren't backed up.
+    val thumbnailPath: String? = null,
+    val trackPath: String? = null,
+    val videoStartUs: Long? = null,
+    val metersPerPixel: Double? = null,
+    val massKg: Double? = null,
+    val isPr: Boolean = false,
+    val isGallery: Boolean = false
 )

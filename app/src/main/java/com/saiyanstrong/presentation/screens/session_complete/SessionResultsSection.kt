@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +55,8 @@ private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg",
 internal fun ExerciseResultCard(
     row: ExerciseRow,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
+    analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    onOpenAnalysis: (Long) -> Unit = {},
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
     onDeleteSet: (setLogId: Long) -> Unit,
     modifier: Modifier = Modifier
@@ -90,6 +94,8 @@ internal fun ExerciseResultCard(
                     set = set,
                     stepKg = stepKg,
                     barPathAnalysis = barPathBySetId[set.id],
+                    analysis = analysesBySetId[set.id],
+                    onOpenAnalysis = onOpenAnalysis,
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
                     onDelete = { onDeleteSet(set.id) },
                     modifier = Modifier.padding(vertical = 1.dp)
@@ -104,6 +110,8 @@ private fun EditableResultSetRow(
     set: SetLog,
     stepKg: Double,
     barPathAnalysis: BarPathAnalysis? = null,
+    analysis: VideoAnalysisSummary? = null,
+    onOpenAnalysis: (Long) -> Unit = {},
     onEdit: (Double, Int, Boolean) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -172,6 +180,9 @@ private fun EditableResultSetRow(
                     "⚡", color = NeonGreen, fontSize = 15.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.padding(start = 6.dp).clickable { showBarPathDetail = !showBarPathDetail }
                 )
+            }
+            analysis?.let {
+                AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(start = 6.dp))
             }
         }
 

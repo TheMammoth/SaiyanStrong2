@@ -1,7 +1,9 @@
 package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.BarPathAnalysis
-import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.model.NewVideoAnalysis
+import com.saiyanstrong.domain.model.VideoAnalysisRecord
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import kotlinx.coroutines.flow.Flow
 
 interface BarPathRepository {
@@ -10,14 +12,17 @@ interface BarPathRepository {
      * only its latest analysis (an older one and its reps are replaced). [trimStartUs]/[trimEndUs] =
      * the part of the video that was analysed.
      */
-    suspend fun saveVideoAnalysis(
-        setLogId: Long?,
-        exerciseId: Int,
-        trimStartUs: Long,
-        trimEndUs: Long,
-        reps: List<BarPathAnalysis>,
-        confidence: MeasurementConfidence? = null
-    )
+    /** Saves one analysed video and its reps; returns the analysis id. A set keeps at most one
+     * analysis (an older one for the same set is replaced). */
+    suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long
+    suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord?
+    /** Set id → its analysis, for set rows (thumbnail + PR badge). */
+    fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
+    /** Analysis id → summary (active workout, before the sets exist). */
+    fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
+    suspend fun deleteVideoAnalysis(id: Long)
+    /** Drops workout analyses whose workout was never saved, then returns every media path still in use. */
+    suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String>
     fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?>
     fun getBarPathMetricsForSets(setLogIds: List<Long>): Flow<Map<Long, BarPathAnalysis>>
     suspend fun deleteBarPathMetrics(setLogId: Long)

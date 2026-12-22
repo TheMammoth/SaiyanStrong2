@@ -42,5 +42,16 @@ data class VideoAnalysisEntity(
     @ColumnInfo(name = "confidence_level") val confidenceLevel: String? = null,
     @ColumnInfo(name = "cam_shift_pct") val camShiftPct: Double? = null,
     @ColumnInfo(name = "rejected_frac") val rejectedFrac: Double? = null,
-    @ColumnInfo(name = "median_inliers") val medianInliers: Int? = null
+    @ColumnInfo(name = "median_inliers") val medianInliers: Int? = null,
+    // v14: what's needed to reopen the result (the clip keeps only the trimmed part of the video).
+    @ColumnInfo(name = "thumbnail_path") val thumbnailPath: String? = null,
+    @ColumnInfo(name = "track_path") val trackPath: String? = null,
+    /** Original-video time (µs) of the saved clip's t = 0. */
+    @ColumnInfo(name = "video_start_us") val videoStartUs: Long? = null,
+    @ColumnInfo(name = "meters_per_pixel") val metersPerPixel: Double? = null,
+    @ColumnInfo(name = "mass_kg") val massKg: Double? = null,
+    @ColumnInfo(name = "is_pr", defaultValue = "0") val isPr: Boolean = false,
+    /** Started from the gallery/Home card (counts towards the free monthly quota). An analysis with
+     * no set and not from the gallery is waiting for its workout to be saved. */
+    @ColumnInfo(name = "is_gallery", defaultValue = "0") val isGallery: Boolean = false
 )

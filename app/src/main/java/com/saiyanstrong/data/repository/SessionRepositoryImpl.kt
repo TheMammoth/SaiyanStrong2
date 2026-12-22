@@ -1,5 +1,9 @@
 package com.saiyanstrong.data.repository
 
+import com.saiyanstrong.data.local.dao.BarPathMetricsDao
+import com.saiyanstrong.data.local.dao.VideoAnalysisDao
+import com.saiyanstrong.domain.model.LoggedSet
+import com.saiyanstrong.domain.model.SetType
 import androidx.room.withTransaction
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.ExerciseDao
@@ -28,6 +32,8 @@ class SessionRepositoryImpl @Inject constructor(
     private val exerciseLogDao: ExerciseLogDao,
     private val setLogDao: SetLogDao,
     private val exerciseDao: ExerciseDao,
+    private val videoAnalysisDao: VideoAnalysisDao,
+    private val barPathMetricsDao: BarPathMetricsDao,
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase
 ) : SessionRepository {
 
@@ -45,7 +51,13 @@ class SessionRepositoryImpl @Inject constructor(
             session.exerciseLogs.forEach { exerciseLog ->
                 val exerciseLogId = exerciseLogDao.insert(exerciseLog.toEntity(sessionId))
                 exerciseLog.sets.forEach { setLog ->
-                    setLogDao.insert(setLog.toEntity(exerciseLogId))
+                    val setLogId = setLogDao.insert(setLog.toEntity(exerciseLogId))
+                    // A video analysis recorded during the workout now gets its set.
+                    setLog.analysisId?.let { analysisId ->
+                        videoAnalysisDao.deleteForSetLog(setLogId)
+                        videoAnalysisDao.linkToSet(analysisId, setLogId)
+                        barPathMetricsDao.linkToSet(analysisId, setLogId)
+                    }
                 }
             }
             sessionId
@@ -83,6 +95,20 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getSetRpe(setLogId: Long): Float? = setLogDao.getRpe(setLogId)
+
+    override suspend fun getLoggedSet(setLogId: Long): LoggedSet? {
+        val set = setLogDao.getById(setLogId) ?: return null
+        val context = setLogDao.getSetContext(setLogId) ?: return null
+        return LoggedSet(context.sessionId, context.exerciseId, set.toDomain())
+    }
+
+    override suspend fun updateSetType(setLogId: Long, setType: SetType) =
+        setLogDao.updateSetType(setLogId, setType.name)
+
+    override suspend fun updateSetReps(setLogId: Long, reps: Int) {
+        val logged = getLoggedSet(setLogId) ?: return
+        updateSet(logged.sessionId, setLogId, logged.set.weightKg, reps, logged.set.isFailure)
+    }
 
     override suspend fun getLastSetsForExercise(exerciseId: Int): List<SetLog> {
         val logId = exerciseLogDao.getMostRecentExerciseLogId(exerciseId) ?: return emptyList()

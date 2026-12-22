@@ -24,10 +24,17 @@ sealed class Screen(val route: String) {
     data object AthleteDetail : Screen("athlete/{athleteId}") {
         fun createRoute(athleteId: String) = "athlete/$athleteId"
     }
-    data object BarPathCapture : Screen("bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}") {
-        /** Set-linked, from the workout ⋮ menu — behaves exactly as before this route changed shape. */
-        fun createRoute(exerciseId: Int, setLogId: Long, weightKg: Double) =
-            "bar_path_capture?exerciseId=$exerciseId&setLogId=$setLogId&weightKg=${weightKg.toFloat()}"
+    data object BarPathCapture : Screen(
+        "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}"
+    ) {
+        /** From a set in the active workout (not saved yet — identified by its index). */
+        fun createWorkoutRoute(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String) =
+            "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
+                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1"
+
+        /** Opens a saved analysis (its set's thumbnail). */
+        fun createOpenRoute(analysisId: Long) = "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId"
 
         /** Standalone, from the Home card — no set, no weight known yet. */
         fun createStandaloneRoute(exerciseId: Int) =
@@ -49,3 +56,7 @@ sealed class Screen(val route: String) {
             "biomechanics_compare/${archetypes.joinToString(",")}/$lift"
     }
 }
+
+/** Saved-state keys the bar-path screen writes onto the active workout's back-stack entry. */
+const val BAR_PATH_LINK_KEY = "bar_path_link"
+const val BAR_PATH_REPS_KEY = "bar_path_reps"

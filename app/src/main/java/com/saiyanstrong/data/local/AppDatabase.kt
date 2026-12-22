@@ -120,6 +120,21 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
 }
 
 /** v12: one row per analysed video (trim range, set link); reps point to it via analysis_id. */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `set_logs` ADD COLUMN `set_type` TEXT NOT NULL DEFAULT 'WORK'")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `thumbnail_path` TEXT")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `track_path` TEXT")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `video_start_us` INTEGER")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `meters_per_pixel` REAL")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `mass_kg` REAL")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `is_pr` INTEGER NOT NULL DEFAULT 0")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `is_gallery` INTEGER NOT NULL DEFAULT 0")
+        // Every analysis saved without a set so far came from the gallery/Home card.
+        database.execSQL("UPDATE `video_analyses` SET `is_gallery` = 1 WHERE `set_log_id` IS NULL")
+    }
+}
+
 val MIGRATION_12_13 = object : Migration(12, 13) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `confidence_level` TEXT")
@@ -200,7 +215,7 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         CoachSummaryEntity::class,
         VideoAnalysisEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

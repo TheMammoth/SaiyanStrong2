@@ -12,7 +12,9 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
-import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.model.NewVideoAnalysis
+import com.saiyanstrong.domain.model.VideoAnalysisRecord
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -27,16 +29,11 @@ class BarPathRepositoryImpl @Inject constructor(
     private val videoAnalysisDao: VideoAnalysisDao
 ) : BarPathRepository {
 
-    override suspend fun saveVideoAnalysis(
-        setLogId: Long?,
-        exerciseId: Int,
-        trimStartUs: Long,
-        trimEndUs: Long,
-        reps: List<BarPathAnalysis>,
-        confidence: MeasurementConfidence?
-    ) {
+    override suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long {
         val now = System.currentTimeMillis()
-        appDatabase.withTransaction {
+        val setLogId = analysis.setLogId
+        val confidence = analysis.confidence
+        return appDatabase.withTransaction {
             if (setLogId != null) {
                 // One analysis per set: replace the old one (and its reps, incl. pre-v12 rows).
                 barPathMetricsDao.deleteForSetLog(setLogId)
@@ -44,15 +41,56 @@ class BarPathRepositoryImpl @Inject constructor(
             }
             val analysisId = videoAnalysisDao.insert(
                 VideoAnalysisEntity(
-                    setLogId = setLogId, exerciseId = exerciseId, createdAtMs = now,
-                    trimStartUs = trimStartUs, trimEndUs = trimEndUs,
+                    setLogId = setLogId, exerciseId = analysis.exerciseId, createdAtMs = now,
+                    videoPath = analysis.videoPath,
+                    trimStartUs = analysis.trimStartUs, trimEndUs = analysis.trimEndUs,
                     confidenceLevel = confidence?.level?.name, camShiftPct = confidence?.camShiftPct,
-                    rejectedFrac = confidence?.rejectedFrac, medianInliers = confidence?.medianInliers
+                    rejectedFrac = confidence?.rejectedFrac, medianInliers = confidence?.medianInliers,
+                    thumbnailPath = analysis.thumbnailPath, trackPath = analysis.trackPath,
+                    videoStartUs = analysis.videoStartUs, metersPerPixel = analysis.metersPerPixel,
+                    massKg = analysis.massKg, isPr = analysis.isPr, isGallery = analysis.isGallery
                 )
             )
-            barPathMetricsDao.insertAll(reps.map { it.toEntity(setLogId, exerciseId, now, analysisId) })
+            barPathMetricsDao.insertAll(analysis.reps.map { it.toEntity(setLogId, analysis.exerciseId, now, analysisId) })
+            analysisId
         }
     }
+
+    override suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord? =
+        videoAnalysisDao.getById(id)?.let { e ->
+            VideoAnalysisRecord(
+                id = e.id, setLogId = e.setLogId, exerciseId = e.exerciseId, videoPath = e.videoPath,
+                trackPath = e.trackPath, videoStartUs = e.videoStartUs ?: 0L,
+                trimStartUs = e.trimStartUs, trimEndUs = e.trimEndUs,
+                metersPerPixel = e.metersPerPixel, massKg = e.massKg, isPr = e.isPr
+            )
+        }
+
+    override fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>> {
+        if (setLogIds.isEmpty()) return flowOf(emptyMap())
+        return videoAnalysisDao.getForSetLogIds(setLogIds).map { list -> list.associate { it.setLogId!! to it.toSummary() } }
+    }
+
+    override fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>> {
+        if (ids.isEmpty()) return flowOf(emptyMap())
+        return videoAnalysisDao.getByIds(ids).map { list -> list.associate { it.id to it.toSummary() } }
+    }
+
+    override suspend fun deleteVideoAnalysis(id: Long) {
+        appDatabase.withTransaction {
+            barPathMetricsDao.deleteForAnalysis(id)
+            videoAnalysisDao.deleteById(id)
+        }
+    }
+
+    override suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String> =
+        appDatabase.withTransaction {
+            videoAnalysisDao.deleteUnlinkedWorkoutAnalyses(staleBeforeMs)
+            barPathMetricsDao.deleteOrphanedReps()
+            videoAnalysisDao.getAllMediaPaths().toSet()
+        }
+
+    private fun VideoAnalysisEntity.toSummary() = VideoAnalysisSummary(id, setLogId, thumbnailPath, isPr)
 
     override fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?> =
         barPathMetricsDao.getForSetLog(setLogId).map { entity -> entity?.toDomain() }
@@ -81,7 +119,7 @@ class BarPathRepositoryImpl @Inject constructor(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        return barPathMetricsDao.countFreestandingSince(monthStartMs)
+        return videoAnalysisDao.countGallerySince(monthStartMs)
     }
 
     private fun BarPathAnalysis.toEntity(setLogId: Long?, exerciseId: Int, createdAtMs: Long, analysisId: Long) =

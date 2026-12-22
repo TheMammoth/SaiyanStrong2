@@ -1,5 +1,10 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.presentation.components.AnalysisThumbnail
+import com.saiyanstrong.presentation.components.SetTypeChip
+import com.saiyanstrong.presentation.components.SetTypeSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,9 +106,18 @@ private fun LoadSuggestion.label(): String = when (this) {
 fun ActiveWorkoutScreen(
     onWorkoutFinished: (Long) -> Unit,
     onViewHistory: () -> Unit,
-    onRecordBarPath: (exerciseId: Int, setLogId: Long, weightKg: Double) -> Unit = { _, _, _ -> },
+    onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
+    onOpenAnalysis: (analysisId: Long) -> Unit = {},
+    /** Results from the bar-path screen (see NavGraph), consumed once applied. */
+    barPathLink: String? = null,
+    barPathReps: String? = null,
+    onBarPathLinkConsumed: () -> Unit = {},
+    onBarPathRepsConsumed: () -> Unit = {},
     workoutViewModel: ActiveWorkoutViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(barPathLink) { barPathLink?.let { workoutViewModel.onBarPathLinked(it); onBarPathLinkConsumed() } }
+    LaunchedEffect(barPathReps) { barPathReps?.let { workoutViewModel.onBarPathRepsUpdate(it); onBarPathRepsConsumed() } }
+    val analysisSummaries by workoutViewModel.analysisSummaries.collectAsStateWithLifecycle()
     val uiState by workoutViewModel.uiState.collectAsStateWithLifecycle()
     val elapsedSeconds by workoutViewModel.elapsedSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
@@ -124,7 +138,10 @@ fun ActiveWorkoutScreen(
         onFinishWorkout = workoutViewModel::onFinishWorkout,
         onRemoveExercise = workoutViewModel::onRemoveExercise,
         onSetExerciseRestTimer = workoutViewModel::onSetExerciseRestTimer,
-        onRecordBarPath = onRecordBarPath
+        onRecordBarPath = onRecordBarPath,
+        analysisSummaries = analysisSummaries,
+        onOpenAnalysis = onOpenAnalysis,
+        onSetType = workoutViewModel::onSetType
     )
 }
 
@@ -148,7 +165,10 @@ internal fun ActiveWorkoutContent(
     onFinishWorkout: () -> Unit,
     onRemoveExercise: (Int) -> Unit = {},
     onSetExerciseRestTimer: (Int, Int?) -> Unit = { _, _ -> },
-    onRecordBarPath: (exerciseId: Int, setLogId: Long, weightKg: Double) -> Unit = { _, _, _ -> }
+    onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
+    analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    onOpenAnalysis: (Long) -> Unit = {},
+    onSetType: (Int, Int, SetType) -> Unit = { _, _, _ -> }
 ) {
     val totalSets = uiState.exerciseLogs.sumOf { it.sets.size }
     val totalVolumeKg = uiState.exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
@@ -210,8 +230,11 @@ internal fun ActiveWorkoutContent(
                         onRemoveExercise = { onRemoveExercise(log.exercise.id) },
                         onSetRestTimer = { seconds -> onSetExerciseRestTimer(log.exercise.id, seconds) },
                         onRecordBarPath = {
-                            log.sets.lastOrNull()?.let { onRecordBarPath(log.exercise.id, it.id, it.weightKg) }
-                        }
+                            log.sets.lastOrNull()?.let { onRecordBarPath(log.exercise.id, log.sets.lastIndex, it) }
+                        },
+                        analysisSummaries = analysisSummaries,
+                        onOpenAnalysis = onOpenAnalysis,
+                        onSetType = { idx, type -> onSetType(log.exercise.id, idx, type) }
                     )
                 }
                 item {
@@ -261,7 +284,10 @@ internal fun ExerciseLogCard(
     onAdjustRest: (Int) -> Unit = {},
     onRemoveExercise: () -> Unit = {},
     onSetRestTimer: (Int?) -> Unit = {},
-    onRecordBarPath: () -> Unit = {}
+    onRecordBarPath: () -> Unit = {},
+    analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    onOpenAnalysis: (Long) -> Unit = {},
+    onSetType: (Int, SetType) -> Unit = { _, _ -> }
 ) {
     val lastWeight = exerciseLog.sets.lastOrNull()?.weightKg ?: 60.0
     val lastReps   = exerciseLog.sets.lastOrNull()?.reps ?: 5
@@ -347,6 +373,9 @@ internal fun ExerciseLogCard(
                 stepKg = stepKg,
                 onEdit = { kg, reps, rpe, fail -> onEditSet(idx, kg, reps, rpe, fail) },
                 onDelete = { onDeleteSet(idx) },
+                analysis = set.analysisId?.let { analysisSummaries[it] },
+                onOpenAnalysis = onOpenAnalysis,
+                onSetType = { type -> onSetType(idx, type) },
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
             )
             when {
@@ -393,8 +422,19 @@ private fun CompletedSetRow(
     stepKg: Double = 2.5,
     onEdit: (Double, Int, Float?, Boolean) -> Unit,
     onDelete: () -> Unit,
+    analysis: VideoAnalysisSummary? = null,
+    onOpenAnalysis: (Long) -> Unit = {},
+    onSetType: (SetType) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showSetTypeSheet by remember { mutableStateOf(false) }
+    if (showSetTypeSheet) {
+        SetTypeSheet(
+            current = set.setType,
+            onSelect = { onSetType(it); showSetTypeSheet = false },
+            onDismiss = { showSetTypeSheet = false }
+        )
+    }
     var kgTfv    by remember(set.id, setIndex) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
     var repsTfv  by remember(set.id, setIndex) { mutableStateOf(TextFieldValue("${set.reps}")) }
     var editFail by remember(set.id, setIndex) { mutableStateOf(set.isFailure) }
@@ -486,7 +526,14 @@ private fun CompletedSetRow(
             ) { Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black) }
         }
 
-        RpeChip(rpe = editRpe, onClick = { showRpeSheet = true })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RpeChip(rpe = editRpe, onClick = { showRpeSheet = true })
+            SetTypeChip(set.setType, onClick = { showSetTypeSheet = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+            Spacer(Modifier.weight(1f))
+            analysis?.let {
+                AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(top = 3.dp, end = 4.dp))
+            }
+        }
 
         when (focusedCell) {
             "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->

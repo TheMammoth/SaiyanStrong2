@@ -23,6 +23,9 @@ import com.saiyanstrong.domain.util.ReticleState
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.barpath.BarPathFrameTracker
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
+import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
@@ -34,6 +37,7 @@ import com.saiyanstrong.util.barpath.MotionEnergyScanner
 import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
 import com.saiyanstrong.domain.util.AutoTrimDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +64,12 @@ import kotlin.math.hypot
 enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
+
+/** Handed back to the active workout: [analysisId] belongs to set [setIndex] of [exerciseId]. */
+data class WorkoutAnalysisLink(val exerciseId: Int, val setIndex: Int, val analysisId: Long, val setType: SetType)
+
+/** Handed back to the active workout: set [setIndex] of [exerciseId] now has [reps] reps. */
+data class WorkoutRepsUpdate(val exerciseId: Int, val setIndex: Int, val reps: Int)
 
 /** After tracking: what the live analysis screen says is happening. */
 enum class AnalysisPhase { FINDING_REPS, CALCULATING }
@@ -125,6 +135,22 @@ data class BarPathCaptureUiState(
     val videoHeightPx: Int = 0,
     val showReplay: Boolean = false,
     val isSaved: Boolean = false,
+    /** The save finished — the screen closes (handing [workoutLink] to the workout first). */
+    val saveFinished: Boolean = false,
+    /** Set type chosen on the confirm screen (prefilled from the set). */
+    val setType: SetType = SetType.WORK,
+    /** The set is a weight PR for its rep count or an estimated-1RM PR. */
+    val isPr: Boolean = false,
+    /** (reps in the video, reps on the logged set) when they differ — asks to update the set. */
+    val repMismatch: Pair<Int, Int>? = null,
+    /** Opened from a set's thumbnail (a saved result): nothing to save. */
+    val isReopened: Boolean = false,
+    /** Original-video time of the playing file's t = 0 (saved clips keep only the trimmed part). */
+    val timeOffsetMs: Long = 0L,
+    /** Active workout: the analysis saved for the set (handed back to the workout screen). */
+    val workoutLink: WorkoutAnalysisLink? = null,
+    /** Active workout: the user accepted the video's rep count for the set. */
+    val workoutRepsUpdate: WorkoutRepsUpdate? = null,
     /** True while importing/reading the video before the calibration frame is ready — the
      * recording/picker UI otherwise gives no feedback during this gap. */
     val isPreparingVideo: Boolean = false,
@@ -170,7 +196,10 @@ class BarPathCaptureViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val getCoachSummaryUseCase: GetCoachSummaryUseCase,
     private val motionEnergyScanner: MotionEnergyScanner,
-    private val timelineThumbnails: VideoTimelineThumbnails
+    private val timelineThumbnails: VideoTimelineThumbnails,
+    private val resultStore: BarPathResultStore,
+    private val createVideoAnalysisSetUseCase: CreateVideoAnalysisSetUseCase,
+    private val checkSetPrUseCase: CheckSetPrUseCase
 ) : ViewModel() {
 
     private var thumbnailJob: Job? = null
@@ -254,12 +283,27 @@ class BarPathCaptureViewModel @Inject constructor(
         )
     }
 
-    private val exerciseId: Int = checkNotNull(savedStateHandle["exerciseId"])
+    /** The lift; for a reopened result it comes from the saved analysis. */
+    private var exerciseId: Int = savedStateHandle.get<Int>("exerciseId") ?: -1
     private val setLogId: Long = savedStateHandle.get<Long>("setLogId") ?: -1L
-    private val knownWeightKg: Double = (savedStateHandle.get<Float>("weightKg") ?: -1f).toDouble()
+    /** Weight and reps of the set the analysis belongs to (route args, or read from the logged set). */
+    private var knownWeightKg: Double = (savedStateHandle.get<Float>("weightKg") ?: -1f).toDouble()
+    private var knownReps: Int = savedStateHandle.get<Int>("reps") ?: -1
+    private var knownRpe: Float? = savedStateHandle.get<Float>("rpe")?.takeIf { it > 0f }
+    /** Active workout: index of the (not yet saved) set in its exercise. */
+    private val workoutSetIndex: Int = savedStateHandle.get<Int>("setIndex") ?: -1
+    private val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
+    private val initialSetType: SetType = SetType.fromName(savedStateHandle.get<String>("setType"))
 
-    /** No logged set to attach to — user picked an exercise, not a set, from the Home card. */
-    val isStandalone: Boolean = setLogId <= 0L
+    /** From a set in the active workout (the set isn't in the database until the workout is saved). */
+    val isWorkoutSet: Boolean = workoutSetIndex >= 0
+    /** From a saved set (History). */
+    private val isLoggedSet: Boolean = setLogId > 0L && !isWorkoutSet
+    /** Opening a saved result. */
+    val isReopen: Boolean = openAnalysisId > 0L
+
+    /** No set yet — a gallery video from the Home card. Saving creates its set. */
+    val isStandalone: Boolean = !isWorkoutSet && !isLoggedSet && !isReopen
 
     private val _uiState = MutableStateFlow(BarPathCaptureUiState())
     val uiState: StateFlow<BarPathCaptureUiState> = _uiState.asStateFlow()
@@ -844,7 +888,7 @@ class BarPathCaptureViewModel @Inject constructor(
             if (reps.isNullOrEmpty()) {
                 _uiState.update {
                     it.copy(
-                        step = CaptureStep.SCALE, analysisPhase = null,
+                        step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
                         errorMessage = "No reps found — the bar has to rise at least 10 cm. Tap the plate hub on a frame " +
                             "where the bar is still on the floor, and check the circle sits on the plate."
                     )
@@ -863,9 +907,13 @@ class BarPathCaptureViewModel @Inject constructor(
                     hasWeight = massKg > 0.0,
                     scaleLabel = scaleLabel(mPerPx),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,
-                    coachSummaries = emptyMap()
+                    coachSummaries = emptyMap(),
+                    // Asks once whether the logged set should take the video's rep count.
+                    repMismatch = if (!it.isReopened && (isWorkoutSet || isLoggedSet) && knownReps > 0 && reps.size != knownReps)
+                        reps.size to knownReps else null
                 )
             }
+            if (!_uiState.value.isReopened) refreshPr()
         }
     }
 
@@ -886,7 +934,7 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch {
             val summary = runCatching {
                 val lift = exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name ?: return@launch
-                val rpe = if (isStandalone) pickedRpe else sessionRepository.getSetRpe(setLogId)
+                val rpe = if (isStandalone) pickedRpe else knownRpe
                 getCoachSummaryUseCase.execute(
                     CoachSummaryRequest(lift, resultsMassKg, rpe, facesRight, metrics)
                 )
@@ -935,26 +983,127 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Saves the analysis with its set: a saved set (History) directly; a workout set once the workout
+     * is saved (the id goes back to the workout screen); a gallery video gets a new "Video analysis"
+     * set. One rep is stored per set — the best (highest mean velocity); the reopened result
+     * recomputes every rep from the saved track.
+     */
     fun onSave() {
         val state = _uiState.value
+        if (state.isSaved || state.isReopened) return
         val reps = state.repResults
-        val analyses = if (reps.isNotEmpty()) reps.map { it.analysis } else listOfNotNull(state.analysis)
-        if (analyses.isEmpty()) return
+        val best = reps.maxByOrNull { it.analysis.meanConcentricVelocityMs }?.analysis ?: state.analysis ?: return
+        val repCount = reps.size.coerceAtLeast(1)
+        _uiState.update { it.copy(isSaved = true) }
         viewModelScope.launch {
-            // Standalone: every rep, so the exercise's velocity chart shows the whole set.
-            // Set-linked: one metric per set log — the best (highest mean velocity) rep.
-            val saved = if (isStandalone) analyses
-                else listOf(reps.maxByOrNull { it.analysis.meanConcentricVelocityMs }?.analysis ?: analyses.first())
-            barPathRepository.saveVideoAnalysis(
-                setLogId = setLogId.takeIf { !isStandalone },
-                exerciseId = exerciseId,
-                trimStartUs = state.trimStartUs(),
-                trimEndUs = if (state.trimEndMs > 0) state.trimEndMs * 1000 else state.videoDurationMs * 1000,
-                reps = saved,
-                confidence = state.confidence
+          try {
+            val targetSetId: Long? = when {
+                isLoggedSet -> setLogId
+                isStandalone -> createVideoAnalysisSetUseCase.execute(
+                    exerciseId = exerciseId, weightKg = resultsMassKg, reps = repCount,
+                    setType = state.setType, dateMs = System.currentTimeMillis()
+                )
+                else -> null
+            }
+            val trimEndUs = if (state.trimEndMs > 0) state.trimEndMs * 1000 else state.videoDurationMs * 1000
+            val analysisId = resultStore.save(
+                BarPathResultStore.SaveRequest(
+                    setLogId = targetSetId, exerciseId = exerciseId, sourceVideoPath = state.videoPath,
+                    trimStartUs = state.trimStartUs(), trimEndUs = trimEndUs,
+                    thumbnailAtUs = (best.metrics?.liftOffMs ?: state.trimStartMs) * 1000,
+                    samples = state.trackedSamples, reps = listOf(best), confidence = state.confidence,
+                    metersPerPixel = resultsMetersPerPixel, massKg = resultsMassKg,
+                    isPr = state.isPr, isGallery = isStandalone
+                )
             )
+            if (isLoggedSet) sessionRepository.updateSetType(setLogId, state.setType)
             trackingRunner.clear() // set saved — release it so a new session starts clean
-            _uiState.update { it.copy(isSaved = true) }
+            _uiState.update {
+                it.copy(
+                    saveFinished = true,
+                    workoutLink = if (isWorkoutSet) WorkoutAnalysisLink(exerciseId, workoutSetIndex, analysisId, it.setType)
+                    else null
+                )
+            }
+          } catch (e: CancellationException) {
+            throw e
+          } catch (t: Throwable) {
+            _uiState.update { it.copy(isSaved = false) } // nothing saved — SAVE can be tapped again
+          }
+        }
+    }
+
+    /** CONFIRM — the set type for this set. */
+    fun onSetTypeSelected(type: SetType) {
+        _uiState.update { it.copy(setType = type) }
+    }
+
+    /** RESULTS — "Update the set?" → yes: the set takes the video's rep count. */
+    fun onAcceptRepUpdate() {
+        val (videoReps, _) = _uiState.value.repMismatch ?: return
+        knownReps = videoReps
+        _uiState.update {
+            it.copy(
+                repMismatch = null,
+                workoutRepsUpdate = if (isWorkoutSet) WorkoutRepsUpdate(exerciseId, workoutSetIndex, videoReps) else null
+            )
+        }
+        if (isLoggedSet) viewModelScope.launch { sessionRepository.updateSetReps(setLogId, videoReps) }
+        refreshPr()
+    }
+
+    fun onDismissRepMismatch() {
+        _uiState.update { it.copy(repMismatch = null) }
+    }
+
+    /** The workout screen took the reps update. */
+    fun onWorkoutRepsUpdateConsumed() {
+        _uiState.update { it.copy(workoutRepsUpdate = null) }
+    }
+
+    /** PR check for the set this analysis belongs to (gallery: the set it will create). */
+    private fun refreshPr() {
+        val state = _uiState.value
+        val weightKg = resultsMassKg
+        val reps = if (isStandalone) state.repResults.size.coerceAtLeast(1) else knownReps
+        if (weightKg <= 0.0 || reps <= 0) return
+        viewModelScope.launch {
+            val pr = runCatching {
+                checkSetPrUseCase.execute(exerciseId, weightKg, reps, excludeSetLogId = setLogId.takeIf { it > 0 })
+            }.getOrDefault(false)
+            _uiState.update { it.copy(isPr = pr) }
+        }
+    }
+
+    /** Opens a saved result: the kept clip, the saved track, every rep recomputed from it. */
+    private fun openSavedAnalysis() {
+        viewModelScope.launch {
+            val loaded = resultStore.load(openAnalysisId)
+            val record = loaded?.record
+            val mPerPx = record?.metersPerPixel
+            if (record == null || record.videoPath == null || mPerPx == null || loaded.samples.size < 2) {
+                _uiState.update {
+                    it.copy(
+                        step = CaptureStep.ERROR,
+                        errorMessage = "This analysis was saved before videos were kept with it, so it can't be opened."
+                    )
+                }
+                return@launch
+            }
+            exerciseId = record.exerciseId
+            val (vw, vh) = runCatching { barPathFrameTracker.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
+            _uiState.update {
+                it.copy(
+                    step = CaptureStep.PROCESSING, analysisPhase = AnalysisPhase.FINDING_REPS,
+                    videoPath = record.videoPath, videoWidthPx = vw, videoHeightPx = vh,
+                    trimStartMs = record.trimStartUs / 1000,
+                    trimEndMs = if (record.trimEndUs == Long.MAX_VALUE) 0L else record.trimEndUs / 1000,
+                    timeOffsetMs = record.videoStartUs / 1000,
+                    isSaved = true, isReopened = true, isPr = record.isPr
+                )
+            }
+            runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
         }
     }
 
@@ -964,7 +1113,8 @@ class BarPathCaptureViewModel @Inject constructor(
         autoTrimJob?.cancel()
         trackingRunner.clear()
         _uiState.value = BarPathCaptureUiState(
-            plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight
+            plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
+            setType = _uiState.value.setType
         )
     }
 
@@ -979,6 +1129,20 @@ class BarPathCaptureViewModel @Inject constructor(
             val facesRight = userRepository.getLifterFacesRight().first()
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight) }
         }
+        _uiState.update { it.copy(setType = initialSetType) }
+        if (isLoggedSet) {
+            // Weight, reps, RPE and set type come from the logged set.
+            viewModelScope.launch {
+                sessionRepository.getLoggedSet(setLogId)?.set?.let { set ->
+                    knownWeightKg = set.weightKg
+                    knownReps = set.reps
+                    knownRpe = set.rpe
+                    _uiState.update { it.copy(setType = set.setType) }
+                }
+            }
+        }
+        if (isReopen) openSavedAnalysis()
+        viewModelScope.launch { resultStore.cleanUp() }
     }
 
     private companion object {

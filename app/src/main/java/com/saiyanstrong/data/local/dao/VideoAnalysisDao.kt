@@ -21,6 +21,34 @@ interface VideoAnalysisDao {
     @Query("SELECT * FROM video_analyses")
     fun getAll(): Flow<List<VideoAnalysisEntity>>
 
+    @Query("SELECT * FROM video_analyses WHERE id = :id")
+    suspend fun getById(id: Long): VideoAnalysisEntity?
+
+    @Query("SELECT * FROM video_analyses WHERE set_log_id IN (:setLogIds)")
+    fun getForSetLogIds(setLogIds: List<Long>): Flow<List<VideoAnalysisEntity>>
+
+    @Query("SELECT * FROM video_analyses WHERE id IN (:ids)")
+    fun getByIds(ids: List<Long>): Flow<List<VideoAnalysisEntity>>
+
+    @Query("UPDATE video_analyses SET set_log_id = :setLogId WHERE id = :id")
+    suspend fun linkToSet(id: Long, setLogId: Long)
+
+    @Query("DELETE FROM video_analyses WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    /** Workout analyses whose workout was never saved (no set, not from the gallery). */
+    @Query("DELETE FROM video_analyses WHERE set_log_id IS NULL AND is_gallery = 0 AND created_at_ms < :beforeMs")
+    suspend fun deleteUnlinkedWorkoutAnalyses(beforeMs: Long)
+
+    @Query("SELECT video_path FROM video_analyses WHERE video_path IS NOT NULL UNION SELECT thumbnail_path FROM video_analyses WHERE thumbnail_path IS NOT NULL UNION SELECT track_path FROM video_analyses WHERE track_path IS NOT NULL")
+    suspend fun getAllMediaPaths(): List<String>
+
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM video_analyses WHERE is_gallery = 1 AND created_at_ms >= :monthStartMs) + " +
+            "(SELECT COUNT(*) FROM bar_path_metrics WHERE set_log_id IS NULL AND analysis_id IS NULL AND created_at_ms >= :monthStartMs)"
+    )
+    fun countGallerySince(monthStartMs: Long): Flow<Int>
+
     @Query("DELETE FROM video_analyses WHERE set_log_id = :setLogId")
     suspend fun deleteForSetLog(setLogId: Long)
 

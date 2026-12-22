@@ -3773,6 +3773,26 @@ _(Claude Code appends here after each completed task)_
 - [x] Release v0.75.0: ships Prompts 1–3 (trim before analysis, live analysis screen, measurement
   confidence; Room v12→v13). versionCode 107, versionName 0.75.0.
 
+- [x] Prompt 6 — Link analyses to logged sets (no version bump). Room v14 (`MIGRATION_13_14`):
+  `set_logs.set_type` (WARMUP/WORK/TOP_SET/BACKOFF, default WORK); `video_analyses` + thumbnail_path,
+  track_path, video_start_us, meters_per_pixel, mass_kg, is_pr, is_gallery (existing unlinked rows →
+  gallery). Capture modes: WORKOUT set (sets aren't in the DB until FINISH — they were silently
+  treated as standalone before; now identified by setIndex, weight/reps/RPE/type in the route, the
+  analysis saves unlinked and the id goes back via the workout entry's savedStateHandle
+  (`BAR_PATH_LINK_KEY`/`BAR_PATH_REPS_KEY`); `SetLog.analysisId` (in memory) is linked to the real
+  set in `SessionRepositoryImpl.saveSession`), LOGGED set (setLogId > 0, read via `getLoggedSet`),
+  GALLERY (save creates a "Video analysis" session + set via `CreateVideoAnalysisSetUseCase`), REOPEN
+  (`analysisId` — loads the kept clip + track, recomputes every rep). `AnalysisMediaStore` keeps the
+  trimmed clip (MediaMuxer copy from the keyframe at/before trim start, timestamps rebased; the
+  player gets `timeOffsetMs`), a 320 px thumbnail and the track JSON in filesDir/analyses;
+  `BarPathResultStore.cleanUp` deletes unreferenced files and unlinked workout analyses > 24 h old.
+  Set type: chips on the confirm screen, a tag + sheet on completed workout set rows. Rep count
+  mismatch dialog updates the set (workout: in memory; logged: `updateSetReps`). PR badge
+  (`PersonalRecord`: weight PR for that rep count or e1RM PR; first set never) on results + thumbs.
+  Thumbnails on workout set rows and History (session) set rows open the saved result. Gallery quota
+  now counts gallery analyses (`countGallerySince`). One rep stored per set (the best). Tests written,
+  NOT run: PersonalRecordTest (5). Build only verified.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

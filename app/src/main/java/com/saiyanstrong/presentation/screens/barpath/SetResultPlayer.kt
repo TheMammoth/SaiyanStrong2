@@ -67,6 +67,9 @@ fun SetResultPlayer(
     trimEndMs: Long = 0L,
     /** RED hides speed/height (readout + charts); AMBER marks them "est.". */
     level: ConfidenceLevel = ConfidenceLevel.GREEN,
+    /** Original-video time of this file's t = 0 (a saved clip keeps only the trimmed part). The
+     * samples, reps and trim range stay in original-video time. */
+    timeOffsetMs: Long = 0L,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(videoPath) {
@@ -76,7 +79,7 @@ fun SetResultPlayer(
             volume = 0f
             playWhenReady = true
             prepare()
-            if (trimStartMs > 0) seekTo(trimStartMs)
+            if (trimStartMs - timeOffsetMs > 0) seekTo(trimStartMs - timeOffsetMs)
         }
     }
     DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
@@ -85,9 +88,11 @@ fun SetResultPlayer(
     var playing by remember { mutableStateOf(true) }
     LaunchedEffect(exoPlayer) {
         while (true) {
-            val pos = exoPlayer.currentPosition
-            if (trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) exoPlayer.seekTo(trimStartMs)
-            playbackMs = exoPlayer.currentPosition
+            val pos = exoPlayer.currentPosition + timeOffsetMs
+            if (trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) {
+                exoPlayer.seekTo((trimStartMs - timeOffsetMs).coerceAtLeast(0L))
+            }
+            playbackMs = exoPlayer.currentPosition + timeOffsetMs
             kotlinx.coroutines.delay(16)
         }
     }

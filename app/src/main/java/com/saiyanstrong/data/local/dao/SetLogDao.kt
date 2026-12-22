@@ -7,6 +7,8 @@ import androidx.room.Query
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import kotlinx.coroutines.flow.Flow
 
+data class SetContext(val sessionId: Long, val exerciseId: Int)
+
 data class SetWithDate(
     val id: Long,
     @ColumnInfo(name = "date_ms") val dateMs: Long,
@@ -41,6 +43,18 @@ interface SetLogDao {
 
     @Query("DELETE FROM set_logs WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("UPDATE set_logs SET set_type = :setType WHERE id = :id")
+    suspend fun updateSetType(id: Long, setType: String)
+
+    @Query("SELECT * FROM set_logs WHERE id = :id")
+    suspend fun getById(id: Long): SetLogEntity?
+
+    @Query(
+        "SELECT el.session_id AS sessionId, el.exercise_id AS exerciseId FROM set_logs sl " +
+            "JOIN exercise_logs el ON el.id = sl.exercise_log_id WHERE sl.id = :id"
+    )
+    suspend fun getSetContext(id: Long): SetContext?
 
     @Query("SELECT * FROM set_logs")
     fun getAll(): Flow<List<SetLogEntity>>

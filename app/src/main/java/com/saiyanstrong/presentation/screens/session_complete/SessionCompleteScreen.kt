@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,11 +77,13 @@ import java.util.Date
 fun SessionCompleteScreen(
     onDone: () -> Unit,
     onDeleted: () -> Unit,
+    onOpenAnalysis: (analysisId: Long) -> Unit = {},
     viewModel: SessionCompleteViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val exerciseRows by viewModel.exerciseRows.collectAsStateWithLifecycle()
     val barPathBySetId by viewModel.barPathBySetId.collectAsStateWithLifecycle()
+    val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val graphicsLayer = rememberComposeGraphicsLayer()
 
@@ -119,6 +122,8 @@ fun SessionCompleteScreen(
         powerLevel = uiState.powerLevel,
         exerciseRows = exerciseRows,
         barPathBySetId = barPathBySetId,
+        analysesBySetId = analysesBySetId,
+        onOpenAnalysis = onOpenAnalysis,
         titleInput = uiState.titleInput,
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
@@ -144,6 +149,8 @@ internal fun SessionCompleteContent(
     powerLevel: PowerLevel?,
     exerciseRows: List<ExerciseRow>,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
+    analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    onOpenAnalysis: (Long) -> Unit = {},
     titleInput: String,
     isTemplateSaved: Boolean = false,
     onTitleChange: (String) -> Unit,
@@ -276,6 +283,7 @@ internal fun SessionCompleteContent(
                     exerciseRows.forEach { row ->
                         ExerciseResultCard(
                             row = row, barPathBySetId = barPathBySetId,
+                            analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis,
                             onEditSet = onEditSet, onDeleteSet = onDeleteSet
                         )
                     }

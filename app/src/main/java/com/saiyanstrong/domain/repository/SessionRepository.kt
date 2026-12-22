@@ -1,5 +1,7 @@
 package com.saiyanstrong.domain.repository
 
+import com.saiyanstrong.domain.model.LoggedSet
+import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.ExerciseSetHistory
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
@@ -18,4 +20,9 @@ interface SessionRepository {
     suspend fun getSetRpe(setLogId: Long): Float?
     suspend fun getLastSetsForExercise(exerciseId: Int): List<SetLog>
     fun getExerciseHistory(exerciseId: Int): Flow<List<ExerciseSetHistory>>
+    /** The set with its session and exercise, or null when it doesn't exist. */
+    suspend fun getLoggedSet(setLogId: Long): LoggedSet?
+    suspend fun updateSetType(setLogId: Long, setType: SetType)
+    /** Sets [setLogId]'s reps (volume and the session's totals follow). */
+    suspend fun updateSetReps(setLogId: Long, reps: Int)
 }

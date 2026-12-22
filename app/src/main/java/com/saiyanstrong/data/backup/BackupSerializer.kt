@@ -109,8 +109,8 @@ class BackupSerializer @Inject constructor(
     private fun ExerciseLogEntity.toDto() = ExerciseLogDto(id, sessionId, exerciseId, orderIndex)
     private fun ExerciseLogDto.toEntity() = ExerciseLogEntity(id, sessionId, exerciseId, orderIndex)
 
-    private fun SetLogEntity.toDto() = SetLogDto(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs)
-    private fun SetLogDto.toEntity() = SetLogEntity(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs)
+    private fun SetLogEntity.toDto() = SetLogDto(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType)
+    private fun SetLogDto.toEntity() = SetLogEntity(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType)
 
     private fun TemplateEntity.toDto() = TemplateDto(id, name, createdMs, isFromCoach)
     private fun TemplateDto.toEntity() = TemplateEntity(id, name, createdMs, isFromCoach)
@@ -134,11 +134,13 @@ class BackupSerializer @Inject constructor(
     private fun VideoAnalysisEntity.toDto() =
         VideoAnalysisDto(
             id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
-            confidenceLevel, camShiftPct, rejectedFrac, medianInliers
+            confidenceLevel, camShiftPct, rejectedFrac, medianInliers,
+            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery
         )
     private fun VideoAnalysisDto.toEntity() =
         VideoAnalysisEntity(
             id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
-            confidenceLevel, camShiftPct, rejectedFrac, medianInliers
+            confidenceLevel, camShiftPct, rejectedFrac, medianInliers,
+            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery
         )
 }

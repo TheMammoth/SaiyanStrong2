@@ -2,6 +2,7 @@ package com.saiyanstrong.data.mapper
 
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.SetType
 
 fun SetLogEntity.toDomain(): SetLog = SetLog(
     id = id,
@@ -11,7 +12,8 @@ fun SetLogEntity.toDomain(): SetLog = SetLog(
     rpe = rpe,
     isFailure = isFailure,
     volumeKg = volumeKg,
-    timestampMs = timestampMs
+    timestampMs = timestampMs,
+    setType = SetType.fromName(setType)
 )
 
 fun SetLog.toEntity(exerciseLogId: Long): SetLogEntity = SetLogEntity(
@@ -23,5 +25,6 @@ fun SetLog.toEntity(exerciseLogId: Long): SetLogEntity = SetLogEntity(
     rpe = rpe,
     isFailure = isFailure,
     volumeKg = volumeKg,
-    timestampMs = timestampMs
+    timestampMs = timestampMs,
+    setType = setType.name
 )

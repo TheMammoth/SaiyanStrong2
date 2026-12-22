@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -167,29 +168,56 @@ fun NavGraph() {
                     navArgument("templateId") { type = NavType.LongType; defaultValue = -1L },
                     navArgument("repeatLast") { type = NavType.BoolType; defaultValue = false }
                 )
-            ) {
+            ) { entry ->
+                // Results the bar-path screen writes onto this entry (see the capture route below).
+                val barPathLink by entry.savedStateHandle.getStateFlow<String?>(BAR_PATH_LINK_KEY, null).collectAsState()
+                val barPathReps by entry.savedStateHandle.getStateFlow<String?>(BAR_PATH_REPS_KEY, null).collectAsState()
                 ActiveWorkoutScreen(
+                    barPathLink = barPathLink,
+                    barPathReps = barPathReps,
+                    onBarPathLinkConsumed = { entry.savedStateHandle[BAR_PATH_LINK_KEY] = null },
+                    onBarPathRepsConsumed = { entry.savedStateHandle[BAR_PATH_REPS_KEY] = null },
                     onWorkoutFinished = { sessionId ->
                         navController.navigate(Screen.SessionComplete.createRoute(sessionId)) {
                             popUpTo(Screen.Home.route)
                         }
                     },
                     onViewHistory = { navController.navigate(Screen.History.route) },
-                    onRecordBarPath = { exerciseId, setLogId, weightKg ->
-                        navController.navigate(Screen.BarPathCapture.createRoute(exerciseId, setLogId, weightKg))
-                    }
+                    onRecordBarPath = { exerciseId, setIndex, set ->
+                        navController.navigate(
+                            Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name)
+                        )
+                    },
+                    onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
                 )
             }
 
             composable(
                 route = Screen.BarPathCapture.route,
                 arguments = listOf(
-                    navArgument("exerciseId") { type = NavType.IntType },
+                    navArgument("exerciseId") { type = NavType.IntType; defaultValue = -1 },
                     navArgument("setLogId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("weightKg") { type = NavType.FloatType; defaultValue = -1f }
+                    navArgument("weightKg") { type = NavType.FloatType; defaultValue = -1f },
+                    navArgument("reps") { type = NavType.IntType; defaultValue = -1 },
+                    navArgument("rpe") { type = NavType.FloatType; defaultValue = -1f },
+                    navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
+                    navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
+                    navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L }
                 )
             ) {
-                BarPathCaptureScreen(onDone = { navController.popBackStack() })
+                // The active workout (when it opened this) reads these from its own saved state.
+                val workoutState = navController.previousBackStackEntry?.savedStateHandle
+                BarPathCaptureScreen(
+                    onDone = { navController.popBackStack() },
+                    onWorkoutLink = { link ->
+                        workoutState?.set(
+                            BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
+                        )
+                    },
+                    onWorkoutRepsUpdate = { update ->
+                        workoutState?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
+                    }
+                )
             }
 
             composable(
@@ -202,7 +230,8 @@ fun NavGraph() {
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
                     },
-                    onDeleted = { navController.popBackStack() }
+                    onDeleted = { navController.popBackStack() },
+                    onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
                 )
             }
 

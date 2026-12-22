@@ -1,5 +1,15 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.repository.BarPathRepository
+import com.saiyanstrong.presentation.screens.barpath.BarPathResultStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,7 +55,6 @@ data class ActiveWorkoutUiState(
 
 @HiltViewModel
 class ActiveWorkoutViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
     private val exerciseRepository: ExerciseRepository,
     private val logSetUseCase: LogSetUseCase,
     private val completeSessionUseCase: CompleteSessionUseCase,
@@ -53,6 +62,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val templateRepository: TemplateRepository,
     private val sessionRepository: SessionRepository,
     private val restTimerSoundPlayer: RestTimerSoundPlayer,
+    private val barPathRepository: BarPathRepository,
+    private val barPathResultStore: BarPathResultStore,
+    savedStateHandle: SavedStateHandle,
     userRepository: UserRepository
 ) : ViewModel() {
 
@@ -70,6 +82,14 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     private val _restTimerSoundsEnabled = MutableStateFlow(true)
 
+    /** Analysis id → thumbnail/PR for sets with a video analysis (recorded during this workout). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val analysisSummaries: StateFlow<Map<Long, VideoAnalysisSummary>> = _uiState
+        .map { state -> state.exerciseLogs.flatMap { log -> log.sets.mapNotNull { it.analysisId } } }
+        .distinctUntilChanged()
+        .flatMapLatest { ids -> barPathRepository.getAnalysisSummaries(ids) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     init {
         combine(
             exerciseRepository.getAllExercises(),
@@ -85,6 +105,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         userRepository.getRestTimerSoundsEnabled()
             .onEach { _restTimerSoundsEnabled.value = it }
             .launchIn(viewModelScope)
+
 
         // Preload exercises when launched from the workout landing screen
         val templateId: Long = savedStateHandle["templateId"] ?: -1L
@@ -236,7 +257,43 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
+    /** A set's type (warm-up / work / top set / back-off). */
+    fun onSetType(exerciseId: Int, setIndex: Int, type: SetType) = updateSet(exerciseId, setIndex) { it.copy(setType = type) }
+
+    /** "exerciseId:setIndex:analysisId:setType" — a video analysis saved for a set of this workout. */
+    fun onBarPathLinked(value: String) {
+        val parts = value.split(':')
+        val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
+        val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
+        val analysisId = parts.getOrNull(2)?.toLongOrNull() ?: return
+        val type = SetType.fromName(parts.getOrNull(3))
+        // A set keeps one analysis: drop the one it had.
+        val old = _uiState.value.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.sets?.getOrNull(setIndex)?.analysisId
+        if (old != null && old != analysisId) viewModelScope.launch { barPathResultStore.delete(old) }
+        updateSet(exerciseId, setIndex) { it.copy(analysisId = analysisId, setType = type) }
+    }
+
+    /** "exerciseId:setIndex:reps" — the user accepted the video's rep count. */
+    fun onBarPathRepsUpdate(value: String) {
+        val parts = value.split(':')
+        val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
+        val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
+        val reps = parts.getOrNull(2)?.toIntOrNull()?.takeIf { it > 0 } ?: return
+        updateSet(exerciseId, setIndex) { it.copy(reps = reps, volumeKg = it.weightKg * reps) }
+    }
+
+    private fun updateSet(exerciseId: Int, setIndex: Int, change: (SetLog) -> SetLog) {
+        _uiState.update { state ->
+            state.copy(exerciseLogs = state.exerciseLogs.map { log ->
+                if (log.exercise.id != exerciseId) log
+                else log.copy(sets = log.sets.mapIndexed { i, s -> if (i == setIndex) change(s) else s })
+            })
+        }
+    }
+
     fun onDeleteSet(exerciseId: Int, setIndex: Int) {
+        _uiState.value.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.sets?.getOrNull(setIndex)
+            ?.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
         _uiState.update { state ->
             val exerciseLogs = state.exerciseLogs.map { log ->
                 if (log.exercise.id != exerciseId) log

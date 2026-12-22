@@ -8,5 +8,9 @@ data class SetLog(
     val rpe: Float? = null,
     val isFailure: Boolean = false,
     val volumeKg: Double = weightKg * reps,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val setType: SetType = SetType.WORK,
+    /** Active workout only (not stored on the set): a video analysis saved for this set before the
+     * session exists; linked to the set when the session is saved. */
+    val analysisId: Long? = null
 )

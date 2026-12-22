@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -89,6 +90,14 @@ class SessionCompleteViewModel @Inject constructor(
     val barPathBySetId: StateFlow<Map<Long, BarPathAnalysis>> = exerciseRows
         .flatMapLatest { rows ->
             barPathRepository.getBarPathMetricsForSets(rows.flatMap { row -> row.sets.map { it.id } })
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Set id → its video analysis (thumbnail + PR badge on the set row). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val analysesBySetId: StateFlow<Map<Long, VideoAnalysisSummary>> = exerciseRows
+        .flatMapLatest { rows ->
+            barPathRepository.getAnalysisSummariesForSets(rows.flatMap { row -> row.sets.map { it.id } })
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

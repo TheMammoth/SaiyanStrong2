@@ -27,5 +27,7 @@ data class SetLogEntity(
     val rpe: Float? = null,
     @ColumnInfo(name = "is_failure") val isFailure: Boolean = false,
     @ColumnInfo(name = "volume_kg") val volumeKg: Double,
-    @ColumnInfo(name = "timestamp_ms") val timestampMs: Long
+    @ColumnInfo(name = "timestamp_ms") val timestampMs: Long,
+    /** [com.saiyanstrong.domain.model.SetType] name (v14). */
+    @ColumnInfo(name = "set_type", defaultValue = "WORK") val setType: String = "WORK"
 )

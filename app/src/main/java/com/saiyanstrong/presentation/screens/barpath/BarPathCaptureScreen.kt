@@ -29,9 +29,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -70,6 +72,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.presentation.components.PrBadge
+import com.saiyanstrong.presentation.components.SetTypeChips
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.MeasurementConfidence
@@ -99,12 +104,24 @@ import kotlin.math.hypot
 @Composable
 fun BarPathCaptureScreen(
     onDone: () -> Unit,
+    /** Active workout: the saved analysis for a (not yet saved) set. */
+    onWorkoutLink: (WorkoutAnalysisLink) -> Unit = {},
+    /** Active workout: the set takes the video's rep count. */
+    onWorkoutRepsUpdate: (WorkoutRepsUpdate) -> Unit = {},
     viewModel: BarPathCaptureViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
 
-    LaunchedEffect(uiState.isSaved) { if (uiState.isSaved) onDone() }
+    LaunchedEffect(uiState.saveFinished) {
+        if (uiState.saveFinished) {
+            uiState.workoutLink?.let(onWorkoutLink)
+            onDone()
+        }
+    }
+    LaunchedEffect(uiState.workoutRepsUpdate) {
+        uiState.workoutRepsUpdate?.let { onWorkoutRepsUpdate(it); viewModel.onWorkoutRepsUpdateConsumed() }
+    }
 
     // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
     if (uiState.showReplay && uiState.videoPath != null) {
@@ -176,6 +193,7 @@ fun BarPathCaptureScreen(
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onRpeChanged = viewModel::onRpeChanged,
+                    onSetTypeSelected = viewModel::onSetTypeSelected,
                     onConfirm = viewModel::onConfirmScale,
                     onBack = viewModel::onBackToPlayer
                 )
@@ -218,6 +236,13 @@ fun BarPathCaptureScreen(
                     coachSummaries = uiState.coachSummaries,
                     onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
                     onExportCsv = viewModel::onExportCsv,
+                    timeOffsetMs = uiState.timeOffsetMs,
+                    isPr = uiState.isPr,
+                    isReopened = uiState.isReopened,
+                    isSaving = uiState.isSaved,
+                    repMismatch = uiState.repMismatch,
+                    onAcceptRepUpdate = viewModel::onAcceptRepUpdate,
+                    onDismissRepMismatch = viewModel::onDismissRepMismatch,
                     onSave = viewModel::onSave
                 )
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
@@ -598,6 +623,7 @@ private fun ScaleStep(
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
     onRpeChanged: (Float?) -> Unit,
+    onSetTypeSelected: (SetType) -> Unit,
     onConfirm: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -733,6 +759,11 @@ private fun ScaleStep(
         }
 
         Spacer(Modifier.height(12.dp))
+        Text("SET TYPE", color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        SetTypeChips(selected = uiState.setType, onSelect = onSetTypeSelected)
+
+        Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
@@ -779,9 +810,31 @@ private fun ResultsStep(
     coachSummaries: Map<Int, String> = emptyMap(),
     onCoachSummaryNeeded: (Int) -> Unit = {},
     onExportCsv: () -> Unit = {},
+    timeOffsetMs: Long = 0L,
+    isPr: Boolean = false,
+    isReopened: Boolean = false,
+    isSaving: Boolean = false,
+    repMismatch: Pair<Int, Int>? = null,
+    onAcceptRepUpdate: () -> Unit = {},
+    onDismissRepMismatch: () -> Unit = {},
     onSave: () -> Unit
 ) {
     if (analysis == null) return
+    repMismatch?.let { (videoReps, setReps) ->
+        AlertDialog(
+            onDismissRequest = onDismissRepMismatch,
+            containerColor = SaiyanGray,
+            title = { Text("REP COUNT", color = PowerAmber, fontWeight = FontWeight.Black) },
+            text = {
+                Text(
+                    "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
+                    color = Color.White
+                )
+            },
+            confirmButton = { TextButton(onClick = onAcceptRepUpdate) { Text("UPDATE", color = NeonGreen, fontWeight = FontWeight.Black) } },
+            dismissButton = { TextButton(onClick = onDismissRepMismatch) { Text("KEEP $setReps", color = Color.White.copy(alpha = 0.7f)) } }
+        )
+    }
     val isSet = repResults.size >= 2
     // Which rep's details are shown: the best rep until the user taps another one.
     var selectedIndex by remember(repResults) { mutableStateOf<Int?>(null) }
@@ -795,8 +848,12 @@ private fun ResultsStep(
         ConfidenceSheet(confidence, onDismiss = { showConfidenceSheet = false })
     }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        if (confidence != null) {
-            ConfidenceChip(level, onClick = { showConfidenceSheet = true }, modifier = Modifier.padding(bottom = 10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+            if (confidence != null) ConfidenceChip(level, onClick = { showConfidenceSheet = true })
+            if (isPr) {
+                Spacer(Modifier.width(8.dp))
+                PrBadge()
+            }
         }
         scaleLabel?.let {
             Text(
@@ -806,7 +863,7 @@ private fun ResultsStep(
         }
         val repMetrics = repResults.mapNotNull { it.analysis.metrics }
         if (videoPath != null && repMetrics.isNotEmpty() && trackedSamples.size >= 2) {
-            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs, level)
+            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs, level, timeOffsetMs)
             Spacer(Modifier.height(16.dp))
         } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
@@ -872,8 +929,10 @@ private fun ResultsStep(
                 Text("EXPORT CSV (debug)", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
             }
         }
-        SaiyanButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-            Text("SAVE TO SET  >>>", fontWeight = FontWeight.Black)
+        if (!isReopened) {
+            SaiyanButton(onClick = onSave, enabled = !isSaving, modifier = Modifier.fillMaxWidth()) {
+                Text(if (isSaving) "SAVING…" else "SAVE TO SET  >>>", fontWeight = FontWeight.Black)
+            }
         }
     }
 }
