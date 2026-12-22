@@ -3793,6 +3793,9 @@ _(Claude Code appends here after each completed task)_
   now counts gallery analyses (`countGallerySince`). One rep stored per set (the best). Tests written,
   NOT run: PersonalRecordTest (5). Build only verified.
 
+- [x] Release v0.76.0: ships Prompt 6 (analyses linked to sets, set types, saved clips/thumbnails,
+  PR badge; Room v13→v14). versionCode 108, versionName 0.76.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
