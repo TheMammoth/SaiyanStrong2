@@ -3899,6 +3899,20 @@ _(Claude Code appends here after each completed task)_
   POST_NOTIFICATIONS permission added. Tests written, NOT run: RecapCalculatorTest (4). Build only verified.
 - [x] Release v0.82.0: Prompt 10. versionCode 115, versionName 0.82.0.
 
+- [x] Prompt 11 — Report a tracking problem + privacy audit (no Room change). Result screen gains a
+  🚩 rail button → dialog ("Include the trimmed video clip", off by default) → `TrackingReportBuilder`
+  zips frames.csv (existing debug CSV), analysis.json (trim, tap, plate outline, m/px, plate diameter,
+  weight, facing, confidence numbers, per-rep metrics, speed loss), device.txt (app version, model,
+  Android) and optionally clip.mp4 (unsaved: `AnalysisMediaStore.saveClip(outFile)` cut to the trim;
+  reopened: the kept clip) into cache/shares, then `SessionShareImageSaver.shareFile` opens the share
+  sheet. No account data in it. Privacy: the Coach summary is now TAP-TO-REQUEST ("GET COACH SUMMARY"
+  button in DETAILS, Coach tier only, never on RED) — it used to send rep numbers automatically when
+  DETAILS opened. `docs/privacy_audit.md`: every network call + SDK, what leaves the phone, gaps (no
+  self-service account/backup deletion yet — needed before a Play release with sign-in) and a Play
+  "Data safety" draft. Note "Analysis runs on your phone. Your videos stay on your phone." on the
+  confirm and analysis screens. Regression tests (Prompt 11.3) not run — per the user's rules. Build only verified.
+- [x] Release v0.83.0: Prompt 11. versionCode 116, versionName 0.83.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

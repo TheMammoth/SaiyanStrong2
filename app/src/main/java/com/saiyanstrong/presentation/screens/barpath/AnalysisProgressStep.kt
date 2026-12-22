@@ -207,9 +207,14 @@ fun AnalysisProgressStep(
             OutlinedButton(onClick = onCancel) {
                 Text("STOP", color = DangerRed, fontWeight = FontWeight.Black)
             }
+            Text(PRIVACY_NOTE, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
+
+/** Shown on the confirm and analysis screens. */
+internal const val PRIVACY_NOTE = "Analysis runs on your phone. Your videos stay on your phone."
+
 
 /** Circular magnifier at [center]: the current-frame crop filling the circle, a dot on the point, a ring. */
 private fun DrawScope.drawMagnifier(

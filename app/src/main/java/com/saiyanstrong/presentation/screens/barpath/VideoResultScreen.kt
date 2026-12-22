@@ -6,6 +6,7 @@ import androidx.compose.material3.TextButton
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
@@ -94,6 +96,7 @@ fun VideoResultScreen(
     onDelete: () -> Unit,
     onDuo: () -> Unit,
     onDismissAlert: () -> Unit,
+    onReport: (includeClip: Boolean) -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
@@ -101,6 +104,13 @@ fun VideoResultScreen(
     var showReadout by remember { mutableStateOf(true) }
     var showDetails by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
+    if (showReport) {
+        ReportProblemDialog(
+            onSend = { includeClip -> showReport = false; onReport(includeClip) },
+            onDismiss = { showReport = false }
+        )
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
 
@@ -142,6 +152,7 @@ fun VideoResultScreen(
             RailButton(Icons.Filled.Share, "Share rep card", enabled = canShare, onClick = onShare)
             if (canSave) RailButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save to set", enabled = !isSaving, tint = NeonGreen, onClick = onSave)
             RailButton(Icons.Filled.Delete, "Delete this analysis") { confirmDelete = true }
+            RailButton(Icons.Filled.Flag, "Report a tracking problem", enabled = !uiState.isBuildingReport) { showReport = true }
             RailButton(
                 Icons.Filled.Straighten, if (showReadout) "Hide measurements" else "Show measurements",
                 tint = if (showReadout) NeonGreen else Color.White
@@ -297,4 +308,33 @@ private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -
     ) {
         Icon(icon, contentDescription = null, tint = Color.White)
     }
+}
+
+/** "Report a tracking problem": the clip is off unless ticked; the zip opens in the share sheet. */
+@Composable
+private fun ReportProblemDialog(onSend: (includeClip: Boolean) -> Unit, onDismiss: () -> Unit) {
+    var includeClip by remember { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MatteBlack,
+        title = { Text("Report a tracking problem", color = NeonGreen, fontWeight = FontWeight.Black) },
+        text = {
+            Column {
+                Text(
+                    "Makes a zip with the tracked frames, the analysis settings and results, the app version, " +
+                        "phone model and Android version. You choose where to send it.",
+                    color = Color.White, fontSize = 13.sp
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp).clickable { includeClip = !includeClip },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.Checkbox(checked = includeClip, onCheckedChange = { includeClip = it })
+                    Text("Include the trimmed video clip", color = Color.White, fontSize = 13.sp)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSend(includeClip) }) { Text("SEND", color = NeonGreen, fontWeight = FontWeight.Black) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = Color.White) } }
+    )
 }

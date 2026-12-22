@@ -37,6 +37,19 @@ class SessionShareImageSaver @Inject constructor(
         )
     }
 
+    /** Shares a file already in cache/shares/ (e.g. the tracking-problem zip). */
+    fun shareFile(file: File, mimeType: String, title: String) {
+        val uri = FileProvider.getUriForFile(context, "com.saiyanstrong.fileprovider", file)
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, title).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+    }
+
     /** Same as [share] for a text file (e.g. the debug CSV export). */
     suspend fun shareText(text: String, fileName: String, mimeType: String) {
         val uri = withContext(Dispatchers.IO) {

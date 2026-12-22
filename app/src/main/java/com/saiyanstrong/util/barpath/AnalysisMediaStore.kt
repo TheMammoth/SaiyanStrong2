@@ -38,8 +38,8 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
      * starts at the keyframe at or before [startUs], so it can begin up to ~1 s earlier than asked;
      * its timestamps start at 0, and [SavedClip.startUs] says where that is in the original video.
      */
-    fun saveClip(sourcePath: String, startUs: Long, endUs: Long): SavedClip? {
-        val out = File(dir, "${UUID.randomUUID()}.mp4")
+    fun saveClip(sourcePath: String, startUs: Long, endUs: Long, outFile: File? = null): SavedClip? {
+        val out = outFile ?: File(dir, "${UUID.randomUUID()}.mp4")
         val extractor = MediaExtractor()
         var muxer: MediaMuxer? = null
         return try {

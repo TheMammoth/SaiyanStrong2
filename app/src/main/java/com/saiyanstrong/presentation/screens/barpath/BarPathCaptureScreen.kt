@@ -178,6 +178,8 @@ fun BarPathCaptureScreen(
                     trimEndMs = uiState.trimEndMs,
                     coachSummaries = uiState.coachSummaries,
                     onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
+                    isCoach = uiState.isCoach,
+                    coachSummaryLoading = uiState.coachSummaryLoading,
                     onExportCsv = viewModel::onExportCsv,
                     timeOffsetMs = uiState.timeOffsetMs,
                     isPr = uiState.isPr,
@@ -219,6 +221,7 @@ fun BarPathCaptureScreen(
             onDelete = viewModel::onDeleteAnalysis,
             onDuo = viewModel::onOpenDuoPicker,
             onDismissAlert = viewModel::onDismissVelocityLossAlert,
+            onReport = viewModel::onReportProblem,
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )
         if (uiState.showDuoPicker) {
@@ -870,6 +873,7 @@ private fun ScaleStep(
                 Text("ANALYZE", fontWeight = FontWeight.Black)
             }
         }
+        Text(PRIVACY_NOTE, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
 
         uiState.errorMessage?.let {
             Text(it, color = DangerRed, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -903,6 +907,8 @@ private fun ResultsStep(
     trimEndMs: Long = 0L,
     coachSummaries: Map<Int, String> = emptyMap(),
     onCoachSummaryNeeded: (Int) -> Unit = {},
+    isCoach: Boolean = false,
+    coachSummaryLoading: Boolean = false,
     onExportCsv: () -> Unit = {},
     timeOffsetMs: Long = 0L,
     isPr: Boolean = false,
@@ -931,7 +937,6 @@ private fun ResultsStep(
     val selected = repResults.firstOrNull { it.index == selectedIndex }
     // The rep whose details are on screen (best rep until another is tapped) — its Coach summary.
     val shownRep = selected ?: repResults.maxByOrNull { it.analysis.meanConcentricVelocityMs }
-    LaunchedEffect(shownRep?.index, lifterFacesRight) { shownRep?.let { onCoachSummaryNeeded(it.index) } }
     val level = confidence?.level ?: ConfidenceLevel.GREEN
     var showConfidenceSheet by remember { mutableStateOf(false) }
     if (showConfidenceSheet && confidence != null) {
@@ -974,6 +979,16 @@ private fun ResultsStep(
                 title = if (isSet) "COACH SUMMARY — REP ${shownRep.index}" else "COACH SUMMARY",
                 summary = coachSummary
             )
+            Spacer(Modifier.height(16.dp))
+        } else if (shownRep != null && isCoach && level != ConfidenceLevel.RED) {
+            // Nothing is sent until the user asks: the rep's numbers (no video) go to the summary function.
+            OutlinedButton(onClick = { onCoachSummaryNeeded(shownRep.index) }, enabled = !coachSummaryLoading, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    if (coachSummaryLoading) "GETTING COACH SUMMARY…" else if (isSet) "GET COACH SUMMARY — REP ${shownRep.index}" else "GET COACH SUMMARY",
+                    color = PowerAmber, fontWeight = FontWeight.Black
+                )
+            }
+            Text("Sends this rep's numbers (no video) to make the summary.", color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp)
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {

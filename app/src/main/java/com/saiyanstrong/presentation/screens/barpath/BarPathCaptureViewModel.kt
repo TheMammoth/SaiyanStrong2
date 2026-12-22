@@ -203,6 +203,12 @@ data class BarPathCaptureUiState(
     val velocityLossAlert: Boolean = false,
     /** "+0.03 m/s vs 14 Dec": rep 1 against the last set of this lift at the same weight. */
     val changeVsLastTime: String? = null,
+    /** Coach tier: the "GET COACH SUMMARY" button is shown (nothing is sent until it's tapped). */
+    val isCoach: Boolean = false,
+    /** A Coach summary request is on its way. */
+    val coachSummaryLoading: Boolean = false,
+    /** Building the tracking-problem report zip. */
+    val isBuildingReport: Boolean = false,
     /** Duo mode "compare with…" picker. */
     val showDuoPicker: Boolean = false,
     val duoCandidates: List<DuoCandidate> = emptyList(),
@@ -237,6 +243,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private val checkSetPrUseCase: CheckSetPrUseCase,
     private val duoSource: DuoSource,
     private val setAlertFeedback: SetAlertFeedback,
+    private val trackingReportBuilder: com.saiyanstrong.util.barpath.TrackingReportBuilder,
+    private val isCoachUseCase: com.saiyanstrong.domain.usecase.IsCoachUseCase,
 ) : ViewModel() {
 
     private var thumbnailJob: Job? = null
@@ -801,6 +809,92 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     /** RESULTS (debug builds) — shares every tracked frame as a CSV file. */
+    /**
+     * "Report a tracking problem": zip of frames.csv, analysis.json (settings, tap point, scale,
+     * confidence, metrics), device.txt and — only when [includeClip] — the trimmed clip; then the
+     * share sheet. Nothing leaves the phone unless the user sends it.
+     */
+    fun onReportProblem(includeClip: Boolean) {
+        val st = _uiState.value
+        val mPerPx = resultsMetersPerPixel
+        if (st.trackedSamples.isEmpty() || mPerPx <= 0.0 || st.isBuildingReport) return
+        _uiState.update { it.copy(isBuildingReport = true) }
+        viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                val csv = analyzeVideoSetUseCase.frameCsv(st.trackedSamples, mPerPx)
+                val clip = st.videoPath?.takeIf { includeClip }?.let { path ->
+                    val endMs = if (st.trimEndMs > 0) st.trimEndMs else st.videoDurationMs
+                    com.saiyanstrong.util.barpath.TrackingReportBuilder.Clip(
+                        sourcePath = path, startUs = st.trimStartMs * 1000, endUs = endMs * 1000,
+                        alreadyTrimmed = st.isReopened
+                    )
+                }
+                val zip = trackingReportBuilder.build(csv, reportJson(st, mPerPx), clip)
+                sessionShareImageSaver.shareFile(zip, "application/zip", "SaiyanStrong tracking report")
+            }.onFailure { if (it is CancellationException) throw it }
+            _uiState.update { it.copy(isBuildingReport = false) }
+        }
+    }
+
+    private fun reportJson(st: BarPathCaptureUiState, mPerPx: Double): String {
+        val obj = kotlinx.serialization.json.buildJsonObject {
+            put("exerciseId", kotlinx.serialization.json.JsonPrimitive(exerciseId))
+            put("trimStartMs", kotlinx.serialization.json.JsonPrimitive(st.trimStartMs))
+            put("trimEndMs", kotlinx.serialization.json.JsonPrimitive(st.trimEndMs))
+            put("videoWidthPx", kotlinx.serialization.json.JsonPrimitive(st.videoWidthPx))
+            put("videoHeightPx", kotlinx.serialization.json.JsonPrimitive(st.videoHeightPx))
+            st.currentMarks.firstOrNull()?.let { m ->
+                put("tap", kotlinx.serialization.json.buildJsonObject {
+                    put("xPx", kotlinx.serialization.json.JsonPrimitive(m.tap.xPx))
+                    put("yPx", kotlinx.serialization.json.JsonPrimitive(m.tap.yPx))
+                    put("atMs", kotlinx.serialization.json.JsonPrimitive(m.atMs))
+                })
+            }
+            st.scaleCircle?.let { c ->
+                put("plateOutline", kotlinx.serialization.json.buildJsonObject {
+                    put("centerXPx", kotlinx.serialization.json.JsonPrimitive(c.centerXVideo))
+                    put("centerYPx", kotlinx.serialization.json.JsonPrimitive(c.centerYVideo))
+                    put("widthPx", kotlinx.serialization.json.JsonPrimitive(c.diameterVideo))
+                    put("heightPx", kotlinx.serialization.json.JsonPrimitive(c.heightVideo))
+                })
+            }
+            put("metersPerPixel", kotlinx.serialization.json.JsonPrimitive(mPerPx))
+            put("plateDiameterCm", kotlinx.serialization.json.JsonPrimitive(st.plateDiameterCm))
+            put("weightKg", kotlinx.serialization.json.JsonPrimitive(resultsMassKg))
+            put("lifterFacesRight", kotlinx.serialization.json.JsonPrimitive(st.lifterFacesRight))
+            st.confidence?.let { c ->
+                put("confidence", kotlinx.serialization.json.buildJsonObject {
+                    put("level", kotlinx.serialization.json.JsonPrimitive(c.level.name))
+                    put("camShiftPct", kotlinx.serialization.json.JsonPrimitive(c.camShiftPct))
+                    put("rejectedFrac", kotlinx.serialization.json.JsonPrimitive(c.rejectedFrac))
+                    put("medianInliers", kotlinx.serialization.json.JsonPrimitive(c.medianInliers))
+                })
+            }
+            put("reps", kotlinx.serialization.json.buildJsonArray {
+                st.repResults.forEach { r ->
+                    val m = r.analysis.metrics
+                    add(kotlinx.serialization.json.buildJsonObject {
+                        put("index", kotlinx.serialization.json.JsonPrimitive(r.index))
+                        put("meanVelocityMs", kotlinx.serialization.json.JsonPrimitive(r.analysis.meanConcentricVelocityMs))
+                        put("peakVelocityMs", kotlinx.serialization.json.JsonPrimitive(r.analysis.peakVelocityMs))
+                        put("romCm", kotlinx.serialization.json.JsonPrimitive(r.analysis.rangeOfMotionCm))
+                        if (m != null) {
+                            put("liftOffMs", kotlinx.serialization.json.JsonPrimitive(m.liftOffMs))
+                            put("concentricEndMs", kotlinx.serialization.json.JsonPrimitive(m.concentricEndMs))
+                            put("peakVelocityHeightCm", kotlinx.serialization.json.JsonPrimitive(m.peakVelocity.heightCm))
+                            m.stickingPoint?.let { put("stickingHeightCm", kotlinx.serialization.json.JsonPrimitive(it.heightCm)) }
+                            put("driftMinCm", kotlinx.serialization.json.JsonPrimitive(m.driftMinCm))
+                            put("driftMaxCm", kotlinx.serialization.json.JsonPrimitive(m.driftMaxCm))
+                            m.eccentricDurationMs?.let { put("eccentricDurationMs", kotlinx.serialization.json.JsonPrimitive(it)) }
+                        }
+                    })
+                }
+            })
+            st.velocityLoss?.let { put("velocityLoss", kotlinx.serialization.json.JsonPrimitive(it)) }
+        }
+        return kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
+    }
+
     fun onExportCsv() {
         val samples = _uiState.value.trackedSamples
         val mPerPx = resultsMetersPerPixel
@@ -823,7 +917,7 @@ class BarPathCaptureViewModel @Inject constructor(
     /** RESULTS — flip which way the lifter faces (remembered). */
     fun onToggleLifterFacing() {
         val facesRight = !_uiState.value.lifterFacesRight
-        // Drift reads the other way round now, so the summaries are refetched for the new facing.
+        // Drift reads the other way round now: old summaries go; the user can ask again for the new facing.
         coachSummaryRequested.clear()
         _uiState.update { it.copy(lifterFacesRight = facesRight, coachSummaries = emptyMap()) }
         viewModelScope.launch { userRepository.setLifterFacesRight(facesRight) }
@@ -1060,6 +1154,7 @@ class BarPathCaptureViewModel @Inject constructor(
             ?: return
         val facesRight = state.lifterFacesRight
         val pickedRpe = state.rpe
+        _uiState.update { it.copy(coachSummaryLoading = true) }
         viewModelScope.launch {
             val summary = runCatching {
                 val lift = exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name ?: return@launch
@@ -1067,11 +1162,16 @@ class BarPathCaptureViewModel @Inject constructor(
                 getCoachSummaryUseCase.execute(
                     CoachSummaryRequest(lift, resultsMassKg, rpe, facesRight, metrics)
                 )
-            }.getOrNull() ?: return@launch
+            }.getOrNull()
+            if (summary == null) {
+                coachSummaryRequested.remove(repIndex) // the button can be tapped again
+                _uiState.update { it.copy(coachSummaryLoading = false) }
+                return@launch
+            }
             _uiState.update {
                 // Drop a late answer for a facing the user has since flipped away from.
-                if (it.lifterFacesRight != facesRight) it
-                else it.copy(coachSummaries = it.coachSummaries + (repIndex to summary))
+                if (it.lifterFacesRight != facesRight) it.copy(coachSummaryLoading = false)
+                else it.copy(coachSummaries = it.coachSummaries + (repIndex to summary), coachSummaryLoading = false)
             }
         }
     }
@@ -1362,6 +1462,10 @@ class BarPathCaptureViewModel @Inject constructor(
             }
         }
         if (isReopen) openSavedAnalysis()
+        viewModelScope.launch {
+            val coach = runCatching { isCoachUseCase.execute() }.getOrDefault(false)
+            _uiState.update { it.copy(isCoach = coach) }
+        }
         viewModelScope.launch { resultStore.cleanUp() }
     }
 
