@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.components.SaiyanSpacing
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,9 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.LiftType
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 
 @Composable
@@ -30,41 +32,36 @@ fun LiftSelectorScreen(
     onLiftChosen: (LiftType) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().scanlineTexture().background(MatteBlack).padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(MatteBlack).padding(SaiyanSpacing.Screen),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Text("PICK A LIFT", style = SaiyanType.Title, color = TextHigh)
         Text(
-            "Now pick a lift to explore",
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black
-        )
-        Text(
-            archetype.displayName(),
-            color = NeonGreen,
-            fontSize = 13.sp,
+            "For the ${archetype.displayName()} build",
+            style = SaiyanType.Body,
+            color = LocalSaiyanAccent.current,
             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
         )
         OutlinedButton(
             onClick = { onLiftChosen(LiftType.SQUAT) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("SQUAT", fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+        ) { Text("Squat", fontWeight = FontWeight.Black) }
 
         OutlinedButton(
             onClick = { onLiftChosen(LiftType.DEADLIFT) },
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-        ) { Text("DEADLIFT", fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+        ) { Text("Deadlift", fontWeight = FontWeight.Black) }
 
         OutlinedButton(
             onClick = { onLiftChosen(LiftType.OVERHEAD_PRESS) },
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-        ) { Text("OVERHEAD PRESS", fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+        ) { Text("Overhead press", fontWeight = FontWeight.Black) }
 
         OutlinedButton(
             onClick = { onLiftChosen(LiftType.BENCH) },
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-        ) { Text("BENCH PRESS", fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+        ) { Text("Bench press", fontWeight = FontWeight.Black) }
     }
 }
 

@@ -3973,6 +3973,18 @@ _(Claude Code appends here after each completed task)_
   (record or upload, with the monthly free count); Tools keeps Bodyweight + Recaps.
 - [x] Release v0.86.0: UI step 3. versionCode 119, versionName 0.86.0.
 
+- [x] UI restyle step 4 — History, Exercises (+ Body mechanics), Recaps (v0.87.0). A reusable mechanical
+  pass (scratchpad `restyle.py`: monospace/letter-spacing dropped, 8–12 sp → 13 sp, white → TextHigh/
+  TextMuted keeping faint chart lines faint, TelemetryGreen → TextMuted, all-caps literals → sentence case
+  with acronyms kept) + `cards.py` (grey rounded cards → `ArmorShapeSmall` with a hairline) +
+  `fiximports.py`, then hand-built headers: History (ScreenHeader + Recaps action; no back arrow on a
+  tab; empty state; armor session cards; month headers "December 2026 · 3 workouts" as Heading/Small; PR
+  count in gold), Exercises (ScreenHeader, Body mechanics card with icon, search with icon, SaiyanChip
+  filters, "Squat, quadriceps" rows), exercise detail (back ScreenHeader, sentence-case tabs with accent
+  indicator), body-mechanics screens (ScreenHeaders, "Pick a lift"), Recaps (ScreenHeader, accent tabs,
+  armor summary cards) and Recap. Scanline texture removed from these screens. Build only verified.
+- [x] Release v0.87.0: UI step 4. versionCode 120, versionName 0.87.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

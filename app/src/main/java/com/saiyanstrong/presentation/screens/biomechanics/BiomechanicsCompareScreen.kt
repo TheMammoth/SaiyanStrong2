@@ -1,5 +1,10 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,10 +38,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.NodePosition
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 
 @Composable
@@ -54,13 +57,8 @@ fun BiomechanicsCompareContent(
     onBack: () -> Unit,
     onSliderChanged: (Float) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().scanlineTexture().background(MatteBlack)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            Text("Compare builds", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
-        }
+    Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
+        ScreenHeader(title = "Compare builds", onBack = onBack)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (uiState.entries.size <= 2) uiState.entries.size.coerceAtLeast(1) else 2),
@@ -80,8 +78,8 @@ fun BiomechanicsCompareContent(
                 colors = SliderDefaults.colors(thumbColor = NeonGreen, activeTrackColor = NeonGreen)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("STANDING", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("BOTTOM", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("Standing", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("Bottom", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
             }
         }
     }
@@ -93,14 +91,14 @@ private fun CompareCell(archetype: Archetype, nodes: List<NodePosition>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(4.dp)
-            .background(SaiyanGray, RoundedCornerShape(8.dp))
+            .background(Armor, ArmorShapeSmall)
             .padding(6.dp)
     ) {
         Text(
             archetype.displayName(),
             color = NeonGreen,
             fontWeight = FontWeight.Black,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             modifier = Modifier.padding(bottom = 2.dp)
         )
         StickmanCanvas(

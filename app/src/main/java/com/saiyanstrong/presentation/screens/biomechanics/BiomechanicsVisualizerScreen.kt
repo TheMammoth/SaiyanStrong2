@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.Archetype
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -69,21 +71,8 @@ fun BiomechanicsVisualizerContent(
     onCompare: () -> Unit,
     onSliderChanged: (Float) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().scanlineTexture().background(MatteBlack)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            Text(
-                "${uiState.archetypeName} · ${uiState.liftName}",
-                color = Color.White,
-                fontWeight = FontWeight.Black,
-                fontSize = 15.sp
-            )
-        }
+    Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
+        ScreenHeader(title = "${uiState.liftName}: ${uiState.archetypeName}", onBack = onBack)
 
         StickmanCanvas(
             nodes = uiState.nodes,
@@ -103,8 +92,8 @@ fun BiomechanicsVisualizerContent(
                 PhaseTickBar(ticks = uiState.phaseTicks)
             } else {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("STANDING", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Text("BOTTOM", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text("Standing", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text("Bottom", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -121,7 +110,7 @@ fun BiomechanicsVisualizerContent(
                 )
             }
             items(uiState.mechanicalFacts) { fact ->
-                Text("•  $fact", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text("•  $fact", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
             item { HorizontalDivider(color = SaiyanGray, modifier = Modifier.padding(vertical = 8.dp)) }
             item {
@@ -130,8 +119,8 @@ fun BiomechanicsVisualizerContent(
             item {
                 Text(
                     uiState.irrelevantCue,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
+                    color = TextHigh,
+                    fontSize = 13.sp,
                     fontStyle = FontStyle.Italic,
                     modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
                 )
@@ -143,14 +132,14 @@ fun BiomechanicsVisualizerContent(
             item {
                 Text(
                     uiState.stanceCue,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
+                    color = TextHigh,
+                    fontSize = 13.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                 )
             }
             item {
                 OutlinedButton(onClick = onCompare, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                    Text("COMPARE WITH ANOTHER BUILD →", fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Text("Compare with another build →", fontWeight = FontWeight.Black, fontSize = 13.sp)
                 }
             }
         }
@@ -163,7 +152,7 @@ fun BiomechanicsVisualizerContent(
 @Composable
 private fun PhaseTickBar(ticks: List<BiomechanicsVisualizerViewModel.PhaseTick>) {
     val density = LocalDensity.current
-    val labelArgb = Color.White.copy(alpha = 0.7f).toArgb()
+    val labelArgb = TextMuted.toArgb()
     val tickColor = NeonGreen
     val textSizePx = with(density) { 9.sp.toPx() }
     Canvas(modifier = Modifier.fillMaxWidth().height(26.dp)) {

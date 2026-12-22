@@ -1,5 +1,13 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.Void
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -51,14 +59,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.saiyanstrong.domain.model.ExerciseMedia
-import com.saiyanstrong.presentation.components.scanlineTexture
 import kotlinx.coroutines.delay
 import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -75,43 +80,25 @@ fun ExerciseDetailScreen(
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }  // default ABOUT
 
-    Scaffold { padding ->
+    val accent = LocalSaiyanAccent.current
+    Scaffold(containerColor = Void) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .scanlineTexture()
-                .background(MatteBlack)
                 .padding(padding)
         ) {
-            // ── Top bar ───────────────────────────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaiyanGray)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "←", color = NeonGreen, fontSize = 20.sp,
-                    modifier = Modifier.clickable { onBack() }.padding(end = 16.dp)
-                )
-                Text(
-                    uiState.exercise?.name ?: "…",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black
-                )
-            }
+            ScreenHeader(title = uiState.exercise?.name ?: "…", onBack = onBack)
 
             // ── Tabs ──────────────────────────────────────────────────
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = SaiyanGray,
-                contentColor = Color.White,
+                containerColor = Void,
+                contentColor = TextHigh,
+                divider = { HorizontalDivider(color = Hairline) },
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = NeonGreen
+                        color = accent
                     )
                 }
             ) {
@@ -121,11 +108,9 @@ fun ExerciseDetailScreen(
                         onClick = { selectedTab = index },
                         text = {
                             Text(
-                                title,
-                                fontSize = 12.sp,
-                                fontWeight = if (selectedTab == index) FontWeight.Black else FontWeight.Normal,
-                                color = if (selectedTab == index) NeonGreen else Color.White.copy(alpha = 0.6f),
-                                letterSpacing = 1.sp
+                                title.lowercase().replaceFirstChar { it.uppercase() },
+                                style = SaiyanType.Body.copy(fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal),
+                                color = if (selectedTab == index) accent else TextMuted
                             )
                         }
                     )
@@ -157,7 +142,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?) {
         uiState.exercise?.let { exercise ->
             item {
                 DetailSection("CATEGORY") {
-                    Text(exercise.category.name, color = Color.White, fontSize = 14.sp,
+                    Text(exercise.category.name, color = TextHigh, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold)
                 }
             }
@@ -174,7 +159,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?) {
                     DetailSection("SECONDARY MUSCLES") {
                         Text(
                             exercise.secondaryMuscles.joinToString(", ") { it.name.pretty() },
-                            color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp
+                            color = TextMuted, fontSize = 13.sp
                         )
                     }
                 }
@@ -188,10 +173,9 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?) {
                                     Text(
                                         "${index + 1}.",
                                         color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                                        fontFamily = FontFamily.Monospace,
                                         modifier = Modifier.padding(end = 8.dp)
                                     )
-                                    Text(step, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp,
+                                    Text(step, color = TextHigh, fontSize = 13.sp,
                                         lineHeight = 19.sp)
                                 }
                             }
@@ -225,9 +209,9 @@ private fun FlipBookImage(imageUrls: List<String>) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(1.5f)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.White)
-            .border(1.dp, NeonGreen.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+            .clip(ArmorShapeSmall)
+            .background(TextHigh)
+            .border(1.dp, Hairline, ArmorShapeSmall)
     ) {
         Crossfade(targetState = frame, animationSpec = tween(350), label = "flipbook") { index ->
             AsyncImage(
@@ -256,7 +240,7 @@ private fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) {
     ) {
         speedE1rm?.let { item { SpeedE1rmCard(it) } }
         if (!hasCharts) {
-            item { Text("Log this lift in at least two sessions to unlock the other charts.", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp) }
+            item { Text("Log this lift in at least two sessions to unlock the other charts.", color = TextMuted, fontSize = 13.sp) }
             return@LazyColumn
         }
         item { ChartCard("BEST SET (EST. 1RM)", uiState.e1RmChart) }
@@ -272,17 +256,15 @@ private fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) {
 private fun ChartCard(title: String, points: List<ChartPoint>) {
     Column(
         Modifier.fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .border(1.dp, NeonGreen.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+            .background(Armor, ArmorShapeSmall)
+            .border(1.dp, Hairline, ArmorShapeSmall)
             .padding(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = TelemetryGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            Text(title, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(
                 "%.1f".format(points.maxOf { it.value }),
-                color = NeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace
+                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black
             )
         }
         DetailLineChart(
@@ -290,10 +272,10 @@ private fun ChartCard(title: String, points: List<ChartPoint>) {
             modifier = Modifier.fillMaxWidth().height(120.dp).padding(top = 10.dp)
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatShortDate(points.first().dateMs), color = Color.White.copy(alpha = 0.4f),
-                fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-            Text(formatShortDate(points.last().dateMs), color = Color.White.copy(alpha = 0.4f),
-                fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+            Text(formatShortDate(points.first().dateMs), color = TextMuted,
+                fontSize = 13.sp)
+            Text(formatShortDate(points.last().dateMs), color = TextMuted,
+                fontSize = 13.sp)
         }
     }
 }
@@ -312,8 +294,7 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Text("PERSONAL RECORDS", color = TelemetryGreen, fontSize = 10.sp,
-                letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
+            Text("Personal records", color = TextMuted, fontSize = 13.sp)
         }
         item { RecordRow("Estimated 1RM", WeightFormatter.formatOneRm(uiState.bestE1RmKg)) }
         item { RecordRow("Max weight", WeightFormatter.format(uiState.bestWeightKg)) }
@@ -321,36 +302,31 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
 
         item {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
-                Text("REPS", color = TelemetryGreen, fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.2f))
-                Text("BEST PERFORMANCE", color = TelemetryGreen, fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.5f),
+                Text("Reps", color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.2f))
+                Text("Best performance", color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.5f),
                     textAlign = TextAlign.Center)
-                Text("EST. 1RM", color = TelemetryGreen, fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.weight(0.3f),
+                Text("Est. 1RM", color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.3f),
                     textAlign = TextAlign.End)
             }
         }
         items(uiState.repMaxRecords, key = { it.reps }) { record ->
             Row(
                 Modifier.fillMaxWidth()
-                    .background(SaiyanGray, RoundedCornerShape(6.dp))
+                    .background(Armor, ArmorShapeSmall)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("${record.reps}", color = PowerAmber, fontSize = 14.sp,
-                    fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Black,
                     modifier = Modifier.weight(0.2f))
                 Column(Modifier.weight(0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${WeightFormatter.format(record.weightKg)} (×${record.reps})",
-                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace)
-                    Text(formatShortDate(record.dateMs), color = Color.White.copy(alpha = 0.4f),
-                        fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                        color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(formatShortDate(record.dateMs), color = TextMuted,
+                        fontSize = 13.sp)
                 }
                 Text(WeightFormatter.formatOneRm(record.estimatedOneRmKg),
-                    color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace, textAlign = TextAlign.End,
+                    color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End,
                     modifier = Modifier.weight(0.3f))
             }
         }
@@ -361,14 +337,13 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
 private fun RecordRow(label: String, value: String) {
     Row(
         Modifier.fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
+            .background(Armor, ArmorShapeSmall)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-        Text(value, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace)
+        Text(label, color = TextMuted, fontSize = 13.sp)
+        Text(value, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -388,21 +363,21 @@ private fun HistoryTab(uiState: ExerciseDetailUiState) {
         items(uiState.sessionHistory, key = { it.dateMs }) { group ->
             Column(
                 Modifier.fillMaxWidth()
-                    .background(SaiyanGray, RoundedCornerShape(6.dp))
+                    .background(Armor, ArmorShapeSmall)
                     .padding(12.dp)
             ) {
-                Text(formatFullDate(group.dateMs), color = PowerAmber, fontSize = 12.sp,
+                Text(formatFullDate(group.dateMs), color = PowerAmber, fontSize = 13.sp,
                     fontWeight = FontWeight.Bold)
                 group.sets.forEachIndexed { index, set ->
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("SET ${index + 1}", color = Color.White.copy(alpha = 0.45f),
-                            fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text("Set ${index + 1}", color = TextMuted,
+                            fontSize = 13.sp)
                         Text(
                             "${WeightFormatter.format(set.weightKg)} × ${set.reps}" +
                                 if (set.isFailure) "  [F]" else "",
-                            color = if (set.isFailure) DangerRed else Color.White,
-                            fontSize = 12.sp, fontFamily = FontFamily.Monospace
+                            color = if (set.isFailure) DangerRed else TextHigh,
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -416,8 +391,7 @@ private fun HistoryTab(uiState: ExerciseDetailUiState) {
 @Composable
 private fun DetailSection(title: String, content: @Composable () -> Unit) {
     Column {
-        Text(title, color = TelemetryGreen, fontSize = 10.sp, letterSpacing = 2.sp,
-            fontFamily = FontFamily.Monospace)
+        Text(title, color = TextMuted, fontSize = 13.sp)
         Spacer(Modifier.height(6.dp))
         content()
     }
@@ -427,14 +401,12 @@ private fun DetailSection(title: String, content: @Composable () -> Unit) {
 private fun DetailStatChip(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .border(1.dp, NeonGreen.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+            .background(Armor, ArmorShapeSmall)
+            .border(1.dp, Hairline, ArmorShapeSmall)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(label, color = TelemetryGreen, fontSize = 9.sp, letterSpacing = 1.sp,
-            fontFamily = FontFamily.Monospace)
-        Text(value, color = NeonGreen, fontSize = 17.sp, fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace)
+        Text(label, color = TextMuted, fontSize = 13.sp)
+        Text(value, color = NeonGreen, fontSize = 17.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -447,7 +419,7 @@ private fun EmptyTabMessage(message: String) {
     ) {
         Text(
             message,
-            color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp,
+            color = TextMuted, fontSize = 13.sp,
             textAlign = TextAlign.Center
         )
     }

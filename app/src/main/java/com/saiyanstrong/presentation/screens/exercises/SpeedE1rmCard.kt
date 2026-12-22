@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,8 +26,7 @@ import com.saiyanstrong.domain.util.LoadVelocityPoint
 import com.saiyanstrong.domain.util.ProfileResult
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.TextMuted
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -32,24 +35,23 @@ import kotlin.math.roundToInt
 @Composable
 internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
     val data = ui.data
-    val muted = Color.White.copy(alpha = 0.55f)
+    val muted = TextMuted
     Column(
         Modifier.fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .border(1.dp, PowerAmber.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .background(Armor, ArmorShapeSmall)
+            .border(1.dp, Hairline, ArmorShapeSmall)
             .padding(12.dp)
     ) {
         Text(
-            "SPEED-BASED e1RM", color = TelemetryGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace
+            "SPEED-BASED e1RM", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold
         )
         val result = data.result
         val singles = ui.singlesMaxKg?.let { " (singles log: ${kg(it)})" } ?: ""
         when (result) {
             ProfileResult.NeedsMoreLoads ->
-                Text("Analyse sets at 3 different weights to unlock this.", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("Analyse sets at 3 different weights to unlock this.", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             is ProfileResult.NoSlope ->
-                Text("Your heavier sets weren't slower, so no estimate yet — analyse a few more sets.", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("Your heavier sets weren't slower, so no estimate yet — analyse a few more sets.", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             is ProfileResult.Estimate -> {
                 val low = result.e1rmKg - result.standardErrorKg
                 val high = result.e1rmKg + result.standardErrorKg
@@ -57,10 +59,10 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
                     "Speed-based e1RM: ${kg(result.e1rmKg)}$singles", color = NeonGreen, fontSize = 16.sp,
                     fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp)
                 )
-                Text("Range ${kg(low)} – ${kg(high)} (±1 standard error)", color = Color.White, fontSize = 12.sp)
+                Text("Range ${kg(low)} – ${kg(high)} (±1 standard error)", color = TextHigh, fontSize = 13.sp)
                 Text(
                     "R² %.2f".format(result.fit.r2) + if (result.rough) " · rough estimate" else "",
-                    color = if (result.rough) PowerAmber else muted, fontSize = 12.sp
+                    color = if (result.rough) PowerAmber else muted, fontSize = 13.sp
                 )
             }
         }
@@ -74,9 +76,9 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
         }
         Text(
             "MVT %.2f m/s (%s) · %d sets, last 90 days".format(data.mvtMs, mvtSource, data.points.size),
-            color = muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp)
+            color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)
         )
-        Text("A second opinion — it doesn't change your max.", color = muted, fontSize = 10.sp)
+        Text("A second opinion — it doesn't change your max.", color = muted, fontSize = 13.sp)
     }
 }
 
@@ -96,7 +98,7 @@ private fun ProfileChart(points: List<LoadVelocityPoint>, result: ProfileResult,
             ((x - minX) / (maxX - minX)).toFloat() * size.width,
             size.height - ((y - minY) / (maxY - minY)).toFloat().coerceIn(0f, 1f) * size.height
         )
-        drawLine(Color.White.copy(alpha = 0.2f), Offset(0f, size.height), Offset(size.width, size.height))
+        drawLine(TextHigh.copy(alpha = 0.2f), Offset(0f, size.height), Offset(size.width, size.height))
         drawLine(
             PowerAmber.copy(alpha = 0.7f), pt(minX, mvtMs), pt(maxX, mvtMs), strokeWidth = 1.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
@@ -106,7 +108,7 @@ private fun ProfileChart(points: List<LoadVelocityPoint>, result: ProfileResult,
             val x2 = estimate?.e1rmKg?.let { min(it, maxX) } ?: maxX
             drawLine(NeonGreen, pt(x1, f.intercept + f.slope * x1), pt(x2, f.intercept + f.slope * x2), strokeWidth = 2.dp.toPx())
         }
-        points.forEach { drawCircle(Color.White, radius = 4.dp.toPx(), center = pt(it.loadKg, it.velocityMs)) }
+        points.forEach { drawCircle(TextHigh, radius = 4.dp.toPx(), center = pt(it.loadKg, it.velocityMs)) }
         estimate?.let { drawCircle(PowerAmber, radius = 5.dp.toPx(), center = pt(it.e1rmKg, mvtMs)) }
     }
 }

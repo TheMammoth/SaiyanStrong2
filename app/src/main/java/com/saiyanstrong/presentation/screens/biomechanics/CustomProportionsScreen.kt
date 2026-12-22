@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.SaiyanTheme
@@ -82,13 +84,8 @@ fun CustomProportionsContent(
     onFootChanged: (Float) -> Unit,
     onSave: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().scanlineTexture().background(MatteBlack)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            Text("Custom proportions", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
-        }
+    Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
+        ScreenHeader(title = "Custom proportions", onBack = onBack)
 
         StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.fillMaxWidth().weight(0.45f))
 
@@ -100,8 +97,8 @@ fun CustomProportionsContent(
                 colors = SliderDefaults.colors(thumbColor = NeonGreen, activeTrackColor = NeonGreen)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("STANDING", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("BOTTOM", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("Standing", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("Bottom", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
             }
         }
 
@@ -131,7 +128,7 @@ fun CustomProportionsContent(
                 SaiyanButton(onClick = onSave, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                     Text(
                         if (uiState.justSaved) "SAVED ✓" else "SAVE",
-                        fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp
+                        fontWeight = FontWeight.Black, fontSize = 13.sp
                     )
                 }
             }
@@ -148,8 +145,8 @@ private fun RatioSliderRow(
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Text("%.3f".format(value), color = NeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text(label, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            Text("%.3f".format(value), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
         }
         Slider(
             value = value,

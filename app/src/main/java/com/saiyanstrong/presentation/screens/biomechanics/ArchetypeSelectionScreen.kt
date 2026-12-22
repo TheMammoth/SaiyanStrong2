@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,13 +100,13 @@ fun ArchetypeSelectionContent(
             Column {
                 Text(
                     "How is your body built?",
-                    color = Color.White,
+                    color = TextHigh,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black
                 )
                 Text(
                     "Pick the proportion that feels most like yours. You can change this anytime.",
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = TextMuted,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                 )
@@ -162,15 +165,15 @@ private fun ArchetypeCard(
         )
         Text(
             info.name,
-            color = Color.White,
+            color = TextHigh,
             fontWeight = FontWeight.Black,
             fontSize = 14.sp,
             modifier = Modifier.padding(top = 6.dp)
         )
         Text(
             info.description,
-            color = Color.White.copy(alpha = 0.6f),
-            fontSize = 11.sp
+            color = TextMuted,
+            fontSize = 13.sp
         )
     }
 }

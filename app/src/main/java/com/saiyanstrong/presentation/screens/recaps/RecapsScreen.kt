@@ -1,5 +1,17 @@
 package com.saiyanstrong.presentation.screens.recaps
 
+import com.saiyanstrong.presentation.theme.ArmorShape
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.Void
+import com.saiyanstrong.presentation.components.ScreenHeader
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -43,7 +55,6 @@ import com.saiyanstrong.domain.usecase.RecapSummary
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.util.WeightFormatter
 
 private val TABS = listOf("WEEKLY", "MONTHLY", "MILESTONES")
@@ -69,17 +80,24 @@ fun RecapsScreen(
     }
 
     Column(Modifier.fillMaxSize().background(MatteBlack).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("RECAPS", color = PowerAmber, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            Text("< BACK", color = NeonGreen, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
-        }
-        TabRow(selectedTabIndex = tab, containerColor = MatteBlack, contentColor = NeonGreen) {
+        ScreenHeader(title = "Recaps", onBack = onBack)
+        val accent = LocalSaiyanAccent.current
+        TabRow(
+            selectedTabIndex = tab, containerColor = Void, contentColor = accent,
+            divider = { androidx.compose.material3.HorizontalDivider(color = Hairline) }
+        ) {
             TABS.forEachIndexed { i, title ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold) })
+                Tab(selected = tab == i, onClick = { tab = i }, text = {
+                    Text(
+                        title.lowercase().replaceFirstChar { it.uppercase() },
+                        style = SaiyanType.Body.copy(fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal),
+                        color = if (tab == i) accent else TextMuted
+                    )
+                })
             }
         }
         when {
-            state.loading -> Text("Loading…", color = Color.White, modifier = Modifier.padding(16.dp))
+            state.loading -> Text("Loading…", color = TextHigh, modifier = Modifier.padding(16.dp))
             tab == 2 -> MilestoneList(state)
             else -> {
                 val list = if (tab == 0) state.weekly else state.monthly
@@ -87,7 +105,7 @@ fun RecapsScreen(
                     Text(
                         if (tab == 0) "No weekly recap yet — a recap is ready each Monday for a week with sessions."
                         else "No monthly recap yet — a recap is ready on the 1st for a month with sessions.",
-                        color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(16.dp)
+                        color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp)
                     )
                 } else {
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,17 +120,17 @@ fun RecapsScreen(
 @Composable
 private fun SummaryRow(summary: RecapSummary, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(ArmorShape).background(Armor).border(1.dp, Hairline, ArmorShape).clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(periodLabel(summary.period), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(periodLabel(summary.period), color = TextHigh, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text(
                 "${summary.sessions} session" + (if (summary.sessions == 1) "" else "s") + " · " + WeightFormatter.formatVolume(summary.volumeKg),
-                color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp
+                color = TextMuted, fontSize = 13.sp
             )
         }
-        Text("OPEN >", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text("Open >", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -124,12 +142,12 @@ private fun MilestoneList(state: RecapsUiState) {
         items(state.milestones, key = { it.def.id }) { m ->
             val done = m.firstReachedMs != null
             Row(
-                Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (done) "★" else "☆", color = if (done) PowerAmber else Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
-                Text(m.def.title, color = if (done) Color.White else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(m.firstReachedMs?.let { shortDate(it) } ?: "locked", color = if (done) NeonGreen else Color.Gray, fontSize = 11.sp)
+                Text(m.def.title, color = if (done) TextHigh else TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(m.firstReachedMs?.let { shortDate(it) } ?: "locked", color = if (done) NeonGreen else Color.Gray, fontSize = 13.sp)
             }
         }
     }
