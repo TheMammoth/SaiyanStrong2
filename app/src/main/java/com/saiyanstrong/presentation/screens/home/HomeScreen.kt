@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -62,6 +62,7 @@ import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.usecase.BarPathQuota
+import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
@@ -278,20 +279,32 @@ internal fun HomeContent(
                     Text("Start workout", style = SaiyanType.Heading)
                 }
 
+                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                // Video analysis is the signature feature: its own card, not hidden in a tile.
+                ArmorCard(
+                    highlight = LocalSaiyanAccent.current,
+                    onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Videocam, contentDescription = null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(32.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Analyse a lift video", style = SaiyanType.Heading, color = TextHigh)
+                            Text(
+                                "Record or upload a set to see bar speed, path and sticking point. " + when {
+                                    barPathQuota.isUnlimited -> "Unlimited with Coach."
+                                    barPathQuota.isExhausted -> "Monthly free limit reached."
+                                    else -> "${barPathQuota.usedThisMonth} of ${barPathQuota.limit} free this month."
+                                },
+                                style = SaiyanType.Small, color = TextMuted
+                            )
+                        }
+                    }
+                }
+
                 SectionGap()
                 SectionTitle("Tools")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolTile(
-                        icon = Icons.Filled.Speed,
-                        title = "Bar speed",
-                        caption = when {
-                            barPathQuota.isUnlimited -> "Unlimited"
-                            barPathQuota.isExhausted -> "Limit reached"
-                            else -> "${barPathQuota.usedThisMonth} of ${barPathQuota.limit} this month"
-                        },
-                        onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true },
-                        modifier = Modifier.weight(1f)
-                    )
                     ToolTile(
                         icon = Icons.Filled.MonitorWeight,
                         title = "Bodyweight",

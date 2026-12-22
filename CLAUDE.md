@@ -3968,6 +3968,9 @@ _(Claude Code appends here after each completed task)_
   Sets/Exercises tiles, armor result cards (bar-speed numbers in scouter green), Save as template + Share
   card side by side, pinned Delete + Done bar. Exercise picker: back header, search with icon, chips.
   `ScreenHeader` gained `horizontalPadding`. Build only verified.
+- [x] Home fix (in v0.86.0): the user couldn't find video upload/analysis — on v0.85.0 it was the small
+  "Bar speed" tool tile. Now a highlighted "Analyse a lift video" ArmorCard right under Start workout
+  (record or upload, with the monthly free count); Tools keeps Bodyweight + Recaps.
 - [x] Release v0.86.0: UI step 3. versionCode 119, versionName 0.86.0.
 
 ## Next session — VBT open items (as of 2026-12-20)
