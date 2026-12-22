@@ -30,6 +30,7 @@ private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_arc
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
+private val PATH_COLOR_BY_SPEED              = booleanPreferencesKey("path_color_by_speed")
 private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
 
 @Singleton
@@ -92,6 +93,16 @@ class UserPreferencesDataStore @Inject constructor(
     /** Bar-path results: which way the lifter faces in the video (drift → towards/away from the body). */
     val lifterFacesRight: Flow<Boolean> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[LIFTER_FACES_RIGHT] ?: true }
+
+    /** Bar-path overlay: colour the lift by bar speed (true) or one colour. */
+    val pathColorBySpeed: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[PATH_COLOR_BY_SPEED] ?: true }
+
+    suspend fun setPathColorBySpeed(bySpeed: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[PATH_COLOR_BY_SPEED] = bySpeed
+        }
+    }
 
     suspend fun setLifterFacesRight(facesRight: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->

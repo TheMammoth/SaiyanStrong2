@@ -20,10 +20,12 @@ internal fun repPlayRange(rep: RepMetrics): LongRange {
     return rep.liftOffMs..maxOf(end, rep.liftOffMs)
 }
 
-/** 0.25× → 0.5× → 1× → 0.25×. */
+/** 0.25× → 0.5× → 1× → 1.5× → 2× → 0.25×. */
 internal fun nextPlaybackSpeed(current: Float): Float = when {
     current < 0.5f -> 0.5f
     current < 1f -> 1f
+    current < 1.5f -> 1.5f
+    current < 2f -> 2f
     else -> 0.25f
 }
 

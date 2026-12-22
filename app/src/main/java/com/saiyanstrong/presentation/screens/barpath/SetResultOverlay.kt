@@ -16,7 +16,12 @@ import kotlin.math.abs
 enum class PathPhase { CONCENTRIC, ECCENTRIC }
 
 /** One drawable piece of the path, in the shown frame's source px. */
-data class PathSegment(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val phase: PathPhase)
+data class PathSegment(
+    val x0: Double, val y0: Double, val x1: Double, val y1: Double, val phase: PathPhase,
+    /** |Bar speed| (m/s) at the segment and its rep's peak — for the speed colouring. */
+    val speedMs: Double = 0.0,
+    val repPeakMs: Double = 0.0,
+)
 
 /** Live numbers at the playback time: speed/height while inside a rep's series; [finished] is the
  * latest rep whose concentric has ended (its Average / Peak / ROM are shown after the rep). */
@@ -95,7 +100,10 @@ internal fun overlaySegments(
         val from = previous
         if (from != null && point != null) {
             val midMs = (visible[i - 1].timestampMs + visible[i].timestampMs) / 2
-            phaseAt(midMs, reps)?.let { segments += PathSegment(from.first, from.second, point.first, point.second, it) }
+            phaseAt(midMs, reps)?.let { phase ->
+                val (speed, peak) = segmentSpeed(midMs, reps) ?: (0.0 to 0.0)
+                segments += PathSegment(from.first, from.second, point.first, point.second, phase, speed, peak)
+            }
         }
         previous = point
     }

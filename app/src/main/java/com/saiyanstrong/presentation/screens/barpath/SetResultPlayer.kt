@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -165,6 +166,8 @@ fun ResultVideoSurface(
     /** RED hides speed/height in the readout; AMBER marks it "est.". */
     level: ConfidenceLevel,
     showReadout: Boolean,
+    /** Lift coloured by bar speed (single-hue ramp), lowering thin grey. Off on RED (speed unknown). */
+    colorBySpeed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -187,13 +190,24 @@ fun ResultVideoSurface(
             val sy = rect.height / videoHeightPx
             clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
                 val segments = overlaySegments(samples, reps, playbackMs, videoWidthPx, videoHeightPx)
+                val bySpeed = colorBySpeed && level != ConfidenceLevel.RED
                 segments.forEach { seg ->
                     val concentric = seg.phase == PathPhase.CONCENTRIC
+                    val color = when {
+                        !bySpeed -> if (concentric) primary else secondary
+                        concentric -> Color(speedColorArgb(seg.speedMs, seg.repPeakMs))
+                        else -> Color.Gray
+                    }
+                    val width = when {
+                        concentric -> 3.dp.toPx()
+                        bySpeed -> 1.5.dp.toPx()
+                        else -> 2.dp.toPx()
+                    }
                     drawLine(
-                        color = if (concentric) primary else secondary,
+                        color = color,
                         start = Offset(rect.left + seg.x0.toFloat() * sx, rect.top + seg.y0.toFloat() * sy),
                         end = Offset(rect.left + seg.x1.toFloat() * sx, rect.top + seg.y1.toFloat() * sy),
-                        strokeWidth = if (concentric) 3.dp.toPx() else 2.dp.toPx(),
+                        strokeWidth = width,
                         cap = StrokeCap.Round
                     )
                 }
@@ -205,7 +219,7 @@ fun ResultVideoSurface(
             }
         }
         if (showReadout) {
-            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(Alignment.TopEnd).padding(8.dp))
+            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 8.dp, top = 56.dp))
         }
     }
 }

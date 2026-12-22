@@ -25,6 +25,8 @@ interface UserRepository {
     suspend fun setPlateDiameterCm(cm: Double)
 
     fun getLifterFacesRight(): Flow<Boolean>
+    fun getPathColorBySpeed(): Flow<Boolean>
+    suspend fun setPathColorBySpeed(bySpeed: Boolean)
     suspend fun setLifterFacesRight(facesRight: Boolean)
 
     fun getOnboardingComplete(): Flow<Boolean>

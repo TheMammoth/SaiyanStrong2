@@ -208,6 +208,7 @@ private fun PathOverlay(
     )
 
     // LAYER 2 (velocity-coloured progress) + LAYER 4 (cursor): dynamic, redraw every frame.
+    val peakMps = remember(frames) { frames.maxOfOrNull { abs(it.velocityMps) } ?: 0.0 }
     Canvas(modifier) {
         val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
         fun px(i: Int) = Offset(
@@ -216,7 +217,7 @@ private fun PathOverlay(
         )
         for (i in 1..currentIndex) {
             drawLine(
-                color = Color(velocityColorArgb(frames[i].velocityMps.toFloat())),
+                color = Color(speedColorArgb(frames[i].velocityMps, peakMps)),
                 start = px(i - 1), end = px(i),
                 strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round
             )
@@ -225,7 +226,7 @@ private fun PathOverlay(
             val c = px(currentIndex)
             drawCircle(Color.White, radius = 10.dp.toPx() / 2, center = c)
             drawCircle(
-                Color(velocityColorArgb(frames[currentIndex].velocityMps.toFloat())),
+                Color(speedColorArgb(frames[currentIndex].velocityMps, peakMps)),
                 radius = 10.dp.toPx() / 2, center = c, style = Stroke(width = 3.dp.toPx())
             )
         }

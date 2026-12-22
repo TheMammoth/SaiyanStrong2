@@ -33,7 +33,9 @@ data class RepCardData(
     /** Detail metrics from the video pipeline; adds peak height, sticking point, lockout and lowering. */
     val metrics: RepMetrics? = null,
     /** RED: the card shows the path with "—" for every number. */
-    val confidenceLevel: ConfidenceLevel = ConfidenceLevel.GREEN
+    val confidenceLevel: ConfidenceLevel = ConfidenceLevel.GREEN,
+    /** Path coloured by the same single-hue speed ramp as the video (false = one colour). */
+    val colorBySpeed: Boolean = true,
 )
 
 /** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
@@ -79,7 +81,7 @@ object RepCardGenerator {
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawBackground(canvas)
-        drawPathViz(canvas, data.frames)
+        drawPathViz(canvas, data.frames, data)
         drawMetrics(canvas, data)
         drawFooter(canvas, data)
         return bitmap
@@ -92,7 +94,7 @@ object RepCardGenerator {
         canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), paint)
     }
 
-    private fun drawPathViz(canvas: Canvas, frames: List<TrackedFrame>) {
+    private fun drawPathViz(canvas: Canvas, frames: List<TrackedFrame>, data: RepCardData) {
         // Top 40% (0..768). Subtle rack uprights as simple line art.
         val sectionTop = 140f
         val sectionBottom = 740f
@@ -124,10 +126,12 @@ object RepCardGenerator {
             style = Paint.Style.STROKE; strokeWidth = 16f
             strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; isAntiAlias = true
         }
+        val peak = frames.maxOf { kotlin.math.abs(it.velocityMps) }
+        val bySpeed = data.colorBySpeed && data.confidenceLevel != ConfidenceLevel.RED
         for (i in 1 until frames.size) {
             val (x0, y0) = transform.map(frames[i - 1].xPx.toFloat(), frames[i - 1].yPx.toFloat())
             val (x1, y1) = transform.map(frames[i].xPx.toFloat(), frames[i].yPx.toFloat())
-            segPaint.color = velocityColorArgb(frames[i].velocityMps.toFloat())
+            segPaint.color = if (bySpeed) speedColorArgb(frames[i].velocityMps, peak) else POWER_AMBER
             canvas.drawLine(x0, y0, x1, y1, segPaint)
         }
 

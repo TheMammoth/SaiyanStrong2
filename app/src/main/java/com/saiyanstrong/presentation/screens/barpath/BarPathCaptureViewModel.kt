@@ -112,6 +112,8 @@ data class BarPathCaptureUiState(
     val currentMarks: List<PlateMark> = emptyList(),
     /** Which way the lifter faces in the video — turns horizontal drift into towards/away from the body. */
     val lifterFacesRight: Boolean = true,
+    /** Bar-path overlay / rep card coloured by speed (true) or one colour. Saved in DataStore. */
+    val pathColorBySpeed: Boolean = true,
     val markerSamplePoint: TapPoint? = null,
     val colorProfile: MarkerColorProfile? = null,
     /** Playback time (ms) of the first (bottom) mark — used to extract the scale-step still. */
@@ -783,6 +785,13 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
+    /** RESULTS — path colour: speed ramp ↔ single colour (remembered). */
+    fun onTogglePathColor() {
+        val bySpeed = !_uiState.value.pathColorBySpeed
+        _uiState.update { it.copy(pathColorBySpeed = bySpeed) }
+        viewModelScope.launch { userRepository.setPathColorBySpeed(bySpeed) }
+    }
+
     /** RESULTS — flip which way the lifter faces (remembered). */
     fun onToggleLifterFacing() {
         val facesRight = !_uiState.value.lifterFacesRight
@@ -1062,7 +1071,8 @@ class BarPathCaptureViewModel @Inject constructor(
                     tutSeconds = tutSeconds,
                     dateMs = System.currentTimeMillis(),
                     metrics = metrics,
-                    confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN
+                    confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN,
+                    colorBySpeed = state.pathColorBySpeed
                 )
             )
             sessionShareImageSaver.share(bitmap, "saiyanstrong-rep.png")
@@ -1211,6 +1221,7 @@ class BarPathCaptureViewModel @Inject constructor(
         trackingRunner.clear()
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
+            pathColorBySpeed = _uiState.value.pathColorBySpeed,
             setType = _uiState.value.setType
         )
     }
@@ -1224,7 +1235,8 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch {
             val cm = userRepository.getPlateDiameterCm().first()
             val facesRight = userRepository.getLifterFacesRight().first()
-            _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight) }
+            val bySpeed = userRepository.getPathColorBySpeed().first()
+            _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
         }
         _uiState.update { it.copy(setType = initialSetType) }
         if (isLoggedSet) {

@@ -80,6 +80,12 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setPlateDiameterCm(cm)
     }
 
+    override fun getPathColorBySpeed(): Flow<Boolean> = userPreferencesDataStore.pathColorBySpeed
+
+    override suspend fun setPathColorBySpeed(bySpeed: Boolean) {
+        userPreferencesDataStore.setPathColorBySpeed(bySpeed)
+    }
+
     override fun getLifterFacesRight(): Flow<Boolean> =
         userPreferencesDataStore.lifterFacesRight
 

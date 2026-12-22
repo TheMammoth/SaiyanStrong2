@@ -186,7 +186,9 @@ fun BarPathCaptureScreen(
                     onDismissRepMismatch = viewModel::onDismissRepMismatch,
                     onSave = viewModel::onSave,
                     playback = playback,
-                    onPlayRep = onPlayRep
+                    onPlayRep = onPlayRep,
+                    pathColorBySpeed = uiState.pathColorBySpeed,
+                    onTogglePathColor = viewModel::onTogglePathColor
                 )
     }
 
@@ -894,6 +896,8 @@ private fun ResultsStep(
     playback: ResultPlayback? = null,
     /** Sheet only — tapping a rep plays just that rep on the video. */
     onPlayRep: (LongRange) -> Unit = {},
+    pathColorBySpeed: Boolean = true,
+    onTogglePathColor: () -> Unit = {},
 ) {
     if (analysis == null) return
     if (playback == null) RepMismatchDialog(repMismatch, onAcceptRepUpdate, onDismissRepMismatch)
@@ -975,6 +979,18 @@ private fun ResultsStep(
             )
         }
 
+        if (playback != null) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onTogglePathColor).padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Path colour", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(
+                    if (pathColorBySpeed) "SPEED" else "SINGLE COLOUR", color = NeonGreen, fontSize = 12.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        }
         Spacer(Modifier.height(20.dp))
         if (canReplay) {
             OutlinedButton(onClick = onReplay, modifier = Modifier.fillMaxWidth()) {

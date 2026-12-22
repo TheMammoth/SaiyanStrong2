@@ -3829,6 +3829,18 @@ _(Claude Code appends here after each completed task)_
 
 - [x] Release v0.77.0: Prompt 4 (video-first result screen). versionCode 110, versionName 0.77.0.
 
+- [x] Prompt 5 — Speed-coloured bar path (no Room change). `SpeedRamp.kt`: single-hue ramp
+  `speedColorArgb(|v|, repPeak)` pale gold (`SpeedRampSlow`) → PowerAmber → deep orange
+  (`SpeedRampFast`), clamped; `segmentSpeed(t, reps)` from the rep series. `PathSegment` carries
+  speed + rep peak. Video overlay: lift coloured by speed (3 dp), lowering 1.5 dp grey; single-colour
+  mode = previous look; RED always single colour (speed unknown). "slow → fast" legend chip (ramp +
+  0.00 / peak m/s) above DETAILS. "Path colour: SPEED / SINGLE COLOUR" row in the DETAILS sheet,
+  DataStore `path_color_by_speed` (default speed). Rep card + the velocity replay use the same ramp
+  (rep card: single colour = PowerAmber). Also: playback speed now cycles ¼× ½× 1× 1.5× 2×; the
+  readout box moved top-left below the status bar (it was clipped under it / overlapped the rail).
+  Tests written, NOT run: SpeedRampTest (2), ResultVideoSupportTest updated. Build only verified.
+- [x] Release v0.78.0: Prompt 5. versionCode 111, versionName 0.78.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

@@ -1,6 +1,10 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,6 +108,7 @@ fun VideoResultScreen(
             reps = reps,
             level = level,
             showReadout = showReadout,
+            colorBySpeed = uiState.pathColorBySpeed,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -156,6 +161,10 @@ fun VideoResultScreen(
                     PrBadge()
                 }
             }
+            if (uiState.pathColorBySpeed && level != ConfidenceLevel.RED && reps.isNotEmpty()) {
+                Spacer(Modifier.size(6.dp))
+                SpeedLegendChip(reps.maxOf { it.peakVelocity.velocityMs })
+            }
             Spacer(Modifier.size(8.dp))
             SaiyanButton(onClick = { showDetails = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("DETAILS", fontWeight = FontWeight.Black)
@@ -185,9 +194,35 @@ fun VideoResultScreen(
     }
 }
 
+/** "slow → fast" with the speed ramp and its end values (m/s). */
+@Composable
+private fun SpeedLegendChip(peakMs: Double) {
+    Row(
+        Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("slow ${formatSpeed(0.0)}", color = Color.White, fontSize = 11.sp)
+        Spacer(Modifier.width(6.dp))
+        Canvas(Modifier.width(72.dp).height(8.dp)) {
+            val steps = 24
+            val w = size.width / steps
+            for (i in 0 until steps) {
+                drawRect(
+                    Color(speedColorArgb((i + 0.5) / steps * peakMs, peakMs)),
+                    topLeft = Offset(i * w, 0f), size = Size(w + 1f, size.height)
+                )
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        Text("${formatSpeed(peakMs)} m/s fast", color = Color.White, fontSize = 11.sp)
+    }
+}
+
 private fun speedLabel(speed: Float): String = when (speed) {
     0.25f -> "¼×"
     0.5f -> "½×"
+    1.5f -> "1.5×"
+    2f -> "2×"
     else -> "1×"
 }
 
