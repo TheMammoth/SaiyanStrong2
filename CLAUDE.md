@@ -512,7 +512,8 @@ results.
 - Bodyweight log + DOTS score (Home card, formula toggle in Settings)
 - Exercise media: free-exercise-db flip-book photos + instructions (ABOUT tab, Coil)
 - In-app updater: GitHub releases/latest → direct HTTP download to cache → FileProvider
-  install (`util/UpdateInstaller.kt`)
+  install (`util/UpdateInstaller.kt`). Keeps at most ONE update APK (~100 MB each):
+  `clearDownloadedUpdates` empties cache/updates before every download and at app start.
 
 ---
 
@@ -4028,6 +4029,12 @@ _(Claude Code appends here after each completed task)_
 
 ## Release rules
 
+- **Updates must never pile up on the phone.** Every release APK is ~100 MB and the in-app
+  updater saves it to `cache/updates/`. Keep `UpdateInstaller.clearDownloadedUpdates()` called
+  both before each download and in `SaiyanStrongApp.onCreate()`. If the updater, the APK file
+  name or its folder ever changes, the cleanup must change with it (fixed in v0.89.1 after
+  ~40 updates had piled up). Same rule for any other big file written to cache (share images,
+  report zips, clips): delete it when it's no longer needed.
 - The project now has two build flavors (`github`, `play`) — see "Play Store
   distribution" below for the full scheme. Everyday GitHub releases use the `github`
   flavor exclusively; nothing below changes for that channel except the task names.
