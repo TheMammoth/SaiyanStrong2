@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.DangerRed
 
 import androidx.compose.material3.TextButton
@@ -68,7 +70,6 @@ import com.saiyanstrong.presentation.components.PrBadge
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -128,7 +129,7 @@ fun VideoResultScreen(
         )
 
         IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(4.dp).align(Alignment.TopStart)) {
-            Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+            Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
         }
 
         // Right-hand action rail.
@@ -139,7 +140,7 @@ fun VideoResultScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             IconButton(onClick = playback::cycleSpeed, modifier = Modifier.semantics { contentDescription = "Playback speed ${speedLabel(playback.speed)}" }) {
-                Text(speedLabel(playback.speed), color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text(speedLabel(playback.speed), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
             }
             FrameStepButton(Icons.Filled.SkipPrevious, "One frame back (hold to keep stepping)") { playback.step(-1, frameMs) }
             RailButton(
@@ -155,7 +156,7 @@ fun VideoResultScreen(
             RailButton(Icons.Filled.Flag, "Report a tracking problem", enabled = !uiState.isBuildingReport) { showReport = true }
             RailButton(
                 Icons.Filled.Straighten, if (showReadout) "Hide measurements" else "Show measurements",
-                tint = if (showReadout) NeonGreen else Color.White
+                tint = if (showReadout) NeonGreen else TextHigh
             ) { showReadout = !showReadout }
         }
 
@@ -164,7 +165,7 @@ fun VideoResultScreen(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 64.dp)) {
                 uiState.resultLabel?.let {
                     Text(
-                        it, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -183,9 +184,9 @@ fun VideoResultScreen(
                 ) {
                     Text(
                         "Speed loss %.0f%% — end the set?".format((uiState.velocityLoss ?: 0.0) * 100),
-                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
+                        color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = onDismissAlert) { Text("OK", color = Color.White, fontWeight = FontWeight.Black) }
+                    TextButton(onClick = onDismissAlert) { Text("OK", color = TextHigh, fontWeight = FontWeight.Black) }
                 }
             }
             val lossLabel = speedLossLabel(uiState.velocityLoss, level)
@@ -194,7 +195,7 @@ fun VideoResultScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(end = 64.dp)) {
                     listOfNotNull(lossLabel, uiState.changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }).forEach { text ->
                         Text(
-                            text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            text, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -207,7 +208,7 @@ fun VideoResultScreen(
             }
             Spacer(Modifier.size(8.dp))
             SaiyanButton(onClick = { showDetails = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("DETAILS", fontWeight = FontWeight.Black)
+                Text("Details", fontWeight = FontWeight.Black)
             }
         }
     }
@@ -241,7 +242,7 @@ private fun SpeedLegendChip(peakMs: Double) {
         Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("slow ${formatSpeed(0.0)}", color = Color.White, fontSize = 11.sp)
+        Text("slow ${formatSpeed(0.0)}", color = TextHigh, fontSize = 13.sp)
         Spacer(Modifier.width(6.dp))
         Canvas(Modifier.width(72.dp).height(8.dp)) {
             val steps = 24
@@ -254,7 +255,7 @@ private fun SpeedLegendChip(peakMs: Double) {
             }
         }
         Spacer(Modifier.width(6.dp))
-        Text("${formatSpeed(peakMs)} m/s fast", color = Color.White, fontSize = 11.sp)
+        Text("${formatSpeed(peakMs)} m/s fast", color = TextHigh, fontSize = 13.sp)
     }
 }
 
@@ -271,11 +272,11 @@ private fun RailButton(
     icon: ImageVector,
     description: String,
     enabled: Boolean = true,
-    tint: Color = Color.White,
+    tint: Color = TextHigh,
     onClick: () -> Unit,
 ) {
     IconButton(onClick = onClick, enabled = enabled) {
-        Icon(icon, contentDescription = description, tint = if (enabled) tint else Color.White.copy(alpha = 0.3f))
+        Icon(icon, contentDescription = description, tint = if (enabled) tint else TextMuted)
     }
 }
 
@@ -306,7 +307,7 @@ private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White)
+        Icon(icon, contentDescription = null, tint = TextHigh)
     }
 }
 
@@ -323,18 +324,18 @@ private fun ReportProblemDialog(onSend: (includeClip: Boolean) -> Unit, onDismis
                 Text(
                     "Makes a zip with the tracked frames, the analysis settings and results, the app version, " +
                         "phone model and Android version. You choose where to send it.",
-                    color = Color.White, fontSize = 13.sp
+                    color = TextHigh, fontSize = 13.sp
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 10.dp).clickable { includeClip = !includeClip },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     androidx.compose.material3.Checkbox(checked = includeClip, onCheckedChange = { includeClip = it })
-                    Text("Include the trimmed video clip", color = Color.White, fontSize = 13.sp)
+                    Text("Include the trimmed video clip", color = TextHigh, fontSize = 13.sp)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSend(includeClip) }) { Text("SEND", color = NeonGreen, fontWeight = FontWeight.Black) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = Color.White) } }
+        confirmButton = { TextButton(onClick = { onSend(includeClip) }) { Text("Send", color = NeonGreen, fontWeight = FontWeight.Black) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextHigh) } }
     )
 }

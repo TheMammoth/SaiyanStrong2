@@ -120,17 +120,17 @@ private fun DrawScope.drawMarker(
 @Composable
 private fun ChartTitle(title: String, range: String) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
-        Text(title, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(title, color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         AxisLabel(range)
     }
 }
 
 @Composable
 private fun AxisLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = modifier)
+    Text(text, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier)
 }
 
 @Composable
 private fun Legend(text: String, color: Color) {
-    Text(text, color = color, fontSize = 10.sp, modifier = Modifier.padding(end = 12.dp))
+    Text(text, color = color, fontSize = 13.sp, modifier = Modifier.padding(end = 12.dp))
 }

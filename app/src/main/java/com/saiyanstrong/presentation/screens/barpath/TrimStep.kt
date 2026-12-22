@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -110,13 +114,10 @@ fun TrimStep(
     val duration = durationMs.coerceAtLeast(1L).toFloat()
 
     Column(Modifier.fillMaxSize().background(MatteBlack).padding(horizontal = 16.dp)) {
-        Text(
-            "TRIM TO THE LIFT", color = PowerAmber, fontSize = 15.sp, fontWeight = FontWeight.Black,
-            letterSpacing = 1.5.sp, modifier = Modifier.padding(vertical = 12.dp)
-        )
+        Text("TRIM TO THE LIFT", style = SaiyanType.Title, color = TextHigh, modifier = Modifier.padding(vertical = 12.dp))
         Text(
             "Drag the handles so only the set is left — a shorter clip analyses faster.",
-            color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp
+            color = TextMuted, fontSize = 13.sp
         )
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black)) {
@@ -135,7 +136,7 @@ fun TrimStep(
 
         // Timeline strip: thumbnails with the parts outside the range dimmed.
         Box(
-            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(6.dp))
+            Modifier.fillMaxWidth().height(52.dp).clip(ArmorShapeSmall)
                 .background(SaiyanGray).border(1.dp, PowerAmber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
         ) {
             Row(Modifier.fillMaxSize()) {
@@ -173,13 +174,13 @@ fun TrimStep(
             onValueChangeFinished = { exoPlayer.seekTo(rangeStart); exoPlayer.play() },
             colors = SliderDefaults.colors(
                 thumbColor = PowerAmber, activeTrackColor = PowerAmber,
-                inactiveTrackColor = Color.White.copy(alpha = 0.2f)
+                inactiveTrackColor = TextHigh.copy(alpha = 0.2f)
             ),
             modifier = Modifier.fillMaxWidth()
         )
         Text(
             trimLengthLabel(startMs, endMs, durationMs), color = NeonGreen, fontSize = 14.sp,
-            fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         if (isAutoTrimming) {
@@ -188,18 +189,18 @@ fun TrimStep(
                 progress = { autoTrimProgress }, color = PowerAmber, trackColor = SaiyanGray,
                 modifier = Modifier.fillMaxWidth()
             )
-            Text("Scanning for the lift…", color = PowerAmber, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Scanning for the lift…", color = PowerAmber, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
         message?.let {
-            Text(it, color = PowerAmber, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(it, color = PowerAmber, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onAuto, enabled = !isAutoTrimming, modifier = Modifier.weight(1f)) {
-                Text("⚡ AUTO", color = PowerAmber, fontWeight = FontWeight.Black)
+                Text("⚡ Auto", color = PowerAmber, fontWeight = FontWeight.Black)
             }
             SaiyanButton(onClick = onNext, modifier = Modifier.weight(1f)) {
-                Text("NEXT >>>", fontWeight = FontWeight.Black)
+                Text("Next", fontWeight = FontWeight.Black)
             }
         }
     }

@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
@@ -48,7 +51,6 @@ import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
 import java.io.File
 import kotlin.math.abs
 
@@ -101,10 +103,7 @@ fun BarPathReplayContent(
     val currentFrame = frames.getOrNull(currentIndex)
 
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("< BACK", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 13.sp) }
-            Text("REPLAY", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-        }
+        ScreenHeader(title = "Replay", onBack = onBack)
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(
@@ -191,14 +190,14 @@ private fun PathOverlay(
                     }
                 }
                 onDrawBehind {
-                    drawPath(ghost, Color.White.copy(alpha = 0.6f), style = Stroke(width = 2.dp.toPx()))
+                    drawPath(ghost, TextMuted, style = Stroke(width = 2.dp.toPx()))
                     // Peak (green) + sticking point (red) markers with labels.
                     val peak = px(peakIndex); val sticking = px(stickingIndex)
                     drawCircle(NeonGreen, radius = 12.dp.toPx() / 2, center = peak)
                     drawCircle(DangerRed, radius = 12.dp.toPx() / 2, center = sticking)
                     val startP = px(startIndex); val endP = px(endIndex)
-                    drawTriangle(startP, 8.dp.toPx(), up = true, color = Color.White)
-                    drawTriangle(endP, 8.dp.toPx(), up = false, color = Color.White)
+                    drawTriangle(startP, 8.dp.toPx(), up = true, color = TextHigh)
+                    drawTriangle(endP, 8.dp.toPx(), up = false, color = TextHigh)
                     drawContext.canvas.nativeCanvas.apply {
                         drawText("Peak ${formatSpeed(frames[peakIndex].velocityMps)} m/s", peak.x + 14f, peak.y - 14f, labelPaint)
                         drawText("Sticking Point", sticking.x + 14f, sticking.y + 28f, labelPaint)
@@ -224,7 +223,7 @@ private fun PathOverlay(
         }
         if (currentIndex in pts.indices) {
             val c = px(currentIndex)
-            drawCircle(Color.White, radius = 10.dp.toPx() / 2, center = c)
+            drawCircle(TextHigh, radius = 10.dp.toPx() / 2, center = c)
             drawCircle(
                 Color(speedColorArgb(frames[currentIndex].velocityMps, peakMps)),
                 radius = 10.dp.toPx() / 2, center = c, style = Stroke(width = 3.dp.toPx())
@@ -268,8 +267,8 @@ private fun HudBox(analysis: BarPathAnalysis?, currentVelocity: Double, modifier
 @Composable
 private fun HudLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-        Text(value, color = Color.White, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        Text(label, color = TextMuted, fontSize = 13.sp)
+        Text(value, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 

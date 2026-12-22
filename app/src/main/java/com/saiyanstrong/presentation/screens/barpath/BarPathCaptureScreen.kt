@@ -1,5 +1,16 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.SaiyanChip
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.BuildConfig
 
 import android.Manifest
@@ -29,6 +40,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +99,7 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.util.barpath.BarPathVideoRecorder
@@ -261,11 +273,7 @@ fun BarPathCaptureScreen(
 
     Box(Modifier.fillMaxSize().background(MatteBlack)) {
         Column(Modifier.fillMaxSize()) {
-            Text(
-                "BAR PATH — SET ANALYSIS",
-                color = PowerAmber, fontSize = 15.sp, fontWeight = FontWeight.Black,
-                letterSpacing = 1.5.sp, modifier = Modifier.fillMaxWidth().padding(16.dp)
-            )
+            ScreenHeader(title = "Analyse a lift", onBack = onDone)
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,
@@ -317,7 +325,7 @@ fun BarPathCaptureScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = NeonGreen)
                     Spacer(Modifier.height(16.dp))
-                    Text("Preparing video…", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                    Text("Preparing video…", color = TextMuted, fontSize = 13.sp)
                 }
             }
         }
@@ -390,7 +398,7 @@ private fun RecordingStep(
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 "Attach a bright, distinctly-colored marker to the bar. Point the camera so the full range of motion stays in frame.",
-                color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp,
+                color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
             if (!tipsDismissed) {
@@ -401,16 +409,16 @@ private fun RecordingStep(
                     OutlinedButton(
                         onClick = { showCamera = true },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else Color.White.copy(alpha = 0.6f))
-                    ) { Text("RECORD", fontSize = 12.sp, fontWeight = FontWeight.Black) }
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else TextMuted)
+                    ) { Text("Record", fontSize = 13.sp, fontWeight = FontWeight.Black) }
                     OutlinedButton(
                         onClick = {
                             showCamera = false
                             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else Color.White.copy(alpha = 0.6f))
-                    ) { Text("IMPORT FROM GALLERY", fontSize = 12.sp, fontWeight = FontWeight.Black) }
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else TextMuted)
+                    ) { Text("Import from gallery", fontSize = 13.sp, fontWeight = FontWeight.Black) }
                 }
             }
             if (!showCamera) return@Column
@@ -457,7 +465,7 @@ private fun RecordingStep(
                     Modifier.fillMaxWidth().height(360.dp).background(SaiyanGray),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Camera permission required", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                    Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
                 }
             }
 
@@ -490,7 +498,7 @@ private fun RecordingStep(
                 ) {
                     Text(
                         if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
@@ -502,34 +510,22 @@ private fun RecordingStep(
 
 @Composable
 private fun BarPathTipsCard(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
+    ArmorCard(modifier = modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "TIPS FOR AN ACCURATE READING", color = PowerAmber, fontSize = 11.sp,
-                fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.weight(1f)
-            )
-            Text(
-                "✕", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp,
-                modifier = Modifier.padding(4.dp).pointerInput(Unit) {
-                    detectTapGestures { onDismiss() }
-                }
-            )
+            Text("Before you film", style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text("Got it", style = SaiyanType.Body, color = LocalSaiyanAccent.current) }
         }
-        Spacer(Modifier.height(6.dp))
         listOf(
-            "Marker color should stand out from everything else in frame — avoid backgrounds with similar colors.",
-            "Film roughly side-on and perpendicular to the bar's path, camera still, full range of motion in frame.",
-            "You'll scale using a weight plate (about 45 cm across) in the recorded frame — keep one clearly visible."
+            "Film from the side, with the phone level with the bar.",
+            "Keep the phone still: a tripod, or leaned against something.",
+            "Keep one whole plate in view for the full lift. It sets the scale.",
+            "Use good light, and keep people and racks out of the way of the plate."
         ).forEach { tip ->
-            Text(
-                "•  $tip", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp,
-                modifier = Modifier.padding(top = 3.dp)
-            )
+            Row(Modifier.padding(top = 8.dp)) {
+                Box(Modifier.padding(top = 7.dp).size(6.dp).background(LocalSaiyanAccent.current, CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Text(tip, style = SaiyanType.Body, color = TextMuted)
+            }
         }
     }
 }
@@ -563,7 +559,7 @@ private fun CalibrationOverlay(
             drawRect(color = NeonGreen.copy(alpha = 0.30f), topLeft = topLeft, size = boxSize)
             drawRect(color = NeonGreen, topLeft = topLeft, size = boxSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f))
         }
-        tapFlash?.let { drawCircle(color = Color.White, radius = 26f, center = it, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)) }
+        tapFlash?.let { drawCircle(color = TextHigh, radius = 26f, center = it, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)) }
     }
 }
 
@@ -579,7 +575,7 @@ private fun swatchColor(name: String): Color = when (name) {
     "Red" -> Color(0xFFFF1744)
     "Yellow" -> Color(0xFFFFEA00)
     "Green" -> Color(0xFF00E676)
-    else -> Color.White
+    else -> TextHigh
 }
 
 /** The "read the room" banner: which marker colour to use here (most absent from the scene) and
@@ -590,11 +586,11 @@ private fun CalibrationAdviceBanner(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp)).padding(10.dp)
+        modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(10.dp)
     ) {
         Text(
-            "BEST MARKER COLOUR HERE", color = PowerAmber, fontSize = 10.sp,
-            fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 6.dp)
+            "Best marker colour here", color = PowerAmber, fontSize = 13.sp,
+            fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 6.dp)
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             advice.recommended.forEach { c -> ColourSwatch(c.name, big = true) }
@@ -602,7 +598,7 @@ private fun CalibrationAdviceBanner(
         if (advice.avoid.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("avoid:", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+                Text("avoid:", color = TextMuted, fontSize = 13.sp)
                 advice.avoid.forEach { c -> ColourSwatch(c.name, big = false) }
             }
         }
@@ -617,7 +613,7 @@ private fun ColourSwatch(name: String, big: Boolean) {
         }
         Spacer(Modifier.size(5.dp))
         Text(
-            name, color = Color.White.copy(alpha = if (big) 0.9f else 0.5f),
+            name, color = TextHigh.copy(alpha = if (big) 0.9f else 0.5f),
             fontSize = if (big) 13.sp else 11.sp,
             fontWeight = if (big) FontWeight.Black else FontWeight.Normal
         )
@@ -653,20 +649,20 @@ private fun CalibrationControls(
                 com.saiyanstrong.util.barpath.MarkerGrade.BAD ->
                     ("Marker: BAD — clashes with the scene" + (topPick?.let { ", try $it" } ?: "")) to DangerRed
             }
-            Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 8.dp))
+            Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 8.dp))
         }
         if (result?.clash == true) {
             Text(
                 "⚠ This color also shows up in the background (red). Move it out of frame or use a different marker color.",
-                color = DangerRed, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                color = DangerRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onRetap, enabled = hasProfile, modifier = Modifier.weight(1f)) {
-                Text("RE-TAP", fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text("Re-tap", fontSize = 13.sp, fontWeight = FontWeight.Black)
             }
             SaiyanButton(onClick = onStartRecording, enabled = locked, modifier = Modifier.weight(1f)) {
-                Text("START RECORDING", fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text("Start recording", fontWeight = FontWeight.Black, fontSize = 13.sp)
             }
         }
     }
@@ -765,7 +761,7 @@ private fun ScaleStep(
                         val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
                         candidates.forEach { cand ->
                             drawCircle(
-                                Color.White.copy(alpha = 0.7f), radius = cand.diameterVideo / 2f * sx,
+                                TextMuted, radius = cand.diameterVideo / 2f * sx,
                                 center = Offset(cand.centerXVideo * sx, cand.centerYVideo * sy),
                                 style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
                             )
@@ -792,7 +788,7 @@ private fun ScaleStep(
                     }
                     liveScale?.let {
                         Text(
-                            it, color = TelemetryGreen, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                            it, color = TextMuted, fontSize = 13.sp,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(8.dp)
@@ -805,27 +801,40 @@ private fun ScaleStep(
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                    Text("◀ OTHER FRAME", fontSize = 12.sp)
+                    Text("◀ Other frame", fontSize = 13.sp)
                 }
                 OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
-                    Text("RESET OUTLINE", fontSize = 12.sp)
+                    Text("Reset outline", fontSize = 13.sp)
                 }
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
+        Text("Plate size", style = SaiyanType.Heading, color = TextHigh)
+        Text(
+            "Bumpers and 20/25 kg plates are 45 cm. Steel plates: 15 kg 40 cm, 10 kg 32.5 cm, 5 kg 23 cm.",
+            style = SaiyanType.Small, color = TextMuted
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PLATE_PRESETS_CM.forEach { cm ->
+                SaiyanChip(
+                    text = "$cm cm",
+                    selected = uiState.plateDiameterCm.replace(',', '.').toDoubleOrNull() == cm.toDouble(),
+                    onClick = { onPlateDiameterChanged(cm) }
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = uiState.plateDiameterCm,
             onValueChange = onPlateDiameterChanged,
-            label = { Text("Plate diameter in cm (45 for 20/25 kg plates and bumpers)", fontSize = 12.sp) },
+            label = { Text("Other size (cm)", style = SaiyanType.Small) },
             singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
-            ),
+            textStyle = SaiyanType.Body,
+            shape = ChipShape,
+            colors = saiyanFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -834,14 +843,11 @@ private fun ScaleStep(
             OutlinedTextField(
                 value = uiState.weightKgInput,
                 onValueChange = onWeightKgChanged,
-                label = { Text("Weight lifted (kg)", fontSize = 12.sp) },
+                label = { Text("Weight lifted (kg)", style = SaiyanType.Small) },
                 singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonGreen,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
-                ),
+                textStyle = SaiyanType.Body,
+                shape = ChipShape,
+                colors = saiyanFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -849,7 +855,7 @@ private fun ScaleStep(
             OutlinedButton(onClick = { showRpeSheet = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     uiState.rpe?.let { "RPE ${formatRpe(it)}" } ?: "+ RPE (optional)",
-                    fontSize = 12.sp, color = if (uiState.rpe != null) NeonGreen else Color.White.copy(alpha = 0.7f)
+                    fontSize = 13.sp, color = if (uiState.rpe != null) NeonGreen else TextMuted
                 )
             }
             if (showRpeSheet) {
@@ -862,7 +868,7 @@ private fun ScaleStep(
         }
 
         Spacer(Modifier.height(12.dp))
-        Text("SET TYPE", color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text("Set type", style = SaiyanType.Heading, color = TextHigh)
         Spacer(Modifier.height(6.dp))
         SetTypeChips(selected = uiState.setType, onSelect = onSetTypeSelected)
 
@@ -870,16 +876,32 @@ private fun ScaleStep(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SaiyanButton(onClick = onConfirm, modifier = Modifier.weight(1f)) {
-                Text("ANALYZE", fontWeight = FontWeight.Black)
+                Text("Analyze", fontWeight = FontWeight.Black)
             }
         }
-        Text(PRIVACY_NOTE, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(PRIVACY_NOTE, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
 
         uiState.errorMessage?.let {
-            Text(it, color = DangerRed, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
+
+/** Common plate diameters (cm): bumpers and 20/25 kg plates, then steel 15 / 10 / 5 kg. */
+private val PLATE_PRESETS_CM = listOf("45", "40", "32.5", "23")
+
+@Composable
+private fun saiyanFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = LocalSaiyanAccent.current,
+    unfocusedBorderColor = Hairline,
+    focusedTextColor = TextHigh,
+    unfocusedTextColor = TextHigh,
+    focusedContainerColor = ArmorRaised,
+    unfocusedContainerColor = ArmorRaised,
+    focusedLabelColor = LocalSaiyanAccent.current,
+    unfocusedLabelColor = TextMuted,
+    cursorColor = LocalSaiyanAccent.current
+)
 
 /** How close (dp) to the circle's edge a drag must start to resize it. */
 private const val EDGE_GRAB_DP = 28
@@ -952,7 +974,7 @@ private fun ResultsStep(
         }
         scaleLabel?.let {
             Text(
-                "Scale: $it", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                "Scale: $it", color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
@@ -962,8 +984,8 @@ private fun ResultsStep(
             Spacer(Modifier.height(16.dp))
         } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
-                "TRACKED PATH — should follow the bar in a clean line", color = PowerAmber, fontSize = 11.sp,
-                fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 6.dp)
+                "TRACKED PATH — should follow the bar in a clean line", color = PowerAmber, fontSize = 13.sp,
+                fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 6.dp)
             )
             TrackedPathPreview(
                 frame = calibrationFrame,
@@ -988,7 +1010,7 @@ private fun ResultsStep(
                     color = PowerAmber, fontWeight = FontWeight.Black
                 )
             }
-            Text("Sends this rep's numbers (no video) to make the summary.", color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp)
+            Text("Sends this rep's numbers (no video) to make the summary.", color = TextMuted, fontSize = 13.sp)
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {
@@ -998,8 +1020,8 @@ private fun ResultsStep(
             })
             Spacer(Modifier.height(16.dp))
             Text(
-                "BEST REP", color = PowerAmber, fontSize = 11.sp,
-                fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 4.dp)
+                "Best rep", color = PowerAmber, fontSize = 13.sp,
+                fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
         ConfidenceMetricRow("Peak velocity", "${formatSpeed(analysis.peakVelocityMs)} m/s", MetricKind.VELOCITY, level)
@@ -1020,7 +1042,7 @@ private fun ResultsStep(
 
         if (playback != null && isSet) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Target speed loss (this lift)", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("Target speed loss (this lift)", color = TextHigh, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onChangeVelocityLossTarget(-5) }) { Text("−", color = NeonGreen, fontWeight = FontWeight.Black) }
                 Text("$velocityLossTargetPct%", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 TextButton(onClick = { onChangeVelocityLossTarget(5) }) { Text("+", color = NeonGreen, fontWeight = FontWeight.Black) }
@@ -1031,9 +1053,9 @@ private fun ResultsStep(
                 Modifier.fillMaxWidth().clickable(onClick = onTogglePathColor).padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Path colour", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("Path colour", color = TextHigh, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text(
-                    if (pathColorBySpeed) "SPEED" else "SINGLE COLOUR", color = NeonGreen, fontSize = 12.sp,
+                    if (pathColorBySpeed) "SPEED" else "SINGLE COLOUR", color = NeonGreen, fontSize = 13.sp,
                     fontWeight = FontWeight.Black
                 )
             }
@@ -1041,20 +1063,20 @@ private fun ResultsStep(
         Spacer(Modifier.height(20.dp))
         if (canReplay) {
             OutlinedButton(onClick = onReplay, modifier = Modifier.fillMaxWidth()) {
-                Text("▶ REPLAY WITH BAR PATH", fontWeight = FontWeight.Black, color = NeonGreen)
+                Text("▶ Replay with bar path", fontWeight = FontWeight.Black, color = NeonGreen)
             }
             Spacer(Modifier.height(8.dp))
         }
         if (canShare && playback == null) {
             OutlinedButton(onClick = onShareRep, modifier = Modifier.fillMaxWidth()) {
-                Text("SHARE REP CARD", fontWeight = FontWeight.Black, color = PowerAmber)
+                Text("Share rep card", fontWeight = FontWeight.Black, color = PowerAmber)
             }
             Spacer(Modifier.height(8.dp))
         }
         // Debug builds only: every tracked frame as CSV (positions, confidence, homography, height, speed).
         if (BuildConfig.DEBUG && trackedSamples.isNotEmpty()) {
             TextButton(onClick = onExportCsv, modifier = Modifier.fillMaxWidth()) {
-                Text("EXPORT CSV (debug)", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+                Text("Export CSV (debug)", fontSize = 13.sp, color = TextMuted)
             }
         }
         if (!isReopened && playback == null) {
@@ -1072,15 +1094,15 @@ internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Uni
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SaiyanGray,
-        title = { Text("REP COUNT", color = PowerAmber, fontWeight = FontWeight.Black) },
+        title = { Text("Rep count", color = PowerAmber, fontWeight = FontWeight.Black) },
         text = {
             Text(
                 "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
-                color = Color.White
+                color = TextHigh
             )
         },
-        confirmButton = { TextButton(onClick = onAccept) { Text("UPDATE", color = NeonGreen, fontWeight = FontWeight.Black) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("KEEP $setReps", color = Color.White.copy(alpha = 0.7f)) } }
+        confirmButton = { TextButton(onClick = onAccept) { Text("Update", color = NeonGreen, fontWeight = FontWeight.Black) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep $setReps", color = TextMuted) } }
     )
 }
 
@@ -1089,13 +1111,13 @@ internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Uni
 private fun CoachSummaryCard(title: String, summary: String) {
     Column(
         Modifier.fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
+            .background(Armor, ArmorShapeSmall)
             .border(1.dp, PowerAmber.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
             .padding(12.dp)
     ) {
-        Text(title, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text(title, color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(6.dp))
-        Text(summary, color = Color.White, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(summary, color = TextHigh, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }
 
@@ -1108,11 +1130,11 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
     val lossText = speedLossLabel(velocityLoss, if (hidden) ConfidenceLevel.RED else ConfidenceLevel.GREEN)
     Text(
         "SET — ${reps.size} REPS" + (lossText?.let { " · $it" } ?: "") + if (level == ConfidenceLevel.AMBER) " · est." else "", color = NeonGreen, fontSize = 13.sp,
-        fontWeight = FontWeight.Black, letterSpacing = 1.sp
+        fontWeight = FontWeight.Black
     )
     Spacer(Modifier.height(8.dp))
     if (hidden) {
-        Text(REASON_PHONE_MOVED, color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp)
+        Text(REASON_PHONE_MOVED, color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp)
     } else {
         VelocityDropChart(
             reps.map { it.analysis.meanConcentricVelocityMs.toFloat() },
@@ -1125,10 +1147,10 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
             Modifier.fillMaxWidth().clickable { onSelect(rep.index) }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            Text(if (hidden) "—" else "pk %.2f".format(rep.analysis.peakVelocityMs), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.9f))
-            Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.8f))
+            Text(if (hidden) "—" else "pk %.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
+            Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.8f))
         }
     }
 }
@@ -1202,7 +1224,7 @@ private fun ErrorStep(message: String?, onRetry: () -> Unit) {
     ) {
         Text(message ?: "Something went wrong.", color = DangerRed, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onRetry) { Text("TRY AGAIN") }
+        OutlinedButton(onClick = onRetry) { Text("Try again") }
     }
 }
 

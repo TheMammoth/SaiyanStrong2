@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.TextMuted
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -184,15 +185,14 @@ fun AnalysisProgressStep(
                     Text("Lost the plate — tap it again", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(8.dp))
                     SaiyanButton(onClick = { showRetap = true }) {
-                        Text("TAP THE PLATE", fontWeight = FontWeight.Black)
+                        Text("Tap the plate", fontWeight = FontWeight.Black)
                     }
                 }
             }
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "$percent%", color = PowerAmber, fontSize = 44.sp, fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace
+                "$percent%", color = PowerAmber, fontSize = 44.sp, fontWeight = FontWeight.Black
             )
             Text(status, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             val detail = buildString {
@@ -200,14 +200,14 @@ fun AnalysisProgressStep(
                 if (analysisPhase == null && lostFrame == null) secondsLeft?.let { append(" · ").append(etaLabel(it)) }
             }
             Text(
-                detail, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                detail, color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = onCancel) {
-                Text("STOP", color = DangerRed, fontWeight = FontWeight.Black)
+                Text("Stop", color = DangerRed, fontWeight = FontWeight.Black)
             }
-            Text(PRIVACY_NOTE, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(PRIVACY_NOTE, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -284,7 +284,7 @@ private fun RetapView(
             }
         }
         OutlinedButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp)) {
-            Text("STOP", color = DangerRed, fontWeight = FontWeight.Black)
+            Text("Stop", color = DangerRed, fontWeight = FontWeight.Black)
         }
     }
 }

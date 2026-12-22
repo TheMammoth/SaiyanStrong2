@@ -116,12 +116,12 @@ fun BarPathTrackPlaybackContent(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 TextButton(onClick = { exoPlayer.pause(); onBack() }) {
-                    Text("◀ TRIM", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text("◀ Trim", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
             }
             Text(
                 "Pause where the bar is still on the floor, then tap the plate hub",
-                color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
             )
         }
@@ -154,7 +154,7 @@ fun BarPathTrackPlaybackContent(
             )
             errorMessage?.let {
                 Text(
-                    it, color = DangerRed, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    it, color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(12.dp)

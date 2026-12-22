@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,13 +35,12 @@ fun RepDetailsSection(
 ) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            title, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black,
-            letterSpacing = 1.sp, modifier = Modifier.weight(1f)
+            title, color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onToggleFacing) {
             Text(
                 "LIFTER FACES ${if (lifterFacesRight) "RIGHT →" else "← LEFT"}",
-                color = NeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Black
+                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black
             )
         }
     }
@@ -71,6 +72,6 @@ private fun driftText(m: RepMetrics, facesRight: Boolean): String {
 @Composable
 private fun DetailRow(label: String, value: String, kind: MetricKind, level: ConfidenceLevel) {
     ConfidenceMetricRow(
-        label, value, kind, level, valueColor = Color.White, labelColor = Color.White.copy(alpha = 0.7f), verticalPadding = 3
+        label, value, kind, level, valueColor = TextHigh, labelColor = TextMuted, verticalPadding = 3
     )
 }

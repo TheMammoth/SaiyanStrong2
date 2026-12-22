@@ -3985,6 +3985,17 @@ _(Claude Code appends here after each completed task)_
   armor summary cards) and Recap. Scanline texture removed from these screens. Build only verified.
 - [x] Release v0.87.0: UI step 4. versionCode 120, versionName 0.87.0.
 
+- [x] UI restyle step 5 — video analysis screens (v0.88.0). Same mechanical pass (restyle.py / cards.py /
+  fiximports.py) over capture, trim, analysis, result player, replay, Duo, confidence and rep-details UI
+  (dormant LiveSessionUi/LockOnReticle and the Canvas RepCardGenerator left alone). By hand: capture screen
+  gets a back ScreenHeader "Analyse a lift" (was the amber "BAR PATH — SET ANALYSIS" line); Duo and Replay
+  get ScreenHeaders; Trim title in SaiyanType.Title. The stale marker-era tips card is replaced by a
+  "Before you film" ArmorCard (side-on, phone still, a whole plate in view, good light; "Got it" dismisses).
+  Confirm screen: "Plate size" section with preset chips 45 / 40 / 32.5 / 23 cm (bumpers + 20/25 kg, steel
+  15 / 10 / 5 kg) above an "Other size (cm)" field; fields share `saiyanFieldColors()` (accent focus,
+  ArmorRaised, ChipShape); "Set type" heading. Build only verified.
+- [x] Release v0.88.0: UI step 5. versionCode 121, versionName 0.88.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
 import android.net.Uri
@@ -213,7 +214,7 @@ fun ResultVideoSurface(
                 }
                 segments.lastOrNull()?.let { last ->
                     val dot = Offset(rect.left + last.x1.toFloat() * sx, rect.top + last.y1.toFloat() * sy)
-                    drawCircle(Color.White, radius = 5.dp.toPx(), center = dot)
+                    drawCircle(TextHigh, radius = 5.dp.toPx(), center = dot)
                     drawCircle(primary, radius = 3.5.dp.toPx(), center = dot)
                 }
             }
@@ -228,7 +229,7 @@ fun ResultVideoSurface(
 @Composable
 fun ResultCharts(reps: List<RepMetrics>, currentMs: Long, level: ConfidenceLevel, modifier: Modifier = Modifier) {
     if (level == ConfidenceLevel.RED) {
-        Text("Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp, modifier = modifier)
+        Text("Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp, modifier = modifier)
     } else {
         HeightVelocityCharts(reps = reps, currentMs = currentMs, estimated = level == ConfidenceLevel.AMBER, modifier = modifier)
     }
@@ -251,7 +252,7 @@ private fun LiveReadoutBox(readout: LiveReadout, level: ConfidenceLevel, modifie
             ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
         }
         if (level == ConfidenceLevel.AMBER) {
-            Text("est.", color = PowerAmber, fontSize = 11.sp)
+            Text("est.", color = PowerAmber, fontSize = 13.sp)
         }
     }
 }
@@ -259,7 +260,6 @@ private fun LiveReadoutBox(readout: LiveReadout, level: ConfidenceLevel, modifie
 @Composable
 private fun ReadoutLine(label: String, value: String) {
     Text(
-        "$label  $value", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
-        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold
+        "$label  $value", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold
     )
 }

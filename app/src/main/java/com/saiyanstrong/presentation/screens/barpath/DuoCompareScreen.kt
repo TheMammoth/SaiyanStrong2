@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -197,7 +199,7 @@ fun DuoCompareScreen(onBack: () -> Unit, viewModel: DuoCompareViewModel = hiltVi
 @Composable
 private fun DuoMessage(text: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = Color.White) }
+        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = TextHigh) }
         Text(text, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 24.dp))
     }
 }
@@ -216,10 +218,7 @@ private fun DuoContent(
     val labelB = if (sameClip) "B · Rep ${repIndexB + 1}" else "B · ${b.label} · Rep ${repIndexB + 1}"
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = Color.White) }
-            Text("DUO", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 18.sp)
-        }
+        ScreenHeader(title = "Duo", onBack = onBack)
         val playerHeight = if (landscape) 240.dp else 260.dp
         if (landscape) {
             Row(Modifier.fillMaxWidth().height(playerHeight), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -235,7 +234,7 @@ private fun DuoContent(
         // Shared controls.
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = playback::togglePlay) {
-                Icon(if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playback.playing) "Pause" else "Play", tint = Color.White)
+                Icon(if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playback.playing) "Pause" else "Play", tint = TextHigh)
             }
             Slider(
                 value = playback.relMs.toFloat(),
@@ -249,10 +248,10 @@ private fun DuoContent(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "%+.2f s from lift-off".format(playback.relMs / 1000.0), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f)
+                fontSize = 13.sp, modifier = Modifier.weight(1f)
             )
             TextButton(onClick = { showGhost = !showGhost }) {
-                Text(if (showGhost) "GHOST PATH: ON" else "GHOST PATH: OFF", color = if (showGhost) ColorB else Color.White, fontSize = 12.sp)
+                Text(if (showGhost) "GHOST PATH: ON" else "GHOST PATH: OFF", color = if (showGhost) ColorB else TextHigh, fontSize = 13.sp)
             }
         }
 
@@ -261,7 +260,7 @@ private fun DuoContent(
             Spacer(Modifier.height(8.dp))
             val anyRed = a.level == ConfidenceLevel.RED || b.level == ConfidenceLevel.RED
             if (anyRed) {
-                Text("Velocity chart hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp)
+                Text("Velocity chart hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp)
             } else {
                 VelocityHeightChart(repA, repB, Modifier.fillMaxWidth().height(200.dp))
             }
@@ -335,7 +334,7 @@ private fun DuoPlayerView(
                 }
                 segments.lastOrNull()?.let { last ->
                     val dot = screen(last.x1, last.y1)
-                    drawCircle(Color.White, radius = 5.dp.toPx(), center = dot)
+                    drawCircle(TextHigh, radius = 5.dp.toPx(), center = dot)
                     drawCircle(color, radius = 3.5.dp.toPx(), center = dot)
                 }
             }
@@ -354,7 +353,7 @@ private fun Legend(labelA: String, labelB: String) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(color, CircleShape))
                 Spacer(Modifier.width(6.dp))
-                Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
             }
         }
     }
@@ -368,7 +367,7 @@ private fun VelocityHeightChart(repA: RepMetrics, repB: RepMetrics, modifier: Mo
     val measurer = rememberTextMeasurer()
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier) {
-        Text("VELOCITY vs BAR HEIGHT", color = axisColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Velocity vs bar height", color = axisColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Canvas(Modifier.fillMaxSize().padding(top = 4.dp).background(SaiyanGray)) {
             val all = seriesA + seriesB
             if (all.size < 2) return@Canvas
@@ -381,7 +380,7 @@ private fun VelocityHeightChart(repA: RepMetrics, repB: RepMetrics, modifier: Mo
             )
             drawLine(axisColor, Offset(left, bottom), Offset(right, bottom))
             drawLine(axisColor, Offset(left, bottom), Offset(left, top))
-            val small = TextStyle(color = axisColor, fontSize = 9.sp)
+            val small = TextStyle(color = axisColor, fontSize = 13.sp)
             drawText(measurer, "%.2f m/s".format(maxV), Offset(2f, top), small)
             drawText(measurer, "0", Offset(left - 12.dp.toPx(), bottom - 6.dp.toPx()), small)
             drawText(measurer, "%.0f cm".format(maxH), Offset(right - 28.dp.toPx(), bottom + 2.dp.toPx()), small)
@@ -395,7 +394,7 @@ private fun VelocityHeightChart(repA: RepMetrics, repB: RepMetrics, modifier: Mo
                 }
                 drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
                 val end = pt(series.last().first, series.last().second)
-                drawText(measurer, name, Offset(end.x + 3.dp.toPx(), end.y - 7.dp.toPx()), TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Black))
+                drawText(measurer, name, Offset(end.x + 3.dp.toPx(), end.y - 7.dp.toPx()), TextStyle(color = color, fontSize = 13.sp, fontWeight = FontWeight.Black))
             }
         }
     }
@@ -409,18 +408,18 @@ private fun DeltaTable(rows: List<DuoDeltaRow>, estimated: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text("", modifier = Modifier.weight(1.3f))
-            Text("A", color = ColorA, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("B", color = ColorB, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("B − A", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("A", color = ColorA, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("B", color = ColorB, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("B − A", color = muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
         rows.forEach { r ->
             Row {
-                Text(r.label, color = muted, fontSize = 12.sp, modifier = Modifier.weight(1.3f))
-                Text(r.a, color = onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                Text(r.b, color = onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                Text(r.delta, color = onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                Text(r.label, color = muted, fontSize = 13.sp, modifier = Modifier.weight(1.3f))
+                Text(r.a, color = onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(r.b, color = onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(r.delta, color = onSurface, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             }
         }
-        if (estimated) Text("est. — the phone moved a little in at least one clip.", color = PowerAmber, fontSize = 11.sp)
+        if (estimated) Text("est. — the phone moved a little in at least one clip.", color = PowerAmber, fontSize = 13.sp)
     }
 }

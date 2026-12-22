@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,7 @@ internal fun confidenceValue(display: MetricDisplay, value: String): String = wh
 fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = level.color()
     Text(
-        "● ${level.chipLabel()}  ⓘ", color = color, fontSize = 12.sp, fontWeight = FontWeight.Black,
+        "● ${level.chipLabel()}  ⓘ", color = color, fontSize = 13.sp, fontWeight = FontWeight.Black,
         modifier = modifier
             .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
@@ -81,7 +83,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                     ConfidenceLevel.RED -> "The phone moved too much, or too many frames couldn't be used, to " +
                         "measure height or speed. Only the bar path is shown."
                 },
-                color = Color.White, fontSize = 14.sp, lineHeight = 20.sp
+                color = TextHigh, fontSize = 14.sp, lineHeight = 20.sp
             )
             Spacer(Modifier.height(14.dp))
             SheetHeading("WHAT WE MEASURED (during the lift)")
@@ -107,7 +109,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 "Keep the whole plate in the picture for the whole set.",
                 "Record at 60 fps if your phone offers it.",
             ).forEach { tip ->
-                Text("• $tip", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+                Text("• $tip", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
     }
@@ -116,7 +118,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
 @Composable
 private fun SheetHeading(text: String) {
     Text(
-        text, color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+        text, color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
         modifier = Modifier.padding(bottom = 6.dp)
     )
 }
@@ -125,10 +127,10 @@ private fun SheetHeading(text: String) {
 private fun SheetRow(label: String, value: String, hint: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(label, color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(value, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
-        Text(hint, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp)
+        Text(hint, color = TextMuted, fontSize = 13.sp)
     }
 }
 
@@ -144,7 +146,7 @@ fun ConfidenceMetricRow(
     level: ConfidenceLevel,
     hasWeight: Boolean = true,
     valueColor: Color = NeonGreen,
-    labelColor: Color = Color.White.copy(alpha = 0.6f),
+    labelColor: Color = TextMuted,
     verticalPadding: Int = 6,
 ) {
     val display = metricDisplay(kind, level, hasWeight)
@@ -152,16 +154,16 @@ fun ConfidenceMetricRow(
         Column(Modifier.weight(1f)) {
             Text(label, color = labelColor, fontSize = 13.sp)
             if (display is MetricDisplay.Hidden) {
-                Text(display.reason, color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp)
+                Text(display.reason, color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp)
             }
         }
         Text(
             confidenceValue(display, value),
-            color = if (display is MetricDisplay.Hidden) Color.White.copy(alpha = 0.4f) else valueColor,
-            fontSize = 14.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace
+            color = if (display is MetricDisplay.Hidden) TextMuted else valueColor,
+            fontSize = 14.sp, fontWeight = FontWeight.Black
         )
         if (display is MetricDisplay.Shown && display.estimated) {
-            Text(" est.", color = PowerAmber, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(" est.", color = PowerAmber, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
