@@ -1,12 +1,20 @@
 package com.saiyanstrong.util.barpath
 
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.util.Log
 import com.saiyanstrong.data.video.AnalysisFrame
 import com.saiyanstrong.data.video.VideoFrameSource
 import com.saiyanstrong.domain.model.BarPathSample
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
+import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.Mat
 import org.opencv.core.Rect
@@ -109,20 +117,98 @@ class PlateHubTracker @Inject constructor(
         onSample: ((BarPathSample) -> Unit)?,
         onFrames: ((processed: Int, total: Int) -> Unit)?,
     ): List<BarPathSample> {
+        val range = clipRange(videoPath, startUs, endUs)
+        var processed = 0
+        return track(
+            frames = frameSource.frames(videoPath, startUs = range.loUs, endUs = range.hiUs),
+            tap = tap, spanUs = range.spanUs, onProgress = onProgress, onSample = onSample, label = "clip",
+            onPoint = { processed++; onFrames?.invoke(processed, maxOf(range.totalFrames, processed)) },
+        )
+    }
+
+    /**
+     * [trackClip] as a stream for the live analysis screen: every point (raw + camera-compensated,
+     * source px), a magnifier crop of the current frame at most every [MAGNIFIER_INTERVAL_MS], and a
+     * [LiveTrackEvent.Lost] when the plate is lost (tracking waits for its reply — a new tap — and
+     * continues from that frame). Ends with [LiveTrackEvent.Done]. Runs on [Dispatchers.Default].
+     */
+    override fun trackClipLive(
+        videoPath: String,
+        tap: RepMark,
+        startUs: Long,
+        endUs: Long,
+    ): Flow<LiveTrackEvent> = channelFlow {
+        val range = clipRange(videoPath, startUs, endUs)
+        var processed = 0
+        var lastMagnifierNanos = 0L
+        val samples = track(
+            frames = frameSource.frames(videoPath, startUs = range.loUs, endUs = range.hiUs),
+            tap = tap, spanUs = range.spanUs, onProgress = null, onSample = null, label = "clip",
+            onFrame = { p, ref, gray, scale ->
+                processed++
+                trySend(
+                    LiveTrackEvent.Point(
+                        timestampMs = p.timestampUs / 1000,
+                        xPx = p.xImg / scale, yPx = p.yImg / scale,
+                        refXPx = ref?.first?.div(scale), refYPx = ref?.second?.div(scale),
+                        lost = p.isLost,
+                        framesProcessed = processed, framesTotal = maxOf(range.totalFrames, processed),
+                    )
+                )
+                val now = System.nanoTime()
+                if (now - lastMagnifierNanos >= MAGNIFIER_INTERVAL_MS * 1_000_000) {
+                    lastMagnifierNanos = now
+                    magnifierCrop(gray, p.xImg, p.yImg)?.let { trySend(it) }
+                }
+            },
+            onLost = { ts, gray, scale ->
+                val frame = grayToBitmap(gray)
+                val reply = CompletableDeferred<Pair<Double, Double>?>()
+                send(LiveTrackEvent.Lost(ts / 1000, frame, reply))
+                reply.await()?.let { (x, y) -> ReferenceTap(ts, x, y) }
+            },
+        )
+        send(LiveTrackEvent.Done(samples))
+    }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.Default)
+
+    /** The trim window clamped to the video, its length, and its estimated frame count (0 = unknown). */
+    private data class ClipRange(val loUs: Long, val hiUs: Long, val spanUs: Long, val totalFrames: Int)
+
+    private fun clipRange(videoPath: String, startUs: Long, endUs: Long): ClipRange {
         val durationUs = videoDurationUs(videoPath)
         val loUs = startUs.coerceAtLeast(0L)
         val hiUs = if (durationUs > 0) min(endUs, durationUs) else endUs
         val spanUs = if (hiUs == Long.MAX_VALUE) durationUs else hiUs - loUs
-        // Frames in the trim range, estimated from the container's count (0 = unknown).
+        // Frames in the trim range, estimated from the container's count.
         val total = videoFrameCount(videoPath).let { all ->
             if (all > 0 && durationUs > 0 && spanUs in 1 until durationUs) (all * spanUs.toDouble() / durationUs).toInt() else all
         }
-        var processed = 0
-        return track(
-            frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
-            tap = tap, spanUs = spanUs, onProgress = onProgress, onSample = onSample, label = "clip",
-            onPoint = { processed++; onFrames?.invoke(processed, maxOf(total, processed)) },
-        )
+        return ClipRange(loUs, hiUs, spanUs, total)
+    }
+
+    /** Square crop of the working frame around the point (side = [MAGNIFIER_SIDE_FRACTION] · width). */
+    private fun magnifierCrop(gray: Mat, x: Double, y: Double): LiveTrackEvent.Magnifier? = runCatching {
+        val side = (MAGNIFIER_SIDE_FRACTION * gray.cols()).roundToInt().coerceIn(8, min(gray.cols(), gray.rows()))
+        val x0 = (x - side / 2.0).roundToInt().coerceIn(0, gray.cols() - side)
+        val y0 = (y - side / 2.0).roundToInt().coerceIn(0, gray.rows() - side)
+        val roi = gray.submat(Rect(x0, y0, side, side))
+        try {
+            LiveTrackEvent.Magnifier(grayToBitmap(roi), ((x - x0) / side).toFloat(), ((y - y0) / side).toFloat())
+        } finally {
+            roi.release()
+        }
+    }.getOrNull()
+
+    private fun grayToBitmap(gray: Mat): Bitmap {
+        val rgba = Mat()
+        try {
+            Imgproc.cvtColor(gray, rgba, Imgproc.COLOR_GRAY2RGBA)
+            val bitmap = Bitmap.createBitmap(rgba.cols(), rgba.rows(), Bitmap.Config.ARGB_8888)
+            Utils.matToBitmap(rgba, bitmap)
+            return bitmap
+        } finally {
+            rgba.release()
+        }
     }
 
     /** Shared adapter: runs [trackHub], logs timing, maps the result to samples (empty on failure). */
@@ -134,6 +220,8 @@ class PlateHubTracker @Inject constructor(
         onSample: ((BarPathSample) -> Unit)?,
         label: String,
         onPoint: (() -> Unit)? = null,
+        onFrame: ((point: TrackPoint, refPoint: Pair<Double, Double>?, gray: Mat, scale: Double) -> Unit)? = null,
+        onLost: (suspend (timestampUs: Long, gray: Mat, scale: Double) -> ReferenceTap?)? = null,
     ): List<BarPathSample> {
         val refUs = tap.atMs * 1000
         val span = spanUs.coerceAtLeast(1).toFloat()
@@ -154,6 +242,8 @@ class PlateHubTracker @Inject constructor(
                     onProgress?.invoke(((latest - earliest) / span).coerceIn(0f, 1f))
                     onPoint?.invoke()
                 },
+                onFrame = onFrame,
+                onLost = onLost,
             )
         } catch (e: CancellationException) {
             throw e
@@ -195,6 +285,9 @@ class PlateHubTracker @Inject constructor(
     companion object {
         const val MIN_CONFIDENCE = 0.55
         const val MAX_LOST_FRAMES = 5
+        /** Live screen: magnifier updates at most ~15 per second; crop side as a fraction of width. */
+        const val MAGNIFIER_INTERVAL_MS = 66L
+        const val MAGNIFIER_SIDE_FRACTION = 0.16
         const val DEFAULT_PLATE_RADIUS_WIDTH_FRACTION = 0.09
         const val TEMPLATE_RADIUS_FACTOR = 0.65
         const val SEARCH_MARGIN_FACTOR = 0.9
@@ -268,30 +361,42 @@ internal suspend fun trackHub(
     orbStride: Int = 1,
     timings: StageTimings? = null,
     onPoint: ((TrackPoint) -> Unit)? = null,
+    onFrame: ((point: TrackPoint, refPoint: Pair<Double, Double>?, gray: Mat, scale: Double) -> Unit)? = null,
+    onLost: (suspend (timestampUs: Long, gray: Mat, scale: Double) -> ReferenceTap?)? = null,
 ): HubTrackResult {
     val pending = ArrayList<Pair<Long, Mat>>()  // raw frames up to the reference
     var session: HubSession? = null
     var scale = 1.0
     val tracked = ArrayList<Tracked>()
-    fun record(t: Tracked) {
+    fun record(t: Tracked, gray: Mat) {
         tracked += t
         timings?.frameDone()
         onPoint?.invoke(t.point)
+        onFrame?.invoke(t.point, t.homography?.let { Homography.apply(it, t.point.xImg, t.point.yImg) }, gray, scale)
+    }
+
+    // [MAX_LOST_FRAMES] lost in a row: ask for a new tap on this frame and continue, or fail.
+    suspend fun handleLost(pass: HubSession.Pass, gray: Mat, timestampUs: Long) {
+        if (!pass.isLost) return
+        val failure = HubTrackResult.Failure("lost the plate for ${PlateHubTracker.MAX_LOST_FRAMES} frames", timestampUs)
+        val tap = onLost?.invoke(timestampUs, gray, scale) ?: throw TrackingFailed(failure)
+        if (!pass.retemplate(gray, tap.xSrc * scale, tap.ySrc * scale)) throw TrackingFailed(failure)
     }
 
     // Starts tracking from the last buffered frame, then runs the backward pass over the rest.
-    fun startFromPending(frameWidth: Int) {
+    suspend fun startFromPending(frameWidth: Int) {
         val (refTs, refGray) = pending.removeAt(pending.lastIndex)
         try {
             val radius = plateRadiusPx?.times(scale) ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
             val s = HubSession.create(refGray, refTs, reference, scale, radius, motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s
-            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true), Homography.IDENTITY))
+            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true), Homography.IDENTITY), refGray)
             val back = s.newPass(refTs)
             for (i in pending.indices.reversed()) {
                 val (ts, gray) = pending[i]
-                record(back.step(gray, ts))
+                record(back.step(gray, ts), gray)
+                handleLost(back, gray, ts)
             }
         } finally {
             refGray.release()
@@ -318,7 +423,8 @@ internal suspend fun trackHub(
             }
             val s = session!!
             val pass = forward ?: s.newPass(s.refTimestampUs).also { forward = it }
-            record(pass.step(frame.gray, frame.timestampUs))
+            record(pass.step(frame.gray, frame.timestampUs), frame.gray)
+            handleLost(pass, frame.gray, frame.timestampUs)
             waitStart = System.nanoTime()
         }
         if (session == null) {
@@ -363,9 +469,12 @@ private class HubSession(
     val timings: StageTimings?,
 ) {
     private val blurScratch = Mat()
+    /** Templates cut from re-taps (released with the session). */
+    private val extraTemplates = ArrayList<Mat>()
 
     fun release() {
         template.release()
+        extraTemplates.forEach { it.release() }
         blurScratch.release()
         compensator?.close()
     }
@@ -375,7 +484,33 @@ private class HubSession(
     inner class Pass(private var lastTimestampUs: Long) {
         private var x = refX
         private var y = refY
+        // A re-tap replaces the template for THIS pass only (the other pass keeps the reference one).
+        private var passTemplate = template
+        private var passOffsetX = offsetX
+        private var passOffsetY = offsetY
         private var lostStreak = 0
+
+        /** True after [PlateHubTracker.MAX_LOST_FRAMES] lost frames in a row, until [retemplate]. */
+        val isLost: Boolean get() = lostStreak >= PlateHubTracker.MAX_LOST_FRAMES
+
+        /** New template cut from [gray] around ([tapX],[tapY]) (working px); continues from there.
+         * False when the tap is too close to the frame edge. */
+        fun retemplate(gray: Mat, tapX: Double, tapY: Double): Boolean {
+            val cx = tapX.roundToInt()
+            val cy = tapY.roundToInt()
+            if (cx - r < 0 || cy - r < 0 || cx + r >= gray.cols() || cy + r >= gray.rows()) return false
+            val frameBlurred = blurred(gray, Mat())
+            val roi = frameBlurred.submat(Rect(cx - r, cy - r, 2 * r + 1, 2 * r + 1))
+            passTemplate = roi.clone().also { extraTemplates += it }
+            roi.release()
+            frameBlurred.release()
+            passOffsetX = tapX - cx
+            passOffsetY = tapY - cy
+            x = tapX
+            y = tapY
+            lostStreak = 0
+            return true
+        }
         private var framesInPass = 0
         private var lastGoodHomography = Homography.IDENTITY
 
@@ -384,19 +519,15 @@ private class HubSession(
             lastTimestampUs = timestampUs
             val margin = searchMarginPx(plateRadiusPx, interval, lostStreak)
             val blurredFrame = timed(Stage.BLUR) { blurred(gray, blurScratch) }
-            val match = timed(Stage.TEMPLATE) { matchInWindow(blurredFrame, template, r, x - offsetX, y - offsetY, margin) }
+            val match = timed(Stage.TEMPLATE) { matchInWindow(blurredFrame, passTemplate, r, x - passOffsetX, y - passOffsetY, margin) }
             val score = match?.score ?: -1.0
             if (match != null && score >= PlateHubTracker.MIN_CONFIDENCE) {
-                x = match.x + offsetX
-                y = match.y + offsetY
+                x = match.x + passOffsetX
+                y = match.y + passOffsetY
                 lostStreak = 0
             } else {
+                // The caller checks [isLost] after recording this frame (re-tap or fail).
                 lostStreak++
-                if (lostStreak >= PlateHubTracker.MAX_LOST_FRAMES) {
-                    throw TrackingFailed(
-                        HubTrackResult.Failure("lost the plate for ${PlateHubTracker.MAX_LOST_FRAMES} frames", timestampUs),
-                    )
-                }
             }
             // Lost frames keep the last good position (also used to centre the background mask).
             val point = TrackPoint(timestampUs, x, y, score)

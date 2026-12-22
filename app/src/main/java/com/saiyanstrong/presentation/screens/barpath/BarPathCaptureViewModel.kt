@@ -25,6 +25,7 @@ import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.barpath.BarPathFrameTracker
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
 import com.saiyanstrong.util.barpath.LiveFrameResult
+import com.saiyanstrong.util.barpath.LiveTrackEvent
 import com.saiyanstrong.util.barpath.MarkerColorProfile
 import com.saiyanstrong.util.barpath.VitBarTrackerSupport
 import com.saiyanstrong.util.barpath.MotionEnergyScanner
@@ -57,6 +58,9 @@ import kotlin.math.hypot
 enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
+
+/** After tracking: what the live analysis screen says is happening. */
+enum class AnalysisPhase { FINDING_REPS, CALCULATING }
 
 /** The one-tap plate selection preview (centre + apparent diameter, full-res video px). */
 data class PlateSelectionUi(val centerXVideo: Float, val centerYVideo: Float, val diameterVideo: Float)
@@ -123,6 +127,15 @@ data class BarPathCaptureUiState(
     /** Analysis progress: frames tracked / frames in the video (0 = unknown). */
     val framesProcessed: Int = 0,
     val framesTotal: Int = 0,
+    /** Live analysis screen (mirrored from the tracking runner). */
+    val livePath: List<LivePathPoint> = emptyList(),
+    val magnifier: LiveTrackEvent.Magnifier? = null,
+    val currentlyLost: Boolean = false,
+    val currentPoint: LivePathPoint? = null,
+    /** Non-null while tracking waits for a new tap on this frame (the plate was lost). */
+    val lostFrame: Bitmap? = null,
+    /** Set once tracking is done and the reps/metrics are being computed. */
+    val analysisPhase: AnalysisPhase? = null,
     val gyroTimeline: GyroTimeline? = null,
     val focalMm: Double = 0.0,
     val sensorWidthMm: Double = 0.0,
@@ -167,7 +180,12 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { base ->
             base.restoredFrom(st).copy(
                 framesProcessed = st.framesProcessed,
-                framesTotal = st.framesTotal
+                framesTotal = st.framesTotal,
+                livePath = st.livePath,
+                magnifier = st.magnifier,
+                currentlyLost = st.currentlyLost,
+                currentPoint = st.currentPoint,
+                lostFrame = st.lostFrame
             )
         }
         val current = _uiState.value
@@ -666,11 +684,18 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
+    /** PROCESSING — the plate was lost; the user tapped it again on the lost frame (video px). */
+    fun onRetapLost(videoX: Float, videoY: Float) {
+        trackingRunner.retap(videoX.toDouble(), videoY.toDouble())
+    }
+
     /** PROCESSING — Cancel: stop tracking, back to the confirm screen. */
     fun onCancelAnalysis() {
         pendingAnalysis = null
         trackingRunner.clear()
-        _uiState.update { it.copy(step = CaptureStep.SCALE, framesProcessed = 0, framesTotal = 0, errorMessage = null) }
+        _uiState.update {
+            it.copy(step = CaptureStep.SCALE, framesProcessed = 0, framesTotal = 0, errorMessage = null, analysisPhase = null)
+        }
     }
 
     /** RESULTS (debug builds) — shares every tracked frame as a CSV file. */
@@ -771,7 +796,12 @@ class BarPathCaptureViewModel @Inject constructor(
         val mark = tapMark.copy(selection = circle)
         val request = AnalysisRequest(mPerPx, massKg ?: 0.0)
         val runner = trackingRunner.state.value
-        _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, framesProcessed = 0, framesTotal = 0) }
+        _uiState.update {
+            it.copy(
+                step = CaptureStep.PROCESSING, errorMessage = null, framesProcessed = 0, framesTotal = 0,
+                analysisPhase = null, livePath = emptyList(), magnifier = null, lostFrame = null, currentPoint = null
+            )
+        }
         val trimStartUs = state.trimStartUs()
         val trimEndUs = state.trimEndUs()
         if (!runner.tracking && runner.mark == mark && runner.samples.size >= 2 &&
@@ -792,12 +822,15 @@ class BarPathCaptureViewModel @Inject constructor(
         resultsMassKg = massKg
         resultsMetersPerPixel = mPerPx
         coachSummaryRequested.clear()
+        _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
         viewModelScope.launch(Dispatchers.Default) {
             // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
             val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(trackedSamples, mPerPx) }.getOrDefault(trackedSamples)
             // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
             val reps = runCatching {
-                analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = massKg).map { rep ->
+                analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = massKg).also {
+                    _uiState.update { st -> st.copy(analysisPhase = AnalysisPhase.CALCULATING) }
+                }.map { rep ->
                     val m = rep.analysis.metrics!!
                     val frames = analyzeBarPathUseCase.trackFrames(samples, pixelsPerMeter, m.liftOffMs, m.concentricEndMs)
                     RepResult(rep.index, rep.analysis, frames)
@@ -807,7 +840,7 @@ class BarPathCaptureViewModel @Inject constructor(
             if (reps.isNullOrEmpty()) {
                 _uiState.update {
                     it.copy(
-                        step = CaptureStep.SCALE,
+                        step = CaptureStep.SCALE, analysisPhase = null,
                         errorMessage = "No reps found — the bar has to rise at least 10 cm. Tap the plate hub on a frame " +
                             "where the bar is still on the floor, and check the circle sits on the plate."
                     )
@@ -819,7 +852,7 @@ class BarPathCaptureViewModel @Inject constructor(
             val best = reps.maxBy { it.analysis.meanConcentricVelocityMs }
             _uiState.update {
                 it.copy(
-                    step = CaptureStep.RESULTS, repResults = reps,
+                    step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null,
                     cameraWarning = cameraStabilityWarning(samples, reps.mapNotNull { r -> r.analysis.metrics }),
                     scaleLabel = scaleLabel(mPerPx),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,

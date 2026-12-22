@@ -177,8 +177,18 @@ fun BarPathCaptureScreen(
                 )
                 CaptureStep.PLAYER, CaptureStep.TRIM -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(
+                    referenceFrame = uiState.calibrationFrame,
+                    videoWidthPx = uiState.videoWidthPx,
+                    videoHeightPx = uiState.videoHeightPx,
+                    livePath = uiState.livePath,
+                    currentPoint = uiState.currentPoint,
+                    magnifier = uiState.magnifier,
+                    currentlyLost = uiState.currentlyLost,
+                    lostFrame = uiState.lostFrame,
                     framesProcessed = uiState.framesProcessed,
                     framesTotal = uiState.framesTotal,
+                    analysisPhase = uiState.analysisPhase,
+                    onRetap = viewModel::onRetapLost,
                     onCancel = viewModel::onCancelAnalysis
                 )
                 CaptureStep.RESULTS -> ResultsStep(

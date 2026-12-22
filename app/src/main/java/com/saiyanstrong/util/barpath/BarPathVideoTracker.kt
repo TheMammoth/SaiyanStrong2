@@ -1,6 +1,10 @@
 package com.saiyanstrong.util.barpath
 
+import android.graphics.Bitmap
 import com.saiyanstrong.domain.model.BarPathSample
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /** One user tap on the plate: full-res, rotation-applied video pixels + the video time it was made at.
@@ -35,6 +39,42 @@ interface BarPathVideoTracker {
         onSample: ((BarPathSample) -> Unit)? = null,
         onFrames: ((processed: Int, total: Int) -> Unit)? = null
     ): List<BarPathSample> = emptyList()
+
+    /** [trackClip] as a stream of [LiveTrackEvent]s for the live analysis screen (ends with
+     * [LiveTrackEvent.Done]). Default: no live events, just the final result. */
+    fun trackClipLive(
+        videoPath: String,
+        tap: RepMark,
+        startUs: Long = 0L,
+        endUs: Long = Long.MAX_VALUE,
+    ): Flow<LiveTrackEvent> = flow { emit(LiveTrackEvent.Done(trackClip(videoPath, tap, startUs, endUs))) }
+}
+
+/** What the tracker reports while it runs (see [BarPathVideoTracker.trackClipLive]). */
+sealed interface LiveTrackEvent {
+    /** One tracked frame, source video px. [refXPx]/[refYPx] = the same point on the reference frame
+     * (camera motion removed); null when not measured. Backward-pass points arrive in reverse time. */
+    data class Point(
+        val timestampMs: Long,
+        val xPx: Double,
+        val yPx: Double,
+        val refXPx: Double?,
+        val refYPx: Double?,
+        val lost: Boolean,
+        val framesProcessed: Int,
+        val framesTotal: Int,
+    ) : LiveTrackEvent
+
+    /** Grayscale crop of the current frame around the point; the point sits at ([pointFx],[pointFy])
+     * as fractions of the crop. */
+    class Magnifier(val crop: Bitmap, val pointFx: Float, val pointFy: Float) : LiveTrackEvent
+
+    /** The plate was lost on this frame. Tracking waits for [reply]: a new tap (source px) to continue
+     * from here, or null to stop. [frame] is the (grayscale, upright, possibly downscaled) frame. */
+    class Lost(val timestampMs: Long, val frame: Bitmap, val reply: CompletableDeferred<Pair<Double, Double>?>) : LiveTrackEvent
+
+    /** Tracking finished; empty = failed. */
+    class Done(val samples: List<BarPathSample>) : LiveTrackEvent
 }
 
 /** The HSV plate-colour re-detection tracker (v0.68.0), behind the [BarPathVideoTracker] seam. */

@@ -3741,6 +3741,20 @@ _(Claude Code appends here after each completed task)_
   rules): `AutoTrimDetectorTest` (5) + instrumented `AutoTrimRegressionTest` on 22778.mp4 (skips
   without the clip). Build only verified (`assembleDebug`).
 
+- [x] Prompt 2 — Live analysis screen (no version bump, no Room change). PROCESSING is now a live
+  view (`AnalysisProgressStep.kt`): the tap frame dimmed to 35%, the bar path drawn live on it in
+  reference-frame (camera-compensated) px, a circular magnifier (40% of screen width, crop = 16% of
+  frame width ≈ 2.5x) of the CURRENT frame on the tracked point, updated ≤15/s, GRAYSCALE (the
+  decoder only reads luma — agreed with the user), big %, status line (Finding the plate… /
+  Tracking the bar… / Finding reps… / Calculating…), ETA from a 3 s moving-average fps
+  (`AnalysisEta`, unit-tested, not run), Stop, screen kept awake. Tracker: `trackClipLive` =
+  channelFlow of `LiveTrackEvent` (Point raw+ref, Magnifier, Lost, Done) on Dispatchers.Default;
+  `trackHub` gained `onFrame` + suspend `onLost`. MAX_LOST_FRAMES lost in a row no longer fails
+  outright: the pass pauses, the UI turns the ring red ("Lost the plate — tap it again"), the user
+  taps the plate on the paused frame, and that PASS gets a new template from there (the other pass
+  and the camera reference stay); no reply / Stop = failure as before. Runner collects the flow
+  (livePath sorted by time, magnifier, lostFrame, retap()). Build only verified.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
