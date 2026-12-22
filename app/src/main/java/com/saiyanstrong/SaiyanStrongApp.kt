@@ -1,5 +1,6 @@
 package com.saiyanstrong
 
+import com.saiyanstrong.util.UpdateInstaller
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -35,6 +36,10 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         super.onCreate()
         applicationScope.launch {
             exerciseDao.insertAll(ExerciseSeeder.DATA)
+        }
+        // Downloaded update APKs are done with once the app starts again: free the space.
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching { UpdateInstaller.clearDownloadedUpdates(this@SaiyanStrongApp) }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

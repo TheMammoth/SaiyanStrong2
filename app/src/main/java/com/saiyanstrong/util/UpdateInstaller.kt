@@ -54,7 +54,9 @@ class UpdateInstaller @Inject constructor(
             }
 
             val totalBytes = connection.contentLengthLong
-            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val updatesDir = updatesDir(context).apply { mkdirs() }
+            // Keep at most one update APK: drop older (or half-finished) downloads first.
+            clearDownloadedUpdates(context)
             val apkFile = File(updatesDir, "SaiyanStrong-${update.tagName}.apk")
             connection.inputStream.use { input ->
                 apkFile.outputStream().use { output ->
@@ -76,4 +78,17 @@ class UpdateInstaller @Inject constructor(
 
     fun canInstallPackages(): Boolean =
         context.packageManager.canRequestPackageInstalls()
+
+    companion object {
+        private fun updatesDir(context: Context) = File(context.cacheDir, "updates")
+
+        /**
+         * Deletes every downloaded update APK (each is ~100 MB). Called before a new download and at
+         * app start — by then any downloaded update has been installed (or abandoned), so the file
+         * is no longer needed.
+         */
+        fun clearDownloadedUpdates(context: Context) {
+            updatesDir(context).listFiles()?.forEach { it.delete() }
+        }
+    }
 }

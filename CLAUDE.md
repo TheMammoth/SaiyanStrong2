@@ -4005,6 +4005,12 @@ _(Claude Code appends here after each completed task)_
   Build only verified.
 - [x] Release v0.89.0: UI step 6. versionCode 122, versionName 0.89.0.
 
+- [x] Updater no longer piles up APKs (v0.89.1). Every update was saved as cache/updates/SaiyanStrong-<tag>.apk
+  (~100 MB each) and never deleted. `UpdateInstaller.clearDownloadedUpdates(context)` now empties that folder
+  before each new download and at app start (`SaiyanStrongApp.onCreate`, IO) — by then the update is installed
+  or abandoned. Existing piles are freed on the first start of v0.89.1. Build only verified.
+- [x] Release v0.89.1. versionCode 123, versionName 0.89.1.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
