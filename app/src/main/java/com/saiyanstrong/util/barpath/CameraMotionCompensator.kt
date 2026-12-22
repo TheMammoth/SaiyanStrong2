@@ -13,6 +13,7 @@ import org.opencv.core.Scalar
 import org.opencv.features2d.BFMatcher
 import org.opencv.features2d.ORB
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -174,9 +175,17 @@ internal fun homographyAcceptable(
     return abs(rotation) <= MAX_HOMOGRAPHY_ROTATION_DEG
 }
 
-/** Column range [x0, x1) of the masked-out band: 3 plate diameters wide, centred on [plateX], clamped. */
+/** The masked band covers at most this fraction of the frame width. */
+internal const val MAX_BAND_WIDTH_FRACTION = 0.6
+
+/**
+ * Column range [x0, x1) of the masked-out band: 3 plate diameters wide, centred on [plateX], clamped,
+ * but never wider than [MAX_BAND_WIDTH_FRACTION] of the frame — a big plate close to the camera (a
+ * 45 cm bumper filling a third of the frame) would otherwise mask the whole picture, leave no
+ * background features and flag every frame as camera movement.
+ */
 internal fun maskBand(width: Int, plateX: Double, plateRadiusPx: Double): Pair<Int, Int> {
-    val half = CameraMotionCompensator.BAND_PLATE_DIAMETERS * plateRadiusPx  // 3 diameters / 2
+    val half = min(CameraMotionCompensator.BAND_PLATE_DIAMETERS * plateRadiusPx, MAX_BAND_WIDTH_FRACTION * width / 2.0)
     val x0 = (plateX - half).roundToInt().coerceIn(0, width)
     val x1 = (plateX + half).roundToInt().coerceIn(0, width)
     return x0 to x1

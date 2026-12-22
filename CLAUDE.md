@@ -3796,6 +3796,19 @@ _(Claude Code appends here after each completed task)_
 - [x] Release v0.76.0: ships Prompt 6 (analyses linked to sets, set types, saved clips/thumbnails,
   PR badge; Room v13→v14). versionCode 108, versionName 0.76.0.
 
+- [x] Confirm-screen + "Path only" fix (no version bump). (1) "Path only" on real footage: the ORB
+  background mask was 3 plate diameters wide; once the scale picks the 45 cm plate (~34% of the
+  frame) that masked the WHOLE frame → no background features → every homography rejected → RED.
+  `maskBand` now caps the band at 60% of the width (`MAX_BAND_WIDTH_FRACTION`). (2) Confirm screen:
+  the frame overflowed onto the fields (fillMaxWidth + heightIn + aspectRatio) — now sized
+  height-first inside 460 dp and clipped; ◀ OTHER FRAME / RESET OUTLINE sit right under it.
+  `PlateCircleDetector.detectAll` finds every plate-sized circle on the frame (merged, ≤ 8) and shows
+  them dashed; tapping a rim picks that plate (`candidateRimAt` — the rim decides between concentric
+  plates), tapping elsewhere re-detects there (`onScaleRetap`). The outline is an ellipse
+  (`PlateSelectionUi.heightVideo`): side dots = width (the scale), top/bottom dots = height, drag
+  inside = move (`PlateEllipseGeometry.kt`). Tests written, NOT run: PlateEllipseGeometryTest (3),
+  MaskBandCapTest (1). Build only verified.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

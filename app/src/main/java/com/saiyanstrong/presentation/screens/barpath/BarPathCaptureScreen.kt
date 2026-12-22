@@ -54,6 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
@@ -188,7 +190,8 @@ fun BarPathCaptureScreen(
                 CaptureStep.SCALE -> ScaleStep(
                     uiState = uiState,
                     isStandalone = viewModel.isStandalone,
-                    onCircleRadius = viewModel::onScaleCircleRadius,
+                    onCircleChanged = viewModel::onScaleCircleChanged,
+                onRetapPlate = viewModel::onScaleRetap,
                     onResetCircle = viewModel::onResetScaleCircle,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
@@ -618,7 +621,8 @@ private fun CalibrationControls(
 private fun ScaleStep(
     uiState: BarPathCaptureUiState,
     isStandalone: Boolean,
-    onCircleRadius: (Float) -> Unit,
+    onCircleChanged: (PlateSelectionUi) -> Unit,
+    onRetapPlate: (Float, Float) -> Unit,
     onResetCircle: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
@@ -640,72 +644,114 @@ private fun ScaleStep(
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(
-            "Confirm the plate: the circle should sit on its outer rim. Drag its edge to fix it.",
+            "Confirm the plate: the green outline must sit on its OUTER rim (the biggest plate). " +
+                "Tap a dashed circle to pick it, or tap the plate to find it again. " +
+                "Drag the side dots for width, top/bottom dots for height, inside to move.",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
         if (frame != null) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .aspectRatio(frame.width.toFloat() / frame.height.toFloat())
-                    .onSizeChanged { size -> boxWidthPx = size.width.toFloat(); boxHeightPx = size.height.toFloat() }
-                    .pointerInput(frame) {
-                        // Drag that STARTS on the circle's edge resizes it (radius = finger's distance
-                        // from the centre); a drag anywhere else does nothing.
-                        var resizing = false
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                val c = latestCircle
-                                resizing = c != null && run {
-                                    val sx = boxWidthPx / frame.width
-                                    val sy = boxHeightPx / frame.height
-                                    val radiusOnScreen = c.diameterVideo / 2f * (sx + sy) / 2f
-                                    val fromCentre = hypot(start.x - c.centerXVideo * sx, start.y - c.centerYVideo * sy)
-                                    abs(fromCentre - radiusOnScreen) <= EDGE_GRAB_DP.dp.toPx()
-                                }
-                            },
-                            onDragEnd = { resizing = false },
-                            onDragCancel = { resizing = false },
-                            onDrag = { change, _ ->
-                                val c = latestCircle
-                                if (resizing && c != null) {
-                                    change.consume()
-                                    val videoX = change.position.x * frame.width / boxWidthPx
-                                    val videoY = change.position.y * frame.height / boxHeightPx
-                                    onCircleRadius(hypot(videoX - c.centerXVideo, videoY - c.centerYVideo))
-                                }
+            val candidates = uiState.plateCandidates
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        // Height-first so a portrait frame is sized to fit inside 460 dp instead of
+                        // overflowing onto the fields below.
+                        .heightIn(max = 460.dp)
+                        .aspectRatio(frame.width.toFloat() / frame.height.toFloat(), matchHeightConstraintsFirst = true)
+                        .clipToBounds()
+                        .onSizeChanged { size -> boxWidthPx = size.width.toFloat(); boxHeightPx = size.height.toFloat() }
+                        .pointerInput(frame, candidates) {
+                            detectTapGestures { tap ->
+                                val toVideo = frame.width / boxWidthPx
+                                val vx = tap.x * toVideo
+                                val vy = tap.y * frame.height / boxHeightPx
+                                val grab = EDGE_GRAB_DP.dp.toPx() * toVideo
+                                val picked = candidateRimAt(candidates, vx, vy, grab)
+                                if (picked != null) onCircleChanged(candidates[picked]) else onRetapPlate(vx, vy)
                             }
-                        )
-                    }
-            ) {
-                Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
-                if (circle != null) {
+                        }
+                        .pointerInput(frame) {
+                            var grab: OutlineGrab? = null
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    val c = latestCircle
+                                    val toVideo = frame.width / boxWidthPx
+                                    grab = c?.let {
+                                        outlineGrabAt(
+                                            it, start.x * toVideo, start.y * frame.height / boxHeightPx,
+                                            EDGE_GRAB_DP.dp.toPx() * toVideo
+                                        )
+                                    }
+                                },
+                                onDragEnd = { grab = null },
+                                onDragCancel = { grab = null },
+                                onDrag = { change, delta ->
+                                    val c = latestCircle
+                                    val g = grab
+                                    if (c != null && g != null) {
+                                        change.consume()
+                                        val sx = frame.width / boxWidthPx
+                                        val sy = frame.height / boxHeightPx
+                                        onCircleChanged(
+                                            dragOutline(c, g, change.position.x * sx, change.position.y * sy, delta.x * sx, delta.y * sy)
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
                     Canvas(Modifier.fillMaxSize()) {
                         val sx = size.width / frame.width
                         val sy = size.height / frame.height
-                        val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
-                        val radius = circle.diameterVideo / 2f * (sx + sy) / 2f
-                        drawCircle(NeonGreen, radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
-                        // Grab handles where the horizontal diameter is measured.
-                        drawCircle(NeonGreen, radius = 7.dp.toPx(), center = Offset(center.x - radius, center.y))
-                        drawCircle(NeonGreen, radius = 7.dp.toPx(), center = Offset(center.x + radius, center.y))
-                        drawLine(
-                            NeonGreen.copy(alpha = 0.6f), Offset(center.x - radius, center.y), Offset(center.x + radius, center.y),
-                            strokeWidth = 1.5.dp.toPx()
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
+                        candidates.forEach { cand ->
+                            drawCircle(
+                                Color.White.copy(alpha = 0.7f), radius = cand.diameterVideo / 2f * sx,
+                                center = Offset(cand.centerXVideo * sx, cand.centerYVideo * sy),
+                                style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
+                            )
+                        }
+                        if (circle != null) {
+                            val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
+                            val rx = circle.diameterVideo / 2f * sx
+                            val ry = circle.heightVideo / 2f * sy
+                            drawOval(
+                                NeonGreen, topLeft = Offset(center.x - rx, center.y - ry), size = Size(2 * rx, 2 * ry),
+                                style = Stroke(width = 3.dp.toPx())
+                            )
+                            // The horizontal diameter is the scale.
+                            drawLine(
+                                NeonGreen.copy(alpha = 0.6f), Offset(center.x - rx, center.y), Offset(center.x + rx, center.y),
+                                strokeWidth = 1.5.dp.toPx()
+                            )
+                            val handle = 9.dp.toPx()
+                            drawCircle(NeonGreen, radius = handle, center = Offset(center.x - rx, center.y))
+                            drawCircle(NeonGreen, radius = handle, center = Offset(center.x + rx, center.y))
+                            drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y - ry))
+                            drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y + ry))
+                        }
+                    }
+                    liveScale?.let {
+                        Text(
+                            it, color = TelemetryGreen, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
                         )
                     }
                 }
-                liveScale?.let {
-                    Text(
-                        it, color = TelemetryGreen, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                    Text("◀ OTHER FRAME", fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
+                    Text("RESET OUTLINE", fontSize = 12.sp)
                 }
             }
         }
@@ -766,12 +812,6 @@ private fun ScaleStep(
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                Text("TAP AGAIN", fontSize = 12.sp)
-            }
-            OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
-                Text("RESET CIRCLE", fontSize = 12.sp)
-            }
             SaiyanButton(onClick = onConfirm, modifier = Modifier.weight(1f)) {
                 Text("ANALYZE", fontWeight = FontWeight.Black)
             }

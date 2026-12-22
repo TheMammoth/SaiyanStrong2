@@ -75,7 +75,14 @@ data class WorkoutRepsUpdate(val exerciseId: Int, val setIndex: Int, val reps: I
 enum class AnalysisPhase { FINDING_REPS, CALCULATING }
 
 /** The one-tap plate selection preview (centre + apparent diameter, full-res video px). */
-data class PlateSelectionUi(val centerXVideo: Float, val centerYVideo: Float, val diameterVideo: Float)
+/** A plate outline in video px: [diameterVideo] is the HORIZONTAL diameter (the true size, used for the
+ * scale); [heightVideo] the vertical one — a plate seen from above or below the bar is an ellipse. */
+data class PlateSelectionUi(
+    val centerXVideo: Float,
+    val centerYVideo: Float,
+    val diameterVideo: Float,
+    val heightVideo: Float = diameterVideo,
+)
 
 /** One of the two plate marks (bottom / top): where it was tapped, at what playback time, and the
  * selection outline it produced. */
@@ -112,6 +119,8 @@ data class BarPathCaptureUiState(
     /** SCALE step: the plate circle on the reference frame (rep 1's bottom tap), draggable to fix. Its
      * diameter is the plate's HORIZONTAL diameter in video px. */
     val scaleCircle: PlateSelectionUi? = null,
+    /** Every plate-sized circle found on the confirm frame — tap one to pick it. */
+    val plateCandidates: List<PlateSelectionUi> = emptyList(),
     /** Real plate diameter (cm); prefilled from the last saved value. */
     val plateDiameterCm: String = "45",
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
@@ -711,12 +720,17 @@ class BarPathCaptureViewModel @Inject constructor(
             } else {
                 PlateSelectionUi(videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat())
             }
+            val candidates = frame?.let { f ->
+                plateCircleDetector.detectAll(f, state.videoWidthPx).map {
+                    PlateSelectionUi(it.centerX.toFloat(), it.centerY.toFloat(), (2 * it.radiusPx).toFloat())
+                }
+            }.orEmpty()
             val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             trackingRunner.clear()
             _uiState.update {
                 it.copy(
                     step = if (frame != null) CaptureStep.SCALE else CaptureStep.PLAYER,
-                    calibrationFrame = frame, scaleCircle = sel, currentMarks = listOf(mark), markMs = atMs,
+                    calibrationFrame = frame, scaleCircle = sel, plateCandidates = candidates, currentMarks = listOf(mark), markMs = atMs,
                     errorMessage = if (frame != null) null else "Couldn't read that frame — try another one."
                 )
             }
@@ -728,7 +742,10 @@ class BarPathCaptureViewModel @Inject constructor(
         trackingRunner.clear()
         pendingAnalysis = null
         _uiState.update {
-            it.copy(step = CaptureStep.PLAYER, calibrationFrame = null, scaleCircle = null, currentMarks = emptyList(), errorMessage = null)
+            it.copy(
+                step = CaptureStep.PLAYER, calibrationFrame = null, scaleCircle = null, plateCandidates = emptyList(),
+                currentMarks = emptyList(), errorMessage = null
+            )
         }
     }
 
@@ -768,11 +785,29 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setLifterFacesRight(facesRight) }
     }
 
-    /** SCALE step — the user dragged the circle's edge: new radius in video px. */
-    fun onScaleCircleRadius(radiusPx: Float) {
-        _uiState.update { state ->
-            val circle = state.scaleCircle ?: return@update state
-            state.copy(scaleCircle = circle.copy(diameterVideo = 2 * radiusPx.coerceAtLeast(MIN_SCALE_RADIUS_PX)))
+    /** SCALE step — the user moved / resized the outline or picked a detected plate (video px). */
+    fun onScaleCircleChanged(selection: PlateSelectionUi) {
+        _uiState.update {
+            it.copy(
+                scaleCircle = selection.copy(
+                    diameterVideo = selection.diameterVideo.coerceAtLeast(2 * MIN_SCALE_RADIUS_PX),
+                    heightVideo = selection.heightVideo.coerceAtLeast(2 * MIN_SCALE_RADIUS_PX),
+                ),
+                errorMessage = null,
+            )
+        }
+    }
+
+    /**
+     * SCALE step — the user tapped somewhere with no detected plate: look for one around that point
+     * on the same frame (no need to go back to the player). Video px.
+     */
+    fun onScaleRetap(videoX: Float, videoY: Float) {
+        val frame = _uiState.value.calibrationFrame ?: return
+        viewModelScope.launch(Dispatchers.Default) {
+            val state = _uiState.value
+            val c = plateCircleDetector.detect(frame, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx)
+            onScaleCircleChanged(PlateSelectionUi(c.centerX.toFloat(), c.centerY.toFloat(), (2 * c.radiusPx).toFloat()))
         }
     }
 

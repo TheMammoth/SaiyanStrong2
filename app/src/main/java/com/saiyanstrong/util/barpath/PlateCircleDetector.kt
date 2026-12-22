@@ -54,7 +54,36 @@ class PlateCircleDetector @Inject constructor() {
         }.getOrNull() ?: fallback
     }
 
+    /**
+     * Every plate-sized circle in the whole frame (VIDEO px), shown on the confirm screen so the user
+     * can pick the right plate with one tap — the way the outer 45 cm rim is chosen when a smaller
+     * plate sits in front of it. Near-duplicates are merged; at most [MAX_CANDIDATES], biggest first.
+     * Never throws (empty on failure).
+     */
+    fun detectAll(frame: Bitmap, videoWidthPx: Int = frame.width): List<PlateCircle> {
+        val toFrame = if (videoWidthPx > 0) frame.width.toDouble() / videoWidthPx else 1.0
+        if (!OpenCvInitializer.ensureInitialized()) return emptyList()
+        return runCatching {
+            val rgba = Mat()
+            val gray = Mat()
+            try {
+                val bitmap = if (frame.config == Bitmap.Config.ARGB_8888) frame else frame.copy(Bitmap.Config.ARGB_8888, false)
+                Utils.bitmapToMat(bitmap, rgba)
+                Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+                val w = gray.cols()
+                val found = houghCandidates(gray, 0, 0, w, gray.rows(), MIN_RADIUS_WIDTH_FRACTION * w, MAX_RADIUS_WIDTH_FRACTION * w)
+                mergeCandidates(found).take(MAX_CANDIDATES).map {
+                    PlateCircle(it.x / toFrame, it.y / toFrame, it.radius / toFrame, detected = true)
+                }
+            } finally {
+                rgba.release()
+                gray.release()
+            }
+        }.getOrDefault(emptyList())
+    }
+
     companion object {
+        const val MAX_CANDIDATES = 8
         const val MIN_RADIUS_WIDTH_FRACTION = 0.08
         const val MAX_RADIUS_WIDTH_FRACTION = 0.30
         /** No circle found → this radius (the tracker's old default plate size). */
@@ -83,10 +112,32 @@ internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCirc
     val y0 = (tapY.roundToInt() - half).coerceIn(0, height - 1)
     val x1 = (tapX.roundToInt() + half).coerceIn(x0 + 1, width)
     val y1 = (tapY.roundToInt() + half).coerceIn(y0 + 1, height)
+    val candidates = houghCandidates(gray, x0, y0, x1, y1, minR, maxR)
+    val best = largestConcentricCircle(candidates, tapX, tapY) ?: return fallback
+
+    // Horizontal radius from the edge strength along the rows through the centre.
+    val cy = best.y.roundToInt().coerceIn(0, height - 1)
+    val r0 = max(0, cy - PROFILE_HALF_ROWS)
+    val r1 = min(height - 1, cy + PROFILE_HALF_ROWS)
+    val rows = ByteArray(width * (r1 - r0 + 1))
+    gray.submat(r0, r1 + 1, 0, width).let { strip ->
+        val packed = strip.clone()
+        packed.get(0, 0, rows)
+        packed.release()
+        strip.release()
+    }
+    val pixels = IntArray(rows.size) { rows[it].toInt() and 0xFF }
+    val radius = horizontalRadius(pixels, width, r1 - r0 + 1, best.x, best.radius) ?: best.radius
+    return PlateCircle(best.x, best.y, radius, detected = true)
+}
+
+
+/** HoughCircles (radius bands) on the region [x0,x1)×[y0,y1) scaled to ≤ 480 px; circles in [gray] px. */
+internal fun houghCandidates(gray: Mat, x0: Int, y0: Int, x1: Int, y1: Int, minR: Double, maxR: Double): List<CircleCandidate> {
     val roi = gray.submat(Rect(x0, y0, x1 - x0, y1 - y0))
     val small = Mat()
     val circles = Mat()
-    val candidates = try {
+    return try {
         val s = min(1.0, MAX_HOUGH_SIDE / max(roi.cols(), roi.rows()))
         Imgproc.resize(roi, small, Size(roi.cols() * s, roi.rows() * s), 0.0, 0.0, Imgproc.INTER_AREA)
         Imgproc.GaussianBlur(small, small, Size(5.0, 5.0), 1.5)
@@ -105,22 +156,18 @@ internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCirc
         small.release()
         circles.release()
     }
-    val best = largestConcentricCircle(candidates, tapX, tapY) ?: return fallback
+}
 
-    // Horizontal radius from the edge strength along the rows through the centre.
-    val cy = best.y.roundToInt().coerceIn(0, height - 1)
-    val r0 = max(0, cy - PROFILE_HALF_ROWS)
-    val r1 = min(height - 1, cy + PROFILE_HALF_ROWS)
-    val rows = ByteArray(width * (r1 - r0 + 1))
-    gray.submat(r0, r1 + 1, 0, width).let { strip ->
-        val packed = strip.clone()
-        packed.get(0, 0, rows)
-        packed.release()
-        strip.release()
+/** Merges near-duplicates (centre within 15% and radius within 15% of the bigger), biggest first. */
+internal fun mergeCandidates(candidates: List<CircleCandidate>): List<CircleCandidate> {
+    val kept = ArrayList<CircleCandidate>()
+    for (c in candidates.sortedByDescending { it.radius }) {
+        val duplicate = kept.any { k ->
+            hypot(k.x - c.x, k.y - c.y) <= 0.15 * k.radius && abs(k.radius - c.radius) <= 0.15 * k.radius
+        }
+        if (!duplicate) kept += c
     }
-    val pixels = IntArray(rows.size) { rows[it].toInt() and 0xFF }
-    val radius = horizontalRadius(pixels, width, r1 - r0 + 1, best.x, best.radius) ?: best.radius
-    return PlateCircle(best.x, best.y, radius, detected = true)
+    return kept
 }
 
 private const val PROFILE_HALF_ROWS = 2
