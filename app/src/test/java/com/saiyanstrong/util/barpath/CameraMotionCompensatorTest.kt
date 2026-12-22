@@ -7,7 +7,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -147,7 +146,6 @@ class CameraMotionCompensatorTest {
             assertEquals(points[i].xImg, points[i].xRef, 0.5)
             assertEquals(points[i].yImg, points[i].yRef, 0.5)
         }
-        assertNull(cameraStabilityWarning(points.map { it.lowStability }))  // 3 of 24 = 12.5%
     }
 
     @Test
@@ -159,13 +157,6 @@ class CameraMotionCompensatorTest {
             assertEquals(p.xImg, s.xPx, 1e-9)
             assertEquals(p.yRef, s.stableYPx!!, 1e-9)
         }
-    }
-
-    @Test
-    fun `warning only above 20 percent low-stability frames`() {
-        assertNull(cameraStabilityWarning(emptyList()))
-        assertNull(cameraStabilityWarning(List(10) { it < 2 }))  // exactly 20%
-        assertEquals(CAMERA_MOVED_WARNING, cameraStabilityWarning(List(10) { it < 3 }))
     }
 
     @Test

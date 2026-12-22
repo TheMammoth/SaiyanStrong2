@@ -3755,6 +3755,21 @@ _(Claude Code appends here after each completed task)_
   and the camera reference stay); no reply / Stop = failure as before. Runner collects the flow
   (livePath sorted by time, magnifier, lostFrame, retap()). Build only verified.
 
+- [x] Prompt 3 — Measurement confidence (no version bump). Pure `domain/util/MeasurementConfidence.kt`:
+  over lift-off → end of lowering only, camShift = max frame-centre shift of the ACCEPTED
+  homographies (% of width), rejectedFrac = frames with a rejected homography or LOST point,
+  medianInliers. GREEN < 1% & 0 rejected; AMBER < 8%, < 10% rejected, ≥ 60 inliers; else RED.
+  `metricDisplay(kind, level, hasWeight)`: path always; height/velocity/power normal / "est." /
+  hidden ("The phone moved too much to measure this", power: "This needs velocity"; no weight:
+  "Add the weight to see this"). Results: ● Measured / Estimated / Path only chip → sheet (the 3
+  numbers + filming tips); rule applied to the result rows, rep details, per-rep table + velocity
+  chart, player readout, height/velocity charts, rep card ("—" on RED, "est." on AMBER); no Coach
+  summary on RED. Old `cameraStabilityWarning` + its tests removed (replaced). Room v13
+  (`MIGRATION_12_13`): video_analyses + confidence_level, cam_shift_pct, rejected_frac,
+  median_inliers (nullable); backup carries them. Tests written, NOT run: MeasurementConfidenceTest
+  (9); regression asserts 22778 → AMBER and adds 22783 (GREEN/AMBER) with a PLACEHOLDER tap —
+  needs the real tap coordinates. Force not added (the app computes no force). Build only verified.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

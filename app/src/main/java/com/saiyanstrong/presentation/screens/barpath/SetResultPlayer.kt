@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
@@ -41,7 +43,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
+import com.saiyanstrong.presentation.theme.PowerAmber
 import java.io.File
 
 /**
@@ -61,6 +65,8 @@ fun SetResultPlayer(
     /** The trim range (ms): playback loops inside it. End 0 = to the end. */
     trimStartMs: Long = 0L,
     trimEndMs: Long = 0L,
+    /** RED hides speed/height (readout + charts); AMBER marks them "est.". */
+    level: ConfidenceLevel = ConfidenceLevel.GREEN,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(videoPath) {
@@ -122,7 +128,7 @@ fun SetResultPlayer(
                 }
                 }
             }
-            LiveReadoutBox(readoutAt(playbackMs, reps), Modifier.align(Alignment.TopEnd).padding(8.dp))
+            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(Alignment.TopEnd).padding(8.dp))
             TextButton(
                 onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); playing = exoPlayer.playWhenReady },
                 modifier = Modifier.align(Alignment.BottomStart)
@@ -130,21 +136,38 @@ fun SetResultPlayer(
                 Text(if (playing) "❚❚ PAUSE" else "▶ PLAY", color = primary, fontWeight = FontWeight.Black, fontSize = 12.sp)
             }
         }
-        HeightVelocityCharts(reps = reps, currentMs = playbackMs, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+        if (level == ConfidenceLevel.RED) {
+            Text(
+                "Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f),
+                fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp)
+            )
+        } else {
+            HeightVelocityCharts(
+                reps = reps, currentMs = playbackMs, estimated = level == ConfidenceLevel.AMBER,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            )
+        }
     }
 }
 
 @Composable
-private fun LiveReadoutBox(readout: LiveReadout, modifier: Modifier = Modifier) {
+private fun LiveReadoutBox(readout: LiveReadout, level: ConfidenceLevel, modifier: Modifier = Modifier) {
     Column(
         modifier.background(MatteBlack.copy(alpha = 0.75f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
+        if (level == ConfidenceLevel.RED) {
+            ReadoutLine("Path only", "")
+            return@Column
+        }
         ReadoutLine("Speed", readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—")
         ReadoutLine("Height", readout.heightCm?.let { "%.0f cm".format(it) } ?: "—")
         readout.finished?.let { rep ->
             ReadoutLine("Average", "${formatSpeed(rep.meanConcentricVelocityMs)} m/s")
             ReadoutLine("Peak", "${formatSpeed(rep.peakVelocity.velocityMs)} m/s")
             ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
+        }
+        if (level == ConfidenceLevel.AMBER) {
+            Text("est.", color = PowerAmber, fontSize = 11.sp)
         }
     }
 }

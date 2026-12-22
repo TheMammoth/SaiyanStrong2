@@ -53,16 +53,17 @@ internal fun chartValueRange(values: List<Double>): ClosedFloatingPointRange<Dou
  * y-axes). Peak, sticking point and second peak are marked on both; a cursor follows playback.
  */
 @Composable
-fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, modifier: Modifier = Modifier) {
+fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, estimated: Boolean = false, modifier: Modifier = Modifier) {
     val time = chartTimeRange(reps) ?: return
     val heights = chartValueRange(reps.flatMap { r -> r.series.map { it.heightM * 100 } })
     val velocities = chartValueRange(reps.flatMap { r -> r.series.map { it.velocityMs } })
     val line = MaterialTheme.colorScheme.primary
     val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     Column(modifier) {
-        ChartTitle("HEIGHT (cm)", "%.0f … %.0f".format(heights.start, heights.endInclusive))
+        val est = if (estimated) " · est." else ""
+        ChartTitle("HEIGHT (cm)$est", "%.0f … %.0f".format(heights.start, heights.endInclusive))
         SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 })
-        ChartTitle("VELOCITY (m/s)", "${formatSpeed(velocities.start)} … ${formatSpeed(velocities.endInclusive)}")
+        ChartTitle("VELOCITY (m/s)$est", "${formatSpeed(velocities.start)} … ${formatSpeed(velocities.endInclusive)}")
         SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs })
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             AxisLabel("0 s", Modifier.weight(1f))

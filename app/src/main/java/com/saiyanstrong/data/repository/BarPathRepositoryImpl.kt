@@ -12,6 +12,7 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
+import com.saiyanstrong.domain.util.MeasurementConfidence
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -31,7 +32,8 @@ class BarPathRepositoryImpl @Inject constructor(
         exerciseId: Int,
         trimStartUs: Long,
         trimEndUs: Long,
-        reps: List<BarPathAnalysis>
+        reps: List<BarPathAnalysis>,
+        confidence: MeasurementConfidence?
     ) {
         val now = System.currentTimeMillis()
         appDatabase.withTransaction {
@@ -43,7 +45,9 @@ class BarPathRepositoryImpl @Inject constructor(
             val analysisId = videoAnalysisDao.insert(
                 VideoAnalysisEntity(
                     setLogId = setLogId, exerciseId = exerciseId, createdAtMs = now,
-                    trimStartUs = trimStartUs, trimEndUs = trimEndUs
+                    trimStartUs = trimStartUs, trimEndUs = trimEndUs,
+                    confidenceLevel = confidence?.level?.name, camShiftPct = confidence?.camShiftPct,
+                    rejectedFrac = confidence?.rejectedFrac, medianInliers = confidence?.medianInliers
                 )
             )
             barPathMetricsDao.insertAll(reps.map { it.toEntity(setLogId, exerciseId, now, analysisId) })

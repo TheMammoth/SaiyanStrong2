@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.util.ConfidenceLevel
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -30,23 +31,31 @@ data class RepCardData(
     val tutSeconds: Double,
     val dateMs: Long,
     /** Detail metrics from the video pipeline; adds peak height, sticking point, lockout and lowering. */
-    val metrics: RepMetrics? = null
+    val metrics: RepMetrics? = null,
+    /** RED: the card shows the path with "—" for every number. */
+    val confidenceLevel: ConfidenceLevel = ConfidenceLevel.GREEN
 )
 
 /** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
 internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
+    if (data.confidenceLevel == ConfidenceLevel.RED) {
+        return listOf("MEAN VELOCITY", "PEAK VELOCITY", "RANGE OF MOTION", "TIME UNDER TENSION")
+            .map { Triple(it, "—", "phone moved") }
+    }
     val base = listOf(
         Triple("MEAN VELOCITY", formatSpeed(data.meanVelocityMps), "m/s"),
         Triple("PEAK VELOCITY", formatSpeed(data.peakVelocityMps), "m/s"),
         Triple("RANGE OF MOTION", "%.2f".format(data.romMeters), "m"),
         Triple("TIME UNDER TENSION", "%.1f".format(data.tutSeconds), "s")
     )
-    val m = data.metrics ?: return base
-    return base + listOf(
+    val m = data.metrics
+    val cells = if (m == null) base else base + listOf(
         Triple("PEAK AT HEIGHT", "%.0f".format(m.peakVelocity.heightCm), "cm"),
         m.stickingPoint?.let { Triple("STICKING POINT", "%.0f".format(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") }
             ?: Triple("STICKING POINT", "—", "none"),
     )
+    // AMBER: every number is an estimate.
+    return if (data.confidenceLevel == ConfidenceLevel.AMBER) cells.map { (n, v, u) -> Triple(n, v, "$u · est.") } else cells
 }
 
 /**

@@ -132,7 +132,13 @@ class BackupSerializer @Inject constructor(
     )
 
     private fun VideoAnalysisEntity.toDto() =
-        VideoAnalysisDto(id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs)
+        VideoAnalysisDto(
+            id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
+            confidenceLevel, camShiftPct, rejectedFrac, medianInliers
+        )
     private fun VideoAnalysisDto.toEntity() =
-        VideoAnalysisEntity(id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs)
+        VideoAnalysisEntity(
+            id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
+            confidenceLevel, camShiftPct, rejectedFrac, medianInliers
+        )
 }

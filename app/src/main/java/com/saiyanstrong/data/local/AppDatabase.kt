@@ -120,6 +120,15 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
 }
 
 /** v12: one row per analysed video (trim range, set link); reps point to it via analysis_id. */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `confidence_level` TEXT")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `cam_shift_pct` REAL")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `rejected_frac` REAL")
+        database.execSQL("ALTER TABLE `video_analyses` ADD COLUMN `median_inliers` INTEGER")
+    }
+}
+
 val MIGRATION_11_12 = object : Migration(11, 12) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(
@@ -191,7 +200,7 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         CoachSummaryEntity::class,
         VideoAnalysisEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

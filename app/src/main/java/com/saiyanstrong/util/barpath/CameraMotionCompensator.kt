@@ -1,7 +1,5 @@
 package com.saiyanstrong.util.barpath
 
-import com.saiyanstrong.domain.model.BarPathSample
-import com.saiyanstrong.domain.model.RepMetrics
 import org.opencv.calib3d.Calib3d
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -237,30 +235,6 @@ internal fun interpolateHomographies(timestamps: List<Long>, homographies: List<
             }
         }
     }
-}
-
-const val CAMERA_MOVED_WARNING = "The camera moved too much — use a fixed phone next time."
-const val LOW_STABILITY_WARNING_FRACTION = 0.2
-
-/**
- * The warning, counting only frames from each rep's lift-off to the end of its lowering (the
- * concentric end when the lowering comes before the lift or wasn't found) — never the setup.
- */
-fun cameraStabilityWarning(samples: List<BarPathSample>, reps: List<RepMetrics>): String? {
-    val windows = reps.map { r ->
-        val start = r.eccentricStartMs
-        val duration = r.eccentricDurationMs
-        val loweringEnd = if (start != null && duration != null && start >= r.liftOffMs) start + duration else null
-        r.liftOffMs..maxOf(r.concentricEndMs, loweringEnd ?: r.concentricEndMs)
-    }
-    return cameraStabilityWarning(samples.filter { s -> windows.any { s.timestampMs in it } }.map { it.lowStability })
-}
-
-/** The warning when MORE than 20% of the lift's frames were LOW_STABILITY; null otherwise. */
-fun cameraStabilityWarning(lowStabilityFlags: List<Boolean>): String? {
-    if (lowStabilityFlags.isEmpty()) return null
-    val fraction = lowStabilityFlags.count { it }.toDouble() / lowStabilityFlags.size
-    return if (fraction > LOW_STABILITY_WARNING_FRACTION) CAMERA_MOVED_WARNING else null
 }
 
 enum class Stage { DECODE_WAIT, BLUR, TEMPLATE, ORB, MATCH, HOMOGRAPHY }

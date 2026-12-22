@@ -117,5 +117,9 @@ data class VideoAnalysisDto(
     val createdAtMs: Long,
     val videoPath: String? = null,
     val trimStartUs: Long,
-    val trimEndUs: Long
+    val trimEndUs: Long,
+    val confidenceLevel: String? = null,
+    val camShiftPct: Double? = null,
+    val rejectedFrac: Double? = null,
+    val medianInliers: Int? = null
 )

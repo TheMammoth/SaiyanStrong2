@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.VelocityAtHeight
 import com.saiyanstrong.domain.model.driftDirection
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.MetricKind
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import kotlin.math.abs
@@ -25,6 +27,7 @@ import kotlin.math.abs
 fun RepDetailsSection(
     title: String,
     metrics: RepMetrics,
+    level: ConfidenceLevel,
     lifterFacesRight: Boolean,
     onToggleFacing: () -> Unit,
 ) {
@@ -40,17 +43,18 @@ fun RepDetailsSection(
             )
         }
     }
-    DetailRow("Concentric time", "%.2f s".format((metrics.concentricEndMs - metrics.liftOffMs) / 1000.0))
-    DetailRow("Lockout height", "%.1f cm".format(metrics.fullLockoutCm))
-    DetailRow("Peak velocity", metrics.peakVelocity.describe())
-    DetailRow("Sticking point", metrics.stickingPoint?.describe() ?: "no sticking point")
-    DetailRow("Second peak", metrics.secondPeak?.describe() ?: "—")
-    DetailRow("Drift", driftText(metrics, lifterFacesRight))
+    DetailRow("Concentric time", "%.2f s".format((metrics.concentricEndMs - metrics.liftOffMs) / 1000.0), MetricKind.VELOCITY, level)
+    DetailRow("Lockout height", "%.1f cm".format(metrics.fullLockoutCm), MetricKind.HEIGHT, level)
+    DetailRow("Peak velocity", metrics.peakVelocity.describe(), MetricKind.VELOCITY, level)
+    DetailRow("Sticking point", metrics.stickingPoint?.describe() ?: "no sticking point", MetricKind.VELOCITY, level)
+    DetailRow("Second peak", metrics.secondPeak?.describe() ?: "—", MetricKind.VELOCITY, level)
+    DetailRow("Drift", driftText(metrics, lifterFacesRight), MetricKind.HEIGHT, level)
     DetailRow(
         "Lowering",
         if (metrics.eccentricDurationMs != null && metrics.peakEccentricVelocityMs != null) {
             "%.2f s · peak %s m/s".format(metrics.eccentricDurationMs / 1000.0, formatSpeed(metrics.peakEccentricVelocityMs))
-        } else "not in the clip"
+        } else "not in the clip",
+        MetricKind.VELOCITY, level
     )
 }
 
@@ -65,9 +69,8 @@ private fun driftText(m: RepMetrics, facesRight: Boolean): String {
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
+private fun DetailRow(label: String, value: String, kind: MetricKind, level: ConfidenceLevel) {
+    ConfidenceMetricRow(
+        label, value, kind, level, valueColor = Color.White, labelColor = Color.White.copy(alpha = 0.7f), verticalPadding = 3
+    )
 }

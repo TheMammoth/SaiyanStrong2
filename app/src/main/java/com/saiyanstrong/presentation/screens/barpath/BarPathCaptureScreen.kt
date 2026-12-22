@@ -70,7 +70,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.GyroTimeline
+import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.util.MetricKind
+import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.DangerRed
@@ -194,7 +198,8 @@ fun BarPathCaptureScreen(
                 CaptureStep.RESULTS -> ResultsStep(
                     analysis = uiState.analysis,
                     repResults = uiState.repResults,
-                    cameraWarning = uiState.cameraWarning,
+                    confidence = uiState.confidence,
+                    hasWeight = uiState.hasWeight,
                     scaleLabel = uiState.scaleLabel,
                     calibrationFrame = uiState.calibrationFrame,
                     trackedSamples = uiState.trackedSamples,
@@ -755,7 +760,8 @@ private const val EDGE_GRAB_DP = 28
 private fun ResultsStep(
     analysis: BarPathAnalysis?,
     repResults: List<RepResult> = emptyList(),
-    cameraWarning: String? = null,
+    confidence: MeasurementConfidence? = null,
+    hasWeight: Boolean = true,
     scaleLabel: String? = null,
     calibrationFrame: Bitmap? = null,
     trackedSamples: List<BarPathSample> = emptyList(),
@@ -783,12 +789,14 @@ private fun ResultsStep(
     // The rep whose details are on screen (best rep until another is tapped) — its Coach summary.
     val shownRep = selected ?: repResults.maxByOrNull { it.analysis.meanConcentricVelocityMs }
     LaunchedEffect(shownRep?.index, lifterFacesRight) { shownRep?.let { onCoachSummaryNeeded(it.index) } }
+    val level = confidence?.level ?: ConfidenceLevel.GREEN
+    var showConfidenceSheet by remember { mutableStateOf(false) }
+    if (showConfidenceSheet && confidence != null) {
+        ConfidenceSheet(confidence, onDismiss = { showConfidenceSheet = false })
+    }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        if (cameraWarning != null) {
-            Text(
-                "⚠ $cameraWarning", color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
+        if (confidence != null) {
+            ConfidenceChip(level, onClick = { showConfidenceSheet = true }, modifier = Modifier.padding(bottom = 10.dp))
         }
         scaleLabel?.let {
             Text(
@@ -798,7 +806,7 @@ private fun ResultsStep(
         }
         val repMetrics = repResults.mapNotNull { it.analysis.metrics }
         if (videoPath != null && repMetrics.isNotEmpty() && trackedSamples.size >= 2) {
-            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs)
+            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs, level)
             Spacer(Modifier.height(16.dp))
         } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
@@ -822,24 +830,26 @@ private fun ResultsStep(
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {
-            SetResultsSection(repResults, selectedIndex = selected?.index, onSelect = { selectedIndex = it })
+            SetResultsSection(repResults, selectedIndex = selected?.index, level = level, onSelect = { selectedIndex = it })
             Spacer(Modifier.height(16.dp))
             Text(
                 "BEST REP", color = PowerAmber, fontSize = 11.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        ResultRow("Peak velocity", "${formatSpeed(analysis.peakVelocityMs)} m/s")
-        ResultRow("Mean concentric velocity", "${formatSpeed(analysis.meanConcentricVelocityMs)} m/s")
-        ResultRow("Zone", analysis.velocityZone.label)
-        ResultRow("Peak power", "%.0f W".format(analysis.peakPowerWatts))
-        ResultRow("Mean power", "%.0f W".format(analysis.meanPowerWatts))
-        ResultRow("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm))
-        ResultRow("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm))
+        ConfidenceMetricRow("Peak velocity", "${formatSpeed(analysis.peakVelocityMs)} m/s", MetricKind.VELOCITY, level)
+        ConfidenceMetricRow(
+            "Mean concentric velocity", "${formatSpeed(analysis.meanConcentricVelocityMs)} m/s", MetricKind.VELOCITY, level
+        )
+        ConfidenceMetricRow("Zone", analysis.velocityZone.label, MetricKind.VELOCITY, level)
+        ConfidenceMetricRow("Peak power", "%.0f W".format(analysis.peakPowerWatts), MetricKind.POWER, level, hasWeight)
+        ConfidenceMetricRow("Mean power", "%.0f W".format(analysis.meanPowerWatts), MetricKind.POWER, level, hasWeight)
+        ConfidenceMetricRow("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm), MetricKind.HEIGHT, level)
+        ConfidenceMetricRow("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm), MetricKind.HEIGHT, level)
         (selected?.analysis ?: analysis).metrics?.let { metrics ->
             RepDetailsSection(
                 title = selected?.let { "REP ${it.index} DETAILS" } ?: if (isSet) "BEST REP DETAILS" else "REP DETAILS",
-                metrics = metrics, lifterFacesRight = lifterFacesRight, onToggleFacing = onToggleFacing
+                metrics = metrics, level = level, lifterFacesRight = lifterFacesRight, onToggleFacing = onToggleFacing
             )
         }
 
@@ -886,16 +896,21 @@ private fun CoachSummaryCard(title: String, summary: String) {
 /** Per-rep list + a velocity-drop chart for a multi-rep set — the set's velocity curve is the core
  * VBT signal (velocity falling across reps = fatigue). */
 @Composable
-private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, onSelect: (Int) -> Unit) {
+private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level: ConfidenceLevel, onSelect: (Int) -> Unit) {
+    val hidden = level == ConfidenceLevel.RED
     Text(
-        "SET — ${reps.size} REPS", color = NeonGreen, fontSize = 13.sp,
+        "SET — ${reps.size} REPS" + if (level == ConfidenceLevel.AMBER) " · est." else "", color = NeonGreen, fontSize = 13.sp,
         fontWeight = FontWeight.Black, letterSpacing = 1.sp
     )
     Spacer(Modifier.height(8.dp))
-    VelocityDropChart(
-        reps.map { it.analysis.meanConcentricVelocityMs.toFloat() },
-        modifier = Modifier.fillMaxWidth().height(120.dp)
-    )
+    if (hidden) {
+        Text(REASON_PHONE_MOVED, color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp)
+    } else {
+        VelocityDropChart(
+            reps.map { it.analysis.meanConcentricVelocityMs.toFloat() },
+            modifier = Modifier.fillMaxWidth().height(120.dp)
+        )
+    }
     Spacer(Modifier.height(8.dp))
     reps.forEach { rep ->
         Row(
@@ -903,9 +918,9 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, onSele
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            Text("pk %.2f".format(rep.analysis.peakVelocityMs), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.9f))
-            Text("%.0f cm".format(rep.analysis.rangeOfMotionCm), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.8f))
+            Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text(if (hidden) "—" else "pk %.2f".format(rep.analysis.peakVelocityMs), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.9f))
+            Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.weight(0.8f))
         }
     }
 }
@@ -967,14 +982,6 @@ private fun TrackedPathPreview(frame: Bitmap, samples: List<BarPathSample>, modi
             points.firstOrNull()?.let { drawCircle(color = NeonGreen, radius = 8f, center = it) }
             points.lastOrNull()?.let { drawCircle(color = DangerRed, radius = 8f, center = it) }
         }
-    }
-}
-
-@Composable
-private fun ResultRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-        Text(value, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
     }
 }
 

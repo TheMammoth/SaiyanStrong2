@@ -16,7 +16,6 @@ import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.util.barpath.PlateCircleDetector
 import com.saiyanstrong.util.barpath.metersPerPixel
 import com.saiyanstrong.util.barpath.scaleLabel
-import com.saiyanstrong.util.barpath.cameraStabilityWarning
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.LiftPhase
 import com.saiyanstrong.domain.util.LockOnTracker
@@ -24,6 +23,9 @@ import com.saiyanstrong.domain.util.ReticleState
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.barpath.BarPathFrameTracker
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.util.barpath.LiveFrameResult
 import com.saiyanstrong.util.barpath.LiveTrackEvent
 import com.saiyanstrong.util.barpath.MarkerColorProfile
@@ -112,8 +114,10 @@ data class BarPathCaptureUiState(
     val analysis: BarPathAnalysis? = null,
     /** Per-rep results for a multi-rep set (empty for a single-rep clip, where [analysis] is used). */
     val repResults: List<RepResult> = emptyList(),
-    /** Shown on the results screen when too many frames had unreliable camera-motion correction. */
-    val cameraWarning: String? = null,
+    /** How far the numbers can be trusted (camera shift, rejected frames, inliers in the lift window). */
+    val confidence: MeasurementConfidence? = null,
+    /** A weight is known for this analysis (power needs it). */
+    val hasWeight: Boolean = false,
     val trackedSamples: List<BarPathSample> = emptyList(),
     // Per-frame path + video dimensions for the (ephemeral, in-session) replay overlay.
     val trackedFrames: List<TrackedFrame> = emptyList(),
@@ -853,7 +857,10 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null,
-                    cameraWarning = cameraStabilityWarning(samples, reps.mapNotNull { r -> r.analysis.metrics }),
+                    confidence = MeasurementConfidenceCalculator.compute(
+                        samples, reps.mapNotNull { r -> r.analysis.metrics }, it.videoWidthPx, it.videoHeightPx
+                    ),
+                    hasWeight = massKg > 0.0,
                     scaleLabel = scaleLabel(mPerPx),
                     analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,
                     coachSummaries = emptyMap()
@@ -867,8 +874,10 @@ class BarPathCaptureViewModel @Inject constructor(
      * cache) a short coaching summary for it. Any failure just leaves the card hidden.
      */
     fun onCoachSummaryNeeded(repIndex: Int) {
-        if (!coachSummaryRequested.add(repIndex)) return
         val state = _uiState.value
+        // No coaching read-out on numbers we don't trust.
+        if (state.confidence?.level == ConfidenceLevel.RED) return
+        if (!coachSummaryRequested.add(repIndex)) return
         val metrics = state.repResults.firstOrNull { it.index == repIndex }?.analysis?.metrics
             ?: state.analysis?.metrics?.takeIf { state.repResults.isEmpty() }
             ?: return
@@ -918,7 +927,8 @@ class BarPathCaptureViewModel @Inject constructor(
                     romMeters = analysis.rangeOfMotionCm / 100.0,
                     tutSeconds = tutSeconds,
                     dateMs = System.currentTimeMillis(),
-                    metrics = metrics
+                    metrics = metrics,
+                    confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN
                 )
             )
             sessionShareImageSaver.share(bitmap, "saiyanstrong-rep.png")
@@ -940,7 +950,8 @@ class BarPathCaptureViewModel @Inject constructor(
                 exerciseId = exerciseId,
                 trimStartUs = state.trimStartUs(),
                 trimEndUs = if (state.trimEndMs > 0) state.trimEndMs * 1000 else state.videoDurationMs * 1000,
-                reps = saved
+                reps = saved,
+                confidence = state.confidence
             )
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update { it.copy(isSaved = true) }

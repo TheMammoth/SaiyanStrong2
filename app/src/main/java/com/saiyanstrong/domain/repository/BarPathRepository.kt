@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.BarPathAnalysis
+import com.saiyanstrong.domain.util.MeasurementConfidence
 import kotlinx.coroutines.flow.Flow
 
 interface BarPathRepository {
@@ -14,7 +15,8 @@ interface BarPathRepository {
         exerciseId: Int,
         trimStartUs: Long,
         trimEndUs: Long,
-        reps: List<BarPathAnalysis>
+        reps: List<BarPathAnalysis>,
+        confidence: MeasurementConfidence? = null
     )
     fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?>
     fun getBarPathMetricsForSets(setLogIds: List<Long>): Flow<Map<Long, BarPathAnalysis>>
