@@ -13,6 +13,8 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val themeViewModel: com.saiyanstrong.presentation.theme.ThemeViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val activity = this
@@ -52,7 +56,8 @@ class MainActivity : ComponentActivity() {
         }
         PendingRecapNavigation.takeFrom(intent)
         setContent {
-            SaiyanTheme {
+            val stage by themeViewModel.stage.collectAsStateWithLifecycle()
+            SaiyanTheme(stage = stage) {
                 NavGraph()
             }
         }

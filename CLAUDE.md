@@ -27,8 +27,9 @@ activates as a user performs each exercise.
    place that converts a `Double` to a display string. No screen formats kg inline.
 
 3. **No hardcoded colors.** Use only `MaterialTheme.colorScheme.*` or tokens from
-   `SaiyanTheme.kt`. The theme is dark industrial — matte black backgrounds, neon
-   green accents (`#39FF14`), amber/orange for power-level indicators.
+   `Color.kt` / `SaiyanTheme.kt`. The theme is "Saiyan armor + ki aura": crimson-black
+   backgrounds, ki-gold accent that follows the user's Saiyan stage (`LocalSaiyanAccent`),
+   gi orange for the main action, scouter green for measured numbers only.
 
 4. **StateFlow everywhere.** ViewModels expose `StateFlow<UiState>`, never
    `LiveData`. Screens collect with `collectAsStateWithLifecycle()`.
@@ -447,19 +448,30 @@ Seeder runs in `SaiyanStrongApp.onCreate()` via an IO coroutine.
 
 ## Theme (SaiyanTheme.kt)
 
-Dark-only theme. Key color tokens:
+Dark-only theme, "Saiyan armor + ki aura" (UI restyle, v0.84.0+). Tokens (`Color.kt`):
 
 ```kotlin
-val NeonGreen    = Color(0xFF39FF14)   // primary accent, muscle highlights
-val PowerAmber   = Color(0xFFF5A623)   // power level, evolution indicators
-val MatteBlack   = Color(0xFF0D0D0D)   // surface background
-val SaiyanGray   = Color(0xFF1A1A1A)   // card surfaces
-val TelemetryGreen = Color(0xFF00FF41) // monospace telemetry log text
-val DangerRed    = Color(0xFFFF3B3B)   // RPE warnings, overtraining flag
+val Void         = Color(0xFF14080B)   // background, crimson-black
+val Armor        = Color(0xFF22101A)   // cards, sheets
+val ArmorRaised  = Color(0xFF2E1622)   // tiles/inputs inside cards
+val KiGold       = Color(0xFFFFC83D)   // accent at SSJ1–SSJ3
+val GiOrange     = Color(0xFFFF7A1A)   // the one main action per screen (SaiyanButton)
+val ScouterGreen = Color(0xFF5CFF8A)   // measured numbers only
+val Danger       = Color(0xFFFF4D4D)   // delete, failure, warnings
+val TextHigh     = Color(0xFFF7EDE4)   // text; TextMuted 0xFFB59A92 secondary
 ```
 
-All screens use `MaterialTheme.colorScheme.*`. The dark color scheme is injected
-via `SaiyanTheme { }` in `MainActivity`.
+Stage accent: `accentFor(stage)` — Base white-blue `AccentBase`, SSJ1–3 `KiGold`, God crimson
+`AccentGod`, Ultra silver `AccentUltra`. `ThemeViewModel` feeds the stage to `SaiyanTheme(stage)` in
+`MainActivity`; read it via `LocalSaiyanAccent.current` or `colorScheme.primary`. Legacy names
+(`NeonGreen`, `PowerAmber`, `MatteBlack`, `SaiyanGray`, `TelemetryGreen`, `DangerRed`) are aliases of
+the new tokens until every screen is moved over.
+
+Type (`Type.kt`): Bangers (screen titles / big moments, capitals) + Chakra Petch (everything else);
+five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/13 sp) + `Number`
+(tabular figures). Nothing below 12 sp. Labels in sentence case. Shapes (`Shapes.kt`): `ArmorShape`
+(cut corners) for cards, `ButtonShape`, `ChipShape`. Shared pieces in `components/SaiyanKit.kt`:
+`ScreenHeader`, `SectionTitle`, `ArmorCard`, `SecondaryButton`, `StatTile`/`StatRow`, `SaiyanChip`.
 
 ---
 
@@ -3912,6 +3924,20 @@ _(Claude Code appends here after each completed task)_
   "Data safety" draft. Note "Analysis runs on your phone. Your videos stay on your phone." on the
   confirm and analysis screens. Regression tests (Prompt 11.3) not run — per the user's rules. Build only verified.
 - [x] Release v0.83.0: Prompt 11. versionCode 116, versionName 0.83.0.
+
+- [x] UI restyle step 1 — foundation (v0.84.0), "Saiyan armor + ki aura". New palette in `Color.kt`
+  (Void crimson-black, Armor cards, KiGold accent, GiOrange main action, ScouterGreen measured numbers,
+  Danger, TextHigh/TextMuted); old token names are aliases so the whole app shifts at once. Stage accent:
+  `ThemeViewModel` (GetEvolutionStageUseCase) → `SaiyanTheme(stage)` in MainActivity → `LocalSaiyanAccent`
+  + `colorScheme.primary` (Base white-blue, SSJ1–3 gold, God crimson, Ultra silver; snaps on first load,
+  animates 1.2 s when the user evolves). Fonts bundled in `res/font` (OFL, licence in
+  `docs/fonts-OFL.txt`): Bangers (titles) + Chakra Petch (everything else, now the default text font);
+  `SaiyanType` 34/22/17/15/13 sp + tabular `Number`. `Shapes.kt`: cut-corner `ArmorShape` cards,
+  `ButtonShape`, `ChipShape`, wired as M3 shapes. `SaiyanButton` = filled gi-orange main action.
+  `components/SaiyanKit.kt`: ScreenHeader, SectionTitle, ArmorCard, SecondaryButton, StatTile/StatRow,
+  SaiyanChip, SaiyanSpacing. Screens not yet rebuilt (steps 2–6: Home + 5-tab bar, Workout, History/
+  Exercises/Body/Recaps, video analysis, Settings/Coach/Onboarding). Build only verified.
+- [x] Release v0.84.0: UI step 1. versionCode 117, versionName 0.84.0.
 
 ## Next session — VBT open items (as of 2026-12-20)
 

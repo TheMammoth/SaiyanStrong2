@@ -1,6 +1,5 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +21,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ButtonShape
+import com.saiyanstrong.presentation.theme.GiOrange
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.SaiyanGray
@@ -55,18 +60,18 @@ fun SaiyanButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
+    // The one main action on a screen: filled gi orange (see SaiyanKit for the secondary style).
     Button(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MatteBlack,
-            contentColor = Color.White,
-            disabledContainerColor = SaiyanGray,
-            disabledContentColor = Color.White.copy(alpha = 0.4f)
+            containerColor = GiOrange,
+            contentColor = Void,
+            disabledContainerColor = ArmorRaised,
+            disabledContentColor = TextMuted
         ),
-        border = BorderStroke(1.dp, if (enabled) NeonGreen else NeonGreen.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(6.dp),
-        modifier = modifier,
+        shape = ButtonShape,
+        modifier = modifier.heightIn(min = 52.dp),
         content = content
     )
 }
