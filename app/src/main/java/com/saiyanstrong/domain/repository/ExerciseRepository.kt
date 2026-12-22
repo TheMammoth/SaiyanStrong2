@@ -1,11 +1,12 @@
 package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import kotlinx.coroutines.flow.Flow
 
 interface ExerciseRepository {
     fun getAllExercises(): Flow<List<Exercise>>
     fun getExerciseById(exerciseId: Int): Flow<Exercise?>
-    fun getExerciseUsageCounts(): Flow<Map<Int, Int>>
+    fun getExerciseUsage(): Flow<Map<Int, ExerciseUsage>>
     suspend fun setRestTimerSec(exerciseId: Int, seconds: Int?)
 }

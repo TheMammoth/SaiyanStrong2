@@ -8,6 +8,7 @@ import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -78,6 +79,9 @@ class HomeViewModel @Inject constructor(
 
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val exerciseUsage: StateFlow<Map<Int, ExerciseUsage>> = exerciseRepository.getExerciseUsage()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val barPathQuota: StateFlow<BarPathQuota> = getBarPathQuotaUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarPathQuota(0, isUnlimited = false))

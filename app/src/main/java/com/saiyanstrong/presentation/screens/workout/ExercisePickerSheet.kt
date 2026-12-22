@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.ExerciseUsage
+import com.saiyanstrong.presentation.components.rankedExerciseItems
+import com.saiyanstrong.domain.util.ExerciseRanker
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -50,27 +53,24 @@ import com.saiyanstrong.domain.model.ExerciseCategory
 @Composable
 fun ExercisePickerSheet(
     exercises: List<Exercise>,
-    usageCounts: Map<Int, Int> = emptyMap(),
+    usage: Map<Int, ExerciseUsage> = emptyMap(),
     onExerciseSelected: (Exercise) -> Unit,
     onDismiss: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<ExerciseCategory?>(null) }
-    var sortByUsage by remember { mutableStateOf(true) }
+    var alphabetical by remember { mutableStateOf(false) }
+    val nowMs = remember { System.currentTimeMillis() }
 
-    val filtered = remember(exercises, searchQuery, selectedCategory, sortByUsage) {
-        exercises
-            .filter { ex ->
-                (searchQuery.isBlank() || ex.name.contains(searchQuery.trim(), ignoreCase = true)) &&
-                (selectedCategory == null || ex.category == selectedCategory)
-            }
-            .let { list ->
-                if (sortByUsage)
-                    list.sortedWith(compareByDescending<Exercise> { usageCounts[it.id] ?: 0 }.thenBy { it.name })
-                else
-                    list.sortedBy { it.name }
-            }
+    // Smart order: recently used → done before → popular lifts → A–Z. Search keeps that order
+    // inside each match group (see ExerciseRanker).
+    val ranked = remember(exercises, usage, searchQuery, selectedCategory, alphabetical) {
+        ExerciseRanker.rank(
+            exercises = exercises.filter { selectedCategory == null || it.category == selectedCategory },
+            usage = usage, query = searchQuery, nowMs = nowMs, alphabetical = alphabetical
+        )
     }
+    val showSections = searchQuery.isBlank() && !alphabetical
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -118,8 +118,7 @@ fun ExercisePickerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
-                    item { SaiyanChip("Recent", sortByUsage, { sortByUsage = true }) }
-                    item { SaiyanChip("A–Z", !sortByUsage, { sortByUsage = false }) }
+                    item { SaiyanChip("A–Z", alphabetical, { alphabetical = !alphabetical }) }
                     item { SaiyanChip("All", selectedCategory == null, { selectedCategory = null }) }
                     items(ExerciseCategory.entries.toList()) { category ->
                         SaiyanChip(category.name.lowercase().replaceFirstChar { it.uppercase() }, selectedCategory == category, {
@@ -129,7 +128,7 @@ fun ExercisePickerSheet(
                 }
 
                 Text(
-                    if (filtered.size == 1) "1 exercise" else "${filtered.size} exercises",
+                    if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
                     style = SaiyanType.Small, color = TextMuted,
                     modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
                 )
@@ -139,47 +138,9 @@ fun ExercisePickerSheet(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(filtered, key = { it.id }) { exercise ->
-                        ExercisePickerRow(
-                            exercise = exercise,
-                            usageCount = usageCounts[exercise.id] ?: 0,
-                            onSelected = { onExerciseSelected(exercise) }
-                        )
-                        HorizontalDivider(color = Hairline, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen))
-                    }
+                    rankedExerciseItems(ranked, usage, nowMs, showSections) { exercise -> onExerciseSelected(exercise) }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ExercisePickerRow(
-    exercise: Exercise,
-    usageCount: Int,
-    onSelected: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onSelected() }
-            .padding(horizontal = SaiyanSpacing.Screen, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(exercise.name, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = TextHigh)
-            Text(
-                exercise.category.name.lowercase().replaceFirstChar { it.uppercase() } + ", " +
-                    exercise.primaryMuscles.first().name.replace('_', ' ').lowercase(),
-                style = SaiyanType.Small, color = TextMuted
-            )
-        }
-        if (usageCount > 0) {
-            Text(
-                "${usageCount}×",
-                style = SaiyanType.Small, color = TextMuted,
-                modifier = Modifier.clip(ChipShape).background(ArmorRaised).padding(horizontal = 8.dp, vertical = 4.dp)
-            )
         }
     }
 }

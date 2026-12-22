@@ -59,6 +59,7 @@ import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.usecase.BarPathQuota
@@ -106,6 +107,7 @@ fun HomeScreen(
     val downloadState by viewModel.downloadState.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val exerciseUsage by viewModel.exerciseUsage.collectAsStateWithLifecycle()
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -147,6 +149,7 @@ fun HomeScreen(
         onRetryUpdateCheck = viewModel::retryUpdateCheck,
         onLogBodyWeight = viewModel::onLogBodyWeight,
         exercises = exercises,
+        exerciseUsage = exerciseUsage,
         barPathQuota = barPathQuota,
         onStartBarPathAnalysis = onStartBarPathAnalysis,
         onOpenCoachUpgrade = onOpenCoachUpgrade,
@@ -171,6 +174,7 @@ internal fun HomeContent(
     dotsScore: Double? = null,
     onLogBodyWeight: (Double) -> Unit = {},
     exercises: List<Exercise> = emptyList(),
+    exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
     barPathQuota: BarPathQuota = BarPathQuota(0, isUnlimited = false),
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
     onOpenCoachUpgrade: () -> Unit = {},
@@ -184,6 +188,7 @@ internal fun HomeContent(
     if (showExercisePicker) {
         ExercisePickerSheet(
             exercises = exercises,
+            usage = exerciseUsage,
             onExerciseSelected = { exercise ->
                 showExercisePicker = false
                 onStartBarPathAnalysis(exercise.id)

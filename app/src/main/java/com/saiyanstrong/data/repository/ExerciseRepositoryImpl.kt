@@ -4,6 +4,7 @@ import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
 import com.saiyanstrong.data.mapper.toDomain
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,8 +23,8 @@ class ExerciseRepositoryImpl @Inject constructor(
     override fun getExerciseById(exerciseId: Int): Flow<Exercise?> =
         exerciseDao.getById(exerciseId).map { it?.toDomain() }
 
-    override fun getExerciseUsageCounts(): Flow<Map<Int, Int>> =
-        exerciseLogDao.getUsageCounts().map { list -> list.associate { it.exerciseId to it.count } }
+    override fun getExerciseUsage(): Flow<Map<Int, ExerciseUsage>> =
+        exerciseLogDao.getUsage().map { rows -> rows.associate { it.exerciseId to ExerciseUsage(it.count, it.lastUsedMs) } }
 
     override suspend fun setRestTimerSec(exerciseId: Int, seconds: Int?) =
         exerciseDao.updateRestTimer(exerciseId, seconds)

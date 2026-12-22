@@ -4012,6 +4012,19 @@ _(Claude Code appends here after each completed task)_
   or abandoned. Existing piles are freed on the first start of v0.89.1. Build only verified.
 - [x] Release v0.89.1. versionCode 123, versionName 0.89.1.
 
+- [x] Smarter exercise list + search (v0.90.0), release 1 of 3 after a web/GitHub look at Strong, Hevy and
+  open-source Compose loggers. New pure `domain/util/ExerciseRanker`: empty search → Recently used (last
+  30 days) → Done before (by count, then last used) → Popular lifts (fixed `POPULAR` name list, must match
+  ExerciseSeeder) → A–Z, with section headings. Search: word-based, any order, brackets/dashes ignored,
+  plural finds singular, joined words ("pullup"), shorthand (ohp, rdl, sldl, bp, dl, db, bb, kb, ghr);
+  match quality (name starts with query → every word starts a name word → found anywhere) first, then the
+  same usage order. "A–Z" chip switches to plain alphabetical. Shared `components/ExerciseList.kt`
+  (`rankedExerciseItems`, rows "12× · 3 days ago") used by the Exercises tab, the workout picker and the
+  Home video-analysis picker (now also gets usage). DAO `getUsage()` (count + MAX(sessions.date_ms))
+  replaces `getUsageCounts`; `ExerciseUsage` model; repo `getExerciseUsage()`. No Room change. Tests
+  written, NOT run: ExerciseRankerTest (8). Build only verified.
+- [x] Release v0.90.0. versionCode 124, versionName 0.90.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

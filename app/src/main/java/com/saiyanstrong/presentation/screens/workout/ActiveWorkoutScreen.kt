@@ -254,7 +254,7 @@ internal fun ActiveWorkoutContent(
     if (uiState.isExercisePickerVisible) {
         ExercisePickerSheet(
             exercises = uiState.availableExercises,
-            usageCounts = uiState.exerciseUsageCounts,
+            usage = uiState.exerciseUsage,
             onExerciseSelected = onExerciseSelected,
             onDismiss = onExercisePickerDismissed
         )

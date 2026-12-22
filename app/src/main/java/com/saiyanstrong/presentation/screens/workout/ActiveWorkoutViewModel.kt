@@ -14,6 +14,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -43,7 +44,7 @@ private const val REST_DURATION_SECONDS = 90
 data class ActiveWorkoutUiState(
     val exerciseLogs: List<ExerciseLog> = emptyList(),
     val availableExercises: List<Exercise> = emptyList(),
-    val exerciseUsageCounts: Map<Int, Int> = emptyMap(),
+    val exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
     val previousPerformance: Map<Int, List<SetLog>> = emptyMap(),
     val pendingSetCounts: Map<Int, Int> = emptyMap(),  // exerciseId → visible pending row count
     val restTimerForExerciseId: Int? = null,
@@ -93,9 +94,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     init {
         combine(
             exerciseRepository.getAllExercises(),
-            exerciseRepository.getExerciseUsageCounts()
-        ) { exercises, usageCounts ->
-            _uiState.update { it.copy(availableExercises = exercises, exerciseUsageCounts = usageCounts) }
+            exerciseRepository.getExerciseUsage()
+        ) { exercises, usage ->
+            _uiState.update { it.copy(availableExercises = exercises, exerciseUsage = usage) }
         }.launchIn(viewModelScope)
 
         userRepository.getDefaultRestSeconds()

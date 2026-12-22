@@ -7,9 +7,10 @@ import androidx.room.Query
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import kotlinx.coroutines.flow.Flow
 
-data class ExerciseUsageCount(
+data class ExerciseUsageRow(
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
-    val count: Int
+    val count: Int,
+    @ColumnInfo(name = "last_used_ms") val lastUsedMs: Long
 )
 
 @Dao
@@ -41,6 +42,11 @@ interface ExerciseLogDao {
     """)
     suspend fun getMostRecentExerciseLogId(exerciseId: Int): Long?
 
-    @Query("SELECT exercise_id, COUNT(*) as count FROM exercise_logs GROUP BY exercise_id")
-    fun getUsageCounts(): Flow<List<ExerciseUsageCount>>
+    @Query("""
+        SELECT el.exercise_id, COUNT(*) AS count, MAX(s.date_ms) AS last_used_ms
+        FROM exercise_logs el
+        INNER JOIN sessions s ON el.session_id = s.id
+        GROUP BY el.exercise_id
+    """)
+    fun getUsage(): Flow<List<ExerciseUsageRow>>
 }
