@@ -24,6 +24,10 @@ interface BarPathRepository {
     fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>>
     /** The last analysed set of [exerciseId] at [massKg] (±2.5 kg) before [beforeMs], not [excludeId]. */
     suspend fun getPreviousSameWeight(exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long): com.saiyanstrong.domain.model.PreviousSetSpeed?
+    /** (weight, fastest rep mean velocity) per Measured/Estimated analysis of [exerciseId] since [sinceMs]. */
+    suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long): List<com.saiyanstrong.domain.util.LoadVelocityPoint>
+    /** Mean velocities of analysed RPE-10 singles of [exerciseId]. */
+    suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double>
     suspend fun deleteVideoAnalysis(id: Long)
     /** Drops workout analyses whose workout was never saved, then returns every media path still in use. */
     suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String>

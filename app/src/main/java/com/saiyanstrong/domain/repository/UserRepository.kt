@@ -28,6 +28,10 @@ interface UserRepository {
     /** Target speed loss for [exerciseId] in percent (default 20). */
     fun getVelocityLossTargetPct(exerciseId: Int): Flow<Int>
     suspend fun setVelocityLossTargetPct(exerciseId: Int, percent: Int)
+    /** Minimum velocity threshold per lift (default or edited) and whether "Learn my MVT" is on. */
+    fun getMvtSettings(): Flow<Map<com.saiyanstrong.domain.util.MvtLift, com.saiyanstrong.domain.model.MvtSetting>>
+    suspend fun setMvt(lift: com.saiyanstrong.domain.util.MvtLift, mvtMs: Double)
+    suspend fun setLearnMvt(lift: com.saiyanstrong.domain.util.MvtLift, learn: Boolean)
     fun getPathColorBySpeed(): Flow<Boolean>
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
     suspend fun setLifterFacesRight(facesRight: Boolean)

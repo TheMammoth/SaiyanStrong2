@@ -72,6 +72,7 @@ fun ExerciseDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }  // default ABOUT
 
     Scaffold { padding ->
@@ -133,7 +134,7 @@ fun ExerciseDetailScreen(
 
             when (selectedTab) {
                 0 -> AboutTab(uiState, media)
-                1 -> ChartsTab(uiState)
+                1 -> ChartsTab(uiState, speedE1rm)
                 2 -> RecordsTab(uiState)
                 else -> HistoryTab(uiState)
             }
@@ -242,8 +243,9 @@ private fun FlipBookImage(imageUrls: List<String>) {
 // ── CHARTS ────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun ChartsTab(uiState: ExerciseDetailUiState) {
-    if (uiState.e1RmChart.size < 2) {
+private fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) {
+    val hasCharts = uiState.e1RmChart.size >= 2
+    if (!hasCharts && speedE1rm == null) {
         EmptyTabMessage("Log this lift in at least two sessions to unlock charts.")
         return
     }
@@ -252,6 +254,11 @@ private fun ChartsTab(uiState: ExerciseDetailUiState) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        speedE1rm?.let { item { SpeedE1rmCard(it) } }
+        if (!hasCharts) {
+            item { Text("Log this lift in at least two sessions to unlock the other charts.", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp) }
+            return@LazyColumn
+        }
         item { ChartCard("BEST SET (EST. 1RM)", uiState.e1RmChart) }
         item { ChartCard("BEST SET (MAX WEIGHT)", uiState.weightChart) }
         item { ChartCard("SESSION VOLUME (KG)", uiState.volumeChart) }

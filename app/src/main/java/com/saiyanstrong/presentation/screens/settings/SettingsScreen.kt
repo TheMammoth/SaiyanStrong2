@@ -66,6 +66,7 @@ fun SettingsScreen(
     val downloadState by viewModel.downloadState.collectAsStateWithLifecycle()
     val useFemaleDots by viewModel.useFemaleDotsFormula.collectAsStateWithLifecycle()
     val defaultRestSeconds by viewModel.defaultRestSeconds.collectAsStateWithLifecycle()
+    val mvtSettings by viewModel.mvtSettings.collectAsStateWithLifecycle()
     val restTimerSoundsEnabled by viewModel.restTimerSoundsEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
     val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
@@ -312,6 +313,11 @@ fun SettingsScreen(
                 Text(
                     "Tap to switch. Plays a tick at 3s left and a gong when the rest timer hits 0.",
                     color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+                )
+                MvtSettingsSection(
+                    settings = mvtSettings,
+                    onChange = viewModel::onChangeMvt,
+                    onToggleLearn = viewModel::onToggleLearnMvt
                 )
 
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))

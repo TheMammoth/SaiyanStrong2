@@ -30,6 +30,8 @@ private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_arc
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
+private val MVT_OVERRIDES = stringPreferencesKey("mvt_overrides")
+private val MVT_LEARN = stringPreferencesKey("mvt_learn")
 private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
 private val PATH_COLOR_BY_SPEED              = booleanPreferencesKey("path_color_by_speed")
 private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
@@ -102,6 +104,18 @@ class UserPreferencesDataStore @Inject constructor(
     /** Target speed loss per exercise, "exerciseId:percent,…" (missing = default). */
     val velocityLossTargets: Flow<String> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[VELOCITY_LOSS_TARGETS] ?: "" }
+
+    /** Edited MVTs "LIFT:value,…" and lifts with "Learn my MVT" on "LIFT,…". */
+    val mvtOverrides: Flow<String> = context.userPreferencesDataStore.data.map { it[MVT_OVERRIDES] ?: "" }
+    val mvtLearn: Flow<String> = context.userPreferencesDataStore.data.map { it[MVT_LEARN] ?: "" }
+
+    suspend fun setMvtOverrides(encoded: String) {
+        context.userPreferencesDataStore.edit { it[MVT_OVERRIDES] = encoded }
+    }
+
+    suspend fun setMvtLearn(encoded: String) {
+        context.userPreferencesDataStore.edit { it[MVT_LEARN] = encoded }
+    }
 
     suspend fun setVelocityLossTargets(encoded: String) {
         context.userPreferencesDataStore.edit { preferences ->

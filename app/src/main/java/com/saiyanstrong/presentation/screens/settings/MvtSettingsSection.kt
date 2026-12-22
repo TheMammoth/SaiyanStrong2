@@ -1,0 +1,56 @@
+package com.saiyanstrong.presentation.screens.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saiyanstrong.domain.model.MvtSetting
+import com.saiyanstrong.domain.util.MvtLift
+import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.SaiyanGray
+
+/** Settings → TRAINING: the minimum velocity threshold per lift and "Learn my MVT". */
+@Composable
+internal fun MvtSettingsSection(
+    settings: Map<MvtLift, MvtSetting>,
+    onChange: (MvtLift, Double) -> Unit,
+    onToggleLearn: (MvtLift) -> Unit,
+) {
+    val muted = Color.White.copy(alpha = 0.55f)
+    Column(
+        Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp)).padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text("Minimum velocity (speed-based e1RM)", color = muted, fontSize = 13.sp)
+        MvtLift.entries.forEach { lift ->
+            val setting = settings[lift] ?: MvtSetting(lift.defaultMvtMs, false)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(lift.label, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onChange(lift, -0.01) }) { Text("−", color = NeonGreen, fontWeight = FontWeight.Black) }
+                Text("%.2f m/s".format(setting.mvtMs), color = NeonGreen, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                TextButton(onClick = { onChange(lift, 0.01) }) { Text("+", color = NeonGreen, fontWeight = FontWeight.Black) }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Learn my MVT (RPE 10 singles)", color = muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onToggleLearn(lift) }) {
+                    Text(if (setting.learn) "ON" else "OFF", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    Text(
+        "The bar speed of a true max. Learning uses your analysed singles logged at RPE 10 when there are any.",
+        color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+    )
+}

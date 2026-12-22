@@ -3869,6 +3869,19 @@ _(Claude Code appends here after each completed task)_
   the analysis, in backups. Tests written, NOT run: VelocityLossTest (4). Build only verified.
 - [x] Release v0.80.0: Prompt 8. versionCode 113, versionName 0.80.0.
 
+- [x] Prompt 9 — Estimated 1RM from bar speed (no Room change). Pure `domain/util/LoadVelocityProfile.kt`:
+  `MvtLift` (deadlift 0.15 / squat 0.30 / flat barbell bench 0.17 / overhead press 0.19 m/s, matched by
+  exercise name like the Home Big Three, incline/decline bench excluded), least-squares line + R²,
+  unlock = 3 loads each ≥ 10% heavier than the last counted, e1RM where the line hits the MVT, ±1 SE by
+  inverse prediction, "rough estimate" when R² < 0.8, no estimate if heavier wasn't slower, learned MVT
+  = median of analysed RPE-10 singles. Data: new DAO queries (weight + stored fastest-rep MCV of
+  GREEN/AMBER analyses, last 90 days; RPE-10 singles via set_logs). `GetSpeedBasedE1rmUseCase`.
+  Exercise detail CHARTS tab: "SPEED-BASED e1RM" card (profile chart points + line + dashed MVT, R², range,
+  "Speed-based e1RM: 262 kg (singles log: 267 kg)" — heaviest logged single; nothing overwritten).
+  Settings → TRAINING: MVT −/+ 0.01 per lift + "Learn my MVT" (DataStore `mvt_overrides`, `mvt_learn`).
+  Tests written, NOT run: LoadVelocityProfileTest (6). Build only verified.
+- [x] Release v0.81.0: Prompt 9. versionCode 114, versionName 0.81.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

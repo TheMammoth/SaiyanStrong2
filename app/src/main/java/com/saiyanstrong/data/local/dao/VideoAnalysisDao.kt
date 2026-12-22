@@ -65,6 +65,24 @@ interface VideoAnalysisDao {
     )
     fun getDuoCandidates(exerciseId: Int): Flow<List<DuoCandidateRow>>
 
+    /** Load-velocity points of [exerciseId] since [sinceMs]: weight + the stored (fastest) rep's mean
+     * velocity, Measured/Estimated analyses with a weight only. */
+    @Query(
+        "SELECT va.mass_kg AS loadKg, MAX(m.mean_concentric_velocity_ms) AS velocityMs FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id WHERE va.exercise_id = :exerciseId " +
+            "AND va.created_at_ms >= :sinceMs AND va.confidence_level IN ('GREEN', 'AMBER') AND va.mass_kg > 0 " +
+            "GROUP BY va.id"
+    )
+    suspend fun getLoadVelocityRows(exerciseId: Int, sinceMs: Long): List<LoadVelocityRow>
+
+    /** Mean velocities of analysed singles of [exerciseId] logged at RPE 10 ("Learn my MVT"). */
+    @Query(
+        "SELECT MAX(m.mean_concentric_velocity_ms) FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id JOIN set_logs s ON s.id = va.set_log_id " +
+            "WHERE va.exercise_id = :exerciseId AND s.reps = 1 AND s.rpe >= 10 GROUP BY va.id"
+    )
+    suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double>
+
     /** The newest analysis of [exerciseId] before [beforeMs] with a weight in [minKg]..[maxKg] and a
      * stored rep-1 speed ("vs last time"). */
     @Query(
@@ -76,3 +94,5 @@ interface VideoAnalysisDao {
 }
 
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)
+
+data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double)

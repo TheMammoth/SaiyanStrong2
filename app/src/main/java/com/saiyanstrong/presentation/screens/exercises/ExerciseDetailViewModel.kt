@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.domain.usecase.GetSpeedBasedE1rmUseCase
+import com.saiyanstrong.domain.usecase.SpeedBasedE1rm
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -79,14 +82,18 @@ internal fun mergeVelocityChart(setLinked: List<ChartPoint>, freestanding: List<
     (setLinked + freestanding.map { ChartPoint(it.createdAtMs, it.analysis.meanConcentricVelocityMs) })
         .sortedBy { it.dateMs }
 
+/** The CHARTS tab's speed-based e1RM card: the estimate plus the singles log's best for comparison. */
+data class SpeedE1rmUi(val data: SpeedBasedE1rm, val singlesMaxKg: Double?)
+
 @HiltViewModel
 class ExerciseDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     exerciseRepository: ExerciseRepository,
-    sessionRepository: SessionRepository,
+    private val sessionRepository: SessionRepository,
     private val barPathRepository: BarPathRepository,
     private val estimateOneRepMaxUseCase: EstimateOneRepMaxUseCase,
-    private val exerciseMediaRepository: ExerciseMediaRepository
+    private val exerciseMediaRepository: ExerciseMediaRepository,
+    private val getSpeedBasedE1rmUseCase: GetSpeedBasedE1rmUseCase,
 ) : ViewModel() {
 
     private val exerciseId: Int = checkNotNull(savedStateHandle["exerciseId"])
@@ -94,10 +101,23 @@ class ExerciseDetailViewModel @Inject constructor(
     private val _media = MutableStateFlow<ExerciseMedia?>(null)
     val media: StateFlow<ExerciseMedia?> = _media.asStateFlow()
 
+    /** Speed-based e1RM card (CHARTS tab); null for lifts without an MVT. */
+    private val _speedE1rm = MutableStateFlow<SpeedE1rmUi?>(null)
+    val speedE1rm: StateFlow<SpeedE1rmUi?> = _speedE1rm.asStateFlow()
+
     init {
         viewModelScope.launch {
             val exercise = exerciseRepository.getExerciseById(exerciseId).filterNotNull().first()
             _media.value = runCatching { exerciseMediaRepository.getMediaFor(exercise.name) }.getOrNull()
+        }
+        viewModelScope.launch {
+            val exercise = exerciseRepository.getExerciseById(exerciseId).filterNotNull().first()
+            val speed = runCatching { getSpeedBasedE1rmUseCase.execute(exerciseId, exercise.name) }.getOrNull() ?: return@launch
+            // The singles log: the heaviest logged single of this exercise.
+            val singlesMax = runCatching {
+                sessionRepository.getExerciseHistory(exerciseId).first().filter { it.reps == 1 }.maxOfOrNull { it.weightKg }
+            }.getOrNull()
+            _speedE1rm.value = SpeedE1rmUi(speed, singlesMax)
         }
     }
 

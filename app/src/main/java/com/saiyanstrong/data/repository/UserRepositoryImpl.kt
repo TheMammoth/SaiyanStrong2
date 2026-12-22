@@ -9,6 +9,9 @@ import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.saiyanstrong.domain.model.MvtSetting
+import com.saiyanstrong.domain.util.MvtLift
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -97,6 +100,33 @@ class UserRepositoryImpl @Inject constructor(
             val id = parts.getOrNull(0)?.toIntOrNull()
             val pct = parts.getOrNull(1)?.toIntOrNull()
             if (id != null && pct != null) id to pct else null
+        }.toMap()
+
+    override fun getMvtSettings(): Flow<Map<MvtLift, MvtSetting>> =
+        combine(userPreferencesDataStore.mvtOverrides, userPreferencesDataStore.mvtLearn) { overrides, learn ->
+            val values = decodeMvt(overrides)
+            val learning = learn.split(',').filter { it.isNotBlank() }.toSet()
+            MvtLift.entries.associateWith { MvtSetting(values[it] ?: it.defaultMvtMs, it.name in learning) }
+        }
+
+    override suspend fun setMvt(lift: MvtLift, mvtMs: Double) {
+        val values = decodeMvt(userPreferencesDataStore.mvtOverrides.first()).toMutableMap()
+        values[lift] = mvtMs
+        userPreferencesDataStore.setMvtOverrides(values.entries.joinToString(",") { "${it.key.name}:${it.value}" })
+    }
+
+    override suspend fun setLearnMvt(lift: MvtLift, learn: Boolean) {
+        val set = userPreferencesDataStore.mvtLearn.first().split(',').filter { it.isNotBlank() }.toMutableSet()
+        if (learn) set += lift.name else set -= lift.name
+        userPreferencesDataStore.setMvtLearn(set.joinToString(","))
+    }
+
+    private fun decodeMvt(encoded: String): Map<MvtLift, Double> =
+        encoded.split(',').mapNotNull { entry ->
+            val parts = entry.split(':')
+            val lift = MvtLift.entries.firstOrNull { it.name == parts.getOrNull(0) }
+            val value = parts.getOrNull(1)?.toDoubleOrNull()
+            if (lift != null && value != null) lift to value else null
         }.toMap()
 
     override fun getPathColorBySpeed(): Flow<Boolean> = userPreferencesDataStore.pathColorBySpeed

@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.domain.model.MvtSetting
+import com.saiyanstrong.domain.util.MvtLift
+import kotlin.math.roundToInt
+
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -174,6 +178,22 @@ class SettingsViewModel @Inject constructor(
 
     val restTimerSoundsEnabled: StateFlow<Boolean> = userRepository.getRestTimerSoundsEnabled()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** Minimum velocity thresholds per lift (speed-based e1RM). */
+    val mvtSettings: StateFlow<Map<MvtLift, MvtSetting>> = userRepository.getMvtSettings()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** −/+ 0.01 m/s, kept within 0.05–0.60. */
+    fun onChangeMvt(lift: MvtLift, deltaMs: Double) {
+        val current = mvtSettings.value[lift]?.mvtMs ?: lift.defaultMvtMs
+        val next = ((current + deltaMs) * 100).roundToInt() / 100.0
+        viewModelScope.launch { userRepository.setMvt(lift, next.coerceIn(0.05, 0.60)) }
+    }
+
+    fun onToggleLearnMvt(lift: MvtLift) {
+        val learn = mvtSettings.value[lift]?.learn ?: false
+        viewModelScope.launch { userRepository.setLearnMvt(lift, !learn) }
+    }
 
     fun onToggleRestTimerSounds(enabled: Boolean) {
         viewModelScope.launch { userRepository.setRestTimerSoundsEnabled(enabled) }

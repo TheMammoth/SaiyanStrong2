@@ -92,6 +92,11 @@ class BarPathRepositoryImpl @Inject constructor(
         return com.saiyanstrong.domain.model.PreviousSetSpeed(v, e.createdAtMs)
     }
 
+    override suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long): List<com.saiyanstrong.domain.util.LoadVelocityPoint> =
+        videoAnalysisDao.getLoadVelocityRows(exerciseId, sinceMs).map { com.saiyanstrong.domain.util.LoadVelocityPoint(it.loadKg, it.velocityMs) }
+
+    override suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double> = videoAnalysisDao.getRpe10SingleVelocities(exerciseId)
+
     override suspend fun deleteVideoAnalysis(id: Long) {
         appDatabase.withTransaction {
             barPathMetricsDao.deleteForAnalysis(id)
