@@ -3882,6 +3882,23 @@ _(Claude Code appends here after each completed task)_
   Tests written, NOT run: LoadVelocityProfileTest (6). Build only verified.
 - [x] Release v0.81.0: Prompt 9. versionCode 114, versionName 0.81.0.
 
+- [x] Prompt 10 — Weekly / monthly recaps with Power Level (no Room change). Pure
+  `domain/util/RecapCalculator.kt`: finished periods (weeks from Monday, months from the 1st, last 12
+  with sessions), sessions/sets/volume, PRs (non-warm-up set beating every earlier e1RM of that exercise;
+  never the first), top-5 best e1RM + change vs before the period, average speed loss over analysed
+  non-warm-up sets, fastest rep per weight per lift, Power Level progress ("Super Saiyan → Super Saiyan
+  2: 64% of the way", evolution called out). Milestones from `assets/recaps/milestones.json`
+  (`MilestoneDef`; types FIRST_ANALYSIS, LIFT_WEIGHT, E1RM_HIGH, SESSIONS_IN_MONTH, POWER_STAGE,
+  TOTAL_SESSIONS — new entries of these types need no code). `GetRecapsUseCase`, `MilestoneRepository`,
+  new DAO `getRecapRows`. Screens: `RecapsScreen` (WEEKLY / MONTHLY / MILESTONES tabs; asks for
+  notification permission once on Android 13+) and `RecapScreen` (+ SHARE: 1080×1350 DBZ card, own
+  numbers only, metric). Entry: Home "RECAPS" card, History "RECAPS" button, the notification.
+  `RecapWorker` (daily periodic, KEEP, scheduled in SaiyanStrongApp) announces the newest finished week /
+  month once (DataStore `recap_notified_*`, ≤ 3 days old) via `RecapNotifier`; tap →
+  `PendingRecapNavigation` → recap route. Settings → TRAINING "Recap notifications" (default ON).
+  POST_NOTIFICATIONS permission added. Tests written, NOT run: RecapCalculatorTest (4). Build only verified.
+- [x] Release v0.82.0: Prompt 10. versionCode 115, versionName 0.82.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

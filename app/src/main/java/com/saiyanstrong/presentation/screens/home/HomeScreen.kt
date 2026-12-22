@@ -87,6 +87,7 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
     onOpenCoachUpgrade: () -> Unit = {},
+    onOpenRecaps: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val powerLevel by viewModel.powerLevel.collectAsStateWithLifecycle()
@@ -141,7 +142,8 @@ fun HomeScreen(
         exercises = exercises,
         barPathQuota = barPathQuota,
         onStartBarPathAnalysis = onStartBarPathAnalysis,
-        onOpenCoachUpgrade = onOpenCoachUpgrade
+        onOpenCoachUpgrade = onOpenCoachUpgrade,
+        onOpenRecaps = onOpenRecaps
     )
 }
 
@@ -164,7 +166,8 @@ internal fun HomeContent(
     exercises: List<Exercise> = emptyList(),
     barPathQuota: BarPathQuota = BarPathQuota(0, isUnlimited = false),
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
-    onOpenCoachUpgrade: () -> Unit = {}
+    onOpenCoachUpgrade: () -> Unit = {},
+    onOpenRecaps: () -> Unit = {}
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -360,6 +363,10 @@ internal fun HomeContent(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 )
+
+                Spacer(Modifier.height(12.dp))
+
+                RecapsCard(onOpen = onOpenRecaps, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
 
                 Spacer(Modifier.height(16.dp))
             }
@@ -592,6 +599,23 @@ private fun BodyWeightCard(
                 }
             }
         }
+    }
+}
+
+/** Opens the weekly / monthly recaps (and milestones). */
+@Composable
+private fun RecapsCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(SaiyanGray, RoundedCornerShape(6.dp))
+            .border(1.dp, PowerAmber.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .clickable(onClick = onOpen).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("RECAPS", color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+            Text("Weekly & monthly: PRs, bar speed, Power Level, milestones", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+        }
+        Text("OPEN >", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
     }
 }
 

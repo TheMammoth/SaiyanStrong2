@@ -75,6 +75,16 @@ interface VideoAnalysisDao {
     )
     suspend fun getLoadVelocityRows(exerciseId: Int, sinceMs: Long): List<LoadVelocityRow>
 
+    /** Every kept analysis for the recaps (workout analyses still waiting for their set left out). */
+    @Query(
+        "SELECT va.created_at_ms AS createdAtMs, va.exercise_id AS exerciseId, va.mass_kg AS massKg, " +
+            "va.velocity_loss AS velocityLoss, s.set_type AS setType, " +
+            "(SELECT MAX(m.mean_concentric_velocity_ms) FROM bar_path_metrics m WHERE m.analysis_id = va.id) AS bestMcv " +
+            "FROM video_analyses va LEFT JOIN set_logs s ON s.id = va.set_log_id " +
+            "WHERE va.set_log_id IS NOT NULL OR va.is_gallery = 1"
+    )
+    suspend fun getRecapRows(): List<RecapAnalysisRow>
+
     /** Mean velocities of analysed singles of [exerciseId] logged at RPE 10 ("Learn my MVT"). */
     @Query(
         "SELECT MAX(m.mean_concentric_velocity_ms) FROM video_analyses va " +
@@ -96,3 +106,8 @@ interface VideoAnalysisDao {
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)
 
 data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double)
+
+data class RecapAnalysisRow(
+    val createdAtMs: Long, val exerciseId: Int, val massKg: Double?, val velocityLoss: Double?,
+    val setType: String?, val bestMcv: Double?,
+)

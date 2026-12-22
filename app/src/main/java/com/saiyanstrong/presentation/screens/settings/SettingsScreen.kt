@@ -67,6 +67,7 @@ fun SettingsScreen(
     val useFemaleDots by viewModel.useFemaleDotsFormula.collectAsStateWithLifecycle()
     val defaultRestSeconds by viewModel.defaultRestSeconds.collectAsStateWithLifecycle()
     val mvtSettings by viewModel.mvtSettings.collectAsStateWithLifecycle()
+    val recapNotifications by viewModel.recapNotifications.collectAsStateWithLifecycle()
     val restTimerSoundsEnabled by viewModel.restTimerSoundsEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
     val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
@@ -313,6 +314,10 @@ fun SettingsScreen(
                 Text(
                     "Tap to switch. Plays a tick at 3s left and a gong when the rest timer hits 0.",
                     color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+                )
+                RecapNotificationsRow(
+                    on = recapNotifications,
+                    onToggle = viewModel::onToggleRecapNotifications
                 )
                 MvtSettingsSection(
                     settings = mvtSettings,

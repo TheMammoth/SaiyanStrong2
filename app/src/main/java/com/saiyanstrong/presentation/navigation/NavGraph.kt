@@ -29,6 +29,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
 import com.saiyanstrong.presentation.screens.barpath.DuoCompareScreen
+import com.saiyanstrong.presentation.screens.recaps.RecapScreen
+import com.saiyanstrong.PendingRecapNavigation
+import androidx.compose.runtime.LaunchedEffect
+import com.saiyanstrong.presentation.screens.recaps.RecapsScreen
 import com.saiyanstrong.presentation.screens.biomechanics.ArchetypeSelectionScreen
 import com.saiyanstrong.presentation.screens.biomechanics.BiomechanicsCompareScreen
 import com.saiyanstrong.presentation.screens.biomechanics.BiomechanicsVisualizerScreen
@@ -74,6 +78,13 @@ private val ROUTES_WITHOUT_BOTTOM_NAV = setOf(
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()
+    // A recap opened from its "ready" notification.
+    val pendingRecap = PendingRecapNavigation.pending
+    LaunchedEffect(pendingRecap) {
+        val (kind, start) = pendingRecap ?: return@LaunchedEffect
+        PendingRecapNavigation.pending = null
+        runCatching { navController.navigate(Screen.Recap.createRoute(kind.name, start)) }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
 
@@ -84,7 +95,8 @@ fun NavGraph() {
             !currentRoute.startsWith("biomechanics_lift") &&
             !currentRoute.startsWith("biomechanics_visualizer") &&
             !currentRoute.startsWith("biomechanics_compare") &&
-            !currentRoute.startsWith("biomechanics_custom")
+            !currentRoute.startsWith("biomechanics_custom") &&
+            !currentRoute.startsWith("recap")
 
     Scaffold(
         bottomBar = {
@@ -149,8 +161,26 @@ fun NavGraph() {
                     onStartBarPathAnalysis = { exerciseId ->
                         navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId))
                     },
-                    onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) }
+                    onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
+                    onOpenRecaps = { navController.navigate(Screen.Recaps.route) }
                 )
+            }
+
+            composable(Screen.Recaps.route) {
+                RecapsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenRecap = { kind, start -> navController.navigate(Screen.Recap.createRoute(kind.name, start)) }
+                )
+            }
+
+            composable(
+                route = Screen.Recap.route,
+                arguments = listOf(
+                    navArgument("kind") { type = NavType.StringType },
+                    navArgument("startMs") { type = NavType.LongType }
+                )
+            ) {
+                RecapScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.WorkoutLanding.route) {
@@ -259,6 +289,7 @@ fun NavGraph() {
                     onSessionClick = { sessionId ->
                         navController.navigate(Screen.SessionComplete.createRoute(sessionId))
                     },
+                    onOpenRecaps = { navController.navigate(Screen.Recaps.route) },
                     onBack = { navController.popBackStack() }
                 )
             }

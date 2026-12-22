@@ -32,6 +32,11 @@ interface UserRepository {
     fun getMvtSettings(): Flow<Map<com.saiyanstrong.domain.util.MvtLift, com.saiyanstrong.domain.model.MvtSetting>>
     suspend fun setMvt(lift: com.saiyanstrong.domain.util.MvtLift, mvtMs: Double)
     suspend fun setLearnMvt(lift: com.saiyanstrong.domain.util.MvtLift, learn: Boolean)
+    fun getRecapNotifications(): Flow<Boolean>
+    suspend fun setRecapNotifications(on: Boolean)
+    /** Start (ms) of the last weekly / monthly recap already notified (0 = none). */
+    suspend fun getRecapNotified(): Pair<Long, Long>
+    suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?)
     fun getPathColorBySpeed(): Flow<Boolean>
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
     suspend fun setLifterFacesRight(facesRight: Boolean)

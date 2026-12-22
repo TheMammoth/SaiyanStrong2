@@ -195,6 +195,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setLearnMvt(lift, !learn) }
     }
 
+    val recapNotifications: StateFlow<Boolean> = userRepository.getRecapNotifications()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun onToggleRecapNotifications(on: Boolean) {
+        viewModelScope.launch { userRepository.setRecapNotifications(on) }
+    }
+
     fun onToggleRestTimerSounds(enabled: Boolean) {
         viewModelScope.launch { userRepository.setRestTimerSoundsEnabled(enabled) }
     }

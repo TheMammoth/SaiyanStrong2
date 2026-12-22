@@ -1,6 +1,7 @@
 package com.saiyanstrong.presentation.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,4 +54,28 @@ internal fun MvtSettingsSection(
         "The bar speed of a true max. Learning uses your analysed singles logged at RPE 10 when there are any.",
         color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
     )
+}
+
+/** Settings → TRAINING: "Recap notifications" ON/OFF (asks for notification permission when turned on). */
+@Composable
+internal fun RecapNotificationsRow(on: Boolean, onToggle: (Boolean) -> Unit) {
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    Row(
+        Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp))
+            .clickable {
+                val next = !on
+                onToggle(next)
+                if (next && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Recap notifications", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(if (on) "ON" else "OFF", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+    Text("A notification when a new weekly (Monday) or monthly (1st) recap is ready.", color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp)
 }

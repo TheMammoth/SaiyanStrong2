@@ -3,6 +3,11 @@ package com.saiyanstrong
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.saiyanstrong.data.worker.RecapWorker
+import java.util.concurrent.TimeUnit
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.seed.ExerciseSeeder
 import dagger.hilt.android.HiltAndroidApp
@@ -30,6 +35,13 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         super.onCreate()
         applicationScope.launch {
             exerciseDao.insertAll(ExerciseSeeder.DATA)
+        }
+        // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
+        runCatching {
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                RecapWorker.UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<RecapWorker>(1, TimeUnit.DAYS).build()
+            )
         }
     }
 }

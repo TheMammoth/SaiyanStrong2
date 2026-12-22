@@ -1,0 +1,19 @@
+[
+  { "id": "first_analysis", "title": "First analysed set", "type": "FIRST_ANALYSIS" },
+  { "id": "deadlift_100", "title": "First 100 kg deadlift", "type": "LIFT_WEIGHT", "lift": "DEADLIFT", "kg": 100 },
+  { "id": "deadlift_140", "title": "First 140 kg deadlift", "type": "LIFT_WEIGHT", "lift": "DEADLIFT", "kg": 140 },
+  { "id": "deadlift_180", "title": "First 180 kg deadlift", "type": "LIFT_WEIGHT", "lift": "DEADLIFT", "kg": 180 },
+  { "id": "deadlift_200", "title": "First 200 kg deadlift", "type": "LIFT_WEIGHT", "lift": "DEADLIFT", "kg": 200 },
+  { "id": "squat_100", "title": "First 100 kg squat", "type": "LIFT_WEIGHT", "lift": "SQUAT", "kg": 100 },
+  { "id": "squat_140", "title": "First 140 kg squat", "type": "LIFT_WEIGHT", "lift": "SQUAT", "kg": 140 },
+  { "id": "bench_100", "title": "First 100 kg bench press", "type": "LIFT_WEIGHT", "lift": "BENCH", "kg": 100 },
+  { "id": "e1rm_high", "title": "New e1RM high", "type": "E1RM_HIGH", "lift": "ANY" },
+  { "id": "sessions_month_10", "title": "10 sessions in a month", "type": "SESSIONS_IN_MONTH", "count": 10 },
+  { "id": "stage_ssj1", "title": "Reached Super Saiyan", "type": "POWER_STAGE", "stage": "SSJ1" },
+  { "id": "stage_ssj2", "title": "Reached Super Saiyan 2", "type": "POWER_STAGE", "stage": "SSJ2" },
+  { "id": "stage_ssj3", "title": "Reached Super Saiyan 3", "type": "POWER_STAGE", "stage": "SSJ3" },
+  { "id": "stage_god", "title": "Reached Saiyan God", "type": "POWER_STAGE", "stage": "SSJ_GOD" },
+  { "id": "stage_ultra", "title": "Reached Ultra Instinct", "type": "POWER_STAGE", "stage": "ULTRA" },
+  { "id": "sessions_50", "title": "50 sessions logged", "type": "TOTAL_SESSIONS", "count": 50 },
+  { "id": "sessions_100", "title": "100 sessions logged", "type": "TOTAL_SESSIONS", "count": 100 }
+]

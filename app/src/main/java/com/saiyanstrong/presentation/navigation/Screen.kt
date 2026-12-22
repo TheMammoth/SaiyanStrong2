@@ -48,6 +48,11 @@ sealed class Screen(val route: String) {
         fun createRoute(analysisB: Long, repA: Int, repB: Int) = "duo/$analysisB/$repA/$repB"
     }
 
+    data object Recaps : Screen("recaps")
+    data object Recap : Screen("recap/{kind}/{startMs}") {
+        fun createRoute(kind: String, startMs: Long) = "recap/$kind/$startMs"
+    }
+
     data object BiomechanicsSelection : Screen("biomechanics")
     data object CustomProportions : Screen("biomechanics_custom")
     data object BiomechanicsLiftSelector : Screen("biomechanics_lift/{archetype}") {

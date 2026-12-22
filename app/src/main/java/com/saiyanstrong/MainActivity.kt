@@ -1,5 +1,12 @@
 package com.saiyanstrong
 
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.saiyanstrong.domain.model.RecapKind
+import com.saiyanstrong.util.RecapNotifier
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -43,11 +50,29 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        PendingRecapNavigation.takeFrom(intent)
         setContent {
             SaiyanTheme {
                 NavGraph()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        PendingRecapNavigation.takeFrom(intent)
+    }
+}
+
+/** A recap opened from its notification, waiting for the nav graph to show it. */
+object PendingRecapNavigation {
+    var pending by mutableStateOf<Pair<RecapKind, Long>?>(null)
+
+    fun takeFrom(intent: Intent?) {
+        val kind = intent?.getStringExtra(RecapNotifier.EXTRA_KIND)?.let { k -> RecapKind.entries.firstOrNull { it.name == k } } ?: return
+        val start = intent.getLongExtra(RecapNotifier.EXTRA_START, -1L).takeIf { it > 0 } ?: return
+        pending = kind to start
+        intent.removeExtra(RecapNotifier.EXTRA_KIND)
     }
 }
 

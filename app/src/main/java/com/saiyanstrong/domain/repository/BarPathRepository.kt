@@ -28,6 +28,8 @@ interface BarPathRepository {
     suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long): List<com.saiyanstrong.domain.util.LoadVelocityPoint>
     /** Mean velocities of analysed RPE-10 singles of [exerciseId]. */
     suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double>
+    /** Saved analyses for the recaps (exercise names filled in). */
+    suspend fun getRecapAnalyses(): List<com.saiyanstrong.domain.model.RecapAnalysis>
     suspend fun deleteVideoAnalysis(id: Long)
     /** Drops workout analyses whose workout was never saved, then returns every media path still in use. */
     suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String>

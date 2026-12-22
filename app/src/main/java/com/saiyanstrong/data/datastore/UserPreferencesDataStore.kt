@@ -30,6 +30,9 @@ private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_arc
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
+private val RECAP_NOTIFICATIONS = booleanPreferencesKey("recap_notifications")
+private val RECAP_NOTIFIED_WEEK = longPreferencesKey("recap_notified_week_start")
+private val RECAP_NOTIFIED_MONTH = longPreferencesKey("recap_notified_month_start")
 private val MVT_OVERRIDES = stringPreferencesKey("mvt_overrides")
 private val MVT_LEARN = stringPreferencesKey("mvt_learn")
 private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
@@ -108,6 +111,22 @@ class UserPreferencesDataStore @Inject constructor(
     /** Edited MVTs "LIFT:value,…" and lifts with "Learn my MVT" on "LIFT,…". */
     val mvtOverrides: Flow<String> = context.userPreferencesDataStore.data.map { it[MVT_OVERRIDES] ?: "" }
     val mvtLearn: Flow<String> = context.userPreferencesDataStore.data.map { it[MVT_LEARN] ?: "" }
+
+    /** Recap notifications on (default) / off, and the last recap periods already notified. */
+    val recapNotifications: Flow<Boolean> = context.userPreferencesDataStore.data.map { it[RECAP_NOTIFICATIONS] ?: true }
+    val recapNotifiedWeekStart: Flow<Long> = context.userPreferencesDataStore.data.map { it[RECAP_NOTIFIED_WEEK] ?: 0L }
+    val recapNotifiedMonthStart: Flow<Long> = context.userPreferencesDataStore.data.map { it[RECAP_NOTIFIED_MONTH] ?: 0L }
+
+    suspend fun setRecapNotifications(on: Boolean) {
+        context.userPreferencesDataStore.edit { it[RECAP_NOTIFICATIONS] = on }
+    }
+
+    suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?) {
+        context.userPreferencesDataStore.edit { prefs ->
+            weekStart?.let { prefs[RECAP_NOTIFIED_WEEK] = it }
+            monthStart?.let { prefs[RECAP_NOTIFIED_MONTH] = it }
+        }
+    }
 
     suspend fun setMvtOverrides(encoded: String) {
         context.userPreferencesDataStore.edit { it[MVT_OVERRIDES] = encoded }

@@ -59,6 +59,7 @@ import java.util.Locale
 fun HistoryScreen(
     onSessionClick: (Long) -> Unit,
     onBack: () -> Unit,
+    onOpenRecaps: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,7 +67,8 @@ fun HistoryScreen(
         items = uiState.items,
         onSessionClick = onSessionClick,
         onDeleteSession = viewModel::deleteSession,
-        onBack = onBack
+        onBack = onBack,
+        onOpenRecaps = onOpenRecaps
     )
 }
 
@@ -75,7 +77,8 @@ internal fun HistoryContent(
     items: List<HistoryItem>,
     onSessionClick: (Long) -> Unit,
     onDeleteSession: (Long) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenRecaps: () -> Unit = {}
 ) {
     Scaffold { padding ->
         Column(
@@ -94,6 +97,12 @@ internal fun HistoryContent(
                     style = MaterialTheme.typography.headlineSmall,
                     color = PowerAmber,
                     fontWeight = FontWeight.Black
+                )
+                Text(
+                    "RECAPS",
+                    color = PowerAmber,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.clickable(onClick = onOpenRecaps).padding(8.dp)
                 )
                 Text(
                     "< BACK",

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 class BarPathRepositoryImpl @Inject constructor(
     private val appDatabase: AppDatabase,
     private val barPathMetricsDao: BarPathMetricsDao,
-    private val videoAnalysisDao: VideoAnalysisDao
+    private val videoAnalysisDao: VideoAnalysisDao,
+    private val exerciseDao: com.saiyanstrong.data.local.dao.ExerciseDao,
 ) : BarPathRepository {
 
     override suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long {
@@ -96,6 +98,17 @@ class BarPathRepositoryImpl @Inject constructor(
         videoAnalysisDao.getLoadVelocityRows(exerciseId, sinceMs).map { com.saiyanstrong.domain.util.LoadVelocityPoint(it.loadKg, it.velocityMs) }
 
     override suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double> = videoAnalysisDao.getRpe10SingleVelocities(exerciseId)
+
+    override suspend fun getRecapAnalyses(): List<com.saiyanstrong.domain.model.RecapAnalysis> {
+        val names = exerciseDao.getAll().first().associate { it.id to it.name }
+        return videoAnalysisDao.getRecapRows().map { r ->
+            com.saiyanstrong.domain.model.RecapAnalysis(
+                createdAtMs = r.createdAtMs, exerciseId = r.exerciseId, exerciseName = names[r.exerciseId] ?: "Lift",
+                massKg = r.massKg, bestMeanVelocityMs = r.bestMcv, velocityLoss = r.velocityLoss,
+                setType = r.setType?.let { t -> com.saiyanstrong.domain.model.SetType.entries.firstOrNull { it.name == t } }
+            )
+        }
+    }
 
     override suspend fun deleteVideoAnalysis(id: Long) {
         appDatabase.withTransaction {

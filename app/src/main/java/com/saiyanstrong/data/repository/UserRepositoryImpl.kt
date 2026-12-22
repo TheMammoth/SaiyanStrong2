@@ -129,6 +129,16 @@ class UserRepositoryImpl @Inject constructor(
             if (lift != null && value != null) lift to value else null
         }.toMap()
 
+    override fun getRecapNotifications(): Flow<Boolean> = userPreferencesDataStore.recapNotifications
+
+    override suspend fun setRecapNotifications(on: Boolean) = userPreferencesDataStore.setRecapNotifications(on)
+
+    override suspend fun getRecapNotified(): Pair<Long, Long> =
+        userPreferencesDataStore.recapNotifiedWeekStart.first() to userPreferencesDataStore.recapNotifiedMonthStart.first()
+
+    override suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?) =
+        userPreferencesDataStore.setRecapNotified(weekStart, monthStart)
+
     override fun getPathColorBySpeed(): Flow<Boolean> = userPreferencesDataStore.pathColorBySpeed
 
     override suspend fun setPathColorBySpeed(bySpeed: Boolean) {
