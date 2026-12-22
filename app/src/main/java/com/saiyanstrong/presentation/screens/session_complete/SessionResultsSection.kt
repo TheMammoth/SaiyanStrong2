@@ -57,6 +57,7 @@ internal fun ExerciseResultCard(
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onOpenAnalysis: (Long) -> Unit = {},
+    onCompareAnalysis: (Long) -> Unit = {},
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
     onDeleteSet: (setLogId: Long) -> Unit,
     modifier: Modifier = Modifier
@@ -95,7 +96,7 @@ internal fun ExerciseResultCard(
                     stepKg = stepKg,
                     barPathAnalysis = barPathBySetId[set.id],
                     analysis = analysesBySetId[set.id],
-                    onOpenAnalysis = onOpenAnalysis,
+                    onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
                     onDelete = { onDeleteSet(set.id) },
                     modifier = Modifier.padding(vertical = 1.dp)
@@ -112,6 +113,7 @@ private fun EditableResultSetRow(
     barPathAnalysis: BarPathAnalysis? = null,
     analysis: VideoAnalysisSummary? = null,
     onOpenAnalysis: (Long) -> Unit = {},
+    onCompareAnalysis: (Long) -> Unit = {},
     onEdit: (Double, Int, Boolean) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -182,7 +184,7 @@ private fun EditableResultSetRow(
                 )
             }
             analysis?.let {
-                AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(start = 6.dp))
+                AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, onLongClick = { onCompareAnalysis(it.id) }, modifier = Modifier.padding(start = 6.dp))
             }
         }
 

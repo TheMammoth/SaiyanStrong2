@@ -54,4 +54,16 @@ interface VideoAnalysisDao {
 
     @Query("DELETE FROM video_analyses")
     suspend fun deleteAll()
+
+    /** Saved analyses of [exerciseId] that can be reopened (clip + track kept), newest first, with
+     * the stored rep's mean velocity. */
+    @Query(
+        "SELECT va.id AS id, va.created_at_ms AS createdAtMs, va.mass_kg AS massKg, " +
+            "(SELECT MAX(m.mean_concentric_velocity_ms) FROM bar_path_metrics m WHERE m.analysis_id = va.id) AS meanVelocityMs " +
+            "FROM video_analyses va WHERE va.exercise_id = :exerciseId AND va.video_path IS NOT NULL " +
+            "AND va.track_path IS NOT NULL AND va.meters_per_pixel IS NOT NULL ORDER BY va.created_at_ms DESC"
+    )
+    fun getDuoCandidates(exerciseId: Int): Flow<List<DuoCandidateRow>>
 }
+
+data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)

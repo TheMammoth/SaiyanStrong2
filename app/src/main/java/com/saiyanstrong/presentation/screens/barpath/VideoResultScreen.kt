@@ -88,6 +88,7 @@ fun VideoResultScreen(
     onShare: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onDuo: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
@@ -95,7 +96,6 @@ fun VideoResultScreen(
     var showReadout by remember { mutableStateOf(true) }
     var showDetails by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var duoHint by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
 
@@ -133,7 +133,7 @@ fun VideoResultScreen(
             )
             FrameStepButton(Icons.Filled.SkipNext, "One frame forward (hold to keep stepping)") { playback.step(1, frameMs) }
             RailButton(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim, onClick = onTrim)
-            RailButton(Icons.Filled.CompareArrows, "Duo compare (coming soon)", tint = Color.White.copy(alpha = 0.35f)) { duoHint = true }
+            RailButton(Icons.Filled.CompareArrows, "Duo: compare with another rep or set", onClick = onDuo)
             RailButton(Icons.Filled.Share, "Share rep card", enabled = canShare, onClick = onShare)
             if (canSave) RailButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save to set", enabled = !isSaving, tint = NeonGreen, onClick = onSave)
             RailButton(Icons.Filled.Delete, "Delete this analysis") { confirmDelete = true }
@@ -145,9 +145,6 @@ fun VideoResultScreen(
 
         // Bottom: set label + PR, then DETAILS.
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
-            if (duoHint) {
-                Text("Duo compare is coming soon.", color = PowerAmber, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-            }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 64.dp)) {
                 uiState.resultLabel?.let {
                     Text(
@@ -218,7 +215,7 @@ private fun SpeedLegendChip(peakMs: Double) {
     }
 }
 
-private fun speedLabel(speed: Float): String = when (speed) {
+internal fun speedLabel(speed: Float): String = when (speed) {
     0.25f -> "¼×"
     0.5f -> "½×"
     1.5f -> "1.5×"

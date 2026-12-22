@@ -78,6 +78,7 @@ fun SessionCompleteScreen(
     onDone: () -> Unit,
     onDeleted: () -> Unit,
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
+    onCompareAnalysis: (analysisId: Long) -> Unit = {},
     viewModel: SessionCompleteViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,7 +124,7 @@ fun SessionCompleteScreen(
         exerciseRows = exerciseRows,
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
-        onOpenAnalysis = onOpenAnalysis,
+        onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
         titleInput = uiState.titleInput,
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
@@ -151,6 +152,7 @@ internal fun SessionCompleteContent(
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onOpenAnalysis: (Long) -> Unit = {},
+    onCompareAnalysis: (Long) -> Unit = {},
     titleInput: String,
     isTemplateSaved: Boolean = false,
     onTitleChange: (String) -> Unit,
@@ -283,7 +285,7 @@ internal fun SessionCompleteContent(
                     exerciseRows.forEach { row ->
                         ExerciseResultCard(
                             row = row, barPathBySetId = barPathBySetId,
-                            analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis,
+                            analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                             onEditSet = onEditSet, onDeleteSet = onDeleteSet
                         )
                     }

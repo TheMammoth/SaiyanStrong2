@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
+import com.saiyanstrong.presentation.screens.barpath.DuoCompareScreen
 import com.saiyanstrong.presentation.screens.biomechanics.ArchetypeSelectionScreen
 import com.saiyanstrong.presentation.screens.biomechanics.BiomechanicsCompareScreen
 import com.saiyanstrong.presentation.screens.biomechanics.BiomechanicsVisualizerScreen
@@ -202,13 +203,17 @@ fun NavGraph() {
                     navArgument("rpe") { type = NavType.FloatType; defaultValue = -1f },
                     navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
                     navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
-                    navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L }
+                    navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
+                    navArgument("duo") { type = NavType.BoolType; defaultValue = false }
                 )
             ) {
                 // The active workout (when it opened this) reads these from its own saved state.
                 val workoutState = navController.previousBackStackEntry?.savedStateHandle
                 BarPathCaptureScreen(
                     onDone = { navController.popBackStack() },
+                    onOpenDuo = { analysisB, repA, repB ->
+                        navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB))
+                    },
                     onWorkoutLink = { link ->
                         workoutState?.set(
                             BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
@@ -231,8 +236,22 @@ fun NavGraph() {
                         }
                     },
                     onDeleted = { navController.popBackStack() },
-                    onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
+                    onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) },
+                    onCompareAnalysis = { analysisId ->
+                        navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId, openDuo = true))
+                    }
                 )
+            }
+
+            composable(
+                route = Screen.DuoCompare.route,
+                arguments = listOf(
+                    navArgument("analysisB") { type = NavType.LongType },
+                    navArgument("repA") { type = NavType.IntType },
+                    navArgument("repB") { type = NavType.IntType }
+                )
+            ) {
+                DuoCompareScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.History.route) {

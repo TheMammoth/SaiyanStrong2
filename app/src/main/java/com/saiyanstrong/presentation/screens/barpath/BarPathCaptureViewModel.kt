@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.model.DuoCandidate
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -185,7 +187,12 @@ data class BarPathCaptureUiState(
     val videoStartUptimeNs: Long = 0L,
     /** Coach-tier rep summaries by rep index. A rep missing here shows no card — the summary is
      * optional and nothing else on the results screen depends on it. */
-    val coachSummaries: Map<Int, String> = emptyMap()
+    val coachSummaries: Map<Int, String> = emptyMap(),
+    /** Duo mode "compare with…" picker. */
+    val showDuoPicker: Boolean = false,
+    val duoCandidates: List<DuoCandidate> = emptyList(),
+    /** Other saved sets can be compared only once this analysis is saved. */
+    val duoCanCompareOthers: Boolean = false,
 )
 
 /**
@@ -212,7 +219,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private val timelineThumbnails: VideoTimelineThumbnails,
     private val resultStore: BarPathResultStore,
     private val createVideoAnalysisSetUseCase: CreateVideoAnalysisSetUseCase,
-    private val checkSetPrUseCase: CheckSetPrUseCase
+    private val checkSetPrUseCase: CheckSetPrUseCase,
+    private val duoSource: DuoSource,
 ) : ViewModel() {
 
     private var thumbnailJob: Job? = null
@@ -319,6 +327,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private val isLoggedSet: Boolean = setLogId > 0L && !isWorkoutSet
     /** Opening a saved result. */
     val isReopen: Boolean = openAnalysisId > 0L
+    /** Opened by a long-press on a set's thumbnail: show the Duo picker once the result is ready. */
+    private var openDuoOnResult: Boolean = savedStateHandle.get<Boolean>("duo") ?: false
 
     /** No set yet — a gallery video from the Home card. Saving creates its set. */
     val isStandalone: Boolean = !isWorkoutSet && !isLoggedSet && !isReopen
@@ -966,6 +976,10 @@ class BarPathCaptureViewModel @Inject constructor(
             }
             if (!_uiState.value.isReopened) refreshPr()
             refreshResultLabel()
+            if (openDuoOnResult) {
+                openDuoOnResult = false
+                onOpenDuoPicker()
+            }
         }
     }
 
@@ -1212,6 +1226,36 @@ class BarPathCaptureViewModel @Inject constructor(
             }
             runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
         }
+    }
+
+    /** Duo: opens "compare with…" — other saved analyses of this lift, newest first (not this one). */
+    fun onOpenDuoPicker() {
+        val currentId = savedAnalysisId
+        _uiState.update { it.copy(showDuoPicker = true, duoCanCompareOthers = currentId > 0L) }
+        if (currentId <= 0L || exerciseId <= 0) return
+        viewModelScope.launch {
+            val list = runCatching { barPathRepository.getDuoCandidates(exerciseId).first() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(duoCandidates = list.filter { c -> c.id != currentId }) }
+        }
+    }
+
+    fun onDismissDuoPicker() {
+        _uiState.update { it.copy(showDuoPicker = false) }
+    }
+
+    /** Hands this result's clip to the Duo screen (as clip A). False when there's nothing to compare. */
+    fun prepareDuo(): Boolean {
+        val st = _uiState.value
+        val path = st.videoPath ?: return false
+        val reps = st.repResults.mapNotNull { it.analysis.metrics }
+        if (reps.isEmpty() || resultsMetersPerPixel <= 0.0) return false
+        duoSource.current = DuoClip(
+            label = st.resultLabel ?: "This set", videoPath = path, timeOffsetMs = st.timeOffsetMs,
+            widthPx = st.videoWidthPx, heightPx = st.videoHeightPx, samples = st.trackedSamples, reps = reps,
+            metersPerPixel = resultsMetersPerPixel, level = st.confidence?.level ?: ConfidenceLevel.GREEN
+        )
+        _uiState.update { it.copy(showDuoPicker = false) }
+        return true
     }
 
     fun onRetry() {

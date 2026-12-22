@@ -62,7 +62,8 @@ class BarPathRepositoryImpl @Inject constructor(
                 id = e.id, setLogId = e.setLogId, exerciseId = e.exerciseId, videoPath = e.videoPath,
                 trackPath = e.trackPath, videoStartUs = e.videoStartUs ?: 0L,
                 trimStartUs = e.trimStartUs, trimEndUs = e.trimEndUs,
-                metersPerPixel = e.metersPerPixel, massKg = e.massKg, isPr = e.isPr
+                metersPerPixel = e.metersPerPixel, massKg = e.massKg, isPr = e.isPr,
+                createdAtMs = e.createdAtMs
             )
         }
 
@@ -75,6 +76,11 @@ class BarPathRepositoryImpl @Inject constructor(
         if (ids.isEmpty()) return flowOf(emptyMap())
         return videoAnalysisDao.getByIds(ids).map { list -> list.associate { it.id to it.toSummary() } }
     }
+
+    override fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>> =
+        videoAnalysisDao.getDuoCandidates(exerciseId).map { rows ->
+            rows.map { com.saiyanstrong.domain.model.DuoCandidate(it.id, it.createdAtMs, it.massKg, it.meanVelocityMs) }
+        }
 
     override suspend fun deleteVideoAnalysis(id: Long) {
         appDatabase.withTransaction {

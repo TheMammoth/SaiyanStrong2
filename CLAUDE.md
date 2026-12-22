@@ -3841,6 +3841,22 @@ _(Claude Code appends here after each completed task)_
   Tests written, NOT run: SpeedRampTest (2), ResultVideoSupportTest updated. Build only verified.
 - [x] Release v0.78.0: Prompt 5. versionCode 111, versionName 0.78.0.
 
+- [x] Prompt 7 — Duo mode (no Room change). Result screen's Duo icon → `DuoPickerSheet`: rep A /
+  rep B chips (same set, works unsaved) or other saved analyses of the lift (new DAO query
+  `getDuoCandidates`: newest first, weight · date · mean velocity; needs this analysis saved). Long-press
+  on a set's video thumbnail in History opens the saved result with the picker (`createOpenRoute(id,
+  openDuo = true)`, route arg `duo`). Clip A is handed over in memory (`DuoSource` singleton, built by
+  `prepareDuo`); clip B = same clip or `DuoClipLoader` (kept clip + track, reps recomputed). New
+  `DuoCompareScreen` (route `duo/{analysisB}/{repA}/{repB}`, -1 = same clip / best rep): two ExoPlayers
+  on one lift-off-aligned clock (A drives, B re-seeks when > 40 ms off; bench lift-off = chest touch),
+  stacked in portrait / side by side in landscape, shared scrubber + speed; ghost path of B on A (anchored
+  on lift-off, scaled by both metersPerPixel, through A's current homography); velocity-vs-height chart
+  (2 series, legend + end labels); B − A table (mean/peak velocity, ROM, sticking height, drift,
+  concentric time; "+0.04 m/s" / "−3 cm", bold text only; speed rows "—" if a clip is RED). The capture
+  ViewModel's loading code was NOT extracted (its runAnalysis drives UI state); the loader repeats the
+  same steps. Tests written, NOT run: DuoSupportTest (5). Build only verified.
+- [x] Release v0.79.0: Prompt 7. versionCode 112, versionName 0.79.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

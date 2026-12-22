@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,13 +95,15 @@ fun PrBadge(modifier: Modifier = Modifier) {
     )
 }
 
-/** Video-analysis thumbnail on a set row (with a small PR mark); tap opens the result. */
+/** Video-analysis thumbnail on a set row (with a small PR mark); tap opens the result, long-press
+ * (when given) opens Duo compare. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AnalysisThumbnail(path: String?, isPr: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AnalysisThumbnail(path: String?, isPr: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     Box(
         modifier.size(width = 44.dp, height = 30.dp).clip(RoundedCornerShape(4.dp))
             .border(1.dp, NeonGreen.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center
     ) {
         if (path != null) {

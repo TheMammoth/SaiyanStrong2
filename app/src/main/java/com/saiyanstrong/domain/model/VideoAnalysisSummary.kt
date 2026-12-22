@@ -22,6 +22,7 @@ data class VideoAnalysisRecord(
     val metersPerPixel: Double?,
     val massKg: Double?,
     val isPr: Boolean,
+    val createdAtMs: Long = 0L,
 )
 
 /** A logged set with the context the video analysis needs. */
@@ -50,4 +51,12 @@ data class NewVideoAnalysis(
     val massKg: Double?,
     val isPr: Boolean,
     val isGallery: Boolean,
+)
+
+/** A saved analysis that can be compared in Duo mode (same lift, has its clip and track). */
+data class DuoCandidate(
+    val id: Long,
+    val createdAtMs: Long,
+    val massKg: Double?,
+    val meanVelocityMs: Double?,
 )

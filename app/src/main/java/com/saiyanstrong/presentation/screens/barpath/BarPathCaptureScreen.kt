@@ -110,6 +110,8 @@ fun BarPathCaptureScreen(
     onWorkoutLink: (WorkoutAnalysisLink) -> Unit = {},
     /** Active workout: the set takes the video's rep count. */
     onWorkoutRepsUpdate: (WorkoutRepsUpdate) -> Unit = {},
+    /** Duo mode: clip A is handed over via [BarPathCaptureViewModel.prepareDuo]; [analysisB] -1 = same clip. */
+    onOpenDuo: (analysisB: Long, repA: Int, repB: Int) -> Unit = { _, _, _ -> },
     viewModel: BarPathCaptureViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -212,8 +214,23 @@ fun BarPathCaptureScreen(
             onShare = viewModel::onShareRep,
             onSave = viewModel::onSave,
             onDelete = viewModel::onDeleteAnalysis,
+            onDuo = viewModel::onOpenDuoPicker,
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )
+        if (uiState.showDuoPicker) {
+            val best = remember(uiState.repResults) {
+                uiState.repResults.indices.maxByOrNull { uiState.repResults[it].analysis.meanConcentricVelocityMs } ?: 0
+            }
+            DuoPickerSheet(
+                repCount = uiState.repResults.size,
+                defaultRep = best,
+                candidates = uiState.duoCandidates,
+                canCompareOthers = uiState.duoCanCompareOthers,
+                onCompareReps = { ra, rb -> if (viewModel.prepareDuo()) onOpenDuo(-1L, ra, rb) },
+                onCompareAnalysis = { id, ra -> if (viewModel.prepareDuo()) onOpenDuo(id, ra, -1) },
+                onDismiss = viewModel::onDismissDuoPicker
+            )
+        }
         return
     }
 

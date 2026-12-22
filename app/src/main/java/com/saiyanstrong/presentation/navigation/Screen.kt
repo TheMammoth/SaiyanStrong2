@@ -26,19 +26,26 @@ sealed class Screen(val route: String) {
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}"
     ) {
         /** From a set in the active workout (not saved yet — identified by its index). */
         fun createWorkoutRoute(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
                 "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1"
 
-        /** Opens a saved analysis (its set's thumbnail). */
-        fun createOpenRoute(analysisId: Long) = "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId"
+        /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
+        fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =
+            "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId&duo=$openDuo"
 
         /** Standalone, from the Home card — no set, no weight known yet. */
         fun createStandaloneRoute(exerciseId: Int) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=-1"
+    }
+
+    /** Duo mode: clip A comes from the result screen; [analysisB] -1 = the same clip (rep vs rep),
+     * [repB] -1 = that analysis's best rep. */
+    data object DuoCompare : Screen("duo/{analysisB}/{repA}/{repB}") {
+        fun createRoute(analysisB: Long, repA: Int, repB: Int) = "duo/$analysisB/$repA/$repB"
     }
 
     data object BiomechanicsSelection : Screen("biomechanics")
