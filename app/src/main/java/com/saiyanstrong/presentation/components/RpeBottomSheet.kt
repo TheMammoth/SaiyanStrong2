@@ -1,7 +1,15 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.ui.draw.clip
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.Void
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -23,8 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
 
 private val RPE_VALUES = listOf(6f, 6.5f, 7f, 7.5f, 8f, 8.5f, 9f, 9.5f, 10f)
 
@@ -43,16 +48,14 @@ fun RpeBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MatteBlack
+        containerColor = Armor
     ) {
+        val accent = LocalSaiyanAccent.current
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text("RPE", style = SaiyanType.Title, color = TextHigh)
             Text(
-                "RPE",
-                color = NeonGreen, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp
-            )
-            Text(
-                "RPE is a way to measure the difficulty of a set. Tap a number to select an RPE value.",
-                color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp,
+                "How hard the set felt: 10 means you couldn't have done another rep, 8 means two left in the tank.",
+                style = SaiyanType.Body, color = TextMuted,
                 modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
             )
             LazyVerticalGrid(
@@ -66,30 +69,23 @@ fun RpeBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                if (selected) NeonGreen.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.06f),
-                                RoundedCornerShape(8.dp)
-                            )
-                            .border(
-                                1.dp,
-                                if (selected) NeonGreen else Color.White.copy(alpha = 0.15f),
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(ChipShape)
+                            .background(if (selected) accent else ArmorRaised)
                             .clickable { onSelect(value) }
                             .padding(vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             value.rpeLabel(),
-                            color = if (selected) NeonGreen else Color.White,
-                            fontSize = 15.sp, fontWeight = FontWeight.Bold
+                            style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
+                            color = if (selected) Void else TextHigh
                         )
                     }
                 }
             }
             Text(
-                "NO RPE",
-                color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                "No RPE",
+                style = SaiyanType.Body, color = TextMuted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

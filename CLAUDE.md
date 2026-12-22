@@ -3953,6 +3953,23 @@ _(Claude Code appends here after each completed task)_
   into Exercises: "Body mechanics" card on the Exercises screen; its screen got a back header. Build only verified.
 - [x] Release v0.85.0: UI step 2. versionCode 118, versionName 0.85.0.
 
+- [x] UI restyle step 3 — Workout screens (v0.86.0). Workout landing rebuilt from the kit (ScreenHeader,
+  orange "Start an empty workout", Repeat last workout card, From your coach cards with Add, My templates
+  as armor cards, an empty state that says what to do). Active workout: Armor top bar (minimise · tabular
+  timer · orange Finish button; the dead refresh button removed), Bangers workout title + "n sets, X t
+  lifted" line (replaces the duplicate timer and the black telemetry bar), cut-corner exercise cards
+  (accent edge while sets are pending), sentence-case menu and column headers, completed rows tinted in
+  the stage accent with a filled check, pending rows on ArmorRaised with an outlined check, load hints
+  "Try 102.5 kg", rest bar in gi orange ("Rest 1:24", −30 s / +30 s / Skip), "Add exercise" secondary
+  button. Shared pieces restyled: `SetCell`/`StepperRow` (accent focus, tabular numbers), set-type chips/
+  sheet, gold `PrBadge` ("PR!"), analysis thumbnail, `RpeBottomSheet` (plain-language explanation),
+  `ConfirmDialog` (Bangers title, sentence-case labels, red only for delete/remove/discard). Session
+  complete: Bangers "SESSION COMPLETE!", one hero card (volume, power earned, stage progress), Duration/
+  Sets/Exercises tiles, armor result cards (bar-speed numbers in scouter green), Save as template + Share
+  card side by side, pinned Delete + Done bar. Exercise picker: back header, search with icon, chips.
+  `ScreenHeader` gained `horizontalPadding`. Build only verified.
+- [x] Release v0.86.0: UI step 3. versionCode 119, versionName 0.86.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

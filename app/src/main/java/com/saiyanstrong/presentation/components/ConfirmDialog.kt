@@ -1,40 +1,44 @@
 package com.saiyanstrong.presentation.components
 
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.GiOrange
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.TextMuted
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.SaiyanGray
 
 /** Destructive-action confirmation in the app's dark industrial style. */
 @Composable
 fun ConfirmDialog(
     title: String,
     message: String,
-    confirmLabel: String = "DELETE",
+    confirmLabel: String = "Delete",
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Destructive actions read red; anything else (Upgrade, Restore…) uses the action orange.
+    val label = confirmLabel.lowercase().replaceFirstChar { it.uppercase() }
+    val destructive = label.startsWith("Delete") || label.startsWith("Remove") || label.startsWith("Discard")
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SaiyanGray,
-        titleContentColor = Color.White,
-        textContentColor = Color.White.copy(alpha = 0.7f),
-        title = { Text(title, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp) },
-        text = { Text(message, fontSize = 13.sp) },
+        containerColor = Armor,
+        titleContentColor = TextHigh,
+        textContentColor = TextMuted,
+        title = { Text(title.uppercase(), style = SaiyanType.Title) },
+        text = { Text(message, style = SaiyanType.Body) },
         confirmButton = {
             TextButton(onClick = { onConfirm(); onDismiss() }) {
-                Text(confirmLabel, color = DangerRed, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text(label, style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = if (destructive) Danger else GiOrange)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL", color = NeonGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Cancel", style = SaiyanType.Body, color = TextHigh)
             }
         }
     )

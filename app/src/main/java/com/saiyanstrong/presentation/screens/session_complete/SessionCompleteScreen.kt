@@ -1,10 +1,30 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.components.SaiyanSpacing
+import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.SectionGap
+import com.saiyanstrong.presentation.components.SectionTitle
+import com.saiyanstrong.presentation.components.StatRow
+import com.saiyanstrong.presentation.components.StatTile
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -43,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,14 +76,7 @@ import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.rememberComposeGraphicsLayer
-import com.saiyanstrong.presentation.components.scanlineTexture
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.SaiyanTheme
-import com.saiyanstrong.presentation.theme.TelemetryGreen
 import com.saiyanstrong.util.WeightFormatter
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -163,125 +172,78 @@ internal fun SessionCompleteContent(
     onDeleteSet: (Long) -> Unit = {},
     onShare: () -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MatteBlack)
-            .scanlineTexture()
-    ) {
+    val accent = LocalSaiyanAccent.current
+    Column(Modifier.fillMaxSize().background(Void)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = SaiyanSpacing.Screen)
         ) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // ── Header ──────────────────────────────────────────────
+            // ── Header: the big moment ──────────────────────────────
             Text(
-                "SESSION COMPLETE",
-                color = PowerAmber,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 3.sp,
+                "SESSION COMPLETE!",
+                style = SaiyanType.Display,
+                color = accent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                session?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it.dateMs)) } ?: "",
-                color = Color.White.copy(alpha = 0.45f),
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                session?.let { DateFormat.getDateInstance(DateFormat.FULL).format(Date(it.dateMs)) } ?: "",
+                style = SaiyanType.Small,
+                color = TextMuted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(SaiyanSpacing.Section))
 
-            // ── Volume hero ─────────────────────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaiyanGray, RoundedCornerShape(6.dp))
-                    .border(1.dp, NeonGreen.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("TOTAL VOLUME", color = TelemetryGreen, fontSize = 10.sp,
-                        letterSpacing = 2.sp, fontFamily = FontFamily.Monospace)
-                    Text(
-                        session?.let { WeightFormatter.formatVolume(it.totalVolumeKg) } ?: "—",
-                        color = NeonGreen, fontSize = 32.sp, fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("POWER EARNED", color = TelemetryGreen, fontSize = 9.sp,
-                        letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace)
-                    Text(
-                        "+${session?.powerEarned ?: 0}",
-                        color = PowerAmber, fontSize = 22.sp, fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // ── Stat tiles ──────────────────────────────────────────
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CompleteStatTile("DURATION",
-                    session?.let { formatDuration(it.durationMs) } ?: "—", Modifier.weight(1f))
-                CompleteStatTile("SETS",
-                    "${session?.exerciseLogs?.sumOf { it.sets.size } ?: 0}", Modifier.weight(1f))
-                CompleteStatTile("EXERCISES",
-                    "${session?.exerciseLogs?.size ?: 0}", Modifier.weight(1f))
-            }
-
-            // ── Power stage ─────────────────────────────────────────
-            powerLevel?.let { level ->
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(SaiyanGray, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(level.stage.label.uppercase(), color = PowerAmber, fontSize = 12.sp,
-                            fontWeight = FontWeight.Black, letterSpacing = 1.5.sp,
-                            modifier = Modifier.weight(1f))
-                        Text("%,d PWR".format(level.current), color = NeonGreen, fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            // ── Volume + power ──────────────────────────────────────
+            ArmorCard(highlight = accent) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Total volume", style = SaiyanType.Small, color = TextMuted)
+                        Text(
+                            session?.let { WeightFormatter.formatVolume(it.totalVolumeKg) } ?: "—",
+                            style = SaiyanType.Number.copy(fontSize = 34.sp, lineHeight = 38.sp), color = TextHigh
+                        )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    StageProgressBar(
-                        progress = level.progressToNext,
-                        modifier = Modifier.fillMaxWidth().height(6.dp)
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Power earned", style = SaiyanType.Small, color = TextMuted)
+                        Text("+%,d".format(session?.powerEarned ?: 0), style = SaiyanType.Number, color = accent)
+                    }
                 }
+                powerLevel?.let { level ->
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(level.stage.label, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = accent, modifier = Modifier.weight(1f))
+                        Text("%,d".format(level.current), style = SaiyanType.Small, color = TextMuted)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    StageProgressBar(progress = level.progressToNext, color = accent, modifier = Modifier.fillMaxWidth().height(6.dp))
+                }
+            }
+
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            StatRow {
+                StatTile("Duration", session?.let { formatDuration(it.durationMs) } ?: "—", Modifier.weight(1f), valueColor = TextHigh)
+                StatTile("Sets", "${session?.exerciseLogs?.sumOf { it.sets.size } ?: 0}", Modifier.weight(1f), valueColor = TextHigh)
+                StatTile("Exercises", "${session?.exerciseLogs?.size ?: 0}", Modifier.weight(1f), valueColor = TextHigh)
             }
 
             // ── Results ─────────────────────────────────────────────
             if (exerciseRows.isNotEmpty()) {
+                SectionGap()
+                SectionTitle("Results")
                 Text(
-                    "RESULTS",
-                    color = TelemetryGreen, fontSize = 10.sp, letterSpacing = 2.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)
+                    "Tap a number to change it. Hold a set to delete it.",
+                    style = SaiyanType.Small, color = TextMuted,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
-                Text(
-                    "tap a set to edit · long-press to delete",
-                    color = Color.White.copy(alpha = 0.35f), fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     exerciseRows.forEach { row ->
                         ExerciseResultCard(
                             row = row, barPathBySetId = barPathBySetId,
@@ -292,127 +254,77 @@ internal fun SessionCompleteContent(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            SectionGap()
 
             // ── Title + template ────────────────────────────────────
             OutlinedTextField(
                 value = titleInput,
                 onValueChange = onTitleChange,
-                label = { Text("Session title (optional)", fontSize = 12.sp) },
+                label = { Text("Session name (optional)", style = SaiyanType.Small) },
                 singleLine = true,
+                textStyle = SaiyanType.Body,
+                shape = ChipShape,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonGreen,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    cursorColor = NeonGreen,
-                    focusedLabelColor = NeonGreen,
-                    unfocusedLabelColor = Color.White.copy(alpha = 0.4f)
+                    focusedBorderColor = accent,
+                    unfocusedBorderColor = Hairline,
+                    focusedTextColor = TextHigh,
+                    unfocusedTextColor = TextHigh,
+                    cursorColor = accent,
+                    focusedLabelColor = accent,
+                    unfocusedLabelColor = TextMuted
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = onSaveAsTemplate,
-                enabled = !isTemplateSaved,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = PowerAmber,
-                    disabledContentColor = NeonGreen
-                ),
-                border = BorderStroke(1.dp, if (isTemplateSaved) NeonGreen.copy(alpha = 0.4f) else PowerAmber),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    if (isTemplateSaved) "TEMPLATE SAVED ✓" else "SAVE AS TEMPLATE",
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    if (isTemplateSaved) "Template saved" else "Save as template",
+                    onClick = onSaveAsTemplate,
+                    enabled = !isTemplateSaved,
+                    modifier = Modifier.weight(1f)
                 )
+                SecondaryButton("Share card", onClick = onShare, modifier = Modifier.weight(1f))
             }
-
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(SaiyanSpacing.Section))
         }
 
         // ── Pinned actions ──────────────────────────────────────────
         var showDeleteConfirm by remember { mutableStateOf(false) }
         if (showDeleteConfirm) {
             ConfirmDialog(
-                title = "DELETE SESSION?",
+                title = "Delete session?",
                 message = "This workout and all its sets will be permanently deleted.",
                 onConfirm = onDeleteSession,
                 onDismiss = { showDeleteConfirm = false }
             )
         }
-        OutlinedButton(
-            onClick = onShare,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = PowerAmber),
-            border = BorderStroke(1.dp, PowerAmber),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-        ) {
-            Text("SHARE  ⚡  SESSION CARD", fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        }
-
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .background(Armor)
+                .padding(horizontal = SaiyanSpacing.Screen, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
-                onClick = { showDeleteConfirm = true },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
-                border = BorderStroke(1.dp, DangerRed),
-                modifier = Modifier.weight(0.35f)
-            ) { Text("DELETE", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            SaiyanButton(onClick = onDone, modifier = Modifier.weight(0.65f)) {
-                Text("DONE  >>>", fontWeight = FontWeight.Black, fontSize = 14.sp)
+            TextButton(onClick = { showDeleteConfirm = true }) {
+                Icon(Icons.Filled.Delete, contentDescription = null, tint = Danger, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Delete", style = SaiyanType.Body, color = Danger)
+            }
+            SaiyanButton(onClick = onDone, modifier = Modifier.weight(1f)) {
+                Text("Done", style = SaiyanType.Heading)
             }
         }
-
-        session?.let {
-            Text(
-                "// EX:${it.exerciseLogs.size}  SETS:${it.exerciseLogs.sumOf { log -> log.sets.size }}  +${it.powerEarned} PWR //",
-                color = TelemetryGreen,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.Black)
-                    .padding(horizontal = 16.dp, vertical = 5.dp)
-            )
-        }
     }
 }
 
 @Composable
-private fun CompleteStatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .border(1.dp, NeonGreen.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(label, color = TelemetryGreen, fontSize = 9.sp, letterSpacing = 1.5.sp,
-            fontFamily = FontFamily.Monospace)
-        Text(value, color = NeonGreen, fontSize = 15.sp, fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Monospace, maxLines = 1)
-    }
-}
-
-@Composable
-private fun StageProgressBar(progress: Float, modifier: Modifier = Modifier) {
+private fun StageProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(color = MatteBlack, cornerRadius = radius)
+        drawRoundRect(color = ArmorRaised, cornerRadius = radius)
         val width = size.width * progress.coerceIn(0f, 1f)
-        if (width > 0f) {
-            drawRoundRect(
-                color = PowerAmber,
-                size = Size(width, size.height),
-                cornerRadius = radius
-            )
-        }
+        if (width > 0f) drawRoundRect(color = color, size = Size(width, size.height), cornerRadius = radius)
     }
 }
 
@@ -422,7 +334,7 @@ private fun formatDuration(ms: Long): String {
     else "%dm %02ds".format(s / 60, s % 60)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0D0D0D)
+@Preview(showBackground = true, backgroundColor = 0xFF14080B)
 @Composable
 internal fun SessionCompletePreview() {
     SaiyanTheme {

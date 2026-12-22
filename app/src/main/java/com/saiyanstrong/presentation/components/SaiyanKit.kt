@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
@@ -56,10 +57,13 @@ fun ScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** Side padding; null = the screen default (less when there's a back arrow). 0.dp inside padded lists. */
+    horizontalPadding: Dp? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = if (onBack == null) SaiyanSpacing.Screen else 4.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .padding(horizontal = horizontalPadding ?: if (onBack == null) SaiyanSpacing.Screen else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {

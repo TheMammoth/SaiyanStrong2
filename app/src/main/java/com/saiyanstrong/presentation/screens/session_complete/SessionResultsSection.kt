@@ -1,5 +1,23 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ArmorShape
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.ScouterGreen
+import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import androidx.compose.foundation.background
@@ -12,7 +30,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,9 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,7 +46,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import com.saiyanstrong.domain.model.BarPathAnalysis
@@ -39,14 +53,8 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SetCell
 import com.saiyanstrong.presentation.components.StepperRow
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
 import com.saiyanstrong.util.WeightFormatter
 
-private val SetRowBg = Color(0xFF1A1A1A)
 
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
 
@@ -67,28 +75,27 @@ internal fun ExerciseResultCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .padding(vertical = 8.dp, horizontal = 10.dp)
+            .clip(ArmorShape)
+            .background(Armor)
+            .border(1.dp, Hairline, ArmorShape)
+            .padding(vertical = 12.dp, horizontal = 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                row.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                row.name, style = SaiyanType.Heading, color = TextHigh,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
             Column(horizontalAlignment = Alignment.End) {
-                Text("BEST ${WeightFormatter.format(row.bestWeightKg)}",
-                    color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace)
-                Text("e1RM ${WeightFormatter.formatOneRm(row.estOneRmKg)}",
-                    color = PowerAmber, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                Text("Best ${WeightFormatter.format(row.bestWeightKg)}", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = LocalSaiyanAccent.current)
+                Text("e1RM ${WeightFormatter.formatOneRm(row.estOneRmKg)}", style = SaiyanType.Small, color = TextMuted)
             }
         }
 
         if (row.sets.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)) {
-                Text("SET",  color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.width(24.dp))
-                Text("KG",   color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                Text("REPS", color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
+                Text("Set",  style = SaiyanType.Small, color = TextMuted, modifier = Modifier.width(32.dp))
+                Text("kg",   style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Reps", style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
             row.sets.forEach { set ->
                 EditableResultSetRow(
@@ -137,7 +144,7 @@ private fun EditableResultSetRow(
 
     if (showDeleteConfirm) {
         ConfirmDialog(
-            title = "DELETE SET ${set.setNumber}?",
+            title = "Delete set ${set.setNumber}?",
             message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed and totals recalculated.",
             onConfirm = onDelete,
             onDismiss = { showDeleteConfirm = false }
@@ -147,16 +154,17 @@ private fun EditableResultSetRow(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .background(SetRowBg, RoundedCornerShape(4.dp))
+                .clip(ChipShape)
+                .background(ArmorRaised)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
                 .padding(vertical = 6.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 if (editFail) "F" else "${set.setNumber}",
-                color = if (editFail) DangerRed else Color.White.copy(alpha = 0.7f),
-                fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(24.dp).clickable {
+                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
+                color = if (editFail) Danger else TextHigh,
+                modifier = Modifier.width(32.dp).clickable {
                     val f = !editFail; editFail = f
                     onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, repsTfv.text.toIntOrNull() ?: set.reps, f)
                 }
@@ -178,10 +186,9 @@ private fun EditableResultSetRow(
                 modifier = Modifier.weight(1f)
             )
             if (barPathAnalysis != null) {
-                Text(
-                    "⚡", color = NeonGreen, fontSize = 15.sp, fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(start = 6.dp).clickable { showBarPathDetail = !showBarPathDetail }
-                )
+                IconButton(onClick = { showBarPathDetail = !showBarPathDetail }) {
+                    Icon(Icons.Filled.Speed, contentDescription = "Bar speed", tint = ScouterGreen, modifier = Modifier.size(20.dp))
+                }
             }
             analysis?.let {
                 AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, onLongClick = { onCompareAnalysis(it.id) }, modifier = Modifier.padding(start = 6.dp))
@@ -212,10 +219,12 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(top = 4.dp)
+            .clip(ChipShape)
+            .background(Void)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Text(analysis.velocityZone.label, color = NeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(analysis.velocityZone.label, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)
         BarPathStatLine("Peak velocity", "%.2f m/s".format(analysis.peakVelocityMs))
         BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs))
         BarPathStatLine("Peak power", "%.0f W".format(analysis.peakPowerWatts))
@@ -228,7 +237,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis) {
 @Composable
 private fun BarPathStatLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
-        Text(value, color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        Text(label, style = SaiyanType.Small, color = TextMuted)
+        Text(value, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = ScouterGreen)
     }
 }

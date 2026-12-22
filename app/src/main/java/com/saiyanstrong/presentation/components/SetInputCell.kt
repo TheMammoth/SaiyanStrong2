@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,8 +25,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,9 +32,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.TextHigh
+import androidx.compose.ui.draw.clip
 
-/** Inline BasicTextField for KG/REPS cells — select-all on focus, NeonGreen focus border. */
+/** Inline BasicTextField for KG/REPS cells — select-all on focus, stage-accent focus border. */
 @Composable
 fun SetCell(
     value: TextFieldValue,
@@ -54,6 +56,7 @@ fun SetCell(
     val latestValue by rememberUpdatedState(value)
     val latestOnChange by rememberUpdatedState(onValueChange)
     val latestOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    val accent = LocalSaiyanAccent.current
 
     // Select all text the moment the field gains focus so first keystroke replaces it
     LaunchedEffect(focused) {
@@ -69,13 +72,10 @@ fun SetCell(
         onValueChange = onValueChange,
         modifier = modifier
             .focusRequester(focusRequester)
-            .border(1.dp, if (focused) NeonGreen else Color.White.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
-            .background(if (focused) NeonGreen.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(4.dp))
+            .border(1.dp, if (focused) accent else Hairline, ChipShape)
+            .background(if (focused) accent.copy(alpha = 0.10f) else Color.Transparent, ChipShape)
             .padding(horizontal = 6.dp, vertical = 8.dp),
-        textStyle = TextStyle(
-            color = Color.White, fontSize = 16.sp,
-            fontWeight = FontWeight.Black, textAlign = TextAlign.Center
-        ),
+        textStyle = SaiyanType.Number.copy(color = TextHigh, fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(
@@ -84,7 +84,7 @@ fun SetCell(
             onGo = { onImeAction() }
         ),
         interactionSource = source,
-        cursorBrush = SolidColor(NeonGreen)
+        cursorBrush = SolidColor(accent)
     )
 }
 
@@ -96,17 +96,19 @@ fun StepperRow(stepLabel: String, onStep: (Int) -> Unit) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val accent = LocalSaiyanAccent.current
         listOf(-1 to "−$stepLabel", 1 to "+$stepLabel").forEach { (direction, label) ->
             Text(
                 label,
-                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
+                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                color = accent,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .background(NeonGreen.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
-                    .border(1.dp, NeonGreen.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                    .clip(ChipShape)
+                    .background(accent.copy(alpha = 0.12f))
+                    .border(1.dp, accent.copy(alpha = 0.4f), ChipShape)
                     .clickable { onStep(direction) }
-                    .padding(horizontal = 18.dp, vertical = 6.dp)
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
             )
         }
     }

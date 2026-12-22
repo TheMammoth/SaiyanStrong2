@@ -24,20 +24,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,7 +55,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,27 +76,32 @@ import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SetCell
 import com.saiyanstrong.presentation.components.StepperRow
-import com.saiyanstrong.presentation.components.scanlineTexture
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
+import com.saiyanstrong.presentation.components.SaiyanSpacing
+import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorRaised
+import com.saiyanstrong.presentation.theme.ArmorShape
+import com.saiyanstrong.presentation.theme.ButtonShape
+import com.saiyanstrong.presentation.theme.ChipShape
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.GiOrange
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
 
-private val CompletedSetBg   = Color(0xFF1A3A1A)
-private val CompletedCheckBg = Color(0xFF2E7D32)
-private val PendingSetBg     = Color(0xFF111111)
-private val RestLabelColor   = Color(0xFF4CAF50)
 
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
 
 private fun LoadSuggestion.label(): String = when (this) {
-    is LoadSuggestion.MoreWeight -> "→ try ${targetWeightKg.fmtKg()}kg"
-    is LoadSuggestion.MoreReps -> "→ try $targetReps reps"
-    LoadSuggestion.Hold -> "→ hold"
-    LoadSuggestion.EaseOff -> "→ ease off"
+    is LoadSuggestion.MoreWeight -> "Try ${targetWeightKg.fmtKg()} kg"
+    is LoadSuggestion.MoreReps -> "Try $targetReps reps"
+    LoadSuggestion.Hold -> "Hold this weight"
+    LoadSuggestion.EaseOff -> "Ease off"
 }
 
 // ── Entry point ───────────────────────────────────────────────────────────────
@@ -174,41 +178,44 @@ internal fun ActiveWorkoutContent(
     val totalVolumeKg = uiState.exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
     val elapsed   = formatElapsed(elapsedSeconds)
 
-    Scaffold { padding ->
-        Column(Modifier.fillMaxSize().scanlineTexture().padding(padding)) {
+    Scaffold(containerColor = Void) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
 
-            // ── Top bar ──────────────────────────────────────────
+            // ── Top bar: collapse · timer · finish ──────────────
             Row(
-                Modifier.fillMaxWidth().background(SaiyanGray).padding(horizontal = 4.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().background(Armor).padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onViewHistory) {
-                    Icon(Icons.Default.ExpandMore, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                }
-                IconButton(onClick = {}) {
-                    Icon(Icons.Default.Refresh, null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.ExpandMore, contentDescription = "Minimise", tint = TextHigh, modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                Text(elapsed, color = Color.White, fontSize = 16.sp,
-                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Text(elapsed, style = SaiyanType.Number, color = TextHigh)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onFinishWorkout, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text("FINISH", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.sp)
-                }
+                Button(
+                    onClick = onFinishWorkout,
+                    shape = ButtonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = GiOrange, contentColor = Void),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                ) { Text("Finish", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold)) }
             }
 
             // ── Workout header ───────────────────────────────────
             val workoutTitle = remember { timeOfDayWorkoutTitle() }
-            Column(Modifier.fillMaxWidth().background(SaiyanGray).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(workoutTitle, color = Color.White,
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                Text(elapsed, color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Column(Modifier.fillMaxWidth().background(Armor).padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+                Text(workoutTitle.uppercase(), style = SaiyanType.Title, color = TextHigh)
+                Text(
+                    if (totalSets == 0) "Add an exercise to begin"
+                    else "${if (totalSets == 1) "1 set" else "$totalSets sets"}, ${WeightFormatter.formatVolume(totalVolumeKg)} lifted",
+                    style = SaiyanType.Small, color = TextMuted
+                )
             }
 
             // ── Exercise list ────────────────────────────────────
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(SaiyanSpacing.Gap),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(uiState.exerciseLogs, key = { it.exercise.id }) { log ->
@@ -238,20 +245,9 @@ internal fun ActiveWorkoutContent(
                     )
                 }
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        TextButton(onClick = onAddExerciseClicked) {
-                            Text("ADD EXERCISE", color = NeonGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 1.sp)
-                        }
-                    }
+                    SecondaryButton("Add exercise", onClick = onAddExerciseClicked, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
             }
-
-            // ── Telemetry bar ────────────────────────────────────
-            Text(
-                "// SETS: $totalSets  |  VOL: ${WeightFormatter.formatVolume(totalVolumeKg)} //",
-                color = TelemetryGreen, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 16.dp, vertical = 6.dp)
-            )
         }
     }
 
@@ -298,36 +294,37 @@ internal fun ExerciseLogCard(
     var showRemoveConfirm by remember { mutableStateOf(false) }
     var showRestDialog by remember { mutableStateOf(false) }
 
+    val accent = LocalSaiyanAccent.current
     Column(
         Modifier.fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(6.dp))
-            .border(1.dp, NeonGreen.copy(alpha = if (pendingCount > 0) 0.6f else 0.22f), RoundedCornerShape(6.dp))
+            .clip(ArmorShape)
+            .background(Armor)
+            .border(1.dp, if (pendingCount > 0) accent.copy(alpha = 0.55f) else Hairline, ArmorShape)
     ) {
         // Exercise header
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(exerciseLog.exercise.name, color = NeonGreen, fontSize = 15.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(exerciseLog.exercise.name, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
             Box {
-                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.MoreVert, null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(18.dp))
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = TextMuted)
                 }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = ArmorRaised) {
                     DropdownMenuItem(
-                        text = { Text("REST TIMER ($restLabel)", fontSize = 13.sp, fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.Timer, null, tint = PowerAmber, modifier = Modifier.size(18.dp)) },
+                        text = { Text("Rest timer ($restLabel)", style = SaiyanType.Body) },
+                        leadingIcon = { Icon(Icons.Default.Timer, null, tint = GiOrange, modifier = Modifier.size(20.dp)) },
                         onClick = { showMenu = false; showRestDialog = true }
                     )
                     if (exerciseLog.sets.isNotEmpty()) {
                         DropdownMenuItem(
-                            text = { Text("RECORD BAR PATH (SET ${exerciseLog.sets.size})", fontSize = 13.sp, fontWeight = FontWeight.Bold) },
-                            leadingIcon = { Icon(Icons.Default.Videocam, null, tint = NeonGreen, modifier = Modifier.size(18.dp)) },
+                            text = { Text("Record bar speed (set ${exerciseLog.sets.size})", style = SaiyanType.Body) },
+                            leadingIcon = { Icon(Icons.Default.Videocam, null, tint = accent, modifier = Modifier.size(20.dp)) },
                             onClick = { showMenu = false; onRecordBarPath() }
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("REMOVE EXERCISE", color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = DangerRed, modifier = Modifier.size(18.dp)) },
+                        text = { Text("Remove exercise", style = SaiyanType.Body, color = Danger) },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = Danger, modifier = Modifier.size(20.dp)) },
                         onClick = { showMenu = false; showRemoveConfirm = true }
                     )
                 }
@@ -336,9 +333,9 @@ internal fun ExerciseLogCard(
 
         if (showRemoveConfirm) {
             ConfirmDialog(
-                title = "REMOVE EXERCISE?",
+                title = "Remove exercise?",
                 message = "${exerciseLog.exercise.name} and its ${exerciseLog.sets.size} logged set${if (exerciseLog.sets.size != 1) "s" else ""} will be removed from this workout.",
-                confirmLabel = "REMOVE",
+                confirmLabel = "Remove",
                 onConfirm = onRemoveExercise,
                 onDismiss = { showRemoveConfirm = false }
             )
@@ -356,12 +353,12 @@ internal fun ExerciseLogCard(
 
         // Column headers
         if (exerciseLog.sets.isNotEmpty() || pendingCount > 0) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 4.dp)) {
-                Text("SET",      color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.width(28.dp))
-                Text("PREVIOUS", color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.weight(1.2f))
-                Text("KG",       color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                Text("REPS",     color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center)
-                Text("✓",        color = TelemetryGreen, fontSize = 10.sp, modifier = Modifier.width(44.dp), textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+                Text("Set",      style = SaiyanType.Small, color = TextMuted, modifier = Modifier.width(32.dp))
+                Text("Previous", style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1.2f))
+                Text("kg",       style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Reps",     style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center)
+                Spacer(Modifier.width(44.dp))
             }
         }
 
@@ -405,8 +402,7 @@ internal fun ExerciseLogCard(
         // ADD SET
         Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             TextButton(onClick = onAddSetClicked) {
-                Text("ADD SET ($restLabel)", color = NeonGreen, fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp, letterSpacing = 0.5.sp)
+                Text("+ Add set", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = accent)
             }
         }
     }
@@ -462,7 +458,7 @@ private fun CompletedSetRow(
 
     if (showDeleteConfirm) {
         ConfirmDialog(
-            title = "DELETE SET ${set.setNumber}?",
+            title = "Delete set ${set.setNumber}?",
             message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed.",
             onConfirm = onDelete,
             onDismiss = { showDeleteConfirm = false }
@@ -481,10 +477,12 @@ private fun CompletedSetRow(
         )
     }
 
+    val accent = LocalSaiyanAccent.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .background(CompletedSetBg, RoundedCornerShape(4.dp))
+                .clip(ChipShape)
+                .background(accent.copy(alpha = 0.10f))
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
                 .padding(vertical = 6.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -492,16 +490,16 @@ private fun CompletedSetRow(
             // SET — tap to toggle failure
             Text(
                 if (editFail) "F" else "${set.setNumber}",
-                color = if (editFail) DangerRed else Color.White,
-                fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(28.dp).clickable {
+                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
+                color = if (editFail) Danger else TextHigh,
+                modifier = Modifier.width(32.dp).clickable {
                     val f = !editFail; editFail = f
                     onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, repsTfv.text.toIntOrNull() ?: set.reps, editRpe, f)
                 }
             )
             Column(Modifier.weight(1.2f)) {
-                Text(prevText, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp)
-                suggestion?.let { Text(it.label(), color = NeonGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                Text(prevText, style = SaiyanType.Small, color = TextMuted)
+                suggestion?.let { Text(it.label(), style = SaiyanType.Small, color = accent) }
             }
             SetCell(
                 value = kgTfv, onValueChange = { kgTfv = it },
@@ -520,10 +518,10 @@ private fun CompletedSetRow(
                 modifier = Modifier.weight(0.8f)
             )
             // ✓ visual only
-            Column(
-                Modifier.width(44.dp).height(32.dp).clip(RoundedCornerShape(4.dp)).background(CompletedCheckBg),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-            ) { Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black) }
+            Box(
+                Modifier.width(44.dp).height(36.dp).clip(ChipShape).background(accent),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.Check, contentDescription = "Logged", tint = Void, modifier = Modifier.size(20.dp)) }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -592,24 +590,26 @@ private fun PendingSetRow(
         )
     }
 
+    val accent = LocalSaiyanAccent.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .background(PendingSetBg, RoundedCornerShape(4.dp))
-                .border(1.dp, NeonGreen.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                .clip(ChipShape)
+                .background(ArmorRaised)
+                .border(1.dp, Hairline, ChipShape)
                 .padding(vertical = 6.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // SET — tap to toggle failure
             Text(
                 if (isFailure) "F" else "$setNumber",
-                color = if (isFailure) DangerRed else Color.White.copy(alpha = 0.55f),
-                fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(28.dp).clickable { isFailure = !isFailure }
+                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
+                color = if (isFailure) Danger else TextMuted,
+                modifier = Modifier.width(32.dp).clickable { isFailure = !isFailure }
             )
             Column(Modifier.weight(1.2f)) {
-                Text(prevText, color = Color.White.copy(alpha = 0.38f), fontSize = 11.sp)
-                suggestion?.let { Text(it.label(), color = NeonGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                Text(prevText, style = SaiyanType.Small, color = TextMuted)
+                suggestion?.let { Text(it.label(), style = SaiyanType.Small, color = accent) }
             }
             SetCell(
                 value = kgTfv, onValueChange = { kgTfv = it },
@@ -628,14 +628,13 @@ private fun PendingSetRow(
                 modifier = Modifier.weight(0.8f)
             )
             // ✓ — logs the set
-            Column(
+            Box(
                 Modifier.width(44.dp).height(36.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(NeonGreen.copy(alpha = 0.2f))
-                    .border(1.dp, NeonGreen.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                    .clip(ChipShape)
+                    .border(1.5.dp, accent, ChipShape)
                     .clickable { logSet() },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-            ) { Text("✓", color = NeonGreen, fontSize = 16.sp, fontWeight = FontWeight.Black) }
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.Check, contentDescription = "Log set", tint = accent, modifier = Modifier.size(20.dp)) }
         }
 
         RpeChip(rpe = rpe, onClick = { showRpeSheet = true })
@@ -660,9 +659,9 @@ private fun RpeChip(rpe: Float?, onClick: () -> Unit) {
     val label = rpe?.let { if (it == it.toInt().toFloat()) "RPE ${it.toInt()}" else "RPE $it" } ?: "+ RPE"
     Text(
         label,
-        color = if (rpe != null) NeonGreen else Color.White.copy(alpha = 0.35f),
-        fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
-        modifier = Modifier.padding(top = 2.dp, start = 30.dp).clickable(onClick = onClick)
+        style = SaiyanType.Small,
+        color = if (rpe != null) LocalSaiyanAccent.current else TextMuted,
+        modifier = Modifier.padding(start = 32.dp).clip(ChipShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp)
     )
 }
 
@@ -680,29 +679,29 @@ private fun RestTimerBar(
     Column(modifier.fillMaxWidth()) {
         // Slim draining bar with the countdown centered on top (Strong-style)
         Box(
-            Modifier.fillMaxWidth().height(36.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(SaiyanGray)
-                .border(1.dp, PowerAmber.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().height(40.dp)
+                .clip(ButtonShape)
+                .background(ArmorRaised)
+                .border(1.dp, GiOrange.copy(alpha = 0.6f), ButtonShape)
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .background(PowerAmber)
+                    .background(GiOrange)
             )
             Text(
-                formatElapsed(secondsRemaining),
-                color = if (fraction > 0.45f) Color.Black else PowerAmber,
-                fontSize = 16.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace,
+                "Rest ${formatElapsed(secondsRemaining)}",
+                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                color = if (fraction > 0.45f) Void else GiOrange,
                 modifier = Modifier.align(Alignment.Center)
             )
         }
         Row(Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onAdjust(-30) }) { Text("-30s", color = PowerAmber, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-            TextButton(onClick = { onAdjust(30) })  { Text("+30s", color = PowerAmber, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-            TextButton(onClick = onSkipRest)        { Text("SKIP",  color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 12.sp) }
+            TextButton(onClick = { onAdjust(-30) }) { Text("−30 s", style = SaiyanType.Body, color = GiOrange) }
+            TextButton(onClick = { onAdjust(30) })  { Text("+30 s", style = SaiyanType.Body, color = GiOrange) }
+            TextButton(onClick = onSkipRest)        { Text("Skip", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = GiOrange) }
         }
     }
 }
@@ -721,46 +720,44 @@ private fun RestTimerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SaiyanGray,
-        titleContentColor = Color.White,
-        title = { Text("REST TIMER", fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp) },
+        containerColor = Armor,
+        titleContentColor = TextHigh,
+        title = { Text("REST TIMER", style = SaiyanType.Title) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(exerciseName, color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(exerciseName, style = SaiyanType.Heading, color = TextHigh)
                 Row(
                     Modifier.padding(top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
                     TextButton(onClick = { seconds = (seconds - 15).coerceAtLeast(10) }) {
-                        Text("−15s", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text("−15 s", style = SaiyanType.Body, color = GiOrange)
                     }
                     Text(
                         formatRestLabel(seconds),
-                        color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
+                        style = SaiyanType.Number.copy(fontSize = 30.sp), color = TextHigh,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     TextButton(onClick = { seconds = (seconds + 15).coerceAtMost(600) }) {
-                        Text("+15s", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text("+15 s", style = SaiyanType.Body, color = GiOrange)
                     }
                 }
                 Text(
-                    "default: ${formatRestLabel(defaultSeconds)} (Settings)",
-                    color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
+                    "Default ${formatRestLabel(defaultSeconds)}, set in Settings",
+                    style = SaiyanType.Small, color = TextMuted,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = { onSave(seconds); onDismiss() }) {
-                Text("SAVE", color = NeonGreen, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text("Save", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = GiOrange)
             }
         },
         dismissButton = {
             TextButton(onClick = { onSave(null); onDismiss() }) {
-                Text("USE DEFAULT", color = Color.White.copy(alpha = 0.6f), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Use default", style = SaiyanType.Body, color = TextMuted)
             }
         }
     )
@@ -770,7 +767,7 @@ private fun RestTimerDialog(
 
 @Composable
 private fun RestLabel(label: String) =
-    Text(label, color = RestLabelColor, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+    Text("Rest $label", style = SaiyanType.Small, color = TextMuted,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
 
 private fun formatElapsed(totalSeconds: Int): String {
@@ -786,16 +783,16 @@ private fun formatRestLabel(seconds: Int): String {
 private fun timeOfDayWorkoutTitle(): String {
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     return when {
-        hour < 5   -> "NIGHT WORKOUT"
-        hour < 12  -> "MORNING WORKOUT"
-        hour < 17  -> "AFTERNOON WORKOUT"
-        else       -> "EVENING WORKOUT"
+        hour < 5   -> "Night workout"
+        hour < 12  -> "Morning workout"
+        hour < 17  -> "Afternoon workout"
+        else       -> "Evening workout"
     }
 }
 
 // ── Previews ─────────────────────────────────────────────────────────────────
 
-@Preview(showBackground = true, backgroundColor = 0xFF0D0D0D)
+@Preview(showBackground = true, backgroundColor = 0xFF14080B)
 @Composable
 internal fun ActiveWorkoutEmptyPreview() {
     SaiyanTheme {
@@ -809,7 +806,7 @@ internal fun ActiveWorkoutEmptyPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0D0D0D)
+@Preview(showBackground = true, backgroundColor = 0xFF14080B)
 @Composable
 internal fun ActiveWorkoutWithSetsPreview() {
     val ex = Exercise(1, "Deadlift (Barbell)", ExerciseCategory.HINGE, listOf(MuscleGroup.ERECTOR_SPINAE), emptyList(), "", "")
