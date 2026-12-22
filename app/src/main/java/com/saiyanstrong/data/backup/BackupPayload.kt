@@ -130,5 +130,7 @@ data class VideoAnalysisDto(
     val metersPerPixel: Double? = null,
     val massKg: Double? = null,
     val isPr: Boolean = false,
-    val isGallery: Boolean = false
+    val isGallery: Boolean = false,
+    val velocityLoss: Double? = null,
+    val rep1MeanVelocityMs: Double? = null
 )

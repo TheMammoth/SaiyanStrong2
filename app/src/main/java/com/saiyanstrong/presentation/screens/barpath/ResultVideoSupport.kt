@@ -34,3 +34,10 @@ internal fun frameIntervalMs(samples: List<BarPathSample>): Long {
     val gaps = samples.zipWithNext { a, b -> b.timestampMs - a.timestampMs }.filter { it > 0 }.sorted()
     return if (gaps.isEmpty()) 33L else gaps[gaps.size / 2].coerceIn(4L, 200L)
 }
+
+/** "Speed loss 18%" (+ " · est." on AMBER); null for one rep or a RED (path only) result. */
+internal fun speedLossLabel(loss: Double?, level: com.saiyanstrong.domain.util.ConfidenceLevel): String? {
+    if (loss == null || level == com.saiyanstrong.domain.util.ConfidenceLevel.RED) return null
+    val text = "Speed loss %.0f%%".format(java.util.Locale.US, loss * 100)
+    return if (level == com.saiyanstrong.domain.util.ConfidenceLevel.AMBER) "$text · est." else text
+}

@@ -22,6 +22,8 @@ interface BarPathRepository {
     fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
     /** Saved, reopenable analyses of [exerciseId] for Duo mode, newest first. */
     fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>>
+    /** The last analysed set of [exerciseId] at [massKg] (±2.5 kg) before [beforeMs], not [excludeId]. */
+    suspend fun getPreviousSameWeight(exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long): com.saiyanstrong.domain.model.PreviousSetSpeed?
     suspend fun deleteVideoAnalysis(id: Long)
     /** Drops workout analyses whose workout was never saved, then returns every media path still in use. */
     suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String>

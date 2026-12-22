@@ -8,6 +8,8 @@ import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
+import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -79,6 +81,23 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun setPlateDiameterCm(cm: Double) {
         userPreferencesDataStore.setPlateDiameterCm(cm)
     }
+
+    override fun getVelocityLossTargetPct(exerciseId: Int): Flow<Int> =
+        userPreferencesDataStore.velocityLossTargets.map { decodeTargets(it)[exerciseId] ?: DEFAULT_VELOCITY_LOSS_TARGET_PCT }
+
+    override suspend fun setVelocityLossTargetPct(exerciseId: Int, percent: Int) {
+        val targets = decodeTargets(userPreferencesDataStore.velocityLossTargets.first()).toMutableMap()
+        targets[exerciseId] = percent
+        userPreferencesDataStore.setVelocityLossTargets(targets.entries.joinToString(",") { "${it.key}:${it.value}" })
+    }
+
+    private fun decodeTargets(encoded: String): Map<Int, Int> =
+        encoded.split(',').mapNotNull { entry ->
+            val parts = entry.split(':')
+            val id = parts.getOrNull(0)?.toIntOrNull()
+            val pct = parts.getOrNull(1)?.toIntOrNull()
+            if (id != null && pct != null) id to pct else null
+        }.toMap()
 
     override fun getPathColorBySpeed(): Flow<Boolean> = userPreferencesDataStore.pathColorBySpeed
 

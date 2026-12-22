@@ -1,6 +1,13 @@
 package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.DuoCandidate
+import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.saiyanstrong.domain.util.VelocityLoss
+import com.saiyanstrong.util.SetAlertFeedback
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -188,6 +195,14 @@ data class BarPathCaptureUiState(
     /** Coach-tier rep summaries by rep index. A rep missing here shows no card — the summary is
      * optional and nothing else on the results screen depends on it. */
     val coachSummaries: Map<Int, String> = emptyMap(),
+    /** Speed loss over the set (0..1, 2+ reps). */
+    val velocityLoss: Double? = null,
+    /** Target speed loss for this lift, percent. */
+    val velocityLossTargetPct: Int = DEFAULT_VELOCITY_LOSS_TARGET_PCT,
+    /** The set passed the target — "Speed loss 21% — end the set?" (dismissable). */
+    val velocityLossAlert: Boolean = false,
+    /** "+0.03 m/s vs 14 Dec": rep 1 against the last set of this lift at the same weight. */
+    val changeVsLastTime: String? = null,
     /** Duo mode "compare with…" picker. */
     val showDuoPicker: Boolean = false,
     val duoCandidates: List<DuoCandidate> = emptyList(),
@@ -221,6 +236,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private val createVideoAnalysisSetUseCase: CreateVideoAnalysisSetUseCase,
     private val checkSetPrUseCase: CheckSetPrUseCase,
     private val duoSource: DuoSource,
+    private val setAlertFeedback: SetAlertFeedback,
 ) : ViewModel() {
 
     private var thumbnailJob: Job? = null
@@ -268,6 +284,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private var resultsMassKg: Double = 0.0
     /** Scale of the analysis on screen (for the debug CSV export). */
     private var resultsMetersPerPixel: Double = 0.0
+    /** A reopened analysis' save time ("vs last time" looks only at earlier sets). */
+    private var openedCreatedAtMs: Long = Long.MAX_VALUE
     /** Rep indices with a Coach summary request in flight (or already failed this session). */
     private val coachSummaryRequested = mutableSetOf<Int>()
 
@@ -976,6 +994,8 @@ class BarPathCaptureViewModel @Inject constructor(
             }
             if (!_uiState.value.isReopened) refreshPr()
             refreshResultLabel()
+            applyVelocityLoss(reps.map { r -> r.analysis.meanConcentricVelocityMs })
+            refreshChangeVsLastTime(reps.first().analysis.meanConcentricVelocityMs)
             if (openDuoOnResult) {
                 openDuoOnResult = false
                 onOpenDuoPicker()
@@ -1124,7 +1144,9 @@ class BarPathCaptureViewModel @Inject constructor(
                     thumbnailAtUs = (best.metrics?.liftOffMs ?: state.trimStartMs) * 1000,
                     samples = state.trackedSamples, reps = listOf(best), confidence = state.confidence,
                     metersPerPixel = resultsMetersPerPixel, massKg = resultsMassKg,
-                    isPr = state.isPr, isGallery = isStandalone
+                    isPr = state.isPr, isGallery = isStandalone,
+                    velocityLoss = state.velocityLoss,
+                    rep1MeanVelocityMs = state.repResults.firstOrNull()?.analysis?.meanConcentricVelocityMs
                 )
             )
             savedAnalysisId = analysisId
@@ -1204,6 +1226,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 return@launch
             }
             exerciseId = record.exerciseId
+            openedCreatedAtMs = record.createdAtMs
             record.setLogId?.let { id ->
                 sessionRepository.getLoggedSet(id)?.let { logged ->
                     knownWeightKg = logged.set.weightKg
@@ -1226,6 +1249,47 @@ class BarPathCaptureViewModel @Inject constructor(
             }
             runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
         }
+    }
+
+    /** Speed loss for the set; the first time a fresh result passes the lift's target: vibrate, tone,
+     * banner. A reopened result shows the number without alerting again. */
+    private suspend fun applyVelocityLoss(means: List<Double>) {
+        val loss = VelocityLoss.of(means)
+        val target = runCatching { userRepository.getVelocityLossTargetPct(exerciseId).first() }
+            .getOrDefault(DEFAULT_VELOCITY_LOSS_TARGET_PCT)
+        val red = _uiState.value.confidence?.level == ConfidenceLevel.RED
+        val alert = !red && !_uiState.value.isReopened && VelocityLoss.passedTarget(loss, target)
+        _uiState.update { it.copy(velocityLoss = loss, velocityLossTargetPct = target, velocityLossAlert = alert) }
+        if (alert) setAlertFeedback.alert()
+    }
+
+    private fun refreshChangeVsLastTime(rep1Ms: Double) {
+        val mass = resultsMassKg
+        if (mass <= 0.0 || exerciseId <= 0) return
+        viewModelScope.launch {
+            val reopened = _uiState.value.isReopened
+            val previous = runCatching {
+                barPathRepository.getPreviousSameWeight(
+                    exerciseId, mass, excludeId = savedAnalysisId,
+                    beforeMs = if (reopened) openedCreatedAtMs else System.currentTimeMillis()
+                )
+            }.getOrNull() ?: return@launch
+            val date = SimpleDateFormat("d MMM", Locale.US).format(Date(previous.createdAtMs))
+            val delta = rep1Ms - previous.rep1MeanVelocityMs
+            val text = (if (abs(delta) < 0.005) "±0.00" else (if (delta > 0) "+" else "−") + "%.2f".format(Locale.US, abs(delta))) + " m/s vs $date"
+            _uiState.update { it.copy(changeVsLastTime = text) }
+        }
+    }
+
+    fun onDismissVelocityLossAlert() {
+        _uiState.update { it.copy(velocityLossAlert = false) }
+    }
+
+    /** DETAILS: target speed loss for this lift, 5–50% in 5% steps. */
+    fun onChangeVelocityLossTarget(deltaPct: Int) {
+        val target = (_uiState.value.velocityLossTargetPct + deltaPct).coerceIn(5, 50)
+        _uiState.update { it.copy(velocityLossTargetPct = target) }
+        if (exerciseId > 0) viewModelScope.launch { userRepository.setVelocityLossTargetPct(exerciseId, target) }
     }
 
     /** Duo: opens "compare with…" — other saved analyses of this lift, newest first (not this one). */

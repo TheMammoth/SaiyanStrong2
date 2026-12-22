@@ -190,7 +190,10 @@ fun BarPathCaptureScreen(
                     playback = playback,
                     onPlayRep = onPlayRep,
                     pathColorBySpeed = uiState.pathColorBySpeed,
-                    onTogglePathColor = viewModel::onTogglePathColor
+                    onTogglePathColor = viewModel::onTogglePathColor,
+                    velocityLoss = uiState.velocityLoss,
+                    velocityLossTargetPct = uiState.velocityLossTargetPct,
+                    onChangeVelocityLossTarget = viewModel::onChangeVelocityLossTarget
                 )
     }
 
@@ -215,6 +218,7 @@ fun BarPathCaptureScreen(
             onSave = viewModel::onSave,
             onDelete = viewModel::onDeleteAnalysis,
             onDuo = viewModel::onOpenDuoPicker,
+            onDismissAlert = viewModel::onDismissVelocityLossAlert,
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )
         if (uiState.showDuoPicker) {
@@ -908,6 +912,9 @@ private fun ResultsStep(
     onAcceptRepUpdate: () -> Unit = {},
     onDismissRepMismatch: () -> Unit = {},
     onSave: () -> Unit,
+    velocityLoss: Double? = null,
+    velocityLossTargetPct: Int = 20,
+    onChangeVelocityLossTarget: (Int) -> Unit = {},
     /** Set when shown in the video-first screen's DETAILS sheet: charts follow this playback, the
      * player / share / save live on the video screen instead. */
     playback: ResultPlayback? = null,
@@ -970,7 +977,7 @@ private fun ResultsStep(
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {
-            SetResultsSection(repResults, selectedIndex = selected?.index, level = level, onSelect = { index ->
+            SetResultsSection(repResults, selectedIndex = selected?.index, level = level, velocityLoss = velocityLoss, onSelect = { index ->
                 selectedIndex = index
                 if (playback != null) repResults.firstOrNull { it.index == index }?.analysis?.metrics?.let { onPlayRep(repPlayRange(it)) }
             })
@@ -996,6 +1003,14 @@ private fun ResultsStep(
             )
         }
 
+        if (playback != null && isSet) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Target speed loss (this lift)", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onChangeVelocityLossTarget(-5) }) { Text("−", color = NeonGreen, fontWeight = FontWeight.Black) }
+                Text("$velocityLossTargetPct%", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                TextButton(onClick = { onChangeVelocityLossTarget(5) }) { Text("+", color = NeonGreen, fontWeight = FontWeight.Black) }
+            }
+        }
         if (playback != null) {
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = onTogglePathColor).padding(vertical = 10.dp),
@@ -1072,10 +1087,12 @@ private fun CoachSummaryCard(title: String, summary: String) {
 /** Per-rep list + a velocity-drop chart for a multi-rep set — the set's velocity curve is the core
  * VBT signal (velocity falling across reps = fatigue). */
 @Composable
-private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level: ConfidenceLevel, onSelect: (Int) -> Unit) {
+private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level: ConfidenceLevel, velocityLoss: Double?, onSelect: (Int) -> Unit) {
     val hidden = level == ConfidenceLevel.RED
+    // The header adds its own " · est." on AMBER, so ask for the plain label.
+    val lossText = speedLossLabel(velocityLoss, if (hidden) ConfidenceLevel.RED else ConfidenceLevel.GREEN)
     Text(
-        "SET — ${reps.size} REPS" + if (level == ConfidenceLevel.AMBER) " · est." else "", color = NeonGreen, fontSize = 13.sp,
+        "SET — ${reps.size} REPS" + (lossText?.let { " · $it" } ?: "") + if (level == ConfidenceLevel.AMBER) " · est." else "", color = NeonGreen, fontSize = 13.sp,
         fontWeight = FontWeight.Black, letterSpacing = 1.sp
     )
     Spacer(Modifier.height(8.dp))

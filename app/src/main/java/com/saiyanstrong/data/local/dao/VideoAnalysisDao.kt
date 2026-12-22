@@ -64,6 +64,15 @@ interface VideoAnalysisDao {
             "AND va.track_path IS NOT NULL AND va.meters_per_pixel IS NOT NULL ORDER BY va.created_at_ms DESC"
     )
     fun getDuoCandidates(exerciseId: Int): Flow<List<DuoCandidateRow>>
+
+    /** The newest analysis of [exerciseId] before [beforeMs] with a weight in [minKg]..[maxKg] and a
+     * stored rep-1 speed ("vs last time"). */
+    @Query(
+        "SELECT * FROM video_analyses WHERE exercise_id = :exerciseId AND id != :excludeId " +
+            "AND rep1_mean_velocity_ms IS NOT NULL AND mass_kg BETWEEN :minKg AND :maxKg " +
+            "AND created_at_ms < :beforeMs ORDER BY created_at_ms DESC LIMIT 1"
+    )
+    suspend fun getPreviousSameWeight(exerciseId: Int, minKg: Double, maxKg: Double, excludeId: Long, beforeMs: Long): VideoAnalysisEntity?
 }
 
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)

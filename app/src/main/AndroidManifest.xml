@@ -8,6 +8,7 @@
          the gyroscope at SENSOR_DELAY_FASTEST for bar-path shake compensation. Without it,
          registerListener throws SecurityException. -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application

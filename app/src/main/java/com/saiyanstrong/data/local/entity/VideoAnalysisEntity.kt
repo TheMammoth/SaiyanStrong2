@@ -53,5 +53,8 @@ data class VideoAnalysisEntity(
     @ColumnInfo(name = "is_pr", defaultValue = "0") val isPr: Boolean = false,
     /** Started from the gallery/Home card (counts towards the free monthly quota). An analysis with
      * no set and not from the gallery is waiting for its workout to be saved. */
-    @ColumnInfo(name = "is_gallery", defaultValue = "0") val isGallery: Boolean = false
+    @ColumnInfo(name = "is_gallery", defaultValue = "0") val isGallery: Boolean = false,
+    // v15: speed loss over the set (0..1, sets with 2+ reps) and rep 1's mean velocity ("vs last time").
+    @ColumnInfo(name = "velocity_loss") val velocityLoss: Double? = null,
+    @ColumnInfo(name = "rep1_mean_velocity_ms") val rep1MeanVelocityMs: Double? = null
 )

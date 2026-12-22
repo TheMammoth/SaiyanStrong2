@@ -48,7 +48,8 @@ class BarPathRepositoryImpl @Inject constructor(
                     rejectedFrac = confidence?.rejectedFrac, medianInliers = confidence?.medianInliers,
                     thumbnailPath = analysis.thumbnailPath, trackPath = analysis.trackPath,
                     videoStartUs = analysis.videoStartUs, metersPerPixel = analysis.metersPerPixel,
-                    massKg = analysis.massKg, isPr = analysis.isPr, isGallery = analysis.isGallery
+                    massKg = analysis.massKg, isPr = analysis.isPr, isGallery = analysis.isGallery,
+                    velocityLoss = analysis.velocityLoss, rep1MeanVelocityMs = analysis.rep1MeanVelocityMs
                 )
             )
             barPathMetricsDao.insertAll(analysis.reps.map { it.toEntity(setLogId, analysis.exerciseId, now, analysisId) })
@@ -81,6 +82,15 @@ class BarPathRepositoryImpl @Inject constructor(
         videoAnalysisDao.getDuoCandidates(exerciseId).map { rows ->
             rows.map { com.saiyanstrong.domain.model.DuoCandidate(it.id, it.createdAtMs, it.massKg, it.meanVelocityMs) }
         }
+
+    override suspend fun getPreviousSameWeight(
+        exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long,
+    ): com.saiyanstrong.domain.model.PreviousSetSpeed? {
+        val tol = com.saiyanstrong.domain.util.SAME_WEIGHT_TOLERANCE_KG
+        val e = videoAnalysisDao.getPreviousSameWeight(exerciseId, massKg - tol, massKg + tol, excludeId, beforeMs) ?: return null
+        val v = e.rep1MeanVelocityMs ?: return null
+        return com.saiyanstrong.domain.model.PreviousSetSpeed(v, e.createdAtMs)
+    }
 
     override suspend fun deleteVideoAnalysis(id: Long) {
         appDatabase.withTransaction {

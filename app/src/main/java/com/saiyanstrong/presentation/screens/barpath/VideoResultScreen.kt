@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.DangerRed
+
+import androidx.compose.material3.TextButton
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -89,6 +93,7 @@ fun VideoResultScreen(
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDuo: () -> Unit,
+    onDismissAlert: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
@@ -156,6 +161,33 @@ fun VideoResultScreen(
                 if (uiState.isPr) {
                     Spacer(Modifier.width(6.dp))
                     PrBadge()
+                }
+            }
+            if (uiState.velocityLossAlert) {
+                Spacer(Modifier.size(6.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(end = 64.dp).background(DangerRed.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                        .padding(start = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Speed loss %.0f%% — end the set?".format((uiState.velocityLoss ?: 0.0) * 100),
+                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismissAlert) { Text("OK", color = Color.White, fontWeight = FontWeight.Black) }
+                }
+            }
+            val lossLabel = speedLossLabel(uiState.velocityLoss, level)
+            if (lossLabel != null || uiState.changeVsLastTime != null) {
+                Spacer(Modifier.size(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(end = 64.dp)) {
+                    listOfNotNull(lossLabel, uiState.changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }).forEach { text ->
+                        Text(
+                            text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
             if (uiState.pathColorBySpeed && level != ConfidenceLevel.RED && reps.isNotEmpty()) {

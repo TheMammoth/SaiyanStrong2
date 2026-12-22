@@ -30,6 +30,7 @@ private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_arc
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
+private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
 private val PATH_COLOR_BY_SPEED              = booleanPreferencesKey("path_color_by_speed")
 private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
 
@@ -97,6 +98,16 @@ class UserPreferencesDataStore @Inject constructor(
     /** Bar-path overlay: colour the lift by bar speed (true) or one colour. */
     val pathColorBySpeed: Flow<Boolean> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[PATH_COLOR_BY_SPEED] ?: true }
+
+    /** Target speed loss per exercise, "exerciseId:percent,…" (missing = default). */
+    val velocityLossTargets: Flow<String> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[VELOCITY_LOSS_TARGETS] ?: "" }
+
+    suspend fun setVelocityLossTargets(encoded: String) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[VELOCITY_LOSS_TARGETS] = encoded
+        }
+    }
 
     suspend fun setPathColorBySpeed(bySpeed: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->

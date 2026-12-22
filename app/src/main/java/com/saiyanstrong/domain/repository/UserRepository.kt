@@ -25,6 +25,9 @@ interface UserRepository {
     suspend fun setPlateDiameterCm(cm: Double)
 
     fun getLifterFacesRight(): Flow<Boolean>
+    /** Target speed loss for [exerciseId] in percent (default 20). */
+    fun getVelocityLossTargetPct(exerciseId: Int): Flow<Int>
+    suspend fun setVelocityLossTargetPct(exerciseId: Int, percent: Int)
     fun getPathColorBySpeed(): Flow<Boolean>
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
     suspend fun setLifterFacesRight(facesRight: Boolean)

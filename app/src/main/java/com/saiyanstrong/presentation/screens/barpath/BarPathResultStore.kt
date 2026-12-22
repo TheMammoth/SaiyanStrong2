@@ -35,6 +35,8 @@ class BarPathResultStore @Inject constructor(
         val massKg: Double,
         val isPr: Boolean,
         val isGallery: Boolean,
+        val velocityLoss: Double? = null,
+        val rep1MeanVelocityMs: Double? = null,
     )
 
     /** Returns the analysis id. Files that fail to write are just left out (the numbers still save). */
@@ -50,7 +52,8 @@ class BarPathResultStore @Inject constructor(
                 reps = request.reps, confidence = request.confidence,
                 videoPath = clip?.path, thumbnailPath = thumbnail, trackPath = track, videoStartUs = clip?.startUs,
                 metersPerPixel = request.metersPerPixel, massKg = request.massKg,
-                isPr = request.isPr, isGallery = request.isGallery
+                isPr = request.isPr, isGallery = request.isGallery,
+                velocityLoss = request.velocityLoss, rep1MeanVelocityMs = request.rep1MeanVelocityMs
             )
         )
         cleanUp()

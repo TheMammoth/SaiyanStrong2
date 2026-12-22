@@ -51,7 +51,12 @@ data class NewVideoAnalysis(
     val massKg: Double?,
     val isPr: Boolean,
     val isGallery: Boolean,
+    val velocityLoss: Double? = null,
+    val rep1MeanVelocityMs: Double? = null,
 )
+
+/** Rep 1's mean velocity of an earlier set ("+0.03 m/s vs 14 Dec"). */
+data class PreviousSetSpeed(val rep1MeanVelocityMs: Double, val createdAtMs: Long)
 
 /** A saved analysis that can be compared in Duo mode (same lift, has its clip and track). */
 data class DuoCandidate(

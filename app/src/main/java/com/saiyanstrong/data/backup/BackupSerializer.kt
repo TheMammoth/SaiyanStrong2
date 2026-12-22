@@ -135,12 +135,14 @@ class BackupSerializer @Inject constructor(
         VideoAnalysisDto(
             id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
             confidenceLevel, camShiftPct, rejectedFrac, medianInliers,
-            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery
+            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery,
+            velocityLoss, rep1MeanVelocityMs
         )
     private fun VideoAnalysisDto.toEntity() =
         VideoAnalysisEntity(
             id, setLogId, exerciseId, createdAtMs, videoPath, trimStartUs, trimEndUs,
             confidenceLevel, camShiftPct, rejectedFrac, medianInliers,
-            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery
+            thumbnailPath, trackPath, videoStartUs, metersPerPixel, massKg, isPr, isGallery,
+            velocityLoss, rep1MeanVelocityMs
         )
 }

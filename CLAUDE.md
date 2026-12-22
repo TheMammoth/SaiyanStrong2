@@ -3857,6 +3857,18 @@ _(Claude Code appends here after each completed task)_
   same steps. Tests written, NOT run: DuoSupportTest (5). Build only verified.
 - [x] Release v0.79.0: Prompt 7. versionCode 112, versionName 0.79.0.
 
+- [x] Prompt 8 — Velocity loss per set + alert after the analysis (no live mode — agreed with the
+  user: alert when the result opens). Pure `domain/util/VelocityLoss.kt` (loss = (best − last)/best,
+  2+ reps; passedTarget = loss > target; sameWeight ±2.5 kg). Result screen: "Speed loss 18%" chip
+  (hidden on RED, "· est." on AMBER) + per-rep table header; per-lift target (DataStore
+  `velocity_loss_targets` "id:pct,…", default 20%, 5–50% in DETAILS); a fresh result over target →
+  vibration + tick tone (`util/SetAlertFeedback`, VIBRATE permission added) + "Speed loss 21% — end the
+  set?" banner (never on reopen, never stops anything). "+0.03 m/s vs 14 Dec": rep 1 MCV vs the newest
+  earlier analysis of the lift at ±2.5 kg with a stored rep-1 speed (only sets saved from v0.80.0 on have
+  one). Room v15 (`MIGRATION_14_15`): video_analyses + velocity_loss, rep1_mean_velocity_ms; saved with
+  the analysis, in backups. Tests written, NOT run: VelocityLossTest (4). Build only verified.
+- [x] Release v0.80.0: Prompt 8. versionCode 113, versionName 0.80.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
