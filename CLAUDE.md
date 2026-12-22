@@ -3809,6 +3809,9 @@ _(Claude Code appends here after each completed task)_
   inside = move (`PlateEllipseGeometry.kt`). Tests written, NOT run: PlateEllipseGeometryTest (3),
   MaskBandCapTest (1). Build only verified.
 
+- [x] Release v0.76.1: confirm-screen fixes (detected plates, ellipse outline, no overlap) + the
+  "Path only" mask-band fix. versionCode 109, versionName 0.76.1.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
