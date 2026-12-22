@@ -3770,6 +3770,9 @@ _(Claude Code appends here after each completed task)_
   (9); regression asserts 22778 → AMBER and adds 22783 (GREEN/AMBER) with a PLACEHOLDER tap —
   needs the real tap coordinates. Force not added (the app computes no force). Build only verified.
 
+- [x] Release v0.75.0: ships Prompts 1–3 (trim before analysis, live analysis screen, measurement
+  confidence; Room v12→v13). versionCode 107, versionName 0.75.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
