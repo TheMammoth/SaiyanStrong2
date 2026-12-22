@@ -3812,6 +3812,21 @@ _(Claude Code appends here after each completed task)_
 - [x] Release v0.76.1: confirm-screen fixes (detected plates, ellipse outline, no overlap) + the
   "Path only" mask-band fix. versionCode 109, versionName 0.76.1.
 
+- [x] Prompt 4 — Video-first result screen (no version bump, no Room change). With a video, RESULTS is
+  now full-screen (`VideoResultScreen.kt`): the video + bar path (concentric 3 dp primary, eccentric
+  2 dp secondary — dp not px, 3 px is invisible on a phone) + a dot on the bar; bottom-left
+  "Deadlift · Set 2/4 · Work · 250 kg × 1" (`resultLabel`; workout = setIndex+1 of setIndex+1,
+  logged/reopened = setNumber of `LoggedSet.setCount` (`SetLogDao.countSiblings`), gallery 1/1) + PR
+  badge; right rail: speed ¼×/½×/1×, frame back/forward (tap = 1 frame, hold = repeat), play/pause,
+  trim (`onReTrim` → TRIM, re-tap + re-analyse; off when reopened), Duo (greyed, "coming soon"),
+  share, save (hidden when reopened), delete (confirm; unsaved → onRetry, saved → resultStore.delete
+  + close), measurements toggle. DETAILS = ModalBottomSheet (half → full) holding the existing
+  `ResultsStep` content in sheet mode (`playback` given: charts follow the shared playback, no
+  player/share/save); a rep row tap closes the sheet and plays lift-off → end of lowering
+  (`repPlayRange`). `SetResultPlayer` split into `ResultPlayback` (player owner: loop, speed, step,
+  playRange) + `ResultVideoSurface` + `ResultCharts`. Old scrolling layout kept only for no-video
+  results. Tests written, NOT run: ResultVideoSupportTest (3). Build only verified.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

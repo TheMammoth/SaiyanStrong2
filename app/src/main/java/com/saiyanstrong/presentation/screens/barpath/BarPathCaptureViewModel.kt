@@ -121,6 +121,8 @@ data class BarPathCaptureUiState(
     val scaleCircle: PlateSelectionUi? = null,
     /** Every plate-sized circle found on the confirm frame — tap one to pick it. */
     val plateCandidates: List<PlateSelectionUi> = emptyList(),
+    /** RESULTS — "Deadlift · Set 2/4 · Work · 250 kg × 1" (bottom-left of the video). */
+    val resultLabel: String? = null,
     /** Real plate diameter (cm); prefilled from the last saved value. */
     val plateDiameterCm: String = "45",
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
@@ -303,6 +305,11 @@ class BarPathCaptureViewModel @Inject constructor(
     private val workoutSetIndex: Int = savedStateHandle.get<Int>("setIndex") ?: -1
     private val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
     private val initialSetType: SetType = SetType.fromName(savedStateHandle.get<String>("setType"))
+    /** "Set n/N" on the result label. Workout: the set being recorded is the exercise's last one. */
+    private var setNumber: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    private var setCount: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    /** Id of the saved analysis (reopened, or after SAVE) — what DELETE removes. */
+    private var savedAnalysisId: Long = openAnalysisId
 
     /** From a set in the active workout (the set isn't in the database until the workout is saved). */
     val isWorkoutSet: Boolean = workoutSetIndex >= 0
@@ -949,6 +956,50 @@ class BarPathCaptureViewModel @Inject constructor(
                 )
             }
             if (!_uiState.value.isReopened) refreshPr()
+            refreshResultLabel()
+        }
+    }
+
+    /** The bottom-left label of the result video. */
+    private fun refreshResultLabel() {
+        viewModelScope.launch {
+            val lift = runCatching { exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
+            val state = _uiState.value
+            val reps = if (knownReps > 0) knownReps else state.repResults.size
+            _uiState.update {
+                it.copy(resultLabel = resultLabel(lift, setNumber, setCount, state.setType, resultsMassKg, reps))
+            }
+        }
+    }
+
+    /** RESULTS — back to the trim step; the plate tap and the analysis are done again for the new range. */
+    fun onReTrim() {
+        if (_uiState.value.isReopened || _uiState.value.videoDurationMs <= 0) return
+        pendingAnalysis = null
+        trackingRunner.clear()
+        _uiState.update {
+            it.copy(
+                step = CaptureStep.TRIM, repResults = emptyList(), analysis = null, trackedFrames = emptyList(),
+                trackedSamples = emptyList(), confidence = null, calibrationFrame = null, scaleCircle = null,
+                plateCandidates = emptyList(), currentMarks = emptyList(), resultLabel = null, repMismatch = null,
+                errorMessage = null
+            )
+        }
+    }
+
+    /**
+     * RESULTS — DELETE (confirmed on screen). Unsaved: discard and go back to record/import. Saved
+     * (reopened): delete the analysis with its clip, thumbnail and track, then close.
+     */
+    fun onDeleteAnalysis() {
+        val id = savedAnalysisId
+        if (id <= 0L) {
+            onRetry()
+            return
+        }
+        viewModelScope.launch {
+            runCatching { resultStore.delete(id) }
+            _uiState.update { it.copy(saveFinished = true) }
         }
     }
 
@@ -1052,6 +1103,7 @@ class BarPathCaptureViewModel @Inject constructor(
                     isPr = state.isPr, isGallery = isStandalone
                 )
             )
+            savedAnalysisId = analysisId
             if (isLoggedSet) sessionRepository.updateSetType(setLogId, state.setType)
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update {
@@ -1086,6 +1138,7 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         if (isLoggedSet) viewModelScope.launch { sessionRepository.updateSetReps(setLogId, videoReps) }
         refreshPr()
+        refreshResultLabel()
     }
 
     fun onDismissRepMismatch() {
@@ -1127,6 +1180,15 @@ class BarPathCaptureViewModel @Inject constructor(
                 return@launch
             }
             exerciseId = record.exerciseId
+            record.setLogId?.let { id ->
+                sessionRepository.getLoggedSet(id)?.let { logged ->
+                    knownWeightKg = logged.set.weightKg
+                    knownReps = logged.set.reps
+                    setNumber = logged.set.setNumber
+                    setCount = logged.setCount
+                    _uiState.update { it.copy(setType = logged.set.setType) }
+                }
+            }
             val (vw, vh) = runCatching { barPathFrameTracker.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
             _uiState.update {
                 it.copy(
@@ -1168,7 +1230,10 @@ class BarPathCaptureViewModel @Inject constructor(
         if (isLoggedSet) {
             // Weight, reps, RPE and set type come from the logged set.
             viewModelScope.launch {
-                sessionRepository.getLoggedSet(setLogId)?.set?.let { set ->
+                sessionRepository.getLoggedSet(setLogId)?.let { logged ->
+                    val set = logged.set
+                    setNumber = set.setNumber
+                    setCount = logged.setCount
                     knownWeightKg = set.weightKg
                     knownReps = set.reps
                     knownRpe = set.rpe

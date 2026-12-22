@@ -1,0 +1,236 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.PrBadge
+import com.saiyanstrong.presentation.components.SaiyanButton
+import com.saiyanstrong.presentation.theme.MatteBlack
+import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.PowerAmber
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * RESULTS, video first: the analysed video fills the screen with the bar path; bottom-left the set
+ * label (+ PR); a right-hand action rail; DETAILS opens a sheet with the numbers, per-rep table and
+ * charts. [details] renders the sheet's content — the existing results content — given the shared
+ * playback and a "play this rep" callback.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VideoResultScreen(
+    playback: ResultPlayback,
+    uiState: BarPathCaptureUiState,
+    frameMs: Long,
+    canTrim: Boolean,
+    canShare: Boolean,
+    canSave: Boolean,
+    isSaving: Boolean,
+    onClose: () -> Unit,
+    onTrim: () -> Unit,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
+) {
+    val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
+    val reps = uiState.repResults.mapNotNull { it.analysis.metrics }
+    var showReadout by remember { mutableStateOf(true) }
+    var showDetails by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var duoHint by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val scope = rememberCoroutineScope()
+
+    Box(Modifier.fillMaxSize().background(MatteBlack)) {
+        ResultVideoSurface(
+            playback = playback,
+            videoWidthPx = uiState.videoWidthPx,
+            videoHeightPx = uiState.videoHeightPx,
+            samples = uiState.trackedSamples,
+            reps = reps,
+            level = level,
+            showReadout = showReadout,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(4.dp).align(Alignment.TopStart)) {
+            Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+        }
+
+        // Right-hand action rail.
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
+                .background(MatteBlack.copy(alpha = 0.55f), RoundedCornerShape(24.dp)).padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            IconButton(onClick = playback::cycleSpeed, modifier = Modifier.semantics { contentDescription = "Playback speed ${speedLabel(playback.speed)}" }) {
+                Text(speedLabel(playback.speed), color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            }
+            FrameStepButton(Icons.Filled.SkipPrevious, "One frame back (hold to keep stepping)") { playback.step(-1, frameMs) }
+            RailButton(
+                if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                if (playback.playing) "Pause" else "Play", onClick = playback::togglePlay
+            )
+            FrameStepButton(Icons.Filled.SkipNext, "One frame forward (hold to keep stepping)") { playback.step(1, frameMs) }
+            RailButton(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim, onClick = onTrim)
+            RailButton(Icons.Filled.CompareArrows, "Duo compare (coming soon)", tint = Color.White.copy(alpha = 0.35f)) { duoHint = true }
+            RailButton(Icons.Filled.Share, "Share rep card", enabled = canShare, onClick = onShare)
+            if (canSave) RailButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save to set", enabled = !isSaving, tint = NeonGreen, onClick = onSave)
+            RailButton(Icons.Filled.Delete, "Delete this analysis") { confirmDelete = true }
+            RailButton(
+                Icons.Filled.Straighten, if (showReadout) "Hide measurements" else "Show measurements",
+                tint = if (showReadout) NeonGreen else Color.White
+            ) { showReadout = !showReadout }
+        }
+
+        // Bottom: set label + PR, then DETAILS.
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
+            if (duoHint) {
+                Text("Duo compare is coming soon.", color = PowerAmber, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 64.dp)) {
+                uiState.resultLabel?.let {
+                    Text(
+                        it, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                if (uiState.isPr) {
+                    Spacer(Modifier.width(6.dp))
+                    PrBadge()
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            SaiyanButton(onClick = { showDetails = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("DETAILS", fontWeight = FontWeight.Black)
+            }
+        }
+    }
+
+    if (showDetails) {
+        ModalBottomSheet(onDismissRequest = { showDetails = false }, sheetState = sheetState, containerColor = MatteBlack) {
+            details { range ->
+                scope.launch {
+                    sheetState.hide()
+                    showDetails = false
+                    playback.playRange(range)
+                }
+            }
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = "DELETE ANALYSIS",
+            message = if (uiState.isReopened) "Delete this saved analysis and its video? This can't be undone."
+            else "Discard this analysis?",
+            onConfirm = { confirmDelete = false; onDelete() },
+            onDismiss = { confirmDelete = false }
+        )
+    }
+}
+
+private fun speedLabel(speed: Float): String = when (speed) {
+    0.25f -> "¼×"
+    0.5f -> "½×"
+    else -> "1×"
+}
+
+@Composable
+private fun RailButton(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean = true,
+    tint: Color = Color.White,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, contentDescription = description, tint = if (enabled) tint else Color.White.copy(alpha = 0.3f))
+    }
+}
+
+/** Tap = one frame; hold = keep stepping every 90 ms. */
+@Composable
+private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    Box(
+        Modifier.size(48.dp)
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+                onClick { onStep(); true }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    onStep()
+                    val repeat = scope.launch {
+                        delay(400)
+                        while (isActive) {
+                            onStep()
+                            delay(90)
+                        }
+                    }
+                    tryAwaitRelease()
+                    repeat.cancel()
+                })
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White)
+    }
+}

@@ -46,34 +46,89 @@ import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.PowerAmber
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.media3.exoplayer.SeekParameters
 import java.io.File
 
 /**
- * RESULTS: the analysed video with the bar path drawn in the CURRENT frame's coordinates (reference
- * points through that frame's inverse homography — see [overlaySegments]), concentric in the theme's
- * primary colour (6 px), eccentric in the secondary (4 px), and a live readout box. Under it the
- * stacked height / velocity charts share the time axis and follow playback.
+ * Owns the result video's ExoPlayer: position (original-video ms), loop inside the trim range,
+ * speed, frame steps and "play only this range" (one rep). Shared by the video surface and the
+ * details sheet's charts (playback cursor).
  */
+@Stable
+class ResultPlayback internal constructor(
+    val player: ExoPlayer,
+    private val timeOffsetMs: Long,
+    private val trimStartMs: Long,
+    private val trimEndMs: Long,
+) {
+    /** Current position, original-video ms. */
+    var positionMs by mutableLongStateOf(0L)
+        internal set
+    var playing by mutableStateOf(true)
+        private set
+    var speed by mutableFloatStateOf(1f)
+        private set
+    /** End (original ms) of a "play this rep" range; reaching it pauses. */
+    private var rangeEndMs: Long? = null
+
+    fun togglePlay() {
+        rangeEndMs = null
+        if (player.isPlaying) player.pause() else player.play()
+        playing = player.playWhenReady
+    }
+
+    fun cycleSpeed() {
+        speed = nextPlaybackSpeed(speed)
+        player.setPlaybackSpeed(speed)
+    }
+
+    /** Pauses and moves [frames] frames (negative = back), staying inside the trim range. */
+    fun step(frames: Int, frameMs: Long) {
+        rangeEndMs = null
+        player.pause()
+        playing = false
+        val end = if (trimEndMs > 0) trimEndMs else Long.MAX_VALUE
+        val target = (positionMs + frames * frameMs).coerceIn(trimStartMs, end)
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo((target - timeOffsetMs).coerceAtLeast(0L))
+        positionMs = target
+    }
+
+    /** Seeks to [range].first and plays until [range].last, then pauses. */
+    fun playRange(range: LongRange) {
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo((range.first - timeOffsetMs).coerceAtLeast(0L))
+        rangeEndMs = range.last
+        player.play()
+        playing = true
+    }
+
+    /** Called every frame: loop inside the trim range, stop at the end of a rep range. */
+    internal fun tick() {
+        val pos = player.currentPosition + timeOffsetMs
+        val stop = rangeEndMs
+        if (stop != null && pos >= stop) {
+            player.pause()
+            playing = false
+            rangeEndMs = null
+        } else if (stop == null && trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) {
+            player.seekTo((trimStartMs - timeOffsetMs).coerceAtLeast(0L))
+        }
+        positionMs = player.currentPosition + timeOffsetMs
+    }
+}
+
+/** The result video's player, released with the composition. */
 @OptIn(UnstableApi::class)
 @Composable
-fun SetResultPlayer(
-    videoPath: String,
-    videoWidthPx: Int,
-    videoHeightPx: Int,
-    samples: List<BarPathSample>,
-    reps: List<RepMetrics>,
-    /** The trim range (ms): playback loops inside it. End 0 = to the end. */
-    trimStartMs: Long = 0L,
-    trimEndMs: Long = 0L,
-    /** RED hides speed/height (readout + charts); AMBER marks them "est.". */
-    level: ConfidenceLevel = ConfidenceLevel.GREEN,
-    /** Original-video time of this file's t = 0 (a saved clip keeps only the trimmed part). The
-     * samples, reps and trim range stay in original-video time. */
-    timeOffsetMs: Long = 0L,
-) {
+fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long, timeOffsetMs: Long): ResultPlayback {
     val context = LocalContext.current
-    val exoPlayer = remember(videoPath) {
-        ExoPlayer.Builder(context).build().apply {
+    val playback = remember(videoPath) {
+        val player = ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.fromFile(File(videoPath))))
             repeatMode = Player.REPEAT_MODE_ALL
             volume = 0f
@@ -81,77 +136,87 @@ fun SetResultPlayer(
             prepare()
             if (trimStartMs - timeOffsetMs > 0) seekTo(trimStartMs - timeOffsetMs)
         }
+        ResultPlayback(player, timeOffsetMs, trimStartMs, trimEndMs)
     }
-    DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
-
-    var playbackMs by remember { mutableStateOf(0L) }
-    var playing by remember { mutableStateOf(true) }
-    LaunchedEffect(exoPlayer) {
+    DisposableEffect(playback) { onDispose { playback.player.release() } }
+    LaunchedEffect(playback) {
         while (true) {
-            val pos = exoPlayer.currentPosition + timeOffsetMs
-            if (trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) {
-                exoPlayer.seekTo((trimStartMs - timeOffsetMs).coerceAtLeast(0L))
-            }
-            playbackMs = exoPlayer.currentPosition + timeOffsetMs
+            playback.tick()
             kotlinx.coroutines.delay(16)
         }
     }
+    return playback
+}
 
+/**
+ * The analysed video with the bar path drawn in the CURRENT frame's coordinates (reference points
+ * through that frame's inverse homography — see [overlaySegments]): concentric in the theme's
+ * primary colour (3 dp), eccentric in the secondary (2 dp), a small dot on the bar, and the live
+ * readout box (top-end) when [showReadout].
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun ResultVideoSurface(
+    playback: ResultPlayback,
+    videoWidthPx: Int,
+    videoHeightPx: Int,
+    samples: List<BarPathSample>,
+    reps: List<RepMetrics>,
+    /** RED hides speed/height in the readout; AMBER marks it "est.". */
+    level: ConfidenceLevel,
+    showReadout: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
-    val aspect = if (videoWidthPx > 0 && videoHeightPx > 0) videoWidthPx.toFloat() / videoHeightPx else 9f / 16f
-
-    Column(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier.fillMaxWidth().heightIn(max = 460.dp).aspectRatio(aspect, matchHeightConstraintsFirst = true)
-                .align(Alignment.CenterHorizontally).background(MatteBlack)
-        ) {
-            AndroidView(
-                factory = {
-                    PlayerView(it).apply {
-                        player = exoPlayer
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-            Canvas(Modifier.fillMaxSize()) {
-                val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-                val sx = rect.width / videoWidthPx
-                val sy = rect.height / videoHeightPx
-                clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
-                overlaySegments(samples, reps, playbackMs, videoWidthPx, videoHeightPx).forEach { seg ->
+    val playbackMs = playback.positionMs
+    Box(modifier.background(MatteBlack)) {
+        AndroidView(
+            factory = {
+                PlayerView(it).apply {
+                    player = playback.player
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
+            val sx = rect.width / videoWidthPx
+            val sy = rect.height / videoHeightPx
+            clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
+                val segments = overlaySegments(samples, reps, playbackMs, videoWidthPx, videoHeightPx)
+                segments.forEach { seg ->
                     val concentric = seg.phase == PathPhase.CONCENTRIC
                     drawLine(
                         color = if (concentric) primary else secondary,
                         start = Offset(rect.left + seg.x0.toFloat() * sx, rect.top + seg.y0.toFloat() * sy),
                         end = Offset(rect.left + seg.x1.toFloat() * sx, rect.top + seg.y1.toFloat() * sy),
-                        strokeWidth = if (concentric) 6f else 4f,
+                        strokeWidth = if (concentric) 3.dp.toPx() else 2.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
+                segments.lastOrNull()?.let { last ->
+                    val dot = Offset(rect.left + last.x1.toFloat() * sx, rect.top + last.y1.toFloat() * sy)
+                    drawCircle(Color.White, radius = 5.dp.toPx(), center = dot)
+                    drawCircle(primary, radius = 3.5.dp.toPx(), center = dot)
                 }
             }
+        }
+        if (showReadout) {
             LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(Alignment.TopEnd).padding(8.dp))
-            TextButton(
-                onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); playing = exoPlayer.playWhenReady },
-                modifier = Modifier.align(Alignment.BottomStart)
-            ) {
-                Text(if (playing) "❚❚ PAUSE" else "▶ PLAY", color = primary, fontWeight = FontWeight.Black, fontSize = 12.sp)
-            }
         }
-        if (level == ConfidenceLevel.RED) {
-            Text(
-                "Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f),
-                fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp)
-            )
-        } else {
-            HeightVelocityCharts(
-                reps = reps, currentMs = playbackMs, estimated = level == ConfidenceLevel.AMBER,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            )
-        }
+    }
+}
+
+/** The height / velocity charts for the details sheet (or the reason they're hidden). */
+@Composable
+fun ResultCharts(reps: List<RepMetrics>, currentMs: Long, level: ConfidenceLevel, modifier: Modifier = Modifier) {
+    if (level == ConfidenceLevel.RED) {
+        Text("Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 11.sp, modifier = modifier)
+    } else {
+        HeightVelocityCharts(reps = reps, currentMs = currentMs, estimated = level == ConfidenceLevel.AMBER, modifier = modifier)
     }
 }
 

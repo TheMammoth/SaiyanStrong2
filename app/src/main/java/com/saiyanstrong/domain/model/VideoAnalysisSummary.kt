@@ -29,6 +29,8 @@ data class LoggedSet(
     val sessionId: Long,
     val exerciseId: Int,
     val set: SetLog,
+    /** How many sets that exercise has in the session ("Set n/N"). */
+    val setCount: Int = 1,
 )
 
 /** Everything saved for one analysed video (see [com.saiyanstrong.domain.repository.BarPathRepository.saveVideoAnalysis]). */

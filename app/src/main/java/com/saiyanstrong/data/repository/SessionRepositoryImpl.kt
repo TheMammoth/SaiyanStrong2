@@ -99,7 +99,7 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun getLoggedSet(setLogId: Long): LoggedSet? {
         val set = setLogDao.getById(setLogId) ?: return null
         val context = setLogDao.getSetContext(setLogId) ?: return null
-        return LoggedSet(context.sessionId, context.exerciseId, set.toDomain())
+        return LoggedSet(context.sessionId, context.exerciseId, set.toDomain(), setLogDao.countSiblings(setLogId).coerceAtLeast(1))
     }
 
     override suspend fun updateSetType(setLogId: Long, setType: SetType) =

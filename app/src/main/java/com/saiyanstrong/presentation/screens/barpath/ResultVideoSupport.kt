@@ -1,0 +1,34 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.util.WeightFormatter
+
+/** "Deadlift · Set 2/4 · Work · 250 kg × 1" — the result video's bottom-left label. No weight → no "kg × reps". */
+internal fun resultLabel(lift: String, setNumber: Int, setCount: Int, setType: SetType, weightKg: Double, reps: Int): String {
+    val parts = mutableListOf(lift, "Set ${setNumber.coerceAtLeast(1)}/${setCount.coerceAtLeast(setNumber).coerceAtLeast(1)}", setType.label)
+    if (weightKg > 0.0 && reps > 0) parts += "${WeightFormatter.format(weightKg)} × $reps"
+    return parts.joinToString(" · ")
+}
+
+/** "Play only this rep": lift-off → end of the lowering when it comes after, else → concentric end (ms). */
+internal fun repPlayRange(rep: RepMetrics): LongRange {
+    val eccStart = rep.eccentricStartMs
+    val eccDur = rep.eccentricDurationMs
+    val end = if (eccStart != null && eccDur != null && eccStart >= rep.liftOffMs) eccStart + eccDur else rep.concentricEndMs
+    return rep.liftOffMs..maxOf(end, rep.liftOffMs)
+}
+
+/** 0.25× → 0.5× → 1× → 0.25×. */
+internal fun nextPlaybackSpeed(current: Float): Float = when {
+    current < 0.5f -> 0.5f
+    current < 1f -> 1f
+    else -> 0.25f
+}
+
+/** Median gap between tracked frames (ms) — one "frame step"; 33 ms when unknown. */
+internal fun frameIntervalMs(samples: List<BarPathSample>): Long {
+    val gaps = samples.zipWithNext { a, b -> b.timestampMs - a.timestampMs }.filter { it > 0 }.sorted()
+    return if (gaps.isEmpty()) 33L else gaps[gaps.size / 2].coerceIn(4L, 200L)
+}

@@ -153,6 +153,68 @@ fun BarPathCaptureScreen(
         return
     }
 
+    val resultsContent: @Composable (ResultPlayback?, (LongRange) -> Unit) -> Unit = { playback, onPlayRep ->
+                ResultsStep(
+                    analysis = uiState.analysis,
+                    repResults = uiState.repResults,
+                    confidence = uiState.confidence,
+                    hasWeight = uiState.hasWeight,
+                    scaleLabel = uiState.scaleLabel,
+                    calibrationFrame = uiState.calibrationFrame,
+                    trackedSamples = uiState.trackedSamples,
+                    canReplay = uiState.trackedFrames.size >= 2 && uiState.videoPath != null &&
+                        uiState.videoWidthPx > 0,
+                    onReplay = viewModel::onShowReplay,
+                    canShare = uiState.trackedFrames.size >= 2,
+                    onShareRep = viewModel::onShareRep,
+                    lifterFacesRight = uiState.lifterFacesRight,
+                    onToggleFacing = viewModel::onToggleLifterFacing,
+                    videoPath = uiState.videoPath,
+                    videoWidthPx = uiState.videoWidthPx,
+                    videoHeightPx = uiState.videoHeightPx,
+                    trimStartMs = uiState.trimStartMs,
+                    trimEndMs = uiState.trimEndMs,
+                    coachSummaries = uiState.coachSummaries,
+                    onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
+                    onExportCsv = viewModel::onExportCsv,
+                    timeOffsetMs = uiState.timeOffsetMs,
+                    isPr = uiState.isPr,
+                    isReopened = uiState.isReopened,
+                    isSaving = uiState.isSaved,
+                    repMismatch = uiState.repMismatch,
+                    onAcceptRepUpdate = viewModel::onAcceptRepUpdate,
+                    onDismissRepMismatch = viewModel::onDismissRepMismatch,
+                    onSave = viewModel::onSave,
+                    playback = playback,
+                    onPlayRep = onPlayRep
+                )
+    }
+
+    // Results, video first — full-screen when there's a video to show.
+    val resultReps = uiState.repResults.mapNotNull { it.analysis.metrics }
+    if (uiState.step == CaptureStep.RESULTS && uiState.videoPath != null && resultReps.isNotEmpty() &&
+        uiState.trackedSamples.size >= 2 && uiState.videoWidthPx > 0
+    ) {
+        val playback = rememberResultPlayback(uiState.videoPath!!, uiState.trimStartMs, uiState.trimEndMs, uiState.timeOffsetMs)
+        RepMismatchDialog(uiState.repMismatch, viewModel::onAcceptRepUpdate, viewModel::onDismissRepMismatch)
+        VideoResultScreen(
+            playback = playback,
+            uiState = uiState,
+            frameMs = remember(uiState.trackedSamples) { frameIntervalMs(uiState.trackedSamples) },
+            canTrim = !uiState.isReopened && uiState.videoDurationMs > 0,
+            canShare = uiState.trackedFrames.size >= 2,
+            canSave = !uiState.isReopened,
+            isSaving = uiState.isSaved,
+            onClose = onDone,
+            onTrim = viewModel::onReTrim,
+            onShare = viewModel::onShareRep,
+            onSave = viewModel::onSave,
+            onDelete = viewModel::onDeleteAnalysis,
+            details = { onPlayRep -> resultsContent(playback, onPlayRep) }
+        )
+        return
+    }
+
     // Trim — full-screen: pick the part of the video to analyse.
     if (uiState.step == CaptureStep.TRIM && uiState.videoPath != null) {
         TrimStep(
@@ -216,38 +278,7 @@ fun BarPathCaptureScreen(
                     onRetap = viewModel::onRetapLost,
                     onCancel = viewModel::onCancelAnalysis
                 )
-                CaptureStep.RESULTS -> ResultsStep(
-                    analysis = uiState.analysis,
-                    repResults = uiState.repResults,
-                    confidence = uiState.confidence,
-                    hasWeight = uiState.hasWeight,
-                    scaleLabel = uiState.scaleLabel,
-                    calibrationFrame = uiState.calibrationFrame,
-                    trackedSamples = uiState.trackedSamples,
-                    canReplay = uiState.trackedFrames.size >= 2 && uiState.videoPath != null &&
-                        uiState.videoWidthPx > 0,
-                    onReplay = viewModel::onShowReplay,
-                    canShare = uiState.trackedFrames.size >= 2,
-                    onShareRep = viewModel::onShareRep,
-                    lifterFacesRight = uiState.lifterFacesRight,
-                    onToggleFacing = viewModel::onToggleLifterFacing,
-                    videoPath = uiState.videoPath,
-                    videoWidthPx = uiState.videoWidthPx,
-                    videoHeightPx = uiState.videoHeightPx,
-                    trimStartMs = uiState.trimStartMs,
-                    trimEndMs = uiState.trimEndMs,
-                    coachSummaries = uiState.coachSummaries,
-                    onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
-                    onExportCsv = viewModel::onExportCsv,
-                    timeOffsetMs = uiState.timeOffsetMs,
-                    isPr = uiState.isPr,
-                    isReopened = uiState.isReopened,
-                    isSaving = uiState.isSaved,
-                    repMismatch = uiState.repMismatch,
-                    onAcceptRepUpdate = viewModel::onAcceptRepUpdate,
-                    onDismissRepMismatch = viewModel::onDismissRepMismatch,
-                    onSave = viewModel::onSave
-                )
+                CaptureStep.RESULTS -> resultsContent(null) {}
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
             }
         }
@@ -857,24 +888,15 @@ private fun ResultsStep(
     repMismatch: Pair<Int, Int>? = null,
     onAcceptRepUpdate: () -> Unit = {},
     onDismissRepMismatch: () -> Unit = {},
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    /** Set when shown in the video-first screen's DETAILS sheet: charts follow this playback, the
+     * player / share / save live on the video screen instead. */
+    playback: ResultPlayback? = null,
+    /** Sheet only — tapping a rep plays just that rep on the video. */
+    onPlayRep: (LongRange) -> Unit = {},
 ) {
     if (analysis == null) return
-    repMismatch?.let { (videoReps, setReps) ->
-        AlertDialog(
-            onDismissRequest = onDismissRepMismatch,
-            containerColor = SaiyanGray,
-            title = { Text("REP COUNT", color = PowerAmber, fontWeight = FontWeight.Black) },
-            text = {
-                Text(
-                    "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
-                    color = Color.White
-                )
-            },
-            confirmButton = { TextButton(onClick = onAcceptRepUpdate) { Text("UPDATE", color = NeonGreen, fontWeight = FontWeight.Black) } },
-            dismissButton = { TextButton(onClick = onDismissRepMismatch) { Text("KEEP $setReps", color = Color.White.copy(alpha = 0.7f)) } }
-        )
-    }
+    if (playback == null) RepMismatchDialog(repMismatch, onAcceptRepUpdate, onDismissRepMismatch)
     val isSet = repResults.size >= 2
     // Which rep's details are shown: the best rep until the user taps another one.
     var selectedIndex by remember(repResults) { mutableStateOf<Int?>(null) }
@@ -902,8 +924,8 @@ private fun ResultsStep(
             )
         }
         val repMetrics = repResults.mapNotNull { it.analysis.metrics }
-        if (videoPath != null && repMetrics.isNotEmpty() && trackedSamples.size >= 2) {
-            SetResultPlayer(videoPath, videoWidthPx, videoHeightPx, trackedSamples, repMetrics, trimStartMs, trimEndMs, level, timeOffsetMs)
+        if (playback != null && repMetrics.isNotEmpty()) {
+            ResultCharts(repMetrics, playback.positionMs, level, Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
         } else if (calibrationFrame != null && trackedSamples.size >= 2) {
             Text(
@@ -927,7 +949,10 @@ private fun ResultsStep(
             Spacer(Modifier.height(16.dp))
         }
         if (isSet) {
-            SetResultsSection(repResults, selectedIndex = selected?.index, level = level, onSelect = { selectedIndex = it })
+            SetResultsSection(repResults, selectedIndex = selected?.index, level = level, onSelect = { index ->
+                selectedIndex = index
+                if (playback != null) repResults.firstOrNull { it.index == index }?.analysis?.metrics?.let { onPlayRep(repPlayRange(it)) }
+            })
             Spacer(Modifier.height(16.dp))
             Text(
                 "BEST REP", color = PowerAmber, fontSize = 11.sp,
@@ -957,7 +982,7 @@ private fun ResultsStep(
             }
             Spacer(Modifier.height(8.dp))
         }
-        if (canShare) {
+        if (canShare && playback == null) {
             OutlinedButton(onClick = onShareRep, modifier = Modifier.fillMaxWidth()) {
                 Text("SHARE REP CARD", fontWeight = FontWeight.Black, color = PowerAmber)
             }
@@ -969,12 +994,31 @@ private fun ResultsStep(
                 Text("EXPORT CSV (debug)", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
             }
         }
-        if (!isReopened) {
+        if (!isReopened && playback == null) {
             SaiyanButton(onClick = onSave, enabled = !isSaving, modifier = Modifier.fillMaxWidth()) {
                 Text(if (isSaving) "SAVING…" else "SAVE TO SET  >>>", fontWeight = FontWeight.Black)
             }
         }
     }
+}
+
+/** "The video shows N reps, the set says M. Update the set?" */
+@Composable
+internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    val (videoReps, setReps) = repMismatch ?: return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SaiyanGray,
+        title = { Text("REP COUNT", color = PowerAmber, fontWeight = FontWeight.Black) },
+        text = {
+            Text(
+                "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
+                color = Color.White
+            )
+        },
+        confirmButton = { TextButton(onClick = onAccept) { Text("UPDATE", color = NeonGreen, fontWeight = FontWeight.Black) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("KEEP $setReps", color = Color.White.copy(alpha = 0.7f)) } }
+    )
 }
 
 /** A Coach-tier coaching read-out for one rep (from the vbt-summary function, cached in Room). */
