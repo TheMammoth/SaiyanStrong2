@@ -1,5 +1,10 @@
 package com.saiyanstrong.presentation.screens.coach
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -69,7 +73,7 @@ fun AthleteDetailScreen(
     Scaffold(
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
-                Snackbar(snackbarData = data, containerColor = SaiyanGray, contentColor = Color.White, actionColor = NeonGreen)
+                Snackbar(snackbarData = data, containerColor = SaiyanGray, contentColor = TextHigh, actionColor = NeonGreen)
             }
         }
     ) { padding ->
@@ -77,53 +81,35 @@ fun AthleteDetailScreen(
             Modifier
                 .fillMaxSize()
                 .background(MatteBlack)
-                .scanlineTexture()
+                
                 .padding(padding)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaiyanGray)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "←", color = NeonGreen, fontSize = 20.sp,
-                    modifier = Modifier.clickable { onBack() }.padding(end = 16.dp)
-                )
-                Text(
-                    "ATHLETE HISTORY",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
-                )
-            }
+            ScreenHeader(title = "Athlete history", onBack = onBack)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "READ-ONLY",
-                    color = PowerAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
+                    "Read-only",
+                    color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
-                    if (uiState.isPushing) "PUSHING…" else "PUSH TEMPLATE",
-                    color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    if (uiState.isPushing) "Pushing…" else "Push template",
+                    color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable(enabled = !uiState.isPushing) { viewModel.onShowTemplatePicker() }
                 )
             }
 
             when {
                 uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading history…", color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp)
+                    Text("Loading history…", color = TextMuted, fontSize = 13.sp)
                 }
                 uiState.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(uiState.error!!, color = DangerRed, fontSize = 13.sp)
                 }
                 uiState.sessions.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No sessions logged yet.", color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp)
+                    Text("No sessions logged yet.", color = TextMuted, fontSize = 13.sp)
                 }
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -147,13 +133,12 @@ private fun TemplatePickerSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SaiyanGray) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
-                "PUSH A TEMPLATE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 12.dp)
+                "Push a template", color = TextHigh, fontSize = 16.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)
             )
             if (templates.isEmpty()) {
                 Text(
                     "You don't have any templates yet — save one from a finished workout first.",
-                    color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp
+                    color = TextMuted, fontSize = 13.sp
                 )
             } else {
                 templates.forEach { template ->
@@ -167,9 +152,9 @@ private fun TemplatePickerSheet(
                     ) {
                         Column {
                             Text(template.name, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("${template.exerciseIds.size} exercises", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp)
+                            Text("${template.exerciseIds.size} exercises", color = TextMuted, fontSize = 13.sp)
                         }
-                        Text("PUSH", color = PowerAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Push", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -182,16 +167,16 @@ private fun ReadOnlySessionCard(session: WorkoutSession) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(8.dp))
+            .background(Armor, ArmorShapeSmall)
             .padding(14.dp)
     ) {
         Text(
             session.title.ifBlank { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(session.dateMs)) },
-            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+            color = TextHigh, fontSize = 14.sp, fontWeight = FontWeight.Bold
         )
         Text(
             DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(session.dateMs)),
-            color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp
+            color = TextMuted, fontSize = 13.sp
         )
         session.exerciseLogs.forEach { log ->
             val bestSet = log.sets.maxByOrNull { it.weightKg }
@@ -199,11 +184,11 @@ private fun ReadOnlySessionCard(session: WorkoutSession) {
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("${log.sets.size} × ${log.exercise.name}", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                Text("${log.sets.size} × ${log.exercise.name}", color = TextHigh, fontSize = 13.sp)
                 bestSet?.let {
                     Text(
                         "${WeightFormatter.format(it.weightKg)} × ${it.reps}",
-                        color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                        color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -212,8 +197,8 @@ private fun ReadOnlySessionCard(session: WorkoutSession) {
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Volume ${WeightFormatter.formatVolume(session.totalVolumeKg)}", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
-            Text("+${session.powerEarned} POWER", color = PowerAmber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Volume ${WeightFormatter.formatVolume(session.totalVolumeKg)}", color = TextMuted, fontSize = 13.sp)
+            Text("+${session.powerEarned} power", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

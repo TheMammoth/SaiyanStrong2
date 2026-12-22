@@ -1,5 +1,14 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.ButtonShape
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.components.ScreenHeader
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -14,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,13 +55,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.TextMuted
 import java.text.DateFormat
 import java.util.Date
 
@@ -104,7 +112,7 @@ fun SettingsScreen(
         ConfirmDialog(
             title = "RESTORE FROM BACKUP?",
             message = "Local data will be replaced with your backup from $lastBackupLabel. This cannot be undone.",
-            confirmLabel = "RESTORE",
+            confirmLabel = "Restore",
             onConfirm = { viewModel.onRestoreBackup() },
             onDismiss = { showRestoreConfirm = false }
         )
@@ -116,7 +124,7 @@ fun SettingsScreen(
                 Snackbar(
                     snackbarData = data,
                     containerColor = SaiyanGray,
-                    contentColor = Color.White,
+                    contentColor = TextHigh,
                     actionColor = NeonGreen
                 )
             }
@@ -125,33 +133,11 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .scanlineTexture()
+                
                 .padding(padding)
         ) {
-            // ── Top bar ───────────────────────────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaiyanGray)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "←",
-                    color = NeonGreen,
-                    fontSize = 20.sp,
-                    modifier = Modifier.clickable { onBack() }.padding(end = 16.dp)
-                )
-                Text(
-                    "SETTINGS",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
-                )
-            }
-
-            HorizontalDivider(color = NeonGreen.copy(alpha = 0.25f), thickness = 1.dp)
+            // Settings is a tab: no back arrow ([onBack] kept for callers).
+            ScreenHeader(title = "Settings")
 
             Column(
                 modifier = Modifier
@@ -162,15 +148,15 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // ── Account section ────────────────────────────────────
-                SectionHeader("ACCOUNT")
+                SectionHeader("Account")
                 val user = authUser
                 if (user == null) {
                     Text(
                         "Sign in to back up your training history to the cloud. The app works fully offline either way.",
-                        color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
+                        color = TextMuted, fontSize = 13.sp
                     )
                     ActionButton(
-                        text = if (isSigningIn) "SIGNING IN…" else "SIGN IN WITH GOOGLE",
+                        text = if (isSigningIn) "Signing in…" else "Sign in with Google",
                         color = NeonGreen,
                         enabled = !isSigningIn
                     ) {
@@ -188,29 +174,29 @@ fun SettingsScreen(
                     ) {
                         Box(modifier = Modifier.weight(1f)) {
                             ActionButton(
-                                text = if (isBackingUp) "BACKING UP…" else "BACKUP NOW",
+                                text = if (isBackingUp) "Backing up…" else "Back up now",
                                 color = NeonGreen,
                                 enabled = !isBackingUp
                             ) { viewModel.onBackupNow() }
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             ActionButton(
-                                text = if (isRestoring) "RESTORING…" else "RESTORE FROM BACKUP",
+                                text = if (isRestoring) "Restoring…" else "Restore from backup",
                                 color = PowerAmber,
                                 enabled = !isRestoring && backupInfo != null
                             ) { showRestoreConfirm = true }
                         }
                     }
-                    ActionButton(text = "SIGN OUT", color = DangerRed) { viewModel.onSignOut() }
+                    ActionButton(text = "Sign out", color = DangerRed) { viewModel.onSignOut() }
                 }
 
                 // ── Coach Mode section — only meaningful once signed in ─
                 if (user != null) {
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                    SectionHeader("COACH MODE")
+                    HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
+                    SectionHeader("Coach mode")
                     when {
                         coachStatus.isLoading -> {
-                            Text("Checking…", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                            Text("Checking…", color = TextMuted, fontSize = 13.sp)
                         }
                         coachStatus.isCoach -> {
                             val expiryText = coachStatus.entitlementExpiresAtMs?.let {
@@ -221,7 +207,7 @@ fun SettingsScreen(
                         else -> {
                             Text(
                                 "Not a coach yet. You can still enter an invite code from a coach below.",
-                                color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
+                                color = TextMuted, fontSize = 13.sp
                             )
                         }
                     }
@@ -241,10 +227,10 @@ fun SettingsScreen(
                     }
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
 
                 // ── Training section ──────────────────────────────────
-                SectionHeader("TRAINING")
+                SectionHeader("Training")
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -253,7 +239,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Default rest timer", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                    Text("Default rest timer", color = TextMuted, fontSize = 13.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "−15s",
@@ -263,7 +249,6 @@ fun SettingsScreen(
                         Text(
                             "%d:%02d".format(defaultRestSeconds / 60, defaultRestSeconds % 60),
                             color = NeonGreen, fontSize = 15.sp, fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace,
                             modifier = Modifier.padding(horizontal = 6.dp)
                         )
                         Text(
@@ -275,7 +260,7 @@ fun SettingsScreen(
                 }
                 Text(
                     "Used for every exercise unless you set a per-exercise rest timer from the ⋮ menu in a workout.",
-                    color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+                    color = TextMuted, fontSize = 13.sp
                 )
                 Row(
                     modifier = Modifier
@@ -286,15 +271,15 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("DOTS formula", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                    Text("DOTS formula", color = TextMuted, fontSize = 13.sp)
                     Text(
-                        if (useFemaleDots) "FEMALE" else "MALE",
+                        if (useFemaleDots) "Female" else "Male",
                         color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
                     "Tap to switch. DOTS scores your squat + bench + deadlift total relative to bodyweight.",
-                    color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+                    color = TextMuted, fontSize = 13.sp
                 )
                 Row(
                     modifier = Modifier
@@ -305,15 +290,15 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Rest timer sounds", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                    Text("Rest timer sounds", color = TextMuted, fontSize = 13.sp)
                     Text(
-                        if (restTimerSoundsEnabled) "ON" else "OFF",
+                        if (restTimerSoundsEnabled) "On" else "Off",
                         color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
                     "Tap to switch. Plays a tick at 3s left and a gong when the rest timer hits 0.",
-                    color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+                    color = TextMuted, fontSize = 13.sp
                 )
                 RecapNotificationsRow(
                     on = recapNotifications,
@@ -325,10 +310,10 @@ fun SettingsScreen(
                     onToggleLearn = viewModel::onToggleLearnMvt
                 )
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
 
                 // ── About section ─────────────────────────────────────
-                SectionHeader("ABOUT")
+                SectionHeader("About")
                 SettingsRow("App", "SaiyanStrong")
                 SettingsRow("Version", "v${BuildConfig.VERSION_NAME}")
                 SettingsRow("Build", "${BuildConfig.VERSION_CODE}")
@@ -341,16 +326,16 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Replay intro", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+                    Text("Replay intro", color = TextMuted, fontSize = 13.sp)
                     Text("▶", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
 
                 // ── Updates section — sideload channel only; Play Store policy ──────
                 // forbids self-updating apps, so this whole surface is dark on that flavor.
                 if (BuildConfig.DISTRIBUTION == "github") {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
 
-                SectionHeader("UPDATES")
+                SectionHeader("Updates")
 
                 when (val state = checkState) {
                     is UpdateCheckState.Idle -> {
@@ -359,7 +344,7 @@ fun SettingsScreen(
                     is UpdateCheckState.Checking -> {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = NeonGreen, strokeWidth = 2.dp)
-                            Text("Checking GitHub…", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                            Text("Checking GitHub…", color = TextMuted, fontSize = 13.sp)
                         }
                     }
                     is UpdateCheckState.UpToDate -> {
@@ -380,9 +365,9 @@ fun SettingsScreen(
                                 }
                             }
                             is DownloadState.Failed -> {
-                                Text("Download failed: ${dl.reason}", color = DangerRed, fontSize = 12.sp)
+                                Text("Download failed: ${dl.reason}", color = DangerRed, fontSize = 13.sp)
                                 Spacer(Modifier.height(4.dp))
-                                ActionButton("RETRY DOWNLOAD", PowerAmber) {
+                                ActionButton("Retry download", PowerAmber) {
                                     viewModel.downloadUpdate(state.update)
                                 }
                             }
@@ -406,8 +391,7 @@ fun SettingsScreen(
                         Text(
                             state.message,
                             color = DangerRed.copy(alpha = 0.75f),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -415,7 +399,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(4.dp))
 
                 ActionButton(
-                    text = if (checkState is UpdateCheckState.Checking) "CHECKING…" else "CHECK FOR UPDATES",
+                    text = if (checkState is UpdateCheckState.Checking) "Checking…" else "Check for updates",
                     color = NeonGreen,
                     enabled = checkState !is UpdateCheckState.Checking
                 ) {
@@ -423,10 +407,10 @@ fun SettingsScreen(
                 }
                 } // DISTRIBUTION == "github"
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
 
                 // ── Debug section ─────────────────────────────────────
-                SectionHeader("DEBUG INFO")
+                SectionHeader("Debug info")
                 SettingsRow("Package", "com.saiyanstrong")
                 SettingsRow("Version name used for comparison", "v${BuildConfig.VERSION_NAME}")
                 if (BuildConfig.DISTRIBUTION == "github") {
@@ -437,7 +421,7 @@ fun SettingsScreen(
             // ── Telemetry bar ─────────────────────────────────────────
             Text(
                 "// SaiyanStrong v${BuildConfig.VERSION_NAME} build ${BuildConfig.VERSION_CODE} //",
-                color = TelemetryGreen,
+                color = TextMuted,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -450,28 +434,23 @@ fun SettingsScreen(
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(
-        title,
-        color = TelemetryGreen,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 2.sp,
-        fontFamily = FontFamily.Monospace
-    )
+    Text(title, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
-private fun SettingsRow(label: String, value: String, valueColor: Color = Color.White) {
+private fun SettingsRow(label: String, value: String, valueColor: Color = TextHigh) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaiyanGray, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .clip(ArmorShapeSmall)
+            .background(Armor)
+            .border(1.dp, Hairline, ArmorShapeSmall)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
-        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.weight(1f, fill = false))
+        Text(value, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = valueColor)
     }
 }
 
@@ -488,12 +467,13 @@ private fun ActionButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = color.copy(alpha = 0.15f),
             contentColor = color,
-            disabledContainerColor = Color.White.copy(alpha = 0.05f),
-            disabledContentColor = Color.White.copy(alpha = 0.3f)
+            disabledContainerColor = TextHigh.copy(alpha = 0.05f),
+            disabledContentColor = TextMuted
         ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) color.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.1f)),
-        modifier = Modifier.fillMaxWidth()
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) color.copy(alpha = 0.5f) else TextHigh.copy(alpha = 0.1f)),
+        shape = ButtonShape,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
     ) {
-        Text(text, fontWeight = FontWeight.Black, letterSpacing = 1.sp, fontSize = 13.sp)
+        Text(text, style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold))
     }
 }

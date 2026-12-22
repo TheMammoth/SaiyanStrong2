@@ -3996,6 +3996,15 @@ _(Claude Code appends here after each completed task)_
   ArmorRaised, ChipShape); "Set type" heading. Build only verified.
 - [x] Release v0.88.0: UI step 5. versionCode 121, versionName 0.88.0.
 
+- [x] UI restyle step 6 — Settings, Coach, Onboarding (v0.89.0); the 6-step restyle is complete. Same
+  mechanical pass over Settings (+ MVT section), Coach mode, My athletes, Athlete history and Onboarding.
+  By hand: Settings gets ScreenHeader (tab, no back), section titles as Heading/TextHigh, armor rows,
+  ButtonShape action buttons ≥ 48 dp, sentence-case labels ("Sign in with Google", "Back up now", On/Off);
+  the three Coach screens get back ScreenHeaders + Heading section titles + sentence-case buttons;
+  Onboarding titles in Bangers Display in the stage accent, "Step n of 4" in place of "01 // TRACK".
+  Build only verified.
+- [x] Release v0.89.0: UI step 6. versionCode 122, versionName 0.89.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

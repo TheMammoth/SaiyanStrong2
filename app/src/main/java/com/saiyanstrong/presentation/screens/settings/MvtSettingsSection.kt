@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -20,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.MvtSetting
 import com.saiyanstrong.domain.util.MvtLift
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.SaiyanGray
 
 /** Settings → TRAINING: the minimum velocity threshold per lift and "Learn my MVT". */
 @Composable
@@ -29,30 +32,30 @@ internal fun MvtSettingsSection(
     onChange: (MvtLift, Double) -> Unit,
     onToggleLearn: (MvtLift) -> Unit,
 ) {
-    val muted = Color.White.copy(alpha = 0.55f)
+    val muted = TextMuted
     Column(
-        Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp)).padding(horizontal = 14.dp, vertical = 8.dp)
+        Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text("Minimum velocity (speed-based e1RM)", color = muted, fontSize = 13.sp)
         MvtLift.entries.forEach { lift ->
             val setting = settings[lift] ?: MvtSetting(lift.defaultMvtMs, false)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(lift.label, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(lift.label, color = TextHigh, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onChange(lift, -0.01) }) { Text("−", color = NeonGreen, fontWeight = FontWeight.Black) }
-                Text("%.2f m/s".format(setting.mvtMs), color = NeonGreen, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                Text("%.2f m/s".format(setting.mvtMs), color = NeonGreen, fontSize = 13.sp)
                 TextButton(onClick = { onChange(lift, 0.01) }) { Text("+", color = NeonGreen, fontWeight = FontWeight.Black) }
             }
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Learn my MVT (RPE 10 singles)", color = muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Text("Learn my MVT (RPE 10 singles)", color = muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onToggleLearn(lift) }) {
-                    Text(if (setting.learn) "ON" else "OFF", color = NeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(if (setting.learn) "ON" else "OFF", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
     Text(
         "The bar speed of a true max. Learning uses your analysed singles logged at RPE 10 when there are any.",
-        color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp
+        color = TextMuted, fontSize = 13.sp
     )
 }
 
@@ -63,7 +66,7 @@ internal fun RecapNotificationsRow(on: Boolean, onToggle: (Boolean) -> Unit) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { }
     Row(
-        Modifier.fillMaxWidth().background(SaiyanGray, RoundedCornerShape(6.dp))
+        Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall)
             .clickable {
                 val next = !on
                 onToggle(next)
@@ -74,8 +77,8 @@ internal fun RecapNotificationsRow(on: Boolean, onToggle: (Boolean) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Recap notifications", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("Recap notifications", color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Text(if (on) "ON" else "OFF", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
-    Text("A notification when a new weekly (Monday) or monthly (1st) recap is ready.", color = Color.White.copy(alpha = 0.35f), fontSize = 11.sp)
+    Text("A notification when a new weekly (Monday) or monthly (1st) recap is ready.", color = TextMuted, fontSize = 13.sp)
 }

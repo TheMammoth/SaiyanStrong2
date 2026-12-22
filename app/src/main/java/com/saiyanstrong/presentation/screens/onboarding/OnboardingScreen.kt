@@ -1,5 +1,11 @@
 package com.saiyanstrong.presentation.screens.onboarding
 
+import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +51,7 @@ import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.presentation.theme.TextMuted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -92,7 +97,7 @@ private fun OnboardingPager(viewModel: OnboardingViewModel, onFinished: () -> Un
         ) {
             if (pagerState.currentPage < PAGE_COUNT - 1) {
                 TextButton(onClick = onFinished) {
-                    Text("SKIP", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, letterSpacing = 1.sp)
+                    Text("Skip", color = TextMuted, fontSize = 13.sp)
                 }
             }
         }
@@ -124,10 +129,9 @@ private fun OnboardingPager(viewModel: OnboardingViewModel, onFinished: () -> Un
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp)
             ) {
                 Text(
-                    "NEXT",
+                    "Next",
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp,
-                    letterSpacing = 2.sp,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
             }
@@ -144,7 +148,7 @@ private fun PageIndicator(pageCount: Int, currentPage: Int, modifier: Modifier =
                     .padding(horizontal = 4.dp)
                     .size(if (index == currentPage) 10.dp else 7.dp)
                     .background(
-                        if (index == currentPage) NeonGreen else Color.White.copy(alpha = 0.25f),
+                        if (index == currentPage) NeonGreen else TextMuted,
                         CircleShape
                     )
             )
@@ -157,27 +161,27 @@ private fun PageIndicator(pageCount: Int, currentPage: Int, modifier: Modifier =
 @Composable
 private fun LogSetsPage() {
     OnboardingPageScaffold(
-        eyebrow = "01 // TRACK",
+        eyebrow = "Step 1 of 4",
         title = "LOG YOUR SETS",
         body = "Every set, every rep, every kg — tracked in seconds."
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(SaiyanGray, RoundedCornerShape(8.dp))
-                .border(1.dp, NeonGreen.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                .background(Armor, ArmorShapeSmall)
+                .border(1.dp, Hairline, ArmorShapeSmall)
                 .padding(16.dp)
         ) {
             Text(
-                "BENCH PRESS (BARBELL)",
-                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp
+                "Bench press (barbell)",
+                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black
             )
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
-                MockHeaderCell("SET")
-                MockHeaderCell("PREV")
-                MockHeaderCell("KG")
-                MockHeaderCell("REPS")
+                MockHeaderCell("Set")
+                MockHeaderCell("Previous")
+                MockHeaderCell("kg")
+                MockHeaderCell("Reps")
                 MockHeaderCell("")
             }
             MockSetRow(set = "1", prev = "80×8", kg = "82.5", reps = "8", done = true)
@@ -189,15 +193,14 @@ private fun LogSetsPage() {
 
 @Composable
 private fun MockCell(text: String, color: Color) {
-    Text(text, color = color, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+    Text(text, color = color, fontSize = 13.sp,
         modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
 }
 
 @Composable
 private fun MockHeaderCell(text: String) {
     Text(
-        text, color = TelemetryGreen, fontSize = 9.sp, letterSpacing = 1.sp,
-        fontFamily = FontFamily.Monospace, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center
+        text, color = TextMuted, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center
     )
 }
 
@@ -210,10 +213,10 @@ private fun MockSetRow(set: String, prev: String, kg: String, reps: String, done
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MockCell(set, Color.White.copy(alpha = 0.7f))
-        MockCell(prev, Color.White.copy(alpha = 0.4f))
-        MockCell(kg, if (done) NeonGreen else Color.White)
-        MockCell(reps, if (done) NeonGreen else Color.White)
+        MockCell(set, TextMuted)
+        MockCell(prev, TextMuted)
+        MockCell(kg, if (done) NeonGreen else TextHigh)
+        MockCell(reps, if (done) NeonGreen else TextHigh)
         Text(
             if (done) "✓" else "",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
@@ -237,7 +240,7 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
     }
 
     OnboardingPageScaffold(
-        eyebrow = "02 // PROGRESS",
+        eyebrow = "Step 2 of 4",
         title = "EARN POWER",
         body = "Every kg of volume you lift feeds your Power Level. Heavier sets, more reps, bigger score."
     ) {
@@ -256,7 +259,7 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
 @Composable
 private fun EvolvePage() {
     OnboardingPageScaffold(
-        eyebrow = "03 // EVOLUTION",
+        eyebrow = "Step 3 of 4",
         title = "EVOLVE",
         body = "Cross each threshold and your Saiyan stage transforms."
     ) {
@@ -266,19 +269,18 @@ private fun EvolvePage() {
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
-                        .background(SaiyanGray, RoundedCornerShape(6.dp))
+                        .background(Armor, ArmorShapeSmall)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         stage.label.uppercase(),
-                        color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp
+                        color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black
                     )
                     Text(
                         "%,d".format(stage.threshold),
-                        color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -297,26 +299,24 @@ private fun FinalPage(
     onBegin: () -> Unit
 ) {
     OnboardingPageScaffold(
-        eyebrow = "04 // READY",
+        eyebrow = "Step 4 of 4",
         title = "TIME TO TRAIN",
         body = "Your first workout is one tap away."
     ) {
         Column(Modifier.fillMaxWidth()) {
             SaiyanButton(onClick = onBegin, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "▶  BEGIN TRAINING",
+                    "▶  Begin training",
                     fontWeight = FontWeight.Black,
                     fontSize = 16.sp,
-                    letterSpacing = 2.sp,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
             }
             Spacer(Modifier.height(14.dp))
             if (signedIn) {
                 Text(
-                    "✓ SIGNED IN — BACKUPS ENABLED",
-                    color = NeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
+                    "✓ Signed in — backups enabled",
+                    color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                 )
             } else {
                 TextButton(
@@ -326,13 +326,13 @@ private fun FinalPage(
                 ) {
                     Text(
                         if (isSigningIn) "SIGNING IN…" else "Back up your power — sign in with Google",
-                        color = if (isSigningIn) Color.White.copy(alpha = 0.4f) else PowerAmber,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold
+                        color = if (isSigningIn) TextMuted else PowerAmber,
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 if (signInError != null) {
                     Text(
-                        signInError, color = DangerRed, fontSize = 10.sp,
+                        signInError, color = DangerRed, fontSize = 13.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                     )
                 }
@@ -357,18 +357,15 @@ private fun OnboardingPageScaffold(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            eyebrow, color = TelemetryGreen, fontSize = 10.sp, letterSpacing = 3.sp,
-            fontFamily = FontFamily.Monospace
-        )
+        Text(eyebrow, style = SaiyanType.Small, color = TextMuted)
         Spacer(Modifier.height(6.dp))
         Text(
-            title, color = Color.White, style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Black, letterSpacing = 1.sp, textAlign = TextAlign.Center
+            title, color = LocalSaiyanAccent.current, style = SaiyanType.Display,
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            body, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp,
+            body, color = TextMuted, style = SaiyanType.Body,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(28.dp))

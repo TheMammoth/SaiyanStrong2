@@ -1,5 +1,11 @@
 package com.saiyanstrong.presentation.screens.coach
 
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.Armor
+import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import androidx.compose.foundation.layout.PaddingValues
+import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,12 +36,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.AthleteSummary
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -54,32 +58,14 @@ fun CoachDashboardScreen(
             Modifier
                 .fillMaxSize()
                 .background(MatteBlack)
-                .scanlineTexture()
+                
                 .padding(padding)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaiyanGray)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "←", color = NeonGreen, fontSize = 20.sp,
-                    modifier = Modifier.clickable { onBack() }.padding(end = 16.dp)
-                )
-                Text(
-                    "MY ATHLETES",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
-                )
-            }
+            ScreenHeader(title = "My athletes", onBack = onBack)
 
             when {
                 uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading athletes…", color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp)
+                    Text("Loading athletes…", color = TextMuted, fontSize = 13.sp)
                 }
                 uiState.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(uiState.error!!, color = DangerRed, fontSize = 13.sp)
@@ -87,7 +73,7 @@ fun CoachDashboardScreen(
                 uiState.athletes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         "No athletes yet. Share your invite code from Coach Mode settings.",
-                        color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp,
+                        color = TextMuted, fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 32.dp)
                     )
                 }
@@ -110,7 +96,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaiyanGray, RoundedCornerShape(8.dp))
+            .background(Armor, ArmorShapeSmall)
             .border(1.dp, if (athlete.isStale) DangerRed.copy(alpha = 0.4f) else NeonGreen.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(14.dp)
@@ -122,7 +108,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
         ) {
             Text(
                 athlete.displayName ?: athlete.email ?: "Athlete",
-                color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                color = TextHigh, fontSize = 15.sp, fontWeight = FontWeight.Bold
             )
             if (athlete.isStale) {
                 Icon(Icons.Filled.Warning, contentDescription = "No recent session", tint = DangerRed, modifier = Modifier.padding(start = 8.dp))
@@ -130,18 +116,18 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
         }
         Text(
             athlete.lastSessionDateMs?.let { "Last session ${daysAgoLabel(it)}" } ?: "No sessions logged yet",
-            color = if (athlete.isStale) DangerRed else Color.White.copy(alpha = 0.5f), fontSize = 12.sp
+            color = if (athlete.isStale) DangerRed else TextMuted, fontSize = 13.sp
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text("THIS WEEK", color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp, letterSpacing = 1.sp)
+                Text("This week", color = TextMuted, fontSize = 13.sp)
                 Text(WeightFormatter.formatVolume(athlete.weeklyVolumeKg), color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("STAGE", color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp, letterSpacing = 1.sp)
+                Text("Stage", color = TextMuted, fontSize = 13.sp)
                 Text(athlete.powerLevel.stage.label, color = PowerAmber, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
