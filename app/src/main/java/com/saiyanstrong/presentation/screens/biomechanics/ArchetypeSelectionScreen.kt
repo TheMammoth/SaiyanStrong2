@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.ArchetypeInfo
 import com.saiyanstrong.domain.model.NodePosition
-import com.saiyanstrong.presentation.components.scanlineTexture
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.SaiyanGray
@@ -42,6 +41,7 @@ import com.saiyanstrong.presentation.theme.SaiyanTheme
 
 @Composable
 fun ArchetypeSelectionScreen(
+    onBack: (() -> Unit)? = null,
     onArchetypeChosen: (Archetype) -> Unit,
     onCompareAll: () -> Unit,
     viewModel: ArchetypeSelectionViewModel = hiltViewModel()
@@ -55,7 +55,8 @@ fun ArchetypeSelectionScreen(
             onArchetypeChosen(archetype)
         },
         onCompareAll = onCompareAll,
-        onDisclaimerDismissed = viewModel::onDisclaimerDismissed
+        onDisclaimerDismissed = viewModel::onDisclaimerDismissed,
+        onBack = onBack
     )
 }
 
@@ -64,7 +65,8 @@ fun ArchetypeSelectionContent(
     uiState: ArchetypeSelectionViewModel.UiState,
     onArchetypeClick: (Archetype) -> Unit,
     onCompareAll: () -> Unit,
-    onDisclaimerDismissed: () -> Unit
+    onDisclaimerDismissed: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
     if (uiState.showDisclaimer) {
         AlertDialog(
@@ -82,9 +84,11 @@ fun ArchetypeSelectionContent(
         )
     }
 
+    Column(Modifier.fillMaxSize().background(MatteBlack)) {
+    com.saiyanstrong.presentation.components.ScreenHeader(title = "Body mechanics", onBack = onBack)
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize().scanlineTexture().background(MatteBlack),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -127,6 +131,7 @@ fun ArchetypeSelectionContent(
                     .clickable(onClick = onCompareAll)
             )
         }
+    }
     }
 }
 

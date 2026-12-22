@@ -505,9 +505,9 @@ Bash hook rewrites `./gradlew` and hangs). `grep -r " lb" app/src` must return z
 results.
 
 **Current app map (beyond the original spec):**
-- 5-tab bottom nav: Home (scouter gauge dashboard) | History | Workout (landing →
-  active session) | Exercises (browser → detail tabs ABOUT/CHARTS/RECORDS/HISTORY) |
-  Settings
+- 5-tab bottom nav (`SaiyanBottomBar`): Home (scouter gauge dashboard) | History | Workout
+  (raised centre button; landing → active session) | Exercises (browser → detail tabs, + Body
+  mechanics) | Settings
 - Workout templates + repeat-last (workout landing / SAVE AS TEMPLATE on session complete)
 - Bodyweight log + DOTS score (Home card, formula toggle in Settings)
 - Exercise media: free-exercise-db flip-book photos + instructions (ABOUT tab, Coil)
@@ -3938,6 +3938,20 @@ _(Claude Code appends here after each completed task)_
   SaiyanChip, SaiyanSpacing. Screens not yet rebuilt (steps 2–6: Home + 5-tab bar, Workout, History/
   Exercises/Body/Recaps, video analysis, Settings/Coach/Onboarding). Build only verified.
 - [x] Release v0.84.0: UI step 1. versionCode 117, versionName 0.84.0.
+
+- [x] UI restyle step 2 — Home + bottom bar (v0.85.0). `ScouterGauge` redrawn in the stage accent with a
+  slowly breathing ki-aura glow (the one ambient motion on Home; `aura = false` on the share card),
+  Chakra Petch number + Bangers stage name. Home rebuilt from the kit: ScreenHeader (help icon opens the
+  Power Level sheet; tapping the gauge does too), "64% of the way to Super Saiyan 2 (50,000)" line,
+  Streak / This week / DOTS `StatTile`s, orange "Start workout" button inline, Tools row (Bar speed with
+  quota, Bodyweight → new `BodyWeightSheet` with delta, sparkline and log input, Recaps), Best estimated
+  1RM tiles, Last 12 weeks heat strip (+ History link), version line at the bottom (tap = re-check
+  updates on github). Old pinned CTA, black telemetry bar, "SCOUTER ONLINE", body-weight and bar-path
+  cards removed. Sheets + update banner moved to `home/HomeSheets.kt` (500-line rule). Custom
+  `navigation/SaiyanBottomBar.kt`: Home · History · raised gi-orange Workout circle · Exercises · Settings
+  (5 tabs; a tab stays selected on screens opened from it via route prefixes). Body (biomechanics) moved
+  into Exercises: "Body mechanics" card on the Exercises screen; its screen got a back header. Build only verified.
+- [x] Release v0.85.0: UI step 2. versionCode 118, versionName 0.85.0.
 
 ## Next session — VBT open items (as of 2026-12-20)
 

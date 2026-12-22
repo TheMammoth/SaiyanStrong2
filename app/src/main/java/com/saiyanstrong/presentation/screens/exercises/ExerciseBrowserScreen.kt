@@ -49,6 +49,7 @@ import com.saiyanstrong.presentation.theme.TelemetryGreen
 @Composable
 fun ExerciseBrowserScreen(
     onExerciseClick: (Int) -> Unit = {},
+    onOpenBody: () -> Unit = {},
     viewModel: ExerciseBrowserViewModel = hiltViewModel()
 ) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
@@ -96,6 +97,19 @@ fun ExerciseBrowserScreen(
                 )
             }
             HorizontalDivider(color = NeonGreen.copy(alpha = 0.25f), thickness = 1.dp)
+
+            // ── Body mechanics (was its own tab) ──────────────────────
+            com.saiyanstrong.presentation.components.ArmorCard(
+                onClick = onOpenBody,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Text("Body mechanics", style = com.saiyanstrong.presentation.theme.SaiyanType.Heading, color = com.saiyanstrong.presentation.theme.TextHigh)
+                Text(
+                    "See how your proportions change the squat, deadlift, press and bench.",
+                    style = com.saiyanstrong.presentation.theme.SaiyanType.Small,
+                    color = com.saiyanstrong.presentation.theme.TextMuted
+                )
+            }
 
             // ── Search ────────────────────────────────────────────────
             OutlinedTextField(

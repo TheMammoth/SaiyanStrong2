@@ -1,26 +1,11 @@
 package com.saiyanstrong.presentation.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -52,23 +37,6 @@ import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScr
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.SaiyanGray
-
-private data class BottomTab(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
-)
-
-private val TABS = listOf(
-    BottomTab(Screen.Home.route,      "Home",      Icons.Default.Home),
-    BottomTab(Screen.History.route,   "History",   Icons.Default.History),
-    BottomTab(Screen.WorkoutLanding.route, "Workout", Icons.Default.FitnessCenter),
-    BottomTab(Screen.Exercises.route, "Exercises", Icons.Default.FormatListBulleted),
-    BottomTab(Screen.BiomechanicsSelection.route, "Body", Icons.Default.Accessibility),
-    BottomTab(Screen.Settings.route,  "Settings",  Icons.Default.Settings)
-)
 
 private val ROUTES_WITHOUT_BOTTOM_NAV = setOf(
     Screen.ActiveWorkout.route,
@@ -101,30 +69,11 @@ fun NavGraph() {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(containerColor = SaiyanGray) {
-                    TABS.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(Screen.Home.route) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(tab.icon, contentDescription = tab.label)
-                            },
-                            label = { Text(tab.label, fontSize = 10.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = NeonGreen,
-                                selectedTextColor = NeonGreen,
-                                indicatorColor = NeonGreen.copy(alpha = 0.12f),
-                                unselectedIconColor = Color.White.copy(alpha = 0.5f),
-                                unselectedTextColor = Color.White.copy(alpha = 0.5f)
-                            )
-                        )
+                SaiyanBottomBar(currentRoute = currentRoute) { tab ->
+                    navController.navigate(tab.route) {
+                        popUpTo(Screen.Home.route) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
             }
@@ -298,7 +247,8 @@ fun NavGraph() {
                 ExerciseBrowserScreen(
                     onExerciseClick = { exerciseId ->
                         navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId))
-                    }
+                    },
+                    onOpenBody = { navController.navigate(Screen.BiomechanicsSelection.route) }
                 )
             }
 
@@ -340,6 +290,7 @@ fun NavGraph() {
 
             composable(Screen.BiomechanicsSelection.route) {
                 ArchetypeSelectionScreen(
+                    onBack = { navController.popBackStack() },
                     onArchetypeChosen = { archetype ->
                         if (archetype == Archetype.CUSTOM) {
                             navController.navigate(Screen.CustomProportions.route)

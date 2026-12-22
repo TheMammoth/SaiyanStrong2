@@ -83,6 +83,7 @@ fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?) {
             powerCurrent = powerLevel?.current ?: 0,
             stageLabel = "",
             progressToNext = powerLevel?.progressToNext ?: 0f,
+            aura = false,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 90.dp, y = (-60).dp)
