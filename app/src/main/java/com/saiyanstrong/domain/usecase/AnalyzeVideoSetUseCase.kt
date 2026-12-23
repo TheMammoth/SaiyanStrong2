@@ -42,12 +42,13 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
         val floorM = signal?.let { VideoRepDetector.detect(it).reps.firstOrNull()?.floorM } ?: 0.0
         // Signal height is relative to the first MEASURED sample's compensated y.
         val y0 = sorted.firstOrNull { !it.interpolated }?.let { it.stableYPx ?: it.yPx }
+        val verticalFactor = sorted.firstOrNull()?.plateTilt?.verticalFactor ?: 1.0
         fun num(v: Double?, digits: Int) = v?.let { "%.${digits}f".format(java.util.Locale.US, it) } ?: ""
         return buildString {
             append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost\n")
             sorted.forEach { s ->
                 val yRef = s.stableYPx ?: s.yPx
-                val heightCm = y0?.let { (-(yRef - it) * metersPerPixel - floorM) * 100 }
+                val heightCm = y0?.let { (-(yRef - it) * metersPerPixel / verticalFactor - floorM) * 100 }
                 val v = signal?.let { velocityAt(it, s.timestampMs.toDouble()) }
                 append(s.timestampMs).append(',')
                 append(num(s.xPx, 2)).append(',').append(num(s.yPx, 2)).append(',')

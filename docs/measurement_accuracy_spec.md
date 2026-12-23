@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: accepted, all 5 decisions in section 3 as the defaults. M1–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1 done (v0.105.0), M2–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why
@@ -78,6 +78,14 @@ Phone check:
 - Film one deadlift twice, square on and about 20° off the bar's end. Before M1 the angled one read ~6% faster;
   now ROM and mean speed should match within ~2%, and the angled one shows "≈ 20° off square" + AMBER.
 - Tape the floor-to-lockout bar travel once; the app's ROM should be within ~2 cm.
+
+**Built (v0.105.0), different from the text above:** RANSAC on edge points scored by how much of the outline has an
+edge, not by inliers (the ring inside the rim won otherwise). The angle shows from 10°, not 3° (1 px on the rim reads as
+5–6°), and only when 85% of the rim is visible. The vertical correction also needs those two. The tilt is stored in the
+track file. Thick bumpers show their side: the angle reads too low and the size up to ~4% too big.
+
+**Baseline before M1** (Orest, v0.104.4, deadlift 250 kg × 1, probably 22778.mp4): mean 0.28 m/s, peak 0.41 m/s, ROM 62 cm,
+AMBER. Measured on the screenshot, the path is ~56–57 cm for a 45 cm plate, so expect lower numbers, not the same ones.
 
 ### M2 — Sub-sample timing and a lighter peak filter
 

@@ -42,4 +42,6 @@ data class BarPathSample(
     /** True = this frame's own homography passed the sanity checks; false = rejected, the last good one
      * was reused. Null = not measured (ORB skipped on this frame, or no motion data). */
     val homographyAccepted: Boolean? = null,
+    /** Camera angle to the plate, the same for every frame of a track. Null = square on, or not known (old tracks). */
+    val plateTilt: PlateTilt? = null,
 )

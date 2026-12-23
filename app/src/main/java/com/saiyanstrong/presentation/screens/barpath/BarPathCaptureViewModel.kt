@@ -239,7 +239,7 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     /**
-     * CONFIRM → analyze. Scale from the plate circle (metersPerPixel = plate diameter / HORIZONTAL
+     * CONFIRM → analyze. Scale from the plate circle (metersPerPixel = plate diameter / its LONGEST
      * diameter in px); the (possibly dragged) circle also sizes the tracker's template. Tracks the WHOLE
      * video from the tap (app-scoped runner, progress + Cancel on PROCESSING), then finds the reps and
      * computes per-rep metrics ([AnalyzeVideoSetUseCase]). A track already done for this exact mark is
@@ -267,11 +267,11 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         if (videoPath == null || tapMark == null) return
 
-        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.diameterVideo.toDouble())
+        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.longestVideo.toDouble())
         viewModelScope.launch { userRepository.setPlateDiameterCm(plateCm) }
 
         val mark = tapMark.copy(selection = circle)
-        val request = AnalysisRequest(mPerPx, massKg ?: 0.0)
+        val request = AnalysisRequest(mPerPx, massKg ?: 0.0, circle.tilt)
         val runner = trackingRunner.state.value
         _uiState.update {
             it.copy(
@@ -302,7 +302,8 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
         viewModelScope.launch(Dispatchers.Default) {
             // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
-            val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(trackedSamples, mPerPx) }.getOrDefault(trackedSamples)
+            val track = if (request.tilt == null) trackedSamples else trackedSamples.map { it.copy(plateTilt = request.tilt) }
+            val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
             // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
             val reps = runCatching {
                 analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = massKg).also {

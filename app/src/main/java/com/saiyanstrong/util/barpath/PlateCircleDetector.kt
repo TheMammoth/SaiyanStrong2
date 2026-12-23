@@ -15,12 +15,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The plate found around a tap, in source (video) px. [radiusPx] is the HORIZONTAL radius: the
- * camera usually sits a little above the bar, so the plate looks slightly oval (shorter vertically)
- * and only its horizontal diameter is the true size. [detected] = false → nothing was found and the
- * circle is a default-size guess at the tap for the user to drag into place.
+ * The plate found around a tap, in source (video) px. [ellipse] is its outer rim, whose longest axis is the
+ * true size; null when it could not be fitted, and then [radiusPx] (the HORIZONTAL radius) sets the scale.
+ * [detected] = false → nothing was found and the circle is a default-size guess at the tap for the user to
+ * drag into place.
  */
-data class PlateCircle(val centerX: Double, val centerY: Double, val radiusPx: Double, val detected: Boolean)
+data class PlateCircle(
+    val centerX: Double, val centerY: Double, val radiusPx: Double, val detected: Boolean, val ellipse: PlateEllipse? = null,
+)
 
 /** A raw Hough result (any px space). */
 internal data class CircleCandidate(val x: Double, val y: Double, val radius: Double)
@@ -46,7 +48,7 @@ class PlateCircleDetector @Inject constructor() {
                 Utils.bitmapToMat(bitmap, rgba)
                 Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
                 val c = detectPlateCircle(gray, tapX * toFrame, tapY * toFrame)
-                PlateCircle(c.centerX / toFrame, c.centerY / toFrame, c.radiusPx / toFrame, c.detected)
+                PlateCircle(c.centerX / toFrame, c.centerY / toFrame, c.radiusPx / toFrame, c.detected, c.ellipse?.scaled(1 / toFrame))
             } finally {
                 rgba.release()
                 gray.release()
@@ -73,7 +75,10 @@ class PlateCircleDetector @Inject constructor() {
                 val w = gray.cols()
                 val found = houghCandidates(gray, 0, 0, w, gray.rows(), MIN_RADIUS_WIDTH_FRACTION * w, MAX_RADIUS_WIDTH_FRACTION * w)
                 mergeCandidates(found).take(MAX_CANDIDATES).map {
-                    PlateCircle(it.x / toFrame, it.y / toFrame, it.radius / toFrame, detected = true)
+                    PlateCircle(
+                        it.x / toFrame, it.y / toFrame, it.radius / toFrame, detected = true,
+                        ellipse = fitOrNull(gray, it)?.scaled(1 / toFrame),
+                    )
                 }
             } finally {
                 rgba.release()
@@ -128,9 +133,12 @@ internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCirc
     }
     val pixels = IntArray(rows.size) { rows[it].toInt() and 0xFF }
     val radius = horizontalRadius(pixels, width, r1 - r0 + 1, best.x, best.radius) ?: best.radius
-    return PlateCircle(best.x, best.y, radius, detected = true)
+    return PlateCircle(best.x, best.y, radius, detected = true, ellipse = fitOrNull(gray, best))
 }
 
+/** A failed fit never costs the circle that was found. */
+private fun fitOrNull(gray: Mat, circle: CircleCandidate): PlateEllipse? =
+    runCatching { fitPlateEllipse(gray, circle.x, circle.y, circle.radius) }.getOrNull()
 
 /** HoughCircles (radius bands) on the region [x0,x1)×[y0,y1) scaled to ≤ 480 px; circles in [gray] px. */
 internal fun houghCandidates(gray: Mat, x0: Int, y0: Int, x1: Int, y1: Int, minR: Double, maxR: Double): List<CircleCandidate> {
@@ -243,7 +251,7 @@ internal fun horizontalRadius(gray: IntArray, width: Int, rows: Int, centerX: Do
 /** An edge must change brightness by at least this much (0–255, central difference) per row. */
 private const val MIN_EDGE_STEP = 12
 
-/** Metres per source pixel from the plate's real diameter and its horizontal diameter in px. */
+/** Metres per source pixel from the plate's real diameter and its longest diameter in px. */
 fun metersPerPixel(plateDiameterMeters: Double, diameterPx: Double): Double = plateDiameterMeters / diameterPx
 
 /** Debug label for the scale, e.g. "1 px = 1.2 mm". */

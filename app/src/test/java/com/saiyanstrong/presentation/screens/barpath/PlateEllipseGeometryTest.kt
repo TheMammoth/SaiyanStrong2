@@ -26,6 +26,21 @@ class PlateEllipseGeometryTest {
     }
 
     @Test
+    fun `a plain circle stays round when resized`() {
+        val circle = PlateSelectionUi(500f, 500f, 400f, isCircle = true)
+        assertEquals(500f, dragOutline(circle, OutlineGrab.WIDTH, 750f, 500f, 0f, 0f).heightVideo)
+        assertEquals(300f, dragOutline(circle, OutlineGrab.HEIGHT, 500f, 350f, 0f, 0f).diameterVideo)
+    }
+
+    @Test
+    fun `handles turn with the outline`() {
+        // Turned 90 degrees: the width handle sits below the centre.
+        val turned = sel.copy(rotationDeg = 90f)
+        assertEquals(OutlineGrab.WIDTH, outlineGrabAt(turned, 500f, 702f, 20f))
+        assertEquals(500f, dragOutline(turned, OutlineGrab.WIDTH, 500f, 750f, 0f, 0f).diameterVideo, 0.01f)
+    }
+
+    @Test
     fun `tap on the outer rim picks the big plate of a concentric stack`() {
         val small = PlateSelectionUi(500f, 500f, 200f)
         val big = PlateSelectionUi(500f, 500f, 400f)

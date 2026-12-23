@@ -78,6 +78,7 @@ internal class BarPathResultSharing(
                     put("centerYPx", kotlinx.serialization.json.JsonPrimitive(c.centerYVideo))
                     put("widthPx", kotlinx.serialization.json.JsonPrimitive(c.diameterVideo))
                     put("heightPx", kotlinx.serialization.json.JsonPrimitive(c.heightVideo))
+                    put("rotationDeg", kotlinx.serialization.json.JsonPrimitive(c.rotationDeg))
                 })
             }
             put("metersPerPixel", kotlinx.serialization.json.JsonPrimitive(mPerPx))
@@ -87,6 +88,7 @@ internal class BarPathResultSharing(
             st.confidence?.let { c ->
                 put("confidence", kotlinx.serialization.json.buildJsonObject {
                     put("level", kotlinx.serialization.json.JsonPrimitive(c.level.name))
+                    c.tiltDeg?.let { put("cameraAngleDeg", kotlinx.serialization.json.JsonPrimitive(it)) }
                     put("camShiftPct", kotlinx.serialization.json.JsonPrimitive(c.camShiftPct))
                     put("rejectedFrac", kotlinx.serialization.json.JsonPrimitive(c.rejectedFrac))
                     put("medianInliers", kotlinx.serialization.json.JsonPrimitive(c.medianInliers))

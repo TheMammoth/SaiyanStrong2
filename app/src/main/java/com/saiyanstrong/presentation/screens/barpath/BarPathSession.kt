@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import androidx.lifecycle.SavedStateHandle
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.PlateTilt
 import com.saiyanstrong.domain.model.SetType
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -66,4 +67,9 @@ internal class BarPathSession(savedStateHandle: SavedStateHandle) {
 
 /** ANALYZE parameters, waiting for the tracking pass to finish. ViewModel-only: lost (and asked
  * again on the confirm screen) if the ViewModel is recreated mid-analysis. */
-internal data class AnalysisRequest(val metersPerPixel: Double, val massKg: Double)
+internal data class AnalysisRequest(
+    val metersPerPixel: Double,
+    val massKg: Double,
+    /** From the confirmed outline; a reopened track brings its own. */
+    val tilt: PlateTilt? = null,
+)

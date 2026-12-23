@@ -3693,3 +3693,9 @@ _(Claude Code appends here after each completed task)_
 - [x] Housekeeping H5 — APKs out of the repo (docs/housekeeping_spec.md; no app change, no release). 37 old APKs (2 GB) moved
   from the project folder to `C:\Users\User\SaiyanStrong-apks\`; v0.9.0 and v0.9.1 are no longer tracked by git (still in its
   history). Release rule in CLAUDE.md now uses that folder. Still versionCode 142, versionName 0.104.4.
+
+- [x] Measurement M1 — plate scale from the rim's ellipse (v0.105.0; docs/measurement_accuracy_spec.md; no Room change).
+  `fitPlateEllipse` finds the outer rim; its LONGEST axis sets the scale. `PlateTiltCalculator`: camera angle + vertical correction,
+  carried as `BarPathSample.plateTilt` and saved in the track file (old tracks: none). Over 15° → AMBER. Method checked in Python on
+  synthetic plates and one real screenshot; the Kotlin version compiles, tests written but not run, not tried on a phone. Known gaps:
+  thick bumpers read too small an angle and up to ~4% too big. versionCode 143, versionName 0.105.0.

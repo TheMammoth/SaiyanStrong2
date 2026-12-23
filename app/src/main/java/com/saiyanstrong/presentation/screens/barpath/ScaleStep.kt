@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
@@ -88,15 +89,16 @@ internal fun ScaleStep(
     var boxWidthPx by remember { mutableStateOf(1f) }
     var boxHeightPx by remember { mutableStateOf(1f) }
     val plateCm = uiState.plateDiameterCm.replace(',', '.').toDoubleOrNull()
-    val liveScale = if (circle != null && circle.diameterVideo > 0f && plateCm != null && plateCm > 0.0) {
-        scaleLabel(metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.diameterVideo.toDouble()))
+    val liveScale = if (circle != null && circle.longestVideo > 0f && plateCm != null && plateCm > 0.0) {
+        scaleLabel(metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.longestVideo.toDouble())) +
+            (circle.tilt?.let { "\n" + tiltLabel(it.angleDeg) } ?: "")
     } else null
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(
             "Confirm the plate: the green outline must sit on its OUTER rim (the biggest plate). " +
                 "Tap a dashed circle to pick it, or tap the plate to find it again. " +
-                "Drag the side dots for width, top/bottom dots for height, inside to move.",
+                "Drag the dots until it fits all the way round, or drag inside to move it. The longest side sets the scale.",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
@@ -157,30 +159,36 @@ internal fun ScaleStep(
                         val sy = size.height / frame.height
                         val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
                         candidates.forEach { cand ->
-                            drawCircle(
-                                TextMuted, radius = cand.diameterVideo / 2f * sx,
-                                center = Offset(cand.centerXVideo * sx, cand.centerYVideo * sy),
-                                style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
-                            )
+                            val at = Offset(cand.centerXVideo * sx, cand.centerYVideo * sy)
+                            val oval = Size(cand.diameterVideo * sx, cand.heightVideo * sy)
+                            rotate(cand.rotationDeg, pivot = at) {
+                                drawOval(
+                                    TextMuted, topLeft = Offset(at.x - oval.width / 2f, at.y - oval.height / 2f), size = oval,
+                                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
+                                )
+                            }
                         }
                         if (circle != null) {
                             val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
                             val rx = circle.diameterVideo / 2f * sx
                             val ry = circle.heightVideo / 2f * sy
-                            drawOval(
-                                NeonGreen, topLeft = Offset(center.x - rx, center.y - ry), size = Size(2 * rx, 2 * ry),
-                                style = Stroke(width = 3.dp.toPx())
-                            )
-                            // The horizontal diameter is the scale.
-                            drawLine(
-                                NeonGreen.copy(alpha = 0.6f), Offset(center.x - rx, center.y), Offset(center.x + rx, center.y),
-                                strokeWidth = 1.5.dp.toPx()
-                            )
-                            val handle = 9.dp.toPx()
-                            drawCircle(NeonGreen, radius = handle, center = Offset(center.x - rx, center.y))
-                            drawCircle(NeonGreen, radius = handle, center = Offset(center.x + rx, center.y))
-                            drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y - ry))
-                            drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y + ry))
+                            rotate(circle.rotationDeg, pivot = center) {
+                                drawOval(
+                                    NeonGreen, topLeft = Offset(center.x - rx, center.y - ry), size = Size(2 * rx, 2 * ry),
+                                    style = Stroke(width = 3.dp.toPx())
+                                )
+                                // The longest diameter is the scale.
+                                val half = if (circle.diameterVideo >= circle.heightVideo) Offset(rx, 0f) else Offset(0f, ry)
+                                drawLine(
+                                    NeonGreen.copy(alpha = 0.6f), center - half, center + half,
+                                    strokeWidth = 1.5.dp.toPx()
+                                )
+                                val handle = 9.dp.toPx()
+                                drawCircle(NeonGreen, radius = handle, center = Offset(center.x - rx, center.y))
+                                drawCircle(NeonGreen, radius = handle, center = Offset(center.x + rx, center.y))
+                                drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y - ry))
+                                drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y + ry))
+                            }
                         }
                     }
                     liveScale?.let {

@@ -5,12 +5,17 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.DuoCandidate
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.PlateTilt
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.util.PlateTiltCalculator
 import com.saiyanstrong.util.barpath.LiveTrackEvent
+import com.saiyanstrong.util.barpath.PlateCircle
+import com.saiyanstrong.util.barpath.PlateEllipse
+import kotlin.math.roundToInt
 import com.saiyanstrong.util.barpath.scaleLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -34,15 +39,37 @@ data class WorkoutRepsUpdate(val exerciseId: Int, val setIndex: Int, val reps: I
 /** After tracking: what the live analysis screen says is happening. */
 enum class AnalysisPhase { FINDING_REPS, CALCULATING }
 
-/** The one-tap plate selection preview (centre + apparent diameter, full-res video px). */
-/** A plate outline in video px: [diameterVideo] is the HORIZONTAL diameter (the true size, used for the
- * scale); [heightVideo] the vertical one — a plate seen from above or below the bar is an ellipse. */
+/** A plate outline in video px: [diameterVideo] is the axis nearest to horizontal, [heightVideo] the other one,
+ * both turned by [rotationDeg]. A plate seen at an angle is an ellipse whose LONGEST axis is its true size.
+ * [isCircle] = no rim was fitted, so resizing keeps it round. [angleTrusted] = enough of the rim was visible to
+ * read the camera angle from it. */
 data class PlateSelectionUi(
     val centerXVideo: Float,
     val centerYVideo: Float,
     val diameterVideo: Float,
     val heightVideo: Float = diameterVideo,
-)
+    val rotationDeg: Float = 0f,
+    val isCircle: Boolean = false,
+    val angleTrusted: Boolean = false,
+) {
+    /** The true plate diameter in video px: sets the scale. */
+    val longestVideo: Float get() = maxOf(diameterVideo, heightVideo)
+
+    /** Camera angle to the plate; null = square on, or not known. */
+    val tilt: PlateTilt?
+        get() = if (angleTrusted) PlateTiltCalculator.compute(diameterVideo.toDouble(), heightVideo.toDouble(), rotationDeg.toDouble()) else null
+}
+
+/** The outline to show for a detected plate: its fitted rim, or the plain circle. */
+internal fun PlateCircle.toSelection(): PlateSelectionUi = ellipse?.let {
+    PlateSelectionUi(
+        it.centerX.toFloat(), it.centerY.toFloat(), it.width.toFloat(), it.height.toFloat(), it.rotationDeg.toFloat(),
+        angleTrusted = it.support >= PlateEllipse.MIN_ANGLE_SUPPORT
+    )
+} ?: PlateSelectionUi(centerX.toFloat(), centerY.toFloat(), (2 * radiusPx).toFloat(), isCircle = true)
+
+/** "Camera ≈ 18° off square" */
+internal fun tiltLabel(angleDeg: Double): String = "Camera ≈ ${angleDeg.roundToInt()}° off square"
 
 /** One of the two plate marks (bottom / top): where it was tapped, at what playback time, and the
  * selection outline it produced. */
@@ -77,7 +104,7 @@ data class BarPathCaptureUiState(
     /** Playback time (ms) of the first (bottom) mark — used to extract the scale-step still. */
     val markMs: Long? = null,
     /** SCALE step: the plate circle on the reference frame (rep 1's bottom tap), draggable to fix. Its
-     * diameter is the plate's HORIZONTAL diameter in video px. */
+     * longest axis is the plate's diameter in video px. */
     val scaleCircle: PlateSelectionUi? = null,
     /** Every plate-sized circle found on the confirm frame — tap one to pick it. */
     val plateCandidates: List<PlateSelectionUi> = emptyList(),

@@ -16,6 +16,8 @@ data class MeasurementConfidence(
     val rejectedFrac: Double,
     /** Median background inliers per frame; 0 when no frame had any. */
     val medianInliers: Int,
+    /** Camera angle to the plate (degrees); null = square on, or not known. */
+    val tiltDeg: Double? = null,
 )
 
 /** What kind of number a metric is — decides how the confidence level treats it. */
@@ -56,7 +58,9 @@ object MeasurementConfidenceCalculator {
         val camShiftPct = 100.0 * shiftPx / frameWidthPx
         val rejectedFrac = window.count { it.homographyAccepted == false || it.interpolated }.toDouble() / window.size
         val medianInliers = median(window.mapNotNull { it.inliers })
-        return MeasurementConfidence(level(camShiftPct, rejectedFrac, medianInliers), camShiftPct, rejectedFrac, medianInliers)
+        val tiltDeg = samples.firstOrNull()?.plateTilt?.angleDeg
+        val level = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
+        return MeasurementConfidence(level, camShiftPct, rejectedFrac, medianInliers, tiltDeg)
     }
 
     fun level(camShiftPct: Double, rejectedFrac: Double, medianInliers: Int): ConfidenceLevel = when {
@@ -65,6 +69,12 @@ object MeasurementConfidenceCalculator {
             medianInliers >= AMBER_MIN_INLIERS -> ConfidenceLevel.AMBER
         else -> ConfidenceLevel.RED
     }
+
+    /** A camera well off square makes a measured result an estimate; the angle alone never hides the numbers. */
+    internal fun withTilt(level: ConfidenceLevel, tiltDeg: Double?): ConfidenceLevel =
+        if (level == ConfidenceLevel.GREEN && isOffSquare(tiltDeg)) ConfidenceLevel.AMBER else level
+
+    fun isOffSquare(tiltDeg: Double?): Boolean = tiltDeg != null && tiltDeg > PlateTiltCalculator.ESTIMATED_ABOVE_DEG
 
     /** Lift-off → end of the lowering (when the lowering comes after lift-off), else → concentric end. */
     internal fun liftWindows(reps: List<RepMetrics>): List<LongRange> = reps.map { r ->

@@ -26,6 +26,7 @@ import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.domain.util.MetricDisplay
 import com.saiyanstrong.domain.util.MetricKind
+import com.saiyanstrong.domain.util.PlateTiltCalculator
 import com.saiyanstrong.domain.util.metricDisplay
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -78,7 +79,9 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 when (confidence.level) {
                     ConfidenceLevel.GREEN -> "The phone stayed still and the plate was tracked in every frame of the " +
                         "lift. All numbers are measured."
-                    ConfidenceLevel.AMBER -> "The phone moved a little or a few frames couldn't be used. The app " +
+                    ConfidenceLevel.AMBER -> if (onlyOffSquare(confidence)) "The phone was turned or tilted away from the " +
+                        "plate. The app corrected for it, so the numbers are good estimates — compare them with care."
+                    else "The phone moved a little or a few frames couldn't be used. The app " +
                         "corrected for it, so the numbers are good estimates — compare them with care."
                     ConfidenceLevel.RED -> "The phone moved too much, or too many frames couldn't be used, to " +
                         "measure height or speed. Only the bar path is shown."
@@ -100,6 +103,10 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 "Background points matched", "${confidence.medianInliers} per frame",
                 "${MeasurementConfidenceCalculator.AMBER_MIN_INLIERS} or more needed to correct for the phone moving"
             )
+            SheetRow(
+                "Camera angle", confidence.tiltDeg?.let { "%.0f° off square".format(it) } ?: "square on, or not clear",
+                "up to ${PlateTiltCalculator.ESTIMATED_ABOVE_DEG.toInt()}° = measured, more = estimated"
+            )
             Spacer(Modifier.height(14.dp))
             SheetHeading("FILM BETTER NEXT TIME")
             listOf(
@@ -114,6 +121,10 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Estimated only because of the camera angle: the phone itself stayed still. */
+private fun onlyOffSquare(c: MeasurementConfidence): Boolean = MeasurementConfidenceCalculator.isOffSquare(c.tiltDeg) &&
+    MeasurementConfidenceCalculator.level(c.camShiftPct, c.rejectedFrac, c.medianInliers) == ConfidenceLevel.GREEN
 
 @Composable
 private fun SheetHeading(text: String) {

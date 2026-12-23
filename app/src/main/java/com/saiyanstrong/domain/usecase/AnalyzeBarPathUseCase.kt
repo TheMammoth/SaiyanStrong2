@@ -52,11 +52,12 @@ class AnalyzeBarPathUseCase @Inject constructor() {
         // corrected series rebuilt via cumulative sum — NOT by scaling the raw yPx value
         // directly, which has no true zero to scale from. Image Y increases downward; each
         // delta is negated so "up" is positive.
+        val verticalFactor = window.first().plateTilt?.verticalFactor ?: 1.0
         val baselineDiameterPx = window.firstNotNullOfOrNull { it.apparentDiameterPx }
         fun effectivePixelsPerMeter(sample: BarPathSample): Double {
             sample.perFramePixelsPerMeter?.let { return it }
             val scaleCorrection = ScaleCorrection.compute(baselineDiameterPx, sample.apparentDiameterPx)
-            return pixelsPerMeter / scaleCorrection
+            return pixelsPerMeter / scaleCorrection * verticalFactor
         }
         // Camera-stabilised position when the tracker provides it (hand-held shake removed).
         fun physicsY(sample: BarPathSample) = sample.stableYPx ?: sample.yPx

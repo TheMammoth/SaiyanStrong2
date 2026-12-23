@@ -36,15 +36,11 @@ internal class BarPathPlatePicker(
             // Circle in VIDEO px (the decoded frame can be smaller than a 4K video) — the same space as
             // the tracker's samples, so the label and the metres maths use one metersPerPixel.
             val circle = frame?.let { plateCircleDetector.detect(it, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx) }
-            val sel = if (circle != null) {
-                PlateSelectionUi(circle.centerX.toFloat(), circle.centerY.toFloat(), (2 * circle.radiusPx).toFloat())
-            } else {
-                PlateSelectionUi(videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat())
-            }
+            val sel = circle?.toSelection() ?: PlateSelectionUi(
+                videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat(), isCircle = true
+            )
             val candidates = frame?.let { f ->
-                plateCircleDetector.detectAll(f, state.videoWidthPx).map {
-                    PlateSelectionUi(it.centerX.toFloat(), it.centerY.toFloat(), (2 * it.radiusPx).toFloat())
-                }
+                plateCircleDetector.detectAll(f, state.videoWidthPx).map { it.toSelection() }
             }.orEmpty()
             val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
             trackingRunner.clear()
@@ -94,7 +90,7 @@ internal class BarPathPlatePicker(
         scope.launch(Dispatchers.Default) {
             val state = _uiState.value
             val c = plateCircleDetector.detect(frame, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx)
-            onScaleCircleChanged(PlateSelectionUi(c.centerX.toFloat(), c.centerY.toFloat(), (2 * c.radiusPx).toFloat()))
+            onScaleCircleChanged(c.toSelection())
         }
     }
 

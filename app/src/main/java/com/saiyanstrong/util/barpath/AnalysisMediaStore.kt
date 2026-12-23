@@ -10,6 +10,7 @@ import android.media.MediaMuxer
 import android.os.Build
 import android.util.Log
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.PlateTilt
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -112,12 +113,14 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
 
     fun saveTrack(samples: List<BarPathSample>): String? = runCatching {
         val out = File(dir, "${UUID.randomUUID()}.json")
-        out.writeText(json.encodeToString(TrackFile.serializer(), TrackFile(samples.map { it.toDto() })))
+        out.writeText(json.encodeToString(TrackFile.serializer(), TrackFile(samples.map { it.toDto() }, samples.firstOrNull()?.plateTilt?.let { TiltDto(it.angleDeg, it.verticalFactor) })))
         out.absolutePath
     }.onFailure { Log.w(TAG, "saving the track failed", it) }.getOrNull()
 
     fun loadTrack(path: String): List<BarPathSample>? = runCatching {
-        json.decodeFromString(TrackFile.serializer(), File(path).readText()).samples.map { it.toSample() }
+        val file = json.decodeFromString(TrackFile.serializer(), File(path).readText())
+        val tilt = file.tilt?.let { PlateTilt(it.angle, it.vertical) }
+        file.samples.map { it.toSample().copy(plateTilt = tilt) }
     }.onFailure { Log.w(TAG, "reading the track failed", it) }.getOrNull()
 
     fun delete(vararg paths: String?) {
@@ -157,7 +160,11 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
 }
 
 @Serializable
-private class TrackFile(val samples: List<TrackSampleDto>)
+private class TrackFile(val samples: List<TrackSampleDto>, val tilt: TiltDto? = null)
+
+/** [PlateTilt] of the whole track; missing in tracks saved before v0.105.0. */
+@Serializable
+private class TiltDto(val angle: Double, val vertical: Double)
 
 /** One tracked frame. Short names keep the file small (hundreds of frames). */
 @Serializable

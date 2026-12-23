@@ -49,7 +49,9 @@ object BarSignalBuilder {
         val yGrid = interpolate(t, y, grid)
         val xGrid = interpolate(t, x, grid)
 
-        val heightRaw = yGrid.map { -(it - yGrid[0]) * metersPerPixel }
+        // A camera tilted up or down makes vertical travel look shorter than it is.
+        val verticalFactor = measured.first().plateTilt?.verticalFactor ?: 1.0
+        val heightRaw = yGrid.map { -(it - yGrid[0]) * metersPerPixel / verticalFactor }
         val xRaw = xGrid.map { (it - xGrid[0]) * metersPerPixel }
         val window = sgWindow(interval)
         val gridList = grid.toList()
