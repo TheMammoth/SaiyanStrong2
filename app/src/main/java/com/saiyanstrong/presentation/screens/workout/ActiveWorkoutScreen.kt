@@ -1,14 +1,18 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.runtime.key
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
-import com.saiyanstrong.presentation.components.AnalysisThumbnail
-import com.saiyanstrong.presentation.components.SetTypeChip
-import com.saiyanstrong.presentation.components.SetTypeSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
@@ -43,22 +46,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,18 +64,13 @@ import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.LoadSuggestion
 import com.saiyanstrong.domain.model.MuscleGroup
 import com.saiyanstrong.domain.model.SetLog
-import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.RpeBottomSheet
-import com.saiyanstrong.presentation.components.SetCell
-import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.ButtonShape
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.Hairline
@@ -95,9 +83,9 @@ import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
 
 
-private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
+internal fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
 
-private fun LoadSuggestion.label(): String = when (this) {
+internal fun LoadSuggestion.label(): String = when (this) {
     is LoadSuggestion.MoreWeight -> "Try ${targetWeightKg.fmtKg()} kg"
     is LoadSuggestion.MoreReps -> "Try $targetReps reps"
     LoadSuggestion.Hold -> "Hold this weight"
@@ -137,6 +125,9 @@ fun ActiveWorkoutScreen(
         onLogSet = workoutViewModel::onLogSet,
         onEditSet = workoutViewModel::onEditSet,
         onDeleteSet = workoutViewModel::onDeleteSet,
+        onUndoDelete = workoutViewModel::onUndoDelete,
+        onDeleteCommitted = workoutViewModel::onDeleteCommitted,
+        onRemovePendingSet = workoutViewModel::onRemovePendingSet,
         onSkipRest = workoutViewModel::onSkipRest,
         onAdjustRest = workoutViewModel::onAdjustRestTimer,
         onFinishWorkout = workoutViewModel::onFinishWorkout,
@@ -161,9 +152,12 @@ internal fun ActiveWorkoutContent(
     onExerciseSelected: (Exercise) -> Unit,
     onExercisePickerDismissed: () -> Unit,
     onAddSetClicked: (Int) -> Unit,
-    onLogSet: (Int, Double, Int, Float?, Boolean) -> Unit,
+    onLogSet: (Int, Double, Int, Float?, Boolean, SetType) -> Unit,
     onEditSet: (Int, Int, Double, Int, Float?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
     onDeleteSet: (Int, Int) -> Unit,
+    onUndoDelete: () -> Unit = {},
+    onDeleteCommitted: () -> Unit = {},
+    onRemovePendingSet: (Int) -> Unit = {},
     onSkipRest: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onFinishWorkout: () -> Unit,
@@ -178,7 +172,24 @@ internal fun ActiveWorkoutContent(
     val totalVolumeKg = uiState.exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
     val elapsed   = formatElapsed(elapsedSeconds)
 
-    Scaffold(containerColor = Void) { padding ->
+    // Swipe-deleted set → "Set 3 deleted · Undo". No Undo before the bar goes → delete is final.
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.deletedSet) {
+        val deleted = uiState.deletedSet ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = "Set ${deleted.index + 1} deleted", actionLabel = "Undo", duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) onUndoDelete() else onDeleteCommitted()
+    }
+
+    Scaffold(
+        containerColor = Void,
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(snackbarData = data, containerColor = ArmorRaised, contentColor = TextHigh, actionColor = LocalSaiyanAccent.current)
+            }
+        }
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
 
             // ── Top bar: collapse · timer · finish ──────────────
@@ -229,7 +240,8 @@ internal fun ActiveWorkoutContent(
                         restLabel = formatRestLabel(log.exercise.restTimerSec ?: restDurationSeconds),
                         defaultRestSeconds = restDurationSeconds,
                         onAddSetClicked = { onAddSetClicked(log.exercise.id) },
-                        onLogSet = { kg, reps, rpe, fail -> onLogSet(log.exercise.id, kg, reps, rpe, fail) },
+                        onLogSet = { kg, reps, rpe, fail, type -> onLogSet(log.exercise.id, kg, reps, rpe, fail, type) },
+                        onRemovePendingSet = { onRemovePendingSet(log.exercise.id) },
                         onEditSet = { idx, kg, reps, rpe, fail -> onEditSet(log.exercise.id, idx, kg, reps, rpe, fail) },
                         onDeleteSet = { idx -> onDeleteSet(log.exercise.id, idx) },
                         onSkipRest = onSkipRest,
@@ -273,7 +285,8 @@ internal fun ExerciseLogCard(
     restLabel: String = "1:30",
     defaultRestSeconds: Int = 90,
     onAddSetClicked: () -> Unit = {},
-    onLogSet: (Double, Int, Float?, Boolean) -> Unit = { _, _, _, _ -> },
+    onLogSet: (Double, Int, Float?, Boolean, SetType) -> Unit = { _, _, _, _, _ -> },
+    onRemovePendingSet: () -> Unit = {},
     onEditSet: (Int, Double, Int, Float?, Boolean) -> Unit = { _, _, _, _, _ -> },
     onDeleteSet: (Int) -> Unit = {},
     onSkipRest: () -> Unit = {},
@@ -304,7 +317,12 @@ internal fun ExerciseLogCard(
         // Exercise header
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(exerciseLog.exercise.name, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(exerciseLog.exercise.name, style = SaiyanType.Heading, color = TextHigh)
+                lastTimeLine(previousSets)?.let {
+                    Text(it, style = SaiyanType.Small, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = TextMuted)
@@ -364,7 +382,7 @@ internal fun ExerciseLogCard(
 
         // Completed sets
         exerciseLog.sets.forEachIndexed { idx, set ->
-            CompletedSetRow(
+            key(set.timestampMs) { CompletedSetRow(
                 set = set, setIndex = idx,
                 previousSet = previousSets.getOrNull(idx),
                 stepKg = stepKg,
@@ -374,7 +392,7 @@ internal fun ExerciseLogCard(
                 onOpenAnalysis = onOpenAnalysis,
                 onSetType = { type -> onSetType(idx, type) },
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
-            )
+            ) }
             when {
                 idx < exerciseLog.sets.size - 1 -> RestLabel(restLabel)
                 restTimerSecondsRemaining != null ->
@@ -391,10 +409,12 @@ internal fun ExerciseLogCard(
             PendingSetRow(
                 setNumber = exerciseLog.sets.size + pendingIdx + 1,
                 previousSet = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx),
-                initialWeightKg = lastWeight,
-                initialReps = lastReps,
+                // Start from last time's numbers for this set, else the set above.
+                initialWeightKg = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.weightKg ?: lastWeight,
+                initialReps = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.reps ?: lastReps,
                 stepKg = stepKg,
                 onLogSet = onLogSet,
+                onRemove = onRemovePendingSet,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
             )
         }
@@ -408,261 +428,11 @@ internal fun ExerciseLogCard(
     }
 }
 
-// ── Completed set row ─────────────────────────────────────────────────────────
-
-@Composable
-private fun CompletedSetRow(
-    set: SetLog,
-    setIndex: Int,
-    previousSet: SetLog?,
-    stepKg: Double = 2.5,
-    onEdit: (Double, Int, Float?, Boolean) -> Unit,
-    onDelete: () -> Unit,
-    analysis: VideoAnalysisSummary? = null,
-    onOpenAnalysis: (Long) -> Unit = {},
-    onSetType: (SetType) -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    var showSetTypeSheet by remember { mutableStateOf(false) }
-    if (showSetTypeSheet) {
-        SetTypeSheet(
-            current = set.setType,
-            onSelect = { onSetType(it); showSetTypeSheet = false },
-            onDismiss = { showSetTypeSheet = false }
-        )
-    }
-    var kgTfv    by remember(set.id, setIndex) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
-    var repsTfv  by remember(set.id, setIndex) { mutableStateOf(TextFieldValue("${set.reps}")) }
-    var editFail by remember(set.id, setIndex) { mutableStateOf(set.isFailure) }
-    var editRpe  by remember(set.id, setIndex) { mutableStateOf(set.rpe) }
-    var focusedCell by remember { mutableStateOf<String?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showRpeSheet by remember { mutableStateOf(false) }
-    val kgFocus   = remember { FocusRequester() }
-    val repsFocus = remember { FocusRequester() }
-    val focusMgr  = LocalFocusManager.current
-
-    val prevText = previousSet?.let {
-        "${it.weightKg.fmtKg()} × ${it.reps}${if (it.isFailure) " [F]" else ""}"
-    } ?: "—"
-    val suggestion = remember(previousSet, stepKg) {
-        previousSet?.let { SuggestNextLoadUseCase().execute(it, stepKg) }
-    }
-
-    fun confirm() {
-        val kg = kgTfv.text.toDoubleOrNull() ?: set.weightKg
-        val r  = repsTfv.text.toIntOrNull()  ?: set.reps
-        onEdit(kg, r, editRpe, editFail)
-        focusMgr.clearFocus()
-    }
-
-    if (showDeleteConfirm) {
-        ConfirmDialog(
-            title = "Delete set ${set.setNumber}?",
-            message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed.",
-            onConfirm = onDelete,
-            onDismiss = { showDeleteConfirm = false }
-        )
-    }
-
-    if (showRpeSheet) {
-        RpeBottomSheet(
-            currentRpe = editRpe,
-            onSelect = { value ->
-                editRpe = value
-                onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, repsTfv.text.toIntOrNull() ?: set.reps, value, editFail)
-                showRpeSheet = false
-            },
-            onDismiss = { showRpeSheet = false }
-        )
-    }
-
-    val accent = LocalSaiyanAccent.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(ChipShape)
-                .background(accent.copy(alpha = 0.10f))
-                .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
-                .padding(vertical = 6.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // SET — tap to toggle failure
-            Text(
-                if (editFail) "F" else "${set.setNumber}",
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
-                color = if (editFail) Danger else TextHigh,
-                modifier = Modifier.width(32.dp).clickable {
-                    val f = !editFail; editFail = f
-                    onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, repsTfv.text.toIntOrNull() ?: set.reps, editRpe, f)
-                }
-            )
-            Column(Modifier.weight(1.2f)) {
-                Text(prevText, style = SaiyanType.Small, color = TextMuted)
-                suggestion?.let { Text(it.label(), style = SaiyanType.Small, color = accent) }
-            }
-            SetCell(
-                value = kgTfv, onValueChange = { kgTfv = it },
-                keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
-                onImeAction = { repsFocus.requestFocus() },
-                focusRequester = kgFocus,
-                onFocusChanged = { if (it) focusedCell = "kg" else if (focusedCell == "kg") focusedCell = null },
-                modifier = Modifier.weight(1f)
-            )
-            SetCell(
-                value = repsTfv, onValueChange = { repsTfv = it },
-                keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-                onImeAction = { confirm() },
-                focusRequester = repsFocus,
-                onFocusChanged = { if (it) focusedCell = "reps" else if (focusedCell == "reps") focusedCell = null },
-                modifier = Modifier.weight(0.8f)
-            )
-            // ✓ visual only
-            Box(
-                Modifier.width(44.dp).height(36.dp).clip(ChipShape).background(accent),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Check, contentDescription = "Logged", tint = Void, modifier = Modifier.size(20.dp)) }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RpeChip(rpe = editRpe, onClick = { showRpeSheet = true })
-            SetTypeChip(set.setType, onClick = { showSetTypeSheet = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
-            Spacer(Modifier.weight(1f))
-            analysis?.let {
-                AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(top = 3.dp, end = 4.dp))
-            }
-        }
-
-        when (focusedCell) {
-            "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
-                val kg = ((kgTfv.text.toDoubleOrNull() ?: set.weightKg) + direction * stepKg).coerceAtLeast(0.0)
-                kgTfv = TextFieldValue(kg.fmtKg())
-                onEdit(kg, repsTfv.text.toIntOrNull() ?: set.reps, editRpe, editFail)
-            })
-            "reps" -> StepperRow(stepLabel = "1", onStep = { direction ->
-                val reps = ((repsTfv.text.toIntOrNull() ?: set.reps) + direction).coerceAtLeast(1)
-                repsTfv = TextFieldValue("$reps")
-                onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, reps, editRpe, editFail)
-            })
-        }
-    }
-}
-
-// ── Pending set row ───────────────────────────────────────────────────────────
-
-@Composable
-private fun PendingSetRow(
-    setNumber: Int,
-    previousSet: SetLog?,
-    initialWeightKg: Double,
-    initialReps: Int,
-    stepKg: Double = 2.5,
-    onLogSet: (Double, Int, Float?, Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var kgTfv     by remember { mutableStateOf(TextFieldValue(initialWeightKg.fmtKg())) }
-    var repsTfv   by remember { mutableStateOf(TextFieldValue("$initialReps")) }
-    var isFailure by remember { mutableStateOf(false) }
-    var rpe       by remember { mutableStateOf<Float?>(null) }
-    var focusedCell by remember { mutableStateOf<String?>(null) }
-    var showRpeSheet by remember { mutableStateOf(false) }
-    val kgFocus   = remember { FocusRequester() }
-    val repsFocus = remember { FocusRequester() }
-    val focusMgr  = LocalFocusManager.current
-
-    val prevText = previousSet?.let { "${it.weightKg.fmtKg()} × ${it.reps}" } ?: "—"
-    val suggestion = remember(previousSet, stepKg) {
-        previousSet?.let { SuggestNextLoadUseCase().execute(it, stepKg) }
-    }
-
-    fun logSet() {
-        val kg = (kgTfv.text.toDoubleOrNull() ?: initialWeightKg).coerceAtLeast(0.0)
-        val r  = (repsTfv.text.toIntOrNull()  ?: initialReps).coerceAtLeast(1)
-        onLogSet(kg, r, rpe, isFailure)
-        focusMgr.clearFocus()
-    }
-
-    if (showRpeSheet) {
-        RpeBottomSheet(
-            currentRpe = rpe,
-            onSelect = { value -> rpe = value; showRpeSheet = false },
-            onDismiss = { showRpeSheet = false }
-        )
-    }
-
-    val accent = LocalSaiyanAccent.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(ChipShape)
-                .background(ArmorRaised)
-                .border(1.dp, Hairline, ChipShape)
-                .padding(vertical = 6.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // SET — tap to toggle failure
-            Text(
-                if (isFailure) "F" else "$setNumber",
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
-                color = if (isFailure) Danger else TextMuted,
-                modifier = Modifier.width(32.dp).clickable { isFailure = !isFailure }
-            )
-            Column(Modifier.weight(1.2f)) {
-                Text(prevText, style = SaiyanType.Small, color = TextMuted)
-                suggestion?.let { Text(it.label(), style = SaiyanType.Small, color = accent) }
-            }
-            SetCell(
-                value = kgTfv, onValueChange = { kgTfv = it },
-                keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
-                onImeAction = { repsFocus.requestFocus() },
-                focusRequester = kgFocus,
-                onFocusChanged = { if (it) focusedCell = "kg" else if (focusedCell == "kg") focusedCell = null },
-                modifier = Modifier.weight(1f)
-            )
-            SetCell(
-                value = repsTfv, onValueChange = { repsTfv = it },
-                keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-                onImeAction = { logSet() },
-                focusRequester = repsFocus,
-                onFocusChanged = { if (it) focusedCell = "reps" else if (focusedCell == "reps") focusedCell = null },
-                modifier = Modifier.weight(0.8f)
-            )
-            // ✓ — logs the set
-            Box(
-                Modifier.width(44.dp).height(36.dp)
-                    .clip(ChipShape)
-                    .border(1.5.dp, accent, ChipShape)
-                    .clickable { logSet() },
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Check, contentDescription = "Log set", tint = accent, modifier = Modifier.size(20.dp)) }
-        }
-
-        RpeChip(rpe = rpe, onClick = { showRpeSheet = true })
-
-        when (focusedCell) {
-            "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
-                val kg = ((kgTfv.text.toDoubleOrNull() ?: initialWeightKg) + direction * stepKg).coerceAtLeast(0.0)
-                kgTfv = TextFieldValue(kg.fmtKg())
-            })
-            "reps" -> StepperRow(stepLabel = "1", onStep = { direction ->
-                val reps = ((repsTfv.text.toIntOrNull() ?: initialReps) + direction).coerceAtLeast(1)
-                repsTfv = TextFieldValue("$reps")
-            })
-        }
-    }
-}
-
-// ── RPE chip (tap to open RpeBottomSheet) ────────────────────────────────────
-
-@Composable
-private fun RpeChip(rpe: Float?, onClick: () -> Unit) {
-    val label = rpe?.let { if (it == it.toInt().toFloat()) "RPE ${it.toInt()}" else "RPE $it" } ?: "+ RPE"
-    Text(
-        label,
-        style = SaiyanType.Small,
-        color = if (rpe != null) LocalSaiyanAccent.current else TextMuted,
-        modifier = Modifier.padding(start = 32.dp).clip(ChipShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp)
-    )
+/** "Last time · 12 Dec: 100×5, 100×5, 105×3" from the previous session's sets, or null. */
+internal fun lastTimeLine(previousSets: List<SetLog>): String? {
+    if (previousSets.isEmpty()) return null
+    val date = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(previousSets.first().timestampMs))
+    return "Last time · $date: " + previousSets.joinToString(", ") { "${it.weightKg.fmtKg()}×${it.reps}" }
 }
 
 // ── Rest timer bar ────────────────────────────────────────────────────────────
@@ -800,7 +570,7 @@ internal fun ActiveWorkoutEmptyPreview() {
             uiState = ActiveWorkoutUiState(), elapsedSeconds = 42,
             onViewHistory = {}, onAddExerciseClicked = {}, onExerciseSelected = {},
             onExercisePickerDismissed = {}, onAddSetClicked = {},
-            onLogSet = { _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
+            onLogSet = { _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
             onSkipRest = {}, onAdjustRest = {}, onFinishWorkout = {}
         )
     }
@@ -822,7 +592,7 @@ internal fun ActiveWorkoutWithSetsPreview() {
             elapsedSeconds = 610,
             onViewHistory = {}, onAddExerciseClicked = {}, onExerciseSelected = {},
             onExercisePickerDismissed = {}, onAddSetClicked = {},
-            onLogSet = { _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
+            onLogSet = { _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
             onSkipRest = {}, onAdjustRest = {}, onFinishWorkout = {}
         )
     }

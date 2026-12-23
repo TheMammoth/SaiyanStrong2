@@ -4025,6 +4025,19 @@ _(Claude Code appends here after each completed task)_
   written, NOT run: ExerciseRankerTest (8). Build only verified.
 - [x] Release v0.90.0. versionCode 124, versionName 0.90.0.
 
+- [x] Set logger tweaks (v0.91.0), release 2 of 3. Set rows moved to new `workout/WorkoutSetRows.kt`
+  (ActiveWorkoutScreen.kt 829 → ~620 lines). (1) Swipe a set left to delete (M3 SwipeToDismissBox, rows
+  keyed by `timestampMs`); logged sets get a "Set 3 deleted · Undo" snackbar — VM keeps `deletedSet`
+  (`onUndoDelete` re-inserts + renumbers, `onDeleteCommitted` makes it final and only then deletes the
+  set's video analysis); swiping an empty row removes it (`onRemovePendingSet`). Long-press + confirm gone.
+  (2) Tap the set number → menu: set type (Warm-up / Work / Top set / Back-off / new Drop set), "To
+  failure" on/off, Delete/Remove set; the number shows W / D / F. New sets carry their type
+  (`onLogSet(..., setType)`). `SetType.DROP` added (stored by name, no migration). (3) Tap the grey
+  previous value to copy its kg × reps into the row. (4) New empty rows start from last time's numbers
+  for that set number, else the set above. (5) "Last time · 12 Dec: 100×5, 100×5, 105×3" under each
+  exercise name (`lastTimeLine`). Build only verified.
+- [x] Release v0.91.0. versionCode 125, versionName 0.91.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

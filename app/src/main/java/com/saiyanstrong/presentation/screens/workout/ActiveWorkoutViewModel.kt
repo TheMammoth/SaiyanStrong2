@@ -51,8 +51,13 @@ data class ActiveWorkoutUiState(
     val restTimerSecondsRemaining: Int? = null,
     val restTimerTotalSeconds: Int = REST_DURATION_SECONDS,
     val isExercisePickerVisible: Boolean = false,
-    val completedSessionId: Long? = null
+    val completedSessionId: Long? = null,
+    /** The last swiped-away set, kept until the Undo bar goes away. */
+    val deletedSet: DeletedSet? = null
 )
+
+/** A set removed by swipe, so Undo can put it back where it was. */
+data class DeletedSet(val exerciseId: Int, val index: Int, val set: SetLog)
 
 @HiltViewModel
 class ActiveWorkoutViewModel @Inject constructor(
@@ -179,7 +184,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    fun onLogSet(exerciseId: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean = false) {
+    fun onLogSet(exerciseId: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean = false, setType: SetType = SetType.WORK) {
         val restSeconds = restSecondsFor(exerciseId)
         _uiState.update { state ->
             val exerciseLogs = state.exerciseLogs.map { log ->
@@ -191,7 +196,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                         reps = reps,
                         rpe = rpe,
                         isFailure = isFailure
-                    )
+                    ).copy(setType = setType)
                     log.copy(sets = log.sets + setLog)
                 }
             }
@@ -292,9 +297,14 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Swipe-delete: the set leaves the list at once but stays in [ActiveWorkoutUiState.deletedSet]
+     * so Undo can restore it. Its video analysis (if any) is only deleted once the delete is final.
+     */
     fun onDeleteSet(exerciseId: Int, setIndex: Int) {
-        _uiState.value.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.sets?.getOrNull(setIndex)
-            ?.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
+        val removed = _uiState.value.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.sets?.getOrNull(setIndex)
+            ?: return
+        onDeleteCommitted() // an earlier delete whose Undo bar was replaced is now final
         _uiState.update { state ->
             val exerciseLogs = state.exerciseLogs.map { log ->
                 if (log.exercise.id != exerciseId) log
@@ -305,7 +315,40 @@ class ActiveWorkoutViewModel @Inject constructor(
                     log.copy(sets = newSets)
                 }
             }
-            state.copy(exerciseLogs = exerciseLogs)
+            state.copy(exerciseLogs = exerciseLogs, deletedSet = DeletedSet(exerciseId, setIndex, removed))
+        }
+    }
+
+    /** Undo: put the swiped set back at its old position. */
+    fun onUndoDelete() {
+        val deleted = _uiState.value.deletedSet ?: return
+        _uiState.update { state ->
+            state.copy(
+                deletedSet = null,
+                exerciseLogs = state.exerciseLogs.map { log ->
+                    if (log.exercise.id != deleted.exerciseId) log
+                    else {
+                        val sets = log.sets.toMutableList()
+                        sets.add(deleted.index.coerceIn(0, sets.size), deleted.set)
+                        log.copy(sets = sets.mapIndexed { i, s -> s.copy(setNumber = i + 1) })
+                    }
+                }
+            )
+        }
+    }
+
+    /** The Undo bar went away without Undo: the delete is final. */
+    fun onDeleteCommitted() {
+        val deleted = _uiState.value.deletedSet ?: return
+        _uiState.update { it.copy(deletedSet = null) }
+        deleted.set.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
+    }
+
+    /** Swipe on a not-yet-logged row: just one fewer empty row. */
+    fun onRemovePendingSet(exerciseId: Int) {
+        _uiState.update { state ->
+            val count = ((state.pendingSetCounts[exerciseId] ?: 0) - 1).coerceAtLeast(0)
+            state.copy(pendingSetCounts = state.pendingSetCounts + (exerciseId to count))
         }
     }
 

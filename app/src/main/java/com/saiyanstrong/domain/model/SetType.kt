@@ -5,7 +5,8 @@ enum class SetType(val shortLabel: String, val label: String) {
     WARMUP("WU", "Warm-up"),
     WORK("WORK", "Work"),
     TOP_SET("TOP", "Top set"),
-    BACKOFF("BO", "Back-off");
+    BACKOFF("BO", "Back-off"),
+    DROP("DROP", "Drop set");
 
     companion object {
         fun fromName(name: String?): SetType = entries.firstOrNull { it.name == name } ?: WORK
