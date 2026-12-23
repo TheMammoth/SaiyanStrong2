@@ -62,7 +62,9 @@ class SessionCompleteViewModel @Inject constructor(
     private val deleteSessionUseCase: DeleteSessionUseCase,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
     getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
-    liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository
+    liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
+    private val userRepository: com.saiyanstrong.domain.repository.UserRepository,
+    bodyProfileRepository: com.saiyanstrong.domain.repository.BodyProfileRepository
 ) : ViewModel() {
 
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
@@ -76,6 +78,15 @@ class SessionCompleteViewModel @Inject constructor(
 
     fun onSetStyle(setLogId: Long, styleId: Long?) {
         viewModelScope.launch { sessionRepository.updateSetStyle(sessionId, setLogId, styleId) }
+    }
+
+    /** One-time card: no body measurements yet, and the card wasn't used or closed before. */
+    val showMeasureBodyCard: StateFlow<Boolean> =
+        combine(bodyProfileRepository.getLatest(), userRepository.getMeasureBodyCardDone()) { profile, done -> profile == null && !done }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun onMeasureBodyCardDone() {
+        viewModelScope.launch { userRepository.setMeasureBodyCardDone() }
     }
 
     /** What kJ is calculated from; null while loading. */

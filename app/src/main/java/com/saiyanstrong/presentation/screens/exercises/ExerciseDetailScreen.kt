@@ -48,6 +48,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.saiyanstrong.domain.model.RomSource
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -93,6 +99,8 @@ fun ExerciseDetailScreen(
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     val styles by viewModel.styles.collectAsStateWithLifecycle()
     val styleFilter by viewModel.styleFilter.collectAsStateWithLifecycle()
+    var romSheet by rememberSaveable { mutableStateOf<RomSheet?>(null) }
+    val styleName = styles.firstOrNull { it.id == styleFilter }?.name
     var selectedTab by remember { mutableIntStateOf(0) }  // default ABOUT
 
     val accent = LocalSaiyanAccent.current
@@ -110,6 +118,17 @@ fun ExerciseDetailScreen(
                 )
             }
             if (uiState.sessionHistory.isNotEmpty()) ExerciseSummaryHeader(uiState)
+
+            if (rom?.result?.source == RomSource.DEFAULT) {
+                val hint = buildAnnotatedString {
+                    append("Range of motion is a rough guess. ")
+                    withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append("Measure it") }
+                }
+                Text(
+                    hint, style = SaiyanType.Small, color = TextMuted,
+                    modifier = Modifier.fillMaxWidth().clickable { romSheet = RomSheet.MEASURE }.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
 
             // ── Tabs ──────────────────────────────────────────────────
             TabRow(
@@ -145,20 +164,11 @@ fun ExerciseDetailScreen(
                         LiftStyleCard(lift, styles, viewModel::onSaveStyle, viewModel::onRemoveStyle, viewModel::onRestoreStyles)
                     }
                 }) {
-                    val exercise = uiState.exercise
-                    val currentRom = rom
-                    if (exercise != null && currentRom != null) {
+                    rom?.let {
                         ExerciseRomCard(
-                            exercise = exercise,
-                            rom = currentRom,
-                            quota = barPathQuota,
-                            onFilmSet = { onFilmSet(exercise.id, styleFilter ?: LiftStyle.NONE_ID) },
-                            hasStyles = styles.isNotEmpty(),
-                            styleName = styles.firstOrNull { it.id == styleFilter }?.name,
-                            onSaveTape = viewModel::onSaveTapeRom,
-                            onRemoveTape = viewModel::onRemoveTapeRom,
+                            rom = it, onOpenSheet = { sheet -> romSheet = sheet },
                             onOpenBodyMeasurements = onOpenBodyMeasurements,
-                            onOpenCoachUpgrade = onOpenCoachUpgrade
+                            hasStyles = styles.isNotEmpty(), styleName = styleName
                         )
                     }
                 }
@@ -167,6 +177,18 @@ fun ExerciseDetailScreen(
                 else -> HistoryTab(uiState, styles.associate { it.id to it.name })
             }
         }
+    }
+
+    val exercise = uiState.exercise
+    val currentRom = rom
+    if (exercise != null && currentRom != null) {
+        ExerciseRomSheets(
+            sheet = romSheet, onSheetChange = { romSheet = it },
+            exercise = exercise, rom = currentRom, quota = barPathQuota, styleName = styleName,
+            onFilmSet = { onFilmSet(exercise.id, styleFilter ?: LiftStyle.NONE_ID) },
+            onSaveTape = viewModel::onSaveTapeRom, onRemoveTape = viewModel::onRemoveTapeRom,
+            onOpenCoachUpgrade = onOpenCoachUpgrade
+        )
     }
 }
 

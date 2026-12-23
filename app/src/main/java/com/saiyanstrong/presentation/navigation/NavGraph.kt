@@ -224,7 +224,8 @@ fun NavGraph() {
                     onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) },
                     onCompareAnalysis = { analysisId ->
                         navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId, openDuo = true))
-                    }
+                    },
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) }
                 )
             }
 

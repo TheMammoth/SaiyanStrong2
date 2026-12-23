@@ -4148,6 +4148,13 @@ _(Claude Code appends here after each completed task)_
   Room v21 (`MIGRATION_20_21`): `exercise_roms` rebuilt with PK (exercise_id, style_id), 0 = no style, rows
   copied. Tests written, NOT run: RomBookTest (4). Build only verified. versionCode 134, versionName 0.100.0.
 
+- [x] W5 — Polish (v0.101.0; no Room change); the W0–W5 work spec is complete. Session summary: one-time card
+  "Measure your body once to see real work instead of tonnage" when no body profile exists (DataStore
+  `measure_body_card_done`, set by either button, not in backups). Exercise detail: a line under the header on
+  every tab when the ROM source is Default ("Range of motion is a rough guess. Measure it") opens the Measure ROM
+  sheet; the sheets moved out of `ExerciseRomCard` into `ExerciseRomSheets` at screen level. Power Level stays on
+  tonnage. Build only verified. versionCode 135, versionName 0.101.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

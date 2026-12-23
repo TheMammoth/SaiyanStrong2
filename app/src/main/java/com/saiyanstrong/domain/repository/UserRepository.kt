@@ -47,6 +47,9 @@ interface UserRepository {
     fun getRestTimerSoundsEnabled(): Flow<Boolean>
     suspend fun setRestTimerSoundsEnabled(enabled: Boolean)
 
+    /** The one-time "measure your body" card was used or closed. */
+    fun getMeasureBodyCardDone(): Flow<Boolean>
+    suspend fun setMeasureBodyCardDone()
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)
 

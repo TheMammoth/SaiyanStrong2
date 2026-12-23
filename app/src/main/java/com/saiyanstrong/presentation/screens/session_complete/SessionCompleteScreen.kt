@@ -96,12 +96,14 @@ fun SessionCompleteScreen(
     onDeleted: () -> Unit,
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
     onCompareAnalysis: (analysisId: Long) -> Unit = {},
+    onOpenBodyMeasurements: () -> Unit = {},
     viewModel: SessionCompleteViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val exerciseRows by viewModel.exerciseRows.collectAsStateWithLifecycle()
     val barPathBySetId by viewModel.barPathBySetId.collectAsStateWithLifecycle()
     val liftStyles by viewModel.liftStyles.collectAsStateWithLifecycle()
+    val showMeasureBodyCard by viewModel.showMeasureBodyCard.collectAsStateWithLifecycle()
     val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -144,6 +146,9 @@ fun SessionCompleteScreen(
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
         workContext = workContext,
+        showMeasureBodyCard = showMeasureBodyCard,
+        onMeasureBody = { viewModel.onMeasureBodyCardDone(); onOpenBodyMeasurements() },
+        onDismissMeasureBody = viewModel::onMeasureBodyCardDone,
         liftStyles = liftStyles, onSetStyle = viewModel::onSetStyle,
         onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
         titleInput = uiState.titleInput,
@@ -173,6 +178,9 @@ internal fun SessionCompleteContent(
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     workContext: WorkContext? = null,
+    showMeasureBodyCard: Boolean = false,
+    onMeasureBody: () -> Unit = {},
+    onDismissMeasureBody: () -> Unit = {},
     liftStyles: Map<Int, List<LiftStyle>> = emptyMap(),
     onSetStyle: (setLogId: Long, styleId: Long?) -> Unit = { _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
@@ -258,6 +266,18 @@ internal fun SessionCompleteContent(
                     }
                     Spacer(Modifier.height(6.dp))
                     StageProgressBar(progress = level.progressToNext, color = accent, modifier = Modifier.fillMaxWidth().height(6.dp))
+                }
+            }
+
+            if (showMeasureBodyCard) {
+                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                ArmorCard {
+                    Text("Measure your body once to see real work instead of tonnage.", style = SaiyanType.Body, color = TextHigh)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton("Not now", onClick = onDismissMeasureBody, modifier = Modifier.weight(1f))
+                        SecondaryButton("Measure now", onClick = onMeasureBody, modifier = Modifier.weight(1f))
+                    }
                 }
             }
 

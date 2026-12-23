@@ -24,6 +24,7 @@ private val LAST_BACKUP_AT_MS               = longPreferencesKey("last_backup_at
 private val LAST_BACKUP_VERSION_CODE        = intPreferencesKey("last_backup_version_code")
 private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_complete")
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
+private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
 private val HIGH_SPEED_MODE_ENABLED         = booleanPreferencesKey("high_speed_mode_enabled")
 private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_archetype")
@@ -183,6 +184,14 @@ class UserPreferencesDataStore @Inject constructor(
         context.userPreferencesDataStore.edit { preferences ->
             preferences[REST_TIMER_SOUNDS_ENABLED] = enabled
         }
+    }
+
+    /** The "measure your body" card on the session summary was used or closed. */
+    val measureBodyCardDone: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[MEASURE_BODY_CARD_DONE] ?: false }
+
+    suspend fun setMeasureBodyCardDone() {
+        context.userPreferencesDataStore.edit { preferences -> preferences[MEASURE_BODY_CARD_DONE] = true }
     }
 
     val barPathTipsDismissed: Flow<Boolean> = context.userPreferencesDataStore.data

@@ -58,28 +58,21 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class RomSheet { SOURCE, MEASURE, TAPE }
+internal enum class RomSheet { SOURCE, MEASURE, TAPE }
 
 /** Range of motion with its source badge. Tap = where the number comes from; Measure ROM = film or tape. */
 @Composable
 internal fun ExerciseRomCard(
-    exercise: Exercise,
     rom: ExerciseRom,
-    quota: BarPathQuota,
-    onFilmSet: () -> Unit,
-    onSaveTape: (Double) -> Unit,
-    onRemoveTape: () -> Unit,
+    onOpenSheet: (RomSheet) -> Unit,
     onOpenBodyMeasurements: () -> Unit,
-    onOpenCoachUpgrade: () -> Unit,
     hasStyles: Boolean = false,
     /** The style this ROM belongs to; null = the lift's normal ROM. */
     styleName: String? = null,
 ) {
-    var sheet by rememberSaveable { mutableStateOf<RomSheet?>(null) }
-    var showQuotaUpsell by rememberSaveable { mutableStateOf(false) }
     val result = rom.result
 
-    ArmorCard(onClick = if (result != null) ({ sheet = RomSheet.SOURCE }) else null) {
+    ArmorCard(onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Small, color = TextMuted)
@@ -108,26 +101,43 @@ internal fun ExerciseRomCard(
             Spacer(Modifier.height(10.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("Measure ROM", onClick = { sheet = RomSheet.MEASURE }, modifier = Modifier.weight(1f))
+            SecondaryButton("Measure ROM", onClick = { onOpenSheet(RomSheet.MEASURE) }, modifier = Modifier.weight(1f))
             if (result == null) {
                 SecondaryButton("Add your height", onClick = onOpenBodyMeasurements, modifier = Modifier.weight(1f))
             }
         }
     }
+}
+
+/** The ROM sheets; they live on the screen so they open from any tab. */
+@Composable
+internal fun ExerciseRomSheets(
+    sheet: RomSheet?,
+    onSheetChange: (RomSheet?) -> Unit,
+    exercise: Exercise,
+    rom: ExerciseRom,
+    quota: BarPathQuota,
+    styleName: String?,
+    onFilmSet: () -> Unit,
+    onSaveTape: (Double) -> Unit,
+    onRemoveTape: () -> Unit,
+    onOpenCoachUpgrade: () -> Unit,
+) {
+    var showQuotaUpsell by rememberSaveable { mutableStateOf(false) }
 
     when (sheet) {
-        RomSheet.SOURCE -> RomBottomSheet("Where this comes from", onDismiss = { sheet = null }) {
+        RomSheet.SOURCE -> RomBottomSheet("Where this comes from", onDismiss = { onSheetChange(null) }) {
             SourceExplanation(rom, styleName)
             if (rom.tape != null) {
-                TextButton(onClick = { onRemoveTape(); sheet = null }) {
+                TextButton(onClick = { onRemoveTape(); onSheetChange(null) }) {
                     Text("Remove tape measurement", style = SaiyanType.Body, color = Danger)
                 }
             }
         }
-        RomSheet.MEASURE -> RomBottomSheet("Measure ROM", onDismiss = { sheet = null }) {
+        RomSheet.MEASURE -> RomBottomSheet("Measure ROM", onDismiss = { onSheetChange(null) }) {
             if (rom.mechanics.canFilm) {
                 MeasureOption("Film a set", "Most accurate. The app follows the plate and measures each rep.") {
-                    sheet = null
+                    onSheetChange(null)
                     if (quota.isExhausted) showQuotaUpsell = true else onFilmSet()
                 }
             } else {
@@ -137,11 +147,11 @@ internal fun ExerciseRomCard(
                 )
             }
             MeasureOption("Tape method", "A broomstick, a wall and a tape measure. Takes two minutes.") {
-                sheet = RomSheet.TAPE
+                onSheetChange(RomSheet.TAPE)
             }
         }
-        RomSheet.TAPE -> RomBottomSheet("Tape method", onDismiss = { sheet = null }) {
-            TapeForm(exercise, rom) { cm -> onSaveTape(cm); sheet = null }
+        RomSheet.TAPE -> RomBottomSheet("Tape method", onDismiss = { onSheetChange(null) }) {
+            TapeForm(exercise, rom) { cm -> onSaveTape(cm); onSheetChange(null) }
         }
         null -> Unit
     }

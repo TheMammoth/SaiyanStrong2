@@ -166,6 +166,10 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setRestTimerSoundsEnabled(enabled)
     }
 
+    override fun getMeasureBodyCardDone(): Flow<Boolean> = userPreferencesDataStore.measureBodyCardDone
+
+    override suspend fun setMeasureBodyCardDone() = userPreferencesDataStore.setMeasureBodyCardDone()
+
     override fun getBarPathTipsDismissed(): Flow<Boolean> =
         userPreferencesDataStore.barPathTipsDismissed
 
