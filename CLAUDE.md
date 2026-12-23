@@ -146,8 +146,8 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** merge `measurement` into `main` once Orest has checked M3, M4 and the lean correction on his phone. All of
-`docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0). Then, if hand-held videos still end as "Path only": gyro backup (its section 5, plan first). Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
+**Next:** no open spec. `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
+results for M3, M4 and the lean correction are still owed (list below). If hand-held videos still end as "Path only": gyro backup (its section 5, plan first). Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
