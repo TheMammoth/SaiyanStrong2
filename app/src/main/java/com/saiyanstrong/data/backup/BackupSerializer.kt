@@ -36,6 +36,7 @@ class BackupSerializer @Inject constructor(
     private val barPathMetricsDao: BarPathMetricsDao,
     private val videoAnalysisDao: VideoAnalysisDao,
     private val bodyProfileDao: com.saiyanstrong.data.local.dao.BodyProfileDao,
+    private val exerciseRomDao: com.saiyanstrong.data.local.dao.ExerciseRomDao,
     private val userPreferencesDataStore: UserPreferencesDataStore
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -56,7 +57,8 @@ class BackupSerializer @Inject constructor(
         defaultRestSeconds = userPreferencesDataStore.defaultRestSeconds.first(),
         barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() },
         videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() },
-        bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() }
+        bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() },
+        exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs) }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -74,6 +76,7 @@ class BackupSerializer @Inject constructor(
             barPathMetricsDao.deleteAll()
             videoAnalysisDao.deleteAll()
             bodyProfileDao.deleteAll()
+            exerciseRomDao.deleteAll()
 
             sessionDao.insertAll(payload.sessions.map { it.toEntity() })
             exerciseLogDao.insertAll(payload.exerciseLogs.map { it.toEntity() })
@@ -82,6 +85,11 @@ class BackupSerializer @Inject constructor(
             templateDao.insertExercises(payload.templateExercises.map { it.toEntity() })
             bodyWeightDao.insertAll(payload.bodyWeightLogs.map { it.toEntity() })
             bodyProfileDao.insertAll(payload.bodyProfiles.map { it.toEntity() })
+            exerciseRomDao.insertAll(
+                payload.exerciseRoms.map {
+                    com.saiyanstrong.data.local.entity.ExerciseRomEntity(it.exerciseId, it.romCm, it.source, it.measuredAtMs)
+                }
+            )
 
             // Pre-v0.25.0 backups have no exerciseId on bar path rows — resolve it from the
             // payload itself (set -> exercise_log -> exercise_id) rather than a DB query,

@@ -75,6 +75,16 @@ interface VideoAnalysisDao {
     )
     suspend fun getLoadVelocityRows(exerciseId: Int, sinceMs: Long): List<LoadVelocityRow>
 
+    /** ROM (cm) of the newest [limit] Measured/Estimated analyses of [exerciseId], newest first (workout
+     * analyses still waiting for their set left out). */
+    @Query(
+        "SELECT MAX(m.range_of_motion_cm) FROM video_analyses va JOIN bar_path_metrics m ON m.analysis_id = va.id " +
+            "WHERE va.exercise_id = :exerciseId AND va.confidence_level IN ('GREEN', 'AMBER') " +
+            "AND (va.set_log_id IS NOT NULL OR va.is_gallery = 1) AND m.range_of_motion_cm > 0 " +
+            "GROUP BY va.id ORDER BY va.created_at_ms DESC LIMIT :limit"
+    )
+    fun getRecentRomsCm(exerciseId: Int, limit: Int): Flow<List<Double>>
+
     /** Every kept analysis for the recaps (workout analyses still waiting for their set left out). */
     @Query(
         "SELECT va.created_at_ms AS createdAtMs, va.exercise_id AS exerciseId, va.mass_kg AS massKg, " +

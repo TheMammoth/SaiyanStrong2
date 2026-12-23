@@ -79,6 +79,7 @@
  {
   "id": 6,
   "name": "Goblet Squat",
+  "hasPlate": false,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.32,
@@ -905,6 +906,7 @@
  {
   "id": 66,
   "name": "Overhead Tricep Extension",
+  "hasPlate": false,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.18,
@@ -1158,6 +1160,7 @@
  {
   "id": 84,
   "name": "Dumbbell Pullover",
+  "hasPlate": false,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.3,
@@ -1971,6 +1974,7 @@
  {
   "id": 145,
   "name": "Donkey Calf Raise",
+  "hasPlate": false,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.05,

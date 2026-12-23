@@ -15,7 +15,13 @@ import com.saiyanstrong.domain.repository.ExerciseMediaRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
+import com.saiyanstrong.domain.model.ExerciseRom
+import com.saiyanstrong.domain.model.TapeRom
+import com.saiyanstrong.domain.repository.ExerciseRomRepository
+import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.usecase.EstimateOneRepMaxUseCase
+import com.saiyanstrong.domain.usecase.GetBarPathQuotaUseCase
+import com.saiyanstrong.domain.usecase.GetExerciseRomUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -94,6 +100,9 @@ class ExerciseDetailViewModel @Inject constructor(
     private val estimateOneRepMaxUseCase: EstimateOneRepMaxUseCase,
     private val exerciseMediaRepository: ExerciseMediaRepository,
     private val getSpeedBasedE1rmUseCase: GetSpeedBasedE1rmUseCase,
+    private val exerciseRomRepository: ExerciseRomRepository,
+    getExerciseRomUseCase: GetExerciseRomUseCase,
+    getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
 ) : ViewModel() {
 
     private val exerciseId: Int = checkNotNull(savedStateHandle["exerciseId"])
@@ -104,6 +113,23 @@ class ExerciseDetailViewModel @Inject constructor(
     /** Speed-based e1RM card (CHARTS tab); null for lifts without an MVT. */
     private val _speedE1rm = MutableStateFlow<SpeedE1rmUi?>(null)
     val speedE1rm: StateFlow<SpeedE1rmUi?> = _speedE1rm.asStateFlow()
+
+    /** Current range of motion; null while loading and for holds/carries (no card). */
+    val rom: StateFlow<ExerciseRom?> = getExerciseRomUseCase.execute(exerciseId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val barPathQuota: StateFlow<BarPathQuota> = getBarPathQuotaUseCase.execute()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarPathQuota(0, isUnlimited = false))
+
+    fun onSaveTapeRom(romCm: Double) {
+        viewModelScope.launch {
+            exerciseRomRepository.saveTapeRom(exerciseId, TapeRom(romCm, System.currentTimeMillis()))
+        }
+    }
+
+    fun onRemoveTapeRom() {
+        viewModelScope.launch { exerciseRomRepository.removeTapeRom(exerciseId) }
+    }
 
     init {
         viewModelScope.launch {

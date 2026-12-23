@@ -78,11 +78,16 @@ private val TAB_TITLES = listOf("ABOUT", "CHARTS", "RECORDS", "HISTORY")
 @Composable
 fun ExerciseDetailScreen(
     onBack: () -> Unit,
+    onFilmSet: (exerciseId: Int) -> Unit,
+    onOpenBodyMeasurements: () -> Unit,
+    onOpenCoachUpgrade: () -> Unit,
     viewModel: ExerciseDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
+    val rom by viewModel.rom.collectAsStateWithLifecycle()
+    val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }  // default ABOUT
 
     val accent = LocalSaiyanAccent.current
@@ -124,7 +129,22 @@ fun ExerciseDetailScreen(
             }
 
             when (selectedTab) {
-                0 -> AboutTab(uiState, media)
+                0 -> AboutTab(uiState, media) {
+                    val exercise = uiState.exercise
+                    val currentRom = rom
+                    if (exercise != null && currentRom != null) {
+                        ExerciseRomCard(
+                            exercise = exercise,
+                            rom = currentRom,
+                            quota = barPathQuota,
+                            onFilmSet = { onFilmSet(exercise.id) },
+                            onSaveTape = viewModel::onSaveTapeRom,
+                            onRemoveTape = viewModel::onRemoveTapeRom,
+                            onOpenBodyMeasurements = onOpenBodyMeasurements,
+                            onOpenCoachUpgrade = onOpenCoachUpgrade
+                        )
+                    }
+                }
                 1 -> ChartsTab(uiState, speedE1rm)
                 2 -> RecordsTab(uiState)
                 else -> HistoryTab(uiState)
@@ -136,7 +156,7 @@ fun ExerciseDetailScreen(
 // ── ABOUT ─────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?) {
+private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, romCard: @Composable () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -145,6 +165,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?) {
         if (media != null && media.imageUrls.isNotEmpty()) {
             item { FlipBookImage(media.imageUrls) }
         }
+        item { romCard() }
         uiState.exercise?.let { exercise ->
             item {
                 DetailSection("CATEGORY") {

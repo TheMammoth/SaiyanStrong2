@@ -17,7 +17,9 @@ import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.local.entity.CoachSummaryEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
 import com.saiyanstrong.data.local.dao.BodyProfileDao
+import com.saiyanstrong.data.local.dao.ExerciseRomDao
 import com.saiyanstrong.data.local.entity.BodyProfileEntity
+import com.saiyanstrong.data.local.entity.ExerciseRomEntity
 import com.saiyanstrong.data.local.entity.ExerciseEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
@@ -222,6 +224,16 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/** W3: ranges of motion measured by hand. Only adds a table. */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `exercise_roms` (`exercise_id` INTEGER NOT NULL, `rom_cm` REAL NOT NULL, " +
+                "`source` TEXT NOT NULL, `measured_at_ms` INTEGER NOT NULL, PRIMARY KEY(`exercise_id`))"
+        )
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -234,9 +246,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         BarPathMetricsEntity::class,
         CoachSummaryEntity::class,
         VideoAnalysisEntity::class,
-        BodyProfileEntity::class
+        BodyProfileEntity::class,
+        ExerciseRomEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -250,4 +263,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun coachSummaryDao(): CoachSummaryDao
     abstract fun videoAnalysisDao(): VideoAnalysisDao
     abstract fun bodyProfileDao(): BodyProfileDao
+    abstract fun exerciseRomDao(): ExerciseRomDao
 }

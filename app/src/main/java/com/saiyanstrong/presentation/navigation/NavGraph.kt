@@ -256,7 +256,14 @@ fun NavGraph() {
                 route = Screen.ExerciseDetail.route,
                 arguments = listOf(navArgument("exerciseId") { type = NavType.IntType })
             ) {
-                ExerciseDetailScreen(onBack = { navController.popBackStack() })
+                ExerciseDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onFilmSet = { exerciseId ->
+                        navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId))
+                    },
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
+                    onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) }
+                )
             }
 
             composable(Screen.Settings.route) {

@@ -4078,6 +4078,19 @@ _(Claude Code appends here after each completed task)_
   summary page + Measure again (pre-filled). Settings → Training → "Body measurements" row ("Not set" /
   "180 cm · 12 Dec"). Migration SQL checked against the exported 16.json. Tests written, NOT run:
   BodyMeasurementValidatorTest (4). Build only verified. versionCode 128, versionName 0.94.0.
+- [x] W3 — ROM per exercise (v0.95.0). Room v17 (`MIGRATION_16_17`, CREATE TABLE only): `exercise_roms`
+  (exercise_id PK, rom_cm, source TAPE, measured_at_ms), one tape value per exercise; in backups
+  (`exerciseRoms`, defaulted). `ExerciseRomRepository` + Impl (tape values + `VideoAnalysisDao.getRecentRomsCm`:
+  last 5 GREEN/AMBER analyses, pre-v13 ones without a confidence level skipped). `GetExerciseRomUseCase` =
+  live `ExerciseRom` (mechanics, resolved ROM, tape, video count) through `WorkCalculator.resolveRom`; never
+  stored, so a new ROM applies to all history (visible in W4). Exercise detail → About tab:
+  `ExerciseRomCard.kt` (cm + Video/Tape/Body/Default badge, tap = where it comes from, remove tape value,
+  "Add your height" when nothing resolves; no card for holds/carries). Measure ROM: "Film a set" (standalone
+  capture route, counts towards the monthly quota) only where `ExerciseMechanics.canFilm` (TOTAL load, not
+  estimated, new JSON flag `hasPlate` false for goblet squat, overhead tricep extension, dumbbell pullover,
+  donkey calf raise); "Tape method" = steps per category + start/end height, pure `TapeRomCalculator`
+  (2–150 cm). Migration SQL checked against the exported 17.json. Tests written, NOT run:
+  TapeRomCalculatorTest (2). Build only verified. versionCode 129, versionName 0.95.0.
 
 ## Next session — VBT open items (as of 2026-12-20)
 

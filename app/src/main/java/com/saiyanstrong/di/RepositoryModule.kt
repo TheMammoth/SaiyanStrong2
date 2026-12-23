@@ -73,4 +73,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindBodyProfileRepository(impl: com.saiyanstrong.data.repository.BodyProfileRepositoryImpl): com.saiyanstrong.domain.repository.BodyProfileRepository
+
+    @Binds
+    abstract fun bindExerciseRomRepository(impl: com.saiyanstrong.data.repository.ExerciseRomRepositoryImpl): com.saiyanstrong.domain.repository.ExerciseRomRepository
 }

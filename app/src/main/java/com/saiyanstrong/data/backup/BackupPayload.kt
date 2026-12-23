@@ -26,7 +26,9 @@ data class BackupPayload(
     // v12+: one row per analysed video; absent in older backups.
     val videoAnalyses: List<VideoAnalysisDto> = emptyList(),
     // v16+: body measurements; absent in older backups.
-    val bodyProfiles: List<BodyProfileDto> = emptyList()
+    val bodyProfiles: List<BodyProfileDto> = emptyList(),
+    // v17+: ranges of motion measured by hand; absent in older backups.
+    val exerciseRoms: List<ExerciseRomDto> = emptyList()
 )
 
 @Serializable
@@ -95,6 +97,14 @@ data class BodyProfileDto(
     val upperArmCm: Double? = null,
     val forearmCm: Double? = null,
     val footLeverCm: Double? = null
+)
+
+@Serializable
+data class ExerciseRomDto(
+    val exerciseId: Int,
+    val romCm: Double,
+    val source: String,
+    val measuredAtMs: Long
 )
 
 @Serializable

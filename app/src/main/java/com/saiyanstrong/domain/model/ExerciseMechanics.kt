@@ -47,9 +47,14 @@ data class ExerciseMechanics(
     val bodyFraction: Double = 0.0,
     /** Machine / cable / lever lifts: the work is an estimate (sled angles, pulley ratios). */
     val estimated: Boolean = false,
+    /** False where no round plate is in view (goblet squat…), so a filmed set can't be tracked. */
+    val hasPlate: Boolean = true,
     /** Muscle → weight: main muscles 1.0, helpers 0.5. */
     val muscles: Map<Muscle, Double> = emptyMap()
-)
+) {
+    /** The bar tracker follows a plate, so only barbell-type lifts can be measured by filming. */
+    val canFilm: Boolean get() = type == MechanicsType.DYNAMIC && loadMode == LoadMode.TOTAL && !estimated && hasPlate
+}
 
 /** Body measurements in cm (only height is required). The database table comes with W2. */
 data class BodyProfile(
@@ -65,6 +70,12 @@ data class BodyProfile(
 enum class RomSource(val label: String) { VIDEO("Video"), TAPE("Tape"), BODY("Body"), DEFAULT("Default") }
 
 data class RomResult(val romCm: Double, val source: RomSource, val estimated: Boolean)
+
+/** A range of motion the user measured by hand. */
+data class TapeRom(val romCm: Double, val measuredAtMs: Long)
+
+/** An exercise's current range of motion plus what it was picked from. [result] is null without a height. */
+data class ExerciseRom(val mechanics: ExerciseMechanics, val result: RomResult?, val tape: TapeRom?, val videoCount: Int)
 
 /** Work of one set. [joules] is null when it can't be computed; [missing] says why. */
 data class WorkResult(val joules: Double?, val estimated: Boolean, val missing: WorkMissing? = null) {
