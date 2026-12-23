@@ -306,7 +306,8 @@ bar_path_metrics   : id(PK autoGen), set_log_id(FK→set_logs CASCADE, nullable)
                      velocity_zone(TEXT)
 ```
 
-Room DB version: **9**. Migrations: 1→2 sessions.title, 2→3 set_logs.is_failure,
+Room DB version: **22** (`AppDatabase.kt` is the source of truth; the tables above and the list below stop at
+v9, later changes are in the progress log). Migrations: 1→2 sessions.title, 2→3 set_logs.is_failure,
 3→4 exercise re-seed (DELETE FROM exercises), 4→5 templates/template_exercises/
 body_weight_logs, 5→6 exercises.rest_timer_sec, 6→7 templates.is_from_coach,
 7→8 bar_path_metrics, 8→9 bar_path_metrics widened to exercise-scoped (set_log_id
@@ -4191,20 +4192,38 @@ _(Claude Code appends here after each completed task)_
   `WorkFormatter.formatKwh`, on totals only (Home tile, week, session summary, active workout header). Tests written, NOT
   run: WeakPointFinderTest (6). versionCode 138, versionName 0.104.0.
 
-## Next session — VBT open items (as of 2026-12-20)
+## What's next (as of 2026-12-23, v0.104.0)
 
-- Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.
-- Device checks owed (no phone this session): copy `22778.mp4` into `app/src/androidTest/assets/`,
-  connect an ARM phone, run `.\gradlew connectedGithubDebugAndroidTest`, read
-  `adb logcat -s VideoSetRegression` for the analysis time and metrics. This also runs the never-run
-  `VideoFrameSourceTest`. `MIGRATION_9_10` has not run on a device.
-- If the regression numbers miss: thresholds in `VideoRepDetector` / `RepMetricsCalculator` are
-  first-pass; the failing test logs every metric. If tracking fails outright, suspect the tap
-  coordinate space (display vs stored orientation).
-- Possibly orphaned helpers in `BarPathTrackPlaybackContent.kt` (`currentSampleIndex`,
-  `smoothedPathPoints`, `loupeSource` + their tests) — remove if the user agrees.
-- Empty junk files keep appearing in the repo (names are code fragments, e.g. `Unit,`); delete new
-  ones. ~30 older ones at the repo root are untouched pending the user's OK.
+Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
+done and add what came up.
+
+**Specs.** All finished, there is no approved next spec: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
+leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
+short plan and the user's OK first.
+
+**Check first (built, not confirmed on a phone)**
+- B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
+- Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
+- Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
+  `.\gradlew connectedGithubDebugAndroidTest` (results: `adb logcat -s VideoSetRegression`).
+- Many unit tests were written but not run. The user decides when: `.\gradlew testGithubDebugUnitTest`.
+
+**Owed outside the app**
+- Paddle key `saiyanstrong-reconcile` was due to expire on 2026-10-07. Not known if it was replaced; without it the
+  daily subscription check fails.
+- Coach summary is hidden until it's deployed: migration 0005, the `ANTHROPIC_API_KEY` secret, the `vbt-summary` function.
+- Before the Play Store: account and backup deletion, a Play signing key, screenshots, hosted privacy policy (see
+  "Play Store distribution" and `docs/privacy_audit.md`).
+
+**Ideas, not decided**
+- Saved for later by the user: a short setup for all powerlifters; a coach view of an athlete's leverages.
+- Weak points: the squat's "knees" accessories rarely show, because the hips nearly always win past the bottom.
+  A mix with quad work would be a change to `assets/weak_point_rules.json`.
+- Joint demand for sumo and bench needs a front view.
+
+**Cleanup, ask first**
+- `BarPathTrackPlaybackContent.kt`: `currentSampleIndex`, `smoothedPathPoints`, `loupeSource` and their tests look unused.
+- Empty junk files named after code fragments (e.g. `Unit`) keep appearing: delete new ones if they're empty.
 
 ## Release rules
 
