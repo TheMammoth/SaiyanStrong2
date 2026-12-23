@@ -249,6 +249,20 @@ val MIGRATION_18_19 = object : Migration(18, 19) {
     }
 }
 
+/** Lift styles: a new table and an empty style column on sets (old sets stay untagged). */
+val MIGRATION_19_20 = object : Migration(19, 20) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `lift_styles` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`exercise_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `role` TEXT NOT NULL, `bar_position` TEXT, " +
+                "`squat_hip_cm` REAL, `arch` TEXT, `grip_width_cm` REAL, `stance` TEXT, `rep_stop` TEXT, " +
+                "`archived` INTEGER NOT NULL DEFAULT 0)"
+        )
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_lift_styles_exercise_id` ON `lift_styles` (`exercise_id`)")
+        database.execSQL("ALTER TABLE `set_logs` ADD COLUMN `style_id` INTEGER")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -262,9 +276,10 @@ val MIGRATION_18_19 = object : Migration(18, 19) {
         CoachSummaryEntity::class,
         VideoAnalysisEntity::class,
         BodyProfileEntity::class,
-        ExerciseRomEntity::class
+        ExerciseRomEntity::class,
+        com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -279,4 +294,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun videoAnalysisDao(): VideoAnalysisDao
     abstract fun bodyProfileDao(): BodyProfileDao
     abstract fun exerciseRomDao(): ExerciseRomDao
+    abstract fun liftStyleDao(): com.saiyanstrong.data.local.dao.LiftStyleDao
 }

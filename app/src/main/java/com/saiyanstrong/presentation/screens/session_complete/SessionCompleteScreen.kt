@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
@@ -100,6 +101,7 @@ fun SessionCompleteScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val exerciseRows by viewModel.exerciseRows.collectAsStateWithLifecycle()
     val barPathBySetId by viewModel.barPathBySetId.collectAsStateWithLifecycle()
+    val liftStyles by viewModel.liftStyles.collectAsStateWithLifecycle()
     val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -142,6 +144,7 @@ fun SessionCompleteScreen(
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
         workContext = workContext,
+        liftStyles = liftStyles, onSetStyle = viewModel::onSetStyle,
         onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
         titleInput = uiState.titleInput,
         isTemplateSaved = uiState.isTemplateSaved,
@@ -170,6 +173,8 @@ internal fun SessionCompleteContent(
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     workContext: WorkContext? = null,
+    liftStyles: Map<Int, List<LiftStyle>> = emptyMap(),
+    onSetStyle: (setLogId: Long, styleId: Long?) -> Unit = { _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     titleInput: String,
@@ -278,7 +283,8 @@ internal fun SessionCompleteContent(
                             row = row, barPathBySetId = barPathBySetId,
                             analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                             onEditSet = onEditSet, onDeleteSet = onDeleteSet,
-                            workFor = { set -> workContext?.workFor(row.exerciseId, set) }
+                            workFor = { set -> workContext?.workFor(row.exerciseId, set) },
+                            styles = liftStyles[row.exerciseId].orEmpty(), onSetStyle = onSetStyle
                         )
                     }
                 }

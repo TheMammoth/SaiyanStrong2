@@ -1,0 +1,61 @@
+package com.saiyanstrong.domain.model
+
+/** The lifts that have styles, by exercise id (see ExerciseSeeder). */
+enum class StyledLift(val exerciseId: Int) {
+    SQUAT(1), DEADLIFT(2), BENCH(3);
+
+    companion object {
+        fun of(exerciseId: Int): StyledLift? = entries.firstOrNull { it.exerciseId == exerciseId }
+    }
+}
+
+/** COMPETITION is picked for singles, GYM for sets of 2+; CUSTOM only when the user picks it. */
+enum class StyleRole { COMPETITION, GYM, CUSTOM }
+
+enum class BarPosition(val label: String) { HIGH_BAR("High bar"), LOW_BAR("Low bar") }
+enum class BenchArch(val label: String) { FLAT("Flat"), SMALL("Small arch"), BIG("Big arch") }
+enum class DeadliftStance(val label: String) { CONVENTIONAL("Conventional"), SUMO("Sumo") }
+
+/** Bench: paused on the chest or touch and go. Deadlift: dead stop on the floor or touch and go. */
+enum class RepStop { STOPPED, TOUCH_AND_GO }
+
+/**
+ * A modifier of a lift: the same exercise done another way ("Competition", "High bar"). Every setting is
+ * optional. [archived] styles are hidden from pickers, but sets tagged with them keep them.
+ */
+data class LiftStyle(
+    val id: Long = 0,
+    val exerciseId: Int,
+    val name: String,
+    val role: StyleRole = StyleRole.CUSTOM,
+    val barPosition: BarPosition? = null,
+    /** Floor to the hip point at the bottom of the squat. */
+    val squatHipCm: Double? = null,
+    val arch: BenchArch? = null,
+    /** Between the index fingers. */
+    val gripWidthCm: Double? = null,
+    val stance: DeadliftStance? = null,
+    val repStop: RepStop? = null,
+    val archived: Boolean = false
+) {
+    companion object {
+        const val MAX_NAME_LENGTH = 20
+
+        /** The style a new set gets: Competition for singles, Gym for 2+ reps. Null when that one was removed. */
+        fun forReps(styles: List<LiftStyle>, reps: Int): LiftStyle? {
+            val role = if (reps == 1) StyleRole.COMPETITION else StyleRole.GYM
+            return styles.firstOrNull { it.role == role && !it.archived }
+        }
+
+        /** Why [name] can't be used, or null when it's fine. [others] = the lift's other styles. */
+        fun nameError(name: String, others: List<LiftStyle>): String? {
+            val clean = name.trim()
+            return when {
+                clean.isEmpty() -> "Enter a name."
+                clean.length > MAX_NAME_LENGTH -> "Use at most $MAX_NAME_LENGTH characters."
+                others.any { !it.archived && it.name.equals(clean, ignoreCase = true) } -> "You already have a style with this name."
+                else -> null
+            }
+        }
+    }
+}

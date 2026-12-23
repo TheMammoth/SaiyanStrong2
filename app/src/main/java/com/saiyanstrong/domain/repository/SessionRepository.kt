@@ -23,6 +23,8 @@ interface SessionRepository {
     /** The set with its session and exercise, or null when it doesn't exist. */
     suspend fun getLoggedSet(setLogId: Long): LoggedSet?
     suspend fun updateSetType(setLogId: Long, setType: SetType)
+    /** Tags a set with a lift style (null = none). */
+    suspend fun updateSetStyle(sessionId: Long, setLogId: Long, styleId: Long?)
     /** Sets [setLogId]'s reps (volume and the session's totals follow). */
     suspend fun updateSetReps(setLogId: Long, reps: Int)
 }

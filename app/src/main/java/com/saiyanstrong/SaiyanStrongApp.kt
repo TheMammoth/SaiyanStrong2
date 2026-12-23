@@ -22,6 +22,7 @@ import javax.inject.Inject
 class SaiyanStrongApp : Application(), Configuration.Provider {
 
     @Inject lateinit var exerciseDao: ExerciseDao
+    @Inject lateinit var liftStyleDao: com.saiyanstrong.data.local.dao.LiftStyleDao
     @Inject lateinit var hiltWorkerFactory: HiltWorkerFactory
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -36,6 +37,7 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         super.onCreate()
         applicationScope.launch {
             exerciseDao.insertAll(ExerciseSeeder.DATA)
+            liftStyleDao.insertMissing(com.saiyanstrong.data.local.entity.LiftStyleEntity.DEFAULTS)
         }
         // Downloaded update APKs are done with once the app starts again: free the space.
         applicationScope.launch(Dispatchers.IO) {

@@ -12,5 +12,7 @@ data class SetLog(
     val setType: SetType = SetType.WORK,
     /** Active workout only (not stored on the set): a video analysis saved for this set before the
      * session exists; linked to the set when the session is saved. */
-    val analysisId: Long? = null
+    val analysisId: Long? = null,
+    /** How the lift was done ([LiftStyle.id]); null = not tagged. */
+    val styleId: Long? = null
 )

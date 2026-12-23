@@ -37,6 +37,7 @@ class BackupSerializer @Inject constructor(
     private val videoAnalysisDao: VideoAnalysisDao,
     private val bodyProfileDao: com.saiyanstrong.data.local.dao.BodyProfileDao,
     private val exerciseRomDao: com.saiyanstrong.data.local.dao.ExerciseRomDao,
+    private val liftStyleDao: com.saiyanstrong.data.local.dao.LiftStyleDao,
     private val userPreferencesDataStore: UserPreferencesDataStore
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -58,7 +59,10 @@ class BackupSerializer @Inject constructor(
         barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() },
         videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() },
         bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() },
-        exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs) }
+        exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs) },
+        liftStyles = liftStyleDao.getAll().first().map {
+            LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived)
+        }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -77,6 +81,7 @@ class BackupSerializer @Inject constructor(
             videoAnalysisDao.deleteAll()
             bodyProfileDao.deleteAll()
             exerciseRomDao.deleteAll()
+            liftStyleDao.deleteAll()
 
             sessionDao.insertAll(payload.sessions.map { it.toEntity() })
             exerciseLogDao.insertAll(payload.exerciseLogs.map { it.toEntity() })
@@ -85,6 +90,14 @@ class BackupSerializer @Inject constructor(
             templateDao.insertExercises(payload.templateExercises.map { it.toEntity() })
             bodyWeightDao.insertAll(payload.bodyWeightLogs.map { it.toEntity() })
             bodyProfileDao.insertAll(payload.bodyProfiles.map { it.toEntity() })
+            liftStyleDao.insertMissing(
+                payload.liftStyles.map {
+                    com.saiyanstrong.data.local.entity.LiftStyleEntity(
+                        it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm,
+                        it.stance, it.repStop, it.archived
+                    )
+                } + com.saiyanstrong.data.local.entity.LiftStyleEntity.DEFAULTS // for backups made before styles
+            )
             exerciseRomDao.insertAll(
                 payload.exerciseRoms.map {
                     com.saiyanstrong.data.local.entity.ExerciseRomEntity(it.exerciseId, it.romCm, it.source, it.measuredAtMs)
@@ -121,8 +134,8 @@ class BackupSerializer @Inject constructor(
     private fun ExerciseLogEntity.toDto() = ExerciseLogDto(id, sessionId, exerciseId, orderIndex)
     private fun ExerciseLogDto.toEntity() = ExerciseLogEntity(id, sessionId, exerciseId, orderIndex)
 
-    private fun SetLogEntity.toDto() = SetLogDto(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType)
-    private fun SetLogDto.toEntity() = SetLogEntity(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType)
+    private fun SetLogEntity.toDto() = SetLogDto(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType, styleId)
+    private fun SetLogDto.toEntity() = SetLogEntity(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType, styleId)
 
     private fun TemplateEntity.toDto() = TemplateDto(id, name, createdMs, isFromCoach)
     private fun TemplateDto.toEntity() = TemplateEntity(id, name, createdMs, isFromCoach)

@@ -105,6 +105,14 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun updateSetType(setLogId: Long, setType: SetType) =
         setLogDao.updateSetType(setLogId, setType.name)
 
+    override suspend fun updateSetStyle(sessionId: Long, setLogId: Long, styleId: Long?) =
+        appDatabase.withTransaction {
+            setLogDao.updateStyle(setLogId, styleId)
+            // Session flows only watch the sessions table: write the title back so the open screen refreshes.
+            sessionDao.getById(sessionId).first()?.let { sessionDao.updateTitle(sessionId, it.title) }
+            Unit
+        }
+
     override suspend fun updateSetReps(setLogId: Long, reps: Int) {
         val logged = getLoggedSet(setLogId) ?: return
         updateSet(logged.sessionId, setLogId, logged.set.weightKg, reps, logged.set.isFailure)
@@ -124,7 +132,8 @@ class SessionRepositoryImpl @Inject constructor(
                     sessionId = it.sessionId,
                     weightKg = it.weightKg,
                     reps = it.reps,
-                    isFailure = it.isFailure
+                    isFailure = it.isFailure,
+                    styleId = it.styleId
                 )
             }
         }

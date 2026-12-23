@@ -29,5 +29,7 @@ data class SetLogEntity(
     @ColumnInfo(name = "volume_kg") val volumeKg: Double,
     @ColumnInfo(name = "timestamp_ms") val timestampMs: Long,
     /** [com.saiyanstrong.domain.model.SetType] name (v14). */
-    @ColumnInfo(name = "set_type", defaultValue = "WORK") val setType: String = "WORK"
+    @ColumnInfo(name = "set_type", defaultValue = "WORK") val setType: String = "WORK",
+    /** `lift_styles.id` (v20); null = no style. */
+    @ColumnInfo(name = "style_id") val styleId: Long? = null
 )

@@ -12,6 +12,8 @@ import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.StyleFilterRow
+import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -88,6 +90,8 @@ fun ExerciseDetailScreen(
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
     val rom by viewModel.rom.collectAsStateWithLifecycle()
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
+    val styles by viewModel.styles.collectAsStateWithLifecycle()
+    val styleFilter by viewModel.styleFilter.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }  // default ABOUT
 
     val accent = LocalSaiyanAccent.current
@@ -98,6 +102,12 @@ fun ExerciseDetailScreen(
                 .padding(padding)
         ) {
             ScreenHeader(title = uiState.exercise?.name ?: "…", onBack = onBack)
+            if (styles.isNotEmpty() && uiState.hasAnyHistory) {
+                StyleFilterRow(
+                    styles.filter { !it.archived || it.id == styleFilter }, styleFilter, viewModel::onStyleFilter,
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
+                )
+            }
             if (uiState.sessionHistory.isNotEmpty()) ExerciseSummaryHeader(uiState)
 
             // ── Tabs ──────────────────────────────────────────────────
@@ -129,7 +139,11 @@ fun ExerciseDetailScreen(
             }
 
             when (selectedTab) {
-                0 -> AboutTab(uiState, media) {
+                0 -> AboutTab(uiState, media, styleCard = {
+                    StyledLift.of(uiState.exercise?.id ?: 0)?.let { lift ->
+                        LiftStyleCard(lift, styles, viewModel::onSaveStyle, viewModel::onRemoveStyle, viewModel::onRestoreStyles)
+                    }
+                }) {
                     val exercise = uiState.exercise
                     val currentRom = rom
                     if (exercise != null && currentRom != null) {
@@ -145,9 +159,9 @@ fun ExerciseDetailScreen(
                         )
                     }
                 }
-                1 -> ChartsTab(uiState, speedE1rm)
+                1 -> ChartsTab(uiState, speedE1rm.takeIf { styleFilter == null })
                 2 -> RecordsTab(uiState)
-                else -> HistoryTab(uiState)
+                else -> HistoryTab(uiState, styles.associate { it.id to it.name })
             }
         }
     }
@@ -156,7 +170,7 @@ fun ExerciseDetailScreen(
 // ── ABOUT ─────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, romCard: @Composable () -> Unit) {
+private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, styleCard: @Composable () -> Unit, romCard: @Composable () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -166,6 +180,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, romC
             item { FlipBookImage(media.imageUrls) }
         }
         item { romCard() }
+        if (StyledLift.of(uiState.exercise?.id ?: 0) != null) item { styleCard() }
         uiState.exercise?.let { exercise ->
             item {
                 DetailSection("CATEGORY") {
@@ -323,7 +338,7 @@ private fun RecordRow(label: String, value: String) {
 // ── HISTORY ───────────────────────────────────────────────────────────────────
 
 @Composable
-private fun HistoryTab(uiState: ExerciseDetailUiState) {
+private fun HistoryTab(uiState: ExerciseDetailUiState, styleNames: Map<Long, String>) {
     if (uiState.sessionHistory.isEmpty()) {
         EmptyTabMessage("Not performed yet. Previous performances of this lift will show here.")
         return
@@ -358,6 +373,9 @@ private fun HistoryTab(uiState: ExerciseDetailUiState) {
                             color = when { set.isFailure -> Danger; isBest -> TextHigh; else -> TextMuted },
                             modifier = Modifier.weight(1f)
                         )
+                        styleNames[set.styleId]?.let {
+                            Text(it, style = SaiyanType.Small, color = TextMuted, maxLines = 1, modifier = Modifier.padding(end = 8.dp))
+                        }
                         if (isBest) Text("Best", style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = accent)
                     }
                 }

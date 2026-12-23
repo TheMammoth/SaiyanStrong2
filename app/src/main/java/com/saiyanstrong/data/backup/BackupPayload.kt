@@ -28,7 +28,9 @@ data class BackupPayload(
     // v16+: body measurements; absent in older backups.
     val bodyProfiles: List<BodyProfileDto> = emptyList(),
     // v17+: ranges of motion measured by hand; absent in older backups.
-    val exerciseRoms: List<ExerciseRomDto> = emptyList()
+    val exerciseRoms: List<ExerciseRomDto> = emptyList(),
+    // v20+: lift styles; absent in older backups.
+    val liftStyles: List<LiftStyleDto> = emptyList()
 )
 
 @Serializable
@@ -61,7 +63,8 @@ data class SetLogDto(
     val isFailure: Boolean,
     val volumeKg: Double,
     val timestampMs: Long,
-    val setType: String = "WORK"
+    val setType: String = "WORK",
+    val styleId: Long? = null
 )
 
 @Serializable
@@ -102,6 +105,21 @@ data class BodyProfileDto(
     val calfRangeCm: Double? = null,
     val curlRangeCm: Double? = null,
     val squatHipCm: Double? = null
+)
+
+@Serializable
+data class LiftStyleDto(
+    val id: Long,
+    val exerciseId: Int,
+    val name: String,
+    val role: String,
+    val barPosition: String? = null,
+    val squatHipCm: Double? = null,
+    val arch: String? = null,
+    val gripWidthCm: Double? = null,
+    val stance: String? = null,
+    val repStop: String? = null,
+    val archived: Boolean = false
 )
 
 @Serializable

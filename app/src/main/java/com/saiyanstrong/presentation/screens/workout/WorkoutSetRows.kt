@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
@@ -48,6 +49,7 @@ import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetTypeChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
@@ -77,6 +79,8 @@ internal fun CompletedSetRow(
     onOpenAnalysis: (Long) -> Unit = {},
     onSetType: (SetType) -> Unit = {},
     work: WorkResult? = null,
+    styles: List<LiftStyle> = emptyList(),
+    onSetStyle: (Long?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var kgTfv    by remember(set.id, setIndex) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
@@ -154,7 +158,9 @@ internal fun CompletedSetRow(
                 if (set.setType != SetType.WORK) {
                     SetTypeChip(set.setType, onClick = { showMenu = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
                 }
-                Spacer(Modifier.weight(1f))
+                Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                    SetStyleChip(set.styleId, styles, onSelect = onSetStyle)
+                }
                 work?.let { SetWorkLabel(it) }
                 analysis?.let {
                     AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(top = 3.dp, end = 4.dp))

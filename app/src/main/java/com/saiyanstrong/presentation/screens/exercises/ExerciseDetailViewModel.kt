@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.repository.LiftStyleRepository
 import com.saiyanstrong.domain.model.ExerciseMedia
 import com.saiyanstrong.domain.model.ExerciseSetHistory
 import com.saiyanstrong.domain.repository.BarPathRepository
@@ -65,7 +67,9 @@ data class ExerciseDetailUiState(
     val volumeChart: List<ChartPoint> = emptyList(),
     val velocityChart: List<ChartPoint> = emptyList(),
     val repMaxRecords: List<RepMaxRecord> = emptyList(),
-    val sessionHistory: List<SessionHistoryGroup> = emptyList()
+    val sessionHistory: List<SessionHistoryGroup> = emptyList(),
+    /** Any set was ever logged, whatever the style filter. */
+    val hasAnyHistory: Boolean = false
 )
 
 /**
@@ -101,6 +105,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private val exerciseMediaRepository: ExerciseMediaRepository,
     private val getSpeedBasedE1rmUseCase: GetSpeedBasedE1rmUseCase,
     private val exerciseRomRepository: ExerciseRomRepository,
+    private val liftStyleRepository: LiftStyleRepository,
     getExerciseRomUseCase: GetExerciseRomUseCase,
     getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
 ) : ViewModel() {
@@ -120,6 +125,26 @@ class ExerciseDetailViewModel @Inject constructor(
 
     val barPathQuota: StateFlow<BarPathQuota> = getBarPathQuotaUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarPathQuota(0, isUnlimited = false))
+
+    /** This lift's styles, removed ones included; empty for lifts without styles. */
+    val styles: StateFlow<List<LiftStyle>> = liftStyleRepository.getAll()
+        .map { it[exerciseId].orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Header, charts, records and history show only this style; null = all. */
+    private val _styleFilter = MutableStateFlow<Long?>(null)
+    val styleFilter: StateFlow<Long?> = _styleFilter.asStateFlow()
+
+    fun onStyleFilter(styleId: Long?) { _styleFilter.value = styleId }
+
+    fun onSaveStyle(style: LiftStyle) { viewModelScope.launch { liftStyleRepository.save(style) } }
+
+    fun onRemoveStyle(styleId: Long) {
+        if (_styleFilter.value == styleId) _styleFilter.value = null
+        viewModelScope.launch { liftStyleRepository.archive(styleId) }
+    }
+
+    fun onRestoreStyles() { viewModelScope.launch { liftStyleRepository.restoreRemoved(exerciseId) } }
 
     fun onSaveTapeRom(romCm: Double) {
         viewModelScope.launch {
@@ -150,13 +175,19 @@ class ExerciseDetailViewModel @Inject constructor(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<ExerciseDetailUiState> = combine(
         exerciseRepository.getExerciseById(exerciseId),
-        sessionRepository.getExerciseHistory(exerciseId)
-    ) { exercise, history -> exercise to history }
-        .flatMapLatest { (exercise, history) ->
+        sessionRepository.getExerciseHistory(exerciseId),
+        _styleFilter
+    ) { exercise, history, styleId -> Triple(exercise, history, styleId) }
+        .flatMapLatest { (exercise, allHistory, styleId) ->
+            val history = if (styleId == null) allHistory else allHistory.filter { it.styleId == styleId }
             combine(
                 barPathRepository.getBarPathMetricsForSets(history.map { it.setLogId }),
                 barPathRepository.getFreestandingAnalysesForExercise(exerciseId)
-            ) { barPathBySetId, freestanding -> buildState(exercise, history, barPathBySetId, freestanding) }
+            ) { barPathBySetId, freestanding ->
+                // Analyses without a set have no style.
+                buildState(exercise, history, barPathBySetId, if (styleId == null) freestanding else emptyList())
+                    .copy(hasAnyHistory = allHistory.isNotEmpty())
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())
 

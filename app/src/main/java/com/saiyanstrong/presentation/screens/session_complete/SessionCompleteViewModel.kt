@@ -61,13 +61,22 @@ class SessionCompleteViewModel @Inject constructor(
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val deleteSessionUseCase: DeleteSessionUseCase,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
-    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase
+    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
+    liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository
 ) : ViewModel() {
 
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
 
     private val _uiState = MutableStateFlow(SessionCompleteUiState())
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
+
+    /** Exercise id → its styles (squat, bench, deadlift). */
+    val liftStyles: StateFlow<Map<Int, List<com.saiyanstrong.domain.model.LiftStyle>>> = liftStyleRepository.getAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun onSetStyle(setLogId: Long, styleId: Long?) {
+        viewModelScope.launch { sessionRepository.updateSetStyle(sessionId, setLogId, styleId) }
+    }
 
     /** What kJ is calculated from; null while loading. */
     val workContext: StateFlow<com.saiyanstrong.domain.util.WorkContext?> = getWorkContextUseCase.execute()

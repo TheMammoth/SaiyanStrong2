@@ -18,6 +18,7 @@ import com.saiyanstrong.data.local.MIGRATION_15_16
 import com.saiyanstrong.data.local.MIGRATION_16_17
 import com.saiyanstrong.data.local.MIGRATION_17_18
 import com.saiyanstrong.data.local.MIGRATION_18_19
+import com.saiyanstrong.data.local.MIGRATION_19_20
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.CoachSummaryDao
@@ -67,7 +68,7 @@ object DatabaseModule {
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
-                MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19
+                MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20
             )
             .build()
 
@@ -114,4 +115,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideExerciseRomDao(database: AppDatabase): com.saiyanstrong.data.local.dao.ExerciseRomDao = database.exerciseRomDao()
+
+    @Provides
+    @Singleton
+    fun provideLiftStyleDao(database: AppDatabase): com.saiyanstrong.data.local.dao.LiftStyleDao = database.liftStyleDao()
 }

@@ -1,6 +1,8 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.repository.LiftStyleRepository
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.presentation.screens.barpath.BarPathResultStore
@@ -53,7 +55,9 @@ data class ActiveWorkoutUiState(
     val isExercisePickerVisible: Boolean = false,
     val completedSessionId: Long? = null,
     /** The last swiped-away set, kept until the Undo bar goes away. */
-    val deletedSet: DeletedSet? = null
+    val deletedSet: DeletedSet? = null,
+    /** Exercise id → the style the user picked by hand; the lift's next sets in this workout get it too. */
+    val pickedStyles: Map<Int, Long?> = emptyMap()
 )
 
 /** A set removed by swipe, so Undo can put it back where it was. */
@@ -72,7 +76,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val barPathResultStore: BarPathResultStore,
     savedStateHandle: SavedStateHandle,
     userRepository: UserRepository,
-    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase
+    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
+    liftStyleRepository: LiftStyleRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
@@ -88,6 +93,15 @@ class ActiveWorkoutViewModel @Inject constructor(
     val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
 
     private val _restTimerSoundsEnabled = MutableStateFlow(true)
+
+    /** Exercise id → its styles (squat, bench, deadlift). */
+    val liftStyles: StateFlow<Map<Int, List<LiftStyle>>> = liftStyleRepository.getAll()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** The style a new set gets: the one picked by hand in this workout, else by rep count. */
+    private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int): Long? =
+        if (exerciseId in state.pickedStyles) state.pickedStyles[exerciseId]
+        else LiftStyle.forReps(liftStyles.value[exerciseId].orEmpty(), reps)?.id
 
     /** For the kJ next to each logged set; null while loading. */
     val workContext: StateFlow<com.saiyanstrong.domain.util.WorkContext?> = getWorkContextUseCase.execute()
@@ -201,7 +215,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                         reps = reps,
                         rpe = rpe,
                         isFailure = isFailure
-                    ).copy(setType = setType)
+                    ).copy(setType = setType, styleId = styleFor(state, exerciseId, reps))
                     log.copy(sets = log.sets + setLog)
                 }
             }
@@ -258,7 +272,9 @@ class ActiveWorkoutViewModel @Inject constructor(
                 if (log.exercise.id != exerciseId) log
                 else {
                     val updated = log.sets.mapIndexed { i, s ->
-                        if (i == setIndex) s.copy(weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure, volumeKg = weightKg * reps)
+                        if (i == setIndex) s.copy(weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure, volumeKg = weightKg * reps,
+                            // The automatic style follows the rep count; a hand-picked one stays.
+                            styleId = if (s.styleId == styleFor(state, exerciseId, s.reps)) styleFor(state, exerciseId, reps) else s.styleId)
                         else s
                     }
                     log.copy(sets = updated)
@@ -270,6 +286,12 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** A set's type (warm-up / work / top set / back-off). */
     fun onSetType(exerciseId: Int, setIndex: Int, type: SetType) = updateSet(exerciseId, setIndex) { it.copy(setType = type) }
+
+    /** Changes a set's style; the lift's next sets in this workout get it too. */
+    fun onSetStyle(exerciseId: Int, setIndex: Int, styleId: Long?) {
+        updateSet(exerciseId, setIndex) { it.copy(styleId = styleId) }
+        _uiState.update { it.copy(pickedStyles = it.pickedStyles + (exerciseId to styleId)) }
+    }
 
     /** "exerciseId:setIndex:analysisId:setType" — a video analysis saved for a set of this workout. */
     fun onBarPathLinked(value: String) {

@@ -13,7 +13,8 @@ fun SetLogEntity.toDomain(): SetLog = SetLog(
     isFailure = isFailure,
     volumeKg = volumeKg,
     timestampMs = timestampMs,
-    setType = SetType.fromName(setType)
+    setType = SetType.fromName(setType),
+    styleId = styleId
 )
 
 fun SetLog.toEntity(exerciseLogId: Long): SetLogEntity = SetLogEntity(
@@ -26,5 +27,6 @@ fun SetLog.toEntity(exerciseLogId: Long): SetLogEntity = SetLogEntity(
     isFailure = isFailure,
     volumeKg = volumeKg,
     timestampMs = timestampMs,
-    setType = setType.name
+    setType = setType.name,
+    styleId = styleId
 )

@@ -4125,6 +4125,17 @@ _(Claude Code appends here after each completed task)_
   hip steps say "bone, not muscle/glute". Tests written, NOT run. Build only verified. versionCode 132,
   versionName 0.98.0.
 
+- [x] Lift styles B1a (v0.99.0; SPEC.md). A style = a modifier of barbell squat (id 1), deadlift (2) or bench (3):
+  Competition and Gym by default, the user adds their own ("High bar"). Room v20 (`MIGRATION_19_20`):
+  `lift_styles` + `set_logs.style_id` (nullable, no FK; old sets stay untagged); both in backups. Defaults have
+  fixed ids (exercise × 10 + 1/2), inserted with IGNORE on every start and after a restore; removing = archived.
+  `LiftStyle.forReps`: 1 rep → Competition, 2+ → Gym; a style picked by hand in a workout sticks for that
+  lift's next sets (`pickedStyles`). `components/LiftStyleUi.kt` (`SetStyleChip` on set rows, `StyleFilterRow`),
+  `exercises/LiftStyleCard.kt` (About tab). The style filter on exercise detail covers header, charts, records and
+  history; the speed-based 1RM card is hidden while filtered. Style settings don't change kJ yet: that's B1b
+  (ROM per style, bar speed per style, ROM list). Tests written, NOT run: LiftStyleTest (2). Build only
+  verified. versionCode 133, versionName 0.99.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

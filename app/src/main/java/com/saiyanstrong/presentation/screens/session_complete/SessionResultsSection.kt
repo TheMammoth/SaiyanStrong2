@@ -25,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,10 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import com.saiyanstrong.domain.model.BarPathAnalysis
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.util.WeightFormatter
@@ -71,6 +74,8 @@ internal fun ExerciseResultCard(
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
     onDeleteSet: (setLogId: Long) -> Unit,
     workFor: (SetLog) -> WorkResult? = { null },
+    styles: List<LiftStyle> = emptyList(),
+    onSetStyle: (setLogId: Long, styleId: Long?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val stepKg = if (row.name.contains("Dumbbell", true) || row.name.contains("Kettlebell", true)) 2.0 else 2.5
@@ -110,6 +115,8 @@ internal fun ExerciseResultCard(
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
                     onDelete = { onDeleteSet(set.id) },
                     work = workFor(set),
+                    styles = styles,
+                    onSetStyle = { onSetStyle(set.id, it) },
                     modifier = Modifier.padding(vertical = 1.dp)
                 )
             }
@@ -128,6 +135,8 @@ private fun EditableResultSetRow(
     onEdit: (Double, Int, Boolean) -> Unit,
     onDelete: () -> Unit,
     work: WorkResult? = null,
+    styles: List<LiftStyle> = emptyList(),
+    onSetStyle: (Long?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var kgTfv by remember(set.id) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
@@ -200,7 +209,12 @@ private fun EditableResultSetRow(
             }
         }
 
-        work?.let { SetWorkLabel(it, Modifier.align(Alignment.End)) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).padding(start = 32.dp, top = 3.dp, bottom = 3.dp)) {
+                SetStyleChip(set.styleId, styles, onSelect = onSetStyle)
+            }
+            work?.let { SetWorkLabel(it) }
+        }
 
         when (focusedCell) {
             "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
