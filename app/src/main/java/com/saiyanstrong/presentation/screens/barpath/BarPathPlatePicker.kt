@@ -42,7 +42,7 @@ internal class BarPathPlatePicker(
             val candidates = frame?.let { f ->
                 plateCircleDetector.detectAll(f, state.videoWidthPx).map { it.toSelection() }
             }.orEmpty()
-            val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel)
+            val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel, _uiState.value.phoneLeanAt(atMs))
             trackingRunner.clear()
             _uiState.update {
                 it.copy(

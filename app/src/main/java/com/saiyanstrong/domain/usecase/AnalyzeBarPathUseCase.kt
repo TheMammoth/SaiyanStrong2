@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.model.VelocityZone
+import com.saiyanstrong.domain.util.PathCorrection
 import com.saiyanstrong.domain.util.SavitzkyGolayFilter
 import com.saiyanstrong.domain.util.ScaleCorrection
 import javax.inject.Inject
@@ -52,19 +53,22 @@ class AnalyzeBarPathUseCase @Inject constructor() {
         // corrected series rebuilt via cumulative sum — NOT by scaling the raw yPx value
         // directly, which has no true zero to scale from. Image Y increases downward; each
         // delta is negated so "up" is positive.
-        val verticalFactor = window.first().plateTilt?.verticalFactor ?: 1.0
+        val correction = PathCorrection.of(window)
         val baselineDiameterPx = window.firstNotNullOfOrNull { it.apparentDiameterPx }
         fun effectivePixelsPerMeter(sample: BarPathSample): Double {
             sample.perFramePixelsPerMeter?.let { return it }
             val scaleCorrection = ScaleCorrection.compute(baselineDiameterPx, sample.apparentDiameterPx)
-            return pixelsPerMeter / scaleCorrection * verticalFactor
+            return pixelsPerMeter / scaleCorrection
         }
         // Camera-stabilised position when the tracker provides it (hand-held shake removed).
         fun physicsY(sample: BarPathSample) = sample.stableYPx ?: sample.yPx
+        fun physicsX(sample: BarPathSample) = sample.stableXPx ?: sample.xPx
         val correctedHeights = DoubleArray(window.size)
         correctedHeights[0] = -physicsY(window[0]) / effectivePixelsPerMeter(window[0])
         for (i in 1 until window.size) {
-            val rawDisplacementPx = physicsY(window[i - 1]) - physicsY(window[i])
+            val rawDisplacementPx = -correction.down(
+                physicsX(window[i]) - physicsX(window[i - 1]), physicsY(window[i]) - physicsY(window[i - 1])
+            )
             correctedHeights[i] = correctedHeights[i - 1] + rawDisplacementPx / effectivePixelsPerMeter(window[i])
         }
         val heightsMeters = correctedHeights.toList()
@@ -106,7 +110,8 @@ class AnalyzeBarPathUseCase @Inject constructor() {
         val meanConcentricVelocityMs =
             if (totalTimeSeconds > 0.0) (heightsMeters.last() - heightsMeters.first()) / totalTimeSeconds else 0.0
 
-        val xPxValues = window.map { it.stableXPx ?: it.xPx }
+        val correction = PathCorrection.of(window)
+        val xPxValues = window.map { correction.sideways(it.stableXPx ?: it.xPx, it.stableYPx ?: it.yPx) }
 
         return BarPathAnalysis(
             peakVelocityMs = velocities.filterIndexed { i, _ -> measured[i] }.maxOrNull() ?: 0.0,

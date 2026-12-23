@@ -25,6 +25,12 @@ data class PhoneTilt(val upDownDeg: Double, val sidewaysDeg: Double) {
         "Point the camera ${abs(upDownDeg).roundToInt()}° ${if (upDownDeg > 0) "up ↑" else "down ↓"}".takeIf { !isUpDownOk },
     )
 
+    /** "Phone leaned 5° left, pointed 3° down": how a video was filmed; null when under 1° both ways. */
+    fun description(): String? = listOfNotNull(
+        "leaned ${abs(sidewaysDeg).roundToInt()}° ${if (sidewaysDeg > 0) "left" else "right"}".takeIf { abs(sidewaysDeg) >= 1.0 },
+        "pointed ${abs(upDownDeg).roundToInt()}° ${if (upDownDeg > 0) "down" else "up"}".takeIf { abs(upDownDeg) >= 1.0 },
+    ).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Phone ")
+
     companion object {
         const val MAX_UP_DOWN_DEG = 10.0
         const val MAX_SIDEWAYS_DEG = 3.0

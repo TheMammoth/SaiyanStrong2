@@ -177,7 +177,8 @@ above, nothing else changed.
 
 In the order the research suggests, each its own spec when Orest wants it:
 
-1. **Gyro rotation correction for in-app recordings** (needs camera frame timestamps + EIS off; removes phone
+1. **Gyro rotation correction for in-app recordings** as a backup when the background can't be followed; Orest is interested, after M5.
+   The steady lean is already corrected from the gravity sensor (v0.109.0). (Needs camera frame timestamps + EIS off; removes phone
    tilting almost exactly; uploads can't use it).
 2. **Person mask** (MediaPipe segmentation) instead of the band, so every rack/bench feature next to the bar
    is used.

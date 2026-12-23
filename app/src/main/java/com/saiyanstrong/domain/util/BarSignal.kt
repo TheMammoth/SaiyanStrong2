@@ -64,10 +64,10 @@ object BarSignalBuilder {
         val yGrid = interpolate(t, y, grid)
         val xGrid = interpolate(t, x, grid)
 
-        // A camera tilted up or down makes vertical travel look shorter than it is.
-        val verticalFactor = measured.first().plateTilt?.verticalFactor ?: 1.0
-        val heightRaw = yGrid.map { -(it - yGrid[0]) * metersPerPixel / verticalFactor }
-        val xRaw = xGrid.map { (it - xGrid[0]) * metersPerPixel }
+        // Undo the phone's lean and the shorter look of a tilted camera.
+        val correction = PathCorrection.of(measured)
+        val heightRaw = grid.indices.map { -correction.down(xGrid[it] - xGrid[0], yGrid[it] - yGrid[0]) * metersPerPixel }
+        val xRaw = grid.indices.map { correction.sideways(xGrid[it] - xGrid[0], yGrid[it] - yGrid[0]) * metersPerPixel }
         val window = sgWindow(interval)
         val gridList = grid.toList()
         // One SG pass on the raw height: smoothed height AND velocity from the same fit.

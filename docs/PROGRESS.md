@@ -3721,3 +3721,8 @@ _(Claude Code appends here after each completed task)_
 - [x] Filming hints say which way (v0.108.1; no Room change): "Turn the phone 5° right ↻", "Point the camera 12° up ↑" (`PhoneTilt.corrections`,
   signed angles). Asked for by Orest after v0.108.0. Tests updated, not run; directions not checked on a phone.
   versionCode 147, versionName 0.108.1.
+
+- [x] Phone lean correction for in-app recordings (v0.109.0; no Room change). `BarPathVideoRecorder` saves gravity (`GravityTimeline`); the
+  lean on the tapped frame goes with the mark, the samples (`phoneLean`) and the track file. `PathCorrection` turns the path upright and
+  corrects height, in results, CSV and replay numbers; it replaces the outline's vertical estimate. Drawn paths are not turned. Gallery and
+  old videos: unchanged. Tests written, not run; direction not checked on a phone. versionCode 148, versionName 0.109.0.

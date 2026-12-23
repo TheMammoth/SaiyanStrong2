@@ -9,7 +9,9 @@ import com.saiyanstrong.domain.model.PlateTilt
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
+import com.saiyanstrong.domain.util.PhoneTilt
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.PlateTiltCalculator
 import com.saiyanstrong.util.barpath.LiveTrackEvent
@@ -73,7 +75,11 @@ internal fun tiltLabel(angleDeg: Double): String = "Camera ≈ ${angleDeg.roundT
 
 /** One of the two plate marks (bottom / top): where it was tapped, at what playback time, and the
  * selection outline it produced. */
-data class PlateMark(val tap: TapPoint, val atMs: Long, val selection: PlateSelectionUi)
+data class PlateMark(
+    val tap: TapPoint, val atMs: Long, val selection: PlateSelectionUi,
+    /** How the phone was held on this frame (in-app recordings only). */
+    val phoneLean: PhoneTilt? = null,
+)
 
 /** One rep of a set: its 1-based number + the analysis and per-frame path over that rep's concentric. */
 data class RepResult(val index: Int, val analysis: BarPathAnalysis, val trackedFrames: List<TrackedFrame>)
@@ -171,6 +177,7 @@ data class BarPathCaptureUiState(
     /** Set once tracking is done and the reps/metrics are being computed. */
     val analysisPhase: AnalysisPhase? = null,
     val gyroTimeline: GyroTimeline? = null,
+    val gravityTimeline: GravityTimeline? = null,
     val focalMm: Double = 0.0,
     val sensorWidthMm: Double = 0.0,
     val videoStartUptimeNs: Long = 0L,
@@ -201,3 +208,7 @@ data class BarPathCaptureUiState(
 /** The trim range in µs for the tracker / Room (end = Long.MAX_VALUE when the length is unknown). */
 internal fun BarPathCaptureUiState.trimStartUs(): Long = trimStartMs * 1000
 internal fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEndMs * 1000 else Long.MAX_VALUE
+
+/** How the phone was held at [atMs] of an in-app recording; null for a gallery video or without the sensor. */
+internal fun BarPathCaptureUiState.phoneLeanAt(atMs: Long): PhoneTilt? =
+    if (isImportedVideo || videoStartUptimeNs == 0L) null else gravityTimeline?.tiltAt(videoStartUptimeNs + atMs * 1_000_000)

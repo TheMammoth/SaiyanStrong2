@@ -3,6 +3,7 @@ package com.saiyanstrong.presentation.screens.barpath
 import androidx.lifecycle.SavedStateHandle
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.PlateTilt
+import com.saiyanstrong.domain.util.PhoneTilt
 import com.saiyanstrong.domain.model.SetType
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -72,4 +73,5 @@ internal data class AnalysisRequest(
     val massKg: Double,
     /** From the confirmed outline; a reopened track brings its own. */
     val tilt: PlateTilt? = null,
+    val phoneLean: PhoneTilt? = null,
 )

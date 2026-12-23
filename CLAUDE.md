@@ -141,13 +141,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.108.1)
+## What's next (as of 2026-12-23, v0.109.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next:** `docs/measurement_accuracy_spec.md` (M1–M5, decisions confirmed), branch `measurement`, one prompt at a time,
-plan first. M1–M4 are done (v0.105.0–v0.108.0). Next is M5, after Orest has checked M3 and M4 on his phone. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
+plan first. M1–M4 are done (v0.105.0–v0.108.1), plus a lean correction Orest asked for (v0.109.0). Next is M5, after Orest has checked M3 and M4 on his phone. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
@@ -161,6 +161,8 @@ short plan and the user's OK first.
   measure, a fast light set (higher peak).
 - M3 (v0.107.0): the 250 kg clip stays within 1% of that; a hand-held clip that said "Path only" now gives "est." numbers?
 - M4 (v0.108.1): do the hints say the right way to turn the phone? Is a recording 1080p and 60 fps (report file)? Analysis time still OK?
+- Lean correction (v0.109.0): a lift filmed ~10° sideways and one filmed level show about the same drift? If the lean doubles the drift,
+  the direction is wrong (`PathCorrection`, `PhoneTilt`).
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.

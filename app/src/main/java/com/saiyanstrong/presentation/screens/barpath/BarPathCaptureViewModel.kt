@@ -15,6 +15,7 @@ import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
+import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.util.SessionShareImageSaver
@@ -149,7 +150,7 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setBarPathTipsDismissed(true) }
     }
 
-    fun onRecordingFinished(path: String?, gyroTimeline: GyroTimeline?, focalMm: Double, sensorWidthMm: Double, videoStartUptimeNs: Long, errorDetail: String? = null) {
+    fun onRecordingFinished(path: String?, gyroTimeline: GyroTimeline?, gravityTimeline: GravityTimeline?, focalMm: Double, sensorWidthMm: Double, videoStartUptimeNs: Long, errorDetail: String? = null) {
         if (path == null) {
             val detail = errorDetail?.let { "\n($it)" } ?: ""
             _uiState.update {
@@ -161,7 +162,7 @@ class BarPathCaptureViewModel @Inject constructor(
             return
         }
         _uiState.update { it.copy(
-            isImportedVideo = false, gyroTimeline = gyroTimeline,
+            isImportedVideo = false, gyroTimeline = gyroTimeline, gravityTimeline = gravityTimeline,
             focalMm = focalMm, 
             sensorWidthMm = sensorWidthMm, 
             videoStartUptimeNs = videoStartUptimeNs
@@ -271,7 +272,7 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setPlateDiameterCm(plateCm) }
 
         val mark = tapMark.copy(selection = circle)
-        val request = AnalysisRequest(mPerPx, massKg ?: 0.0, circle.tilt)
+        val request = AnalysisRequest(mPerPx, massKg ?: 0.0, circle.tilt, tapMark.phoneLean)
         val runner = trackingRunner.state.value
         _uiState.update {
             it.copy(
@@ -302,7 +303,7 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
         viewModelScope.launch(Dispatchers.Default) {
             // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
-            val track = if (request.tilt == null) trackedSamples else trackedSamples.map { it.copy(plateTilt = request.tilt) }
+            val track = trackedSamples.map { it.copy(plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean) }
             val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
             // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
             val reps = runCatching {

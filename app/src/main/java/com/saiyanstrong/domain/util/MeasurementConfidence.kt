@@ -18,6 +18,8 @@ data class MeasurementConfidence(
     val medianInliers: Int,
     /** Camera angle to the plate (degrees); null = square on, or not known. */
     val tiltDeg: Double? = null,
+    /** How the phone was held, measured while recording in the app (already corrected for); null = not known. */
+    val phoneLean: PhoneTilt? = null,
 )
 
 /** What kind of number a metric is — decides how the confidence level treats it. */
@@ -60,7 +62,7 @@ object MeasurementConfidenceCalculator {
         val medianInliers = median(window.mapNotNull { it.inliers })
         val tiltDeg = samples.firstOrNull()?.plateTilt?.angleDeg
         val level = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
-        return MeasurementConfidence(level, camShiftPct, rejectedFrac, medianInliers, tiltDeg)
+        return MeasurementConfidence(level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean)
     }
 
     fun level(camShiftPct: Double, rejectedFrac: Double, medianInliers: Int): ConfidenceLevel = when {

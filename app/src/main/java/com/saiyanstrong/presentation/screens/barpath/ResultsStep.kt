@@ -134,6 +134,9 @@ internal fun ResultsStep(
         confidence?.tiltDeg?.let {
             Text(tiltLabel(it), color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
         }
+        confidence?.phoneLean?.description()?.let {
+            Text("$it · corrected", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
         val repMetrics = repResults.mapNotNull { it.analysis.metrics }
         if (playback != null && repMetrics.isNotEmpty()) {
             ResultCharts(repMetrics, playback.positionMs, level, Modifier.fillMaxWidth())

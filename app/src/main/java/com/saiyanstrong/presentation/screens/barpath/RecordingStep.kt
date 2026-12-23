@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.saiyanstrong.domain.util.CameraStability
+import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.PhoneTilt
 import com.saiyanstrong.domain.util.StabilityLevel
@@ -68,7 +69,7 @@ internal fun RecordingStep(
     isStandalone: Boolean,
     tipsDismissed: Boolean,
     onDismissTips: () -> Unit,
-    onFinished: (String?, GyroTimeline?, Double, Double, Long, String?) -> Unit,
+    onFinished: (String?, GyroTimeline?, GravityTimeline?, Double, Double, Long, String?) -> Unit,
     onGalleryVideoPicked: (Uri) -> Unit
 ) {
     val context = LocalContext.current
@@ -165,7 +166,7 @@ internal fun RecordingStep(
                     if (!isRecording) {
                         isRecording = true
                         recorder.startRecording(context) { path, timeline, focal, sensor, startUptime, errorDetail ->
-                            onFinished(path, timeline, focal, sensor, startUptime, errorDetail)
+                            onFinished(path, timeline, recorder.gravity, focal, sensor, startUptime, errorDetail)
                             isRecording = false
                         }
                     } else {

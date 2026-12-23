@@ -91,6 +91,10 @@ internal class BarPathResultSharing(
                 put("confidence", kotlinx.serialization.json.buildJsonObject {
                     put("level", kotlinx.serialization.json.JsonPrimitive(c.level.name))
                     c.tiltDeg?.let { put("cameraAngleDeg", kotlinx.serialization.json.JsonPrimitive(it)) }
+                    c.phoneLean?.let {
+                        put("phoneSidewaysDeg", kotlinx.serialization.json.JsonPrimitive(it.sidewaysDeg))
+                        put("phoneUpDownDeg", kotlinx.serialization.json.JsonPrimitive(it.upDownDeg))
+                    }
                     put("camShiftPct", kotlinx.serialization.json.JsonPrimitive(c.camShiftPct))
                     put("rejectedFrac", kotlinx.serialization.json.JsonPrimitive(c.rejectedFrac))
                     put("medianInliers", kotlinx.serialization.json.JsonPrimitive(c.medianInliers))

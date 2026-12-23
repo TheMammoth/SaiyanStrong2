@@ -25,6 +25,7 @@ import android.hardware.SensorManager
 import android.os.SystemClock
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraCharacteristics
+import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import kotlin.math.abs
 
@@ -43,6 +44,11 @@ class BarPathVideoRecorder {
     private var gyroSensor: Sensor? = null
     private var gyroListener: SensorEventListener? = null
     private var currentGyroTimeline: GyroTimeline? = null
+
+    /** How the phone was held during the last recording; null when it has no gravity or motion sensor. */
+    var gravity: GravityTimeline? = null
+        private set
+    private var gravityListener: SensorEventListener? = null
 
     private var cumulativeGyroX = 0.0
     private var cumulativeGyroY = 0.0
@@ -120,6 +126,8 @@ class BarPathVideoRecorder {
         val outputDir = File(context.cacheDir, "bar_path").apply { mkdirs() }
         val outputFile = File(outputDir, "recording_${System.currentTimeMillis()}.mp4")
 
+        startGravity(context)
+
         // Gyro capture is strictly optional (nothing reads it yet; kept for camera-motion work). At
         // SENSOR_DELAY_FASTEST it needs HIGH_SAMPLING_RATE_SENSORS (declared in the manifest on 12+),
         // but a device that still rejects it (or has no gyro) must NOT block recording.
@@ -184,6 +192,7 @@ class BarPathVideoRecorder {
                     videoStartUptimeNs = SystemClock.elapsedRealtimeNanos()
                 }
                 if (event is VideoRecordEvent.Finalize) {
+                    stopGravity()
                     val timeline = currentGyroTimeline
                     gyroListener?.let { sensorManager?.unregisterListener(it) }
                     gyroListener = null
@@ -201,11 +210,40 @@ class BarPathVideoRecorder {
       } catch (t: Throwable) {
         // Record start can throw on device (codec/camera state) — never crash; reset and report.
         Log.e("BarPathVideoRecorder", "startRecording failed", t)
+        stopGravity()
         gyroListener?.let { sensorManager?.unregisterListener(it) }
         gyroListener = null
         currentGyroTimeline = null
         onFinalized(null, null, 0.0, 0.0, 0L, "start failed: ${t.javaClass.simpleName} ${t.message ?: ""}".trim())
       }
+    }
+
+    /** Optional like the gyro: without it the video is recorded all the same, only not corrected for lean. */
+    private fun startGravity(context: Context) {
+        stopGravity()
+        gravity = null
+        runCatching {
+            val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            val sensor = manager.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            val timeline = GravityTimeline()
+            val listener = object : SensorEventListener {
+                // The same clock as the video's start time; some phones stamp sensor events with another one.
+                override fun onSensorChanged(event: SensorEvent) = timeline.add(
+                    SystemClock.elapsedRealtimeNanos(),
+                    event.values[0].toDouble(), event.values[1].toDouble(), event.values[2].toDouble()
+                )
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+            }
+            sensorManager = manager
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            gravityListener = listener
+            gravity = timeline
+        }.onFailure { Log.w("BarPathVideoRecorder", "Gravity capture unavailable; no lean correction", it) }
+    }
+
+    private fun stopGravity() {
+        gravityListener?.let { listener -> runCatching { sensorManager?.unregisterListener(listener) } }
+        gravityListener = null
     }
 
     /** Turns a CameraX [VideoRecordEvent.Finalize] error code into a short human-readable reason,
@@ -231,6 +269,7 @@ class BarPathVideoRecorder {
     fun stopRecording() {
         runCatching { activeRecording?.stop() }
         activeRecording = null
+        stopGravity()
         gyroListener?.let { runCatching { sensorManager?.unregisterListener(it) } }
         gyroListener = null
     }
