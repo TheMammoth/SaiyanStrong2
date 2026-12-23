@@ -29,7 +29,9 @@ data class TemplateExercise(
     val exerciseId: Int,
     val name: String = "",
     val note: String? = null,
-    val sets: List<TemplateSet> = emptyList()
+    val sets: List<TemplateSet> = emptyList(),
+    /** As in [ExerciseLog]. */
+    val supersetGroup: Int? = null
 )
 
 /** A finished set as a target for next time. */

@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.saiyanstrong.data.local.entity.ExerciseEntity
+import com.saiyanstrong.data.local.entity.ExerciseNoteEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -26,4 +27,16 @@ interface ExerciseDao {
 
     @Query("UPDATE exercises SET fixed_max_kg = NULL")
     suspend fun clearFixedMaxes()
+
+    @Query("SELECT * FROM exercise_notes")
+    fun getNotes(): Flow<List<ExerciseNoteEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNotes(notes: List<ExerciseNoteEntity>)
+
+    @Query("DELETE FROM exercise_notes WHERE exercise_id = :exerciseId")
+    suspend fun deleteNote(exerciseId: Int)
+
+    @Query("DELETE FROM exercise_notes")
+    suspend fun deleteAllNotes()
 }

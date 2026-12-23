@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
@@ -123,7 +123,12 @@ fun ActiveWorkoutScreen(
         onSetType = workoutViewModel::onSetType,
         workContext = workContext,
         liftStyles = liftStyles,
-        onSetStyle = workoutViewModel::onSetStyle
+        onSetStyle = workoutViewModel::onSetStyle,
+        onMoveExercise = workoutViewModel::onMoveExercise,
+        onReplaceExercise = workoutViewModel::onReplaceExercise,
+        onLinkWithNext = workoutViewModel::onLinkWithNext,
+        onUnlink = workoutViewModel::onUnlink,
+        onSaveNote = workoutViewModel::onSaveNote
     )
 }
 
@@ -156,7 +161,12 @@ internal fun ActiveWorkoutContent(
     onSetType: (Int, Int, SetType) -> Unit = { _, _, _ -> },
     workContext: WorkContext? = null,
     liftStyles: Map<Int, List<LiftStyle>> = emptyMap(),
-    onSetStyle: (Int, Int, Long?) -> Unit = { _, _, _ -> }
+    onSetStyle: (Int, Int, Long?) -> Unit = { _, _, _ -> },
+    onMoveExercise: (Int, Int) -> Unit = { _, _ -> },
+    onReplaceExercise: (Int) -> Unit = {},
+    onLinkWithNext: (Int) -> Unit = {},
+    onUnlink: (Int) -> Unit = {},
+    onSaveNote: (Int, String) -> Unit = { _, _ -> }
 ) {
     val totalSets = uiState.exerciseLogs.sumOf { it.sets.size }
     val totalVolumeKg = uiState.exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
@@ -228,13 +238,23 @@ internal fun ActiveWorkoutContent(
                 contentPadding = PaddingValues(SaiyanSpacing.Gap),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(uiState.exerciseLogs, key = { it.exercise.id }) { log ->
+                itemsIndexed(uiState.exerciseLogs, key = { _, log -> log.exercise.id }) { index, log ->
+                    val id = log.exercise.id
+                    val options = workoutSupersets.optionsAt(uiState.exerciseLogs, index)
                     ExerciseLogCard(
                         exerciseLog = log,
                         previousSets = uiState.previousPerformance[log.exercise.id] ?: emptyList(),
                         pendingCount = uiState.pendingSetCounts[log.exercise.id] ?: 0,
                         plannedSets = uiState.plannedSets[log.exercise.id].orEmpty(),
                         templateNote = uiState.templateNotes[log.exercise.id],
+                        note = uiState.exerciseNotes[id],
+                        isInSuperset = options.isLinked,
+                        onMoveUp = { onMoveExercise(id, -1) }.takeIf { options.canMoveUp },
+                        onMoveDown = { onMoveExercise(id, 1) }.takeIf { options.canMoveDown },
+                        onReplace = { onReplaceExercise(id) }.takeIf { log.sets.isEmpty() },
+                        onLinkWithNext = { onLinkWithNext(id) }.takeIf { options.canLinkNext },
+                        onUnlink = { onUnlink(id) }.takeIf { options.isLinked },
+                        onSaveNote = { onSaveNote(id, it) },
                         restTimerSecondsRemaining = if (log.exercise.id == uiState.restTimerForExerciseId)
                             uiState.restTimerSecondsRemaining else null,
                         restTimerTotalSeconds = uiState.restTimerTotalSeconds,
@@ -268,8 +288,10 @@ internal fun ActiveWorkoutContent(
     }
 
     if (uiState.isExercisePickerVisible) {
+        val inWorkout = uiState.exerciseLogs.map { it.exercise.id }.toSet()
         ExercisePickerSheet(
-            exercises = uiState.availableExercises,
+            exercises = if (uiState.replacingExerciseId == null) uiState.availableExercises
+            else uiState.availableExercises.filterNot { it.id in inWorkout },
             usage = uiState.exerciseUsage,
             onExerciseSelected = onExerciseSelected,
             onDismiss = onExercisePickerDismissed

@@ -22,6 +22,7 @@ import com.saiyanstrong.data.local.entity.BodyProfileEntity
 import com.saiyanstrong.data.local.entity.ExerciseRomEntity
 import com.saiyanstrong.data.local.entity.ExerciseEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
+import com.saiyanstrong.data.local.entity.ExerciseNoteEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
@@ -314,9 +315,25 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
     }
 }
 
+/** Supersets in workouts and templates, and the user's own note per exercise. */
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `exercise_logs` ADD COLUMN `superset_group` INTEGER")
+        database.execSQL("ALTER TABLE `template_exercises` ADD COLUMN `superset_group` INTEGER")
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `exercise_notes` (" +
+                "`exercise_id` INTEGER NOT NULL, " +
+                "`note` TEXT NOT NULL, " +
+                "`updated_ms` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`exercise_id`))"
+        )
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
+        ExerciseNoteEntity::class,
         SessionEntity::class,
         ExerciseLogEntity::class,
         SetLogEntity::class,
@@ -331,7 +348,7 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
         ExerciseRomEntity::class,
         com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

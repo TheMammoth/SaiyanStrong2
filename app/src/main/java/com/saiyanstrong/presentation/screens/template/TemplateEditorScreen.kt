@@ -43,6 +43,7 @@ import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.model.weightStepKg
+import com.saiyanstrong.domain.util.Supersets
 import com.saiyanstrong.domain.util.TargetWeightCalculator
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ArmorTextField
@@ -51,6 +52,8 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.SupersetLabel
+import com.saiyanstrong.presentation.components.supersetBar
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.screens.workout.SwipeToDeleteRow
 import com.saiyanstrong.presentation.screens.workout.formatRestLabel
@@ -77,7 +80,8 @@ fun TemplateEditorScreen(onClose: () -> Unit, viewModel: TemplateEditorViewModel
 
     TemplateEditorContent(
         uiState = uiState, onBack = onBack, onNameChange = viewModel::onNameChange, onAddExercise = { viewModel.onPickerVisible(true) },
-        onRemoveExercise = viewModel::onRemoveExercise, onMoveExercise = viewModel::onMoveExercise, onNoteChange = viewModel::onNoteChange,
+        onRemoveExercise = viewModel::onRemoveExercise, onMoveExercise = viewModel::onMoveExercise,
+        onLinkWithNext = viewModel::onLinkWithNext, onUnlink = viewModel::onUnlink, onNoteChange = viewModel::onNoteChange,
         onAddSet = viewModel::onAddSet, onChangeSet = viewModel::onChangeSet, onDeleteSet = viewModel::onDeleteSet, onSave = viewModel::onSave
     )
     if (confirmDiscard) {
@@ -103,6 +107,8 @@ private fun TemplateEditorContent(
     onAddExercise: () -> Unit = {},
     onRemoveExercise: (Int) -> Unit = {},
     onMoveExercise: (Int, Int) -> Unit = { _, _ -> },
+    onLinkWithNext: (Int) -> Unit = {},
+    onUnlink: (Int) -> Unit = {},
     onNoteChange: (Int, String) -> Unit = { _, _ -> },
     onAddSet: (Int) -> Unit = {},
     onChangeSet: (Int, Int, TemplateSet) -> Unit = { _, _, _ -> },
@@ -130,7 +136,8 @@ private fun TemplateEditorContent(
                 itemsIndexed(uiState.exercises, key = { _, row -> row.exercise.id }) { index, row ->
                     val id = row.exercise.id
                     ExerciseCard(
-                        row = row, isFirst = index == 0, isLast = index == uiState.exercises.lastIndex,
+                        row = row, options = editorSupersets.optionsAt(uiState.exercises, index),
+                        onLinkWithNext = { onLinkWithNext(id) }, onUnlink = { onUnlink(id) },
                         onMove = { onMoveExercise(id, it) }, onRemove = { onRemoveExercise(id) }, onNoteChange = { onNoteChange(id, it) },
                         onAddSet = { onAddSet(id) }, onOpenSet = { openSet = id to it }, onDeleteSet = { onDeleteSet(id, it) }
                     )
@@ -158,8 +165,9 @@ private fun TemplateEditorContent(
 @Composable
 private fun ExerciseCard(
     row: EditorExercise,
-    isFirst: Boolean,
-    isLast: Boolean,
+    options: Supersets.Options,
+    onLinkWithNext: () -> Unit,
+    onUnlink: () -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
     onNoteChange: (String) -> Unit,
@@ -168,14 +176,15 @@ private fun ExerciseCard(
     onDeleteSet: (Int) -> Unit
 ) {
     val weights = TargetWeightCalculator.weightsKg(row.sets.map { it.target }, row.maxKg, row.exercise.weightStepKg)
-    ArmorCard {
+    ArmorCard(Modifier.supersetBar(options.isLinked)) {
+        if (options.isLinked) SupersetLabel()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(row.exercise.name, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onMove(-1) }, enabled = !isFirst) {
-                Icon(Icons.Default.KeyboardArrowUp, "Move up", tint = if (isFirst) TextMuted.copy(alpha = 0.3f) else TextHigh)
+            IconButton(onClick = { onMove(-1) }, enabled = options.canMoveUp) {
+                Icon(Icons.Default.KeyboardArrowUp, "Move up", tint = if (options.canMoveUp) TextHigh else TextMuted.copy(alpha = 0.3f))
             }
-            IconButton(onClick = { onMove(1) }, enabled = !isLast) {
-                Icon(Icons.Default.KeyboardArrowDown, "Move down", tint = if (isLast) TextMuted.copy(alpha = 0.3f) else TextHigh)
+            IconButton(onClick = { onMove(1) }, enabled = options.canMoveDown) {
+                Icon(Icons.Default.KeyboardArrowDown, "Move down", tint = if (options.canMoveDown) TextHigh else TextMuted.copy(alpha = 0.3f))
             }
             IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, "Remove exercise", tint = Danger) }
         }
@@ -193,6 +202,14 @@ private fun ExerciseCard(
             Text("+ Add set", style = SaiyanType.Body, color = LocalSaiyanAccent.current)
         }
         ArmorTextField(row.note, onNoteChange, "Note", Modifier.fillMaxWidth(), singleLine = false)
+        Row {
+            if (options.canLinkNext) {
+                TextButton(onClick = onLinkWithNext) { Text("Superset with next", style = SaiyanType.Small, color = LocalSaiyanAccent.current) }
+            }
+            if (options.isLinked) {
+                TextButton(onClick = onUnlink) { Text("Remove from superset", style = SaiyanType.Small, color = TextMuted) }
+            }
+        }
     }
 }
 

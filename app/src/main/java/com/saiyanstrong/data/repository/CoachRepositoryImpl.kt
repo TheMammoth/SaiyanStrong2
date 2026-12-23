@@ -227,7 +227,7 @@ class CoachRepositoryImpl @Inject constructor(
                             timestampMs = setDto.timestampMs
                         )
                     }
-                    ExerciseLog(id = logDto.id, exercise = exercise, sets = sets, orderIndex = logDto.orderIndex)
+                    ExerciseLog(id = logDto.id, exercise = exercise, sets = sets, orderIndex = logDto.orderIndex, supersetGroup = logDto.supersetGroup)
                 }
 
             WorkoutSession(

@@ -3742,3 +3742,9 @@ _(Claude Code appends here after each completed task)_
   `Exercise.weightStepKg`; max from `GetExerciseMaxUseCase` (fixed kg or best e1RM of 90 days), set on the About tab (`ExerciseMaxCard`).
   No max = empty kg cell. Untouched "% of top set" rows follow the logged top set. "Add set" copies the last set, so there is no separate
   duplicate button. Tests written, not run. versionCode 151, versionName 0.112.0.
+
+- [x] P2: workout extras (v0.113.0; Room v24: `superset_group` on `exercise_logs` and `template_exercises`, new `exercise_notes`; all in the
+  backup). ⋮ menu: note, move up/down, replace (no logged sets; a fixed kg is dropped), superset with next / remove. Order and links in the
+  pure `domain/util/Supersets.kt`, shared with the template editor; workout state and rest rule (`startsRestAfter`) in `ActiveWorkoutUiState.kt`.
+  Without a plan, rest always waits for the last exercise of a superset. New rows now wait for last time's numbers before they show.
+  No drag to reorder; supersets not shown in history. Tests written, not run. versionCode 152, versionName 0.113.0.

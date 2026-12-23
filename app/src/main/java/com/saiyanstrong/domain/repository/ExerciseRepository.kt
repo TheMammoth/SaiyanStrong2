@@ -11,4 +11,8 @@ interface ExerciseRepository {
     suspend fun setRestTimerSec(exerciseId: Int, seconds: Int?)
     /** null = back to the automatic max. */
     suspend fun setFixedMaxKg(exerciseId: Int, maxKg: Double?)
+    /** Exercise id → the user's own note. */
+    fun getExerciseNotes(): Flow<Map<Int, String>>
+    /** A blank note is removed. */
+    suspend fun setExerciseNote(exerciseId: Int, note: String)
 }

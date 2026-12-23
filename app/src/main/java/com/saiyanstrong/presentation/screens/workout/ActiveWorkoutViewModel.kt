@@ -16,7 +16,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.Exercise
-import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -43,32 +42,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-private const val REST_DURATION_SECONDS = 90
-
-data class ActiveWorkoutUiState(
-    val exerciseLogs: List<ExerciseLog> = emptyList(),
-    val availableExercises: List<Exercise> = emptyList(),
-    val exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
-    val previousPerformance: Map<Int, List<SetLog>> = emptyMap(),
-    val pendingSetCounts: Map<Int, Int> = emptyMap(),  // exerciseId → visible pending row count
-    /** Exercise id → its rows from the template still to do; they come before the other pending rows and are part of the count. */
-    val plannedSets: Map<Int, List<PlannedSet>> = emptyMap(),
-    /** Exercise id → its note in the template. */
-    val templateNotes: Map<Int, String> = emptyMap(),
-    val restTimerForExerciseId: Int? = null,
-    val restTimerSecondsRemaining: Int? = null,
-    val restTimerTotalSeconds: Int = REST_DURATION_SECONDS,
-    val isExercisePickerVisible: Boolean = false,
-    val completedSessionId: Long? = null,
-    /** The last swiped-away set, kept until the Undo bar goes away. */
-    val deletedSet: DeletedSet? = null,
-    /** Exercise id → the style the user picked by hand; the lift's next sets in this workout get it too. */
-    val pickedStyles: Map<Int, Long?> = emptyMap()
-)
-
-/** A set removed by swipe, so Undo can put it back where it was. */
-data class DeletedSet(val exerciseId: Int, val index: Int, val set: SetLog)
 
 @HiltViewModel
 class ActiveWorkoutViewModel @Inject constructor(
@@ -139,6 +112,9 @@ class ActiveWorkoutViewModel @Inject constructor(
             .onEach { _restTimerSoundsEnabled.value = it }
             .launchIn(viewModelScope)
 
+        exerciseRepository.getExerciseNotes()
+            .onEach { notes -> _uiState.update { it.copy(exerciseNotes = notes) } }
+            .launchIn(viewModelScope)
 
         // Preload exercises when launched from the workout landing screen
         val templateId: Long = savedStateHandle["templateId"] ?: -1L
@@ -150,7 +126,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     sessionRepository.getAllSessions().first().firstOrNull()
                         ?.exerciseLogs
                         ?.sortedBy { it.orderIndex }
-                        ?.map { TemplateExercise(it.exercise.id) }
+                        ?.map { TemplateExercise(it.exercise.id, supersetGroup = it.supersetGroup) }
                         .orEmpty()
                 } else {
                     templateRepository.getAllTemplates().first()
@@ -161,8 +137,9 @@ class ActiveWorkoutViewModel @Inject constructor(
                 planned.forEach { item ->
                     val exercise = exercises.firstOrNull { it.id == item.exerciseId } ?: return@forEach
                     val maxKg = if (item.sets.isEmpty()) null else getExerciseMaxUseCase.execute(exercise.id).first().kg
-                    addExercise(exercise, planSets(item.sets, maxKg, exercise.weightStepKg), item.note)
+                    addExercise(exercise, planSets(item.sets, maxKg, exercise.weightStepKg), item.note, item.supersetGroup)
                 }
+                _uiState.update { it.copy(exerciseLogs = workoutSupersets.clean(it.exerciseLogs)) }
             }
         }
 
@@ -179,34 +156,63 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     fun onExercisePickerDismissed() {
-        _uiState.update { it.copy(isExercisePickerVisible = false) }
+        _uiState.update { it.copy(isExercisePickerVisible = false, replacingExerciseId = null) }
     }
 
-    fun onExerciseSelected(exercise: Exercise) = addExercise(exercise)
+    fun onExerciseSelected(exercise: Exercise) {
+        val replacingId = _uiState.value.replacingExerciseId
+        onExercisePickerDismissed()
+        viewModelScope.launch {
+            if (replacingId == null) addExercise(exercise)
+            else {
+                val maxKg = getExerciseMaxUseCase.execute(exercise.id).first().kg
+                val previousSets = getLastSessionSetsUseCase.execute(exercise.id)
+                _uiState.update { it.withReplaced(replacingId, exercise, maxKg, previousSets) }
+            }
+        }
+    }
 
-    private fun addExercise(exercise: Exercise, planned: List<PlannedSet> = emptyList(), note: String? = null) {
+    fun onReplaceExercise(exerciseId: Int) {
+        _uiState.update { it.copy(isExercisePickerVisible = true, replacingExerciseId = exerciseId) }
+    }
+
+    /** [by] = -1 up, 1 down; a superset moves as one. */
+    fun onMoveExercise(exerciseId: Int, by: Int) = _uiState.update { state ->
+        state.withOrder(exerciseId) { logs, index -> workoutSupersets.move(logs, index, by) }
+    }
+
+    fun onLinkWithNext(exerciseId: Int) = _uiState.update { it.withOrder(exerciseId, workoutSupersets::linkWithNext) }
+
+    fun onUnlink(exerciseId: Int) = _uiState.update { it.withOrder(exerciseId, workoutSupersets::unlink) }
+
+    fun onSaveNote(exerciseId: Int, note: String) {
+        viewModelScope.launch { exerciseRepository.setExerciseNote(exerciseId, note) }
+    }
+
+    private suspend fun addExercise(
+        exercise: Exercise, planned: List<PlannedSet> = emptyList(), note: String? = null, supersetGroup: Int? = null
+    ) {
+        // First, so the new rows can start from last time's numbers.
+        val previousSets = getLastSessionSetsUseCase.execute(exercise.id)
         _uiState.update { state ->
             val alreadyAdded = state.exerciseLogs.any { it.exercise.id == exercise.id }
             val exerciseLogs = if (alreadyAdded) state.exerciseLogs else {
                 state.exerciseLogs + ExerciseLog(
                     exercise = exercise,
                     sets = emptyList(),
-                    orderIndex = state.exerciseLogs.size
+                    orderIndex = state.exerciseLogs.size,
+                    supersetGroup = supersetGroup
                 )
             }
             val pending = state.pendingSetCounts.toMutableMap()
             if (!alreadyAdded) pending[exercise.id] = planned.size.coerceAtLeast(1)  // the plan, or one empty row
             state.copy(
                 exerciseLogs = exerciseLogs,
-                isExercisePickerVisible = false,
+                previousPerformance = state.previousPerformance + (exercise.id to previousSets),
                 pendingSetCounts = pending,
                 plannedSets = if (alreadyAdded || planned.isEmpty()) state.plannedSets else state.plannedSets + (exercise.id to planned),
                 templateNotes = if (alreadyAdded || note == null) state.templateNotes else state.templateNotes + (exercise.id to note)
             )
-        }
-        viewModelScope.launch {
-            val prevSets = getLastSessionSetsUseCase.execute(exercise.id)
-            _uiState.update { it.copy(previousPerformance = it.previousPerformance + (exercise.id to prevSets)) }
         }
     }
 
@@ -244,12 +250,13 @@ class ActiveWorkoutViewModel @Inject constructor(
                 exerciseLogs = exerciseLogs,
                 pendingSetCounts = state.pendingSetCounts + (exerciseId to newCount),
                 plannedSets = state.plannedSets.without(exerciseId, plannedKey)
-                    .let { if (setType == SetType.TOP_SET) it.afterTopSet(state, exerciseId, weightKg) else it },
-                restTimerForExerciseId = exerciseId,
-                restTimerSecondsRemaining = restSeconds
+                    .let { if (setType == SetType.TOP_SET) it.afterTopSet(state, exerciseId, weightKg) else it }
             )
         }
-        startRestTimerFrom(restSeconds)
+        if (_uiState.value.startsRestAfter(exerciseId)) {
+            _uiState.update { it.copy(restTimerForExerciseId = exerciseId, restTimerSecondsRemaining = restSeconds) }
+            startRestTimerFrom(restSeconds)
+        } else onSkipRest() // straight on to the next exercise of the superset
     }
 
     /** Per-exercise rest override, else the user's global default. */
@@ -263,9 +270,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _uiState.update { state ->
             val timerWasHere = state.restTimerForExerciseId == exerciseId
             state.copy(
-                exerciseLogs = state.exerciseLogs
-                    .filter { it.exercise.id != exerciseId }
-                    .mapIndexed { index, log -> log.copy(orderIndex = index) },
+                exerciseLogs = workoutSupersets.clean(state.exerciseLogs.filter { it.exercise.id != exerciseId }).numbered(),
                 pendingSetCounts = state.pendingSetCounts - exerciseId,
                 plannedSets = state.plannedSets - exerciseId,
                 templateNotes = state.templateNotes - exerciseId,
@@ -309,12 +314,6 @@ class ActiveWorkoutViewModel @Inject constructor(
                 plannedSets = if (isTopSet) state.plannedSets.afterTopSet(state, exerciseId, weightKg) else state.plannedSets
             )
         }
-    }
-
-    private fun Map<Int, List<PlannedSet>>.afterTopSet(state: ActiveWorkoutUiState, exerciseId: Int, topSetKg: Double): Map<Int, List<PlannedSet>> {
-        val rows = this[exerciseId] ?: return this
-        val exercise = state.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.exercise ?: return this
-        return this + (exerciseId to rows.afterTopSet(topSetKg, exercise.weightStepKg))
     }
 
     /** A set's type (warm-up / work / top set / back-off). */
@@ -419,9 +418,6 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    private fun Map<Int, List<PlannedSet>>.without(exerciseId: Int, plannedKey: Int?): Map<Int, List<PlannedSet>> =
-        if (plannedKey == null) this else this + (exerciseId to this[exerciseId].orEmpty().filterNot { it.key == plannedKey })
-
     fun onSkipRest() {
         restTimerJob?.cancel()
         _uiState.update { it.copy(restTimerSecondsRemaining = null, restTimerForExerciseId = null) }
@@ -447,7 +443,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     fun onFinishWorkout() {
-        val exerciseLogs = _uiState.value.exerciseLogs.filter { it.sets.isNotEmpty() }
+        val exerciseLogs = workoutSupersets.clean(_uiState.value.exerciseLogs.filter { it.sets.isNotEmpty() })
         if (exerciseLogs.isEmpty()) return
         restTimerJob?.cancel()
         _uiState.update { it.copy(restTimerSecondsRemaining = null, restTimerForExerciseId = null) }

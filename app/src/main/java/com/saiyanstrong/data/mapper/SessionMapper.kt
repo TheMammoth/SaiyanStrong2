@@ -30,5 +30,6 @@ fun ExerciseLog.toEntity(sessionId: Long): ExerciseLogEntity = ExerciseLogEntity
     id = id,
     sessionId = sessionId,
     exerciseId = exercise.id,
-    orderIndex = orderIndex
+    orderIndex = orderIndex,
+    supersetGroup = supersetGroup
 )

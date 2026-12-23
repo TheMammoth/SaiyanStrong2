@@ -33,7 +33,9 @@ data class BackupPayload(
     val liftStyles: List<LiftStyleDto> = emptyList(),
     // v23+: planned sets of templates and fixed maxes; absent in older backups.
     val templateSets: List<TemplateSetDto> = emptyList(),
-    val exerciseFixedMaxes: List<ExerciseFixedMaxDto> = emptyList()
+    val exerciseFixedMaxes: List<ExerciseFixedMaxDto> = emptyList(),
+    // v24+: the user's notes on exercises; absent in older backups.
+    val exerciseNotes: List<ExerciseNoteDto> = emptyList()
 )
 
 @Serializable
@@ -52,7 +54,8 @@ data class ExerciseLogDto(
     val id: Long,
     val sessionId: Long,
     val exerciseId: Int,
-    val orderIndex: Int
+    val orderIndex: Int,
+    val supersetGroup: Int? = null
 )
 
 @Serializable
@@ -84,7 +87,8 @@ data class TemplateExerciseDto(
     val templateId: Long,
     val exerciseId: Int,
     val orderIndex: Int,
-    val note: String? = null
+    val note: String? = null,
+    val supersetGroup: Int? = null
 )
 
 @Serializable
@@ -107,6 +111,13 @@ data class TemplateSetDto(
 data class ExerciseFixedMaxDto(
     val exerciseId: Int,
     val maxKg: Double
+)
+
+@Serializable
+data class ExerciseNoteDto(
+    val exerciseId: Int,
+    val note: String,
+    val updatedMs: Long
 )
 
 @Serializable

@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
+import com.saiyanstrong.data.local.entity.ExerciseNoteEntity
 import com.saiyanstrong.data.mapper.toDomain
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
@@ -31,4 +32,13 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override suspend fun setFixedMaxKg(exerciseId: Int, maxKg: Double?) =
         exerciseDao.updateFixedMax(exerciseId, maxKg)
+
+    override fun getExerciseNotes(): Flow<Map<Int, String>> =
+        exerciseDao.getNotes().map { notes -> notes.associate { it.exerciseId to it.note } }
+
+    override suspend fun setExerciseNote(exerciseId: Int, note: String) {
+        val text = note.trim()
+        if (text.isEmpty()) exerciseDao.deleteNote(exerciseId)
+        else exerciseDao.insertNotes(listOf(ExerciseNoteEntity(exerciseId, text, System.currentTimeMillis())))
+    }
 }

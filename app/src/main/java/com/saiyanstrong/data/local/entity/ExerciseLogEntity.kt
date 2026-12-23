@@ -27,5 +27,7 @@ data class ExerciseLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "session_id") val sessionId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
-    @ColumnInfo(name = "order_index") val orderIndex: Int
+    @ColumnInfo(name = "order_index") val orderIndex: Int,
+    /** v24: neighbours with the same number are a superset. */
+    @ColumnInfo(name = "superset_group") val supersetGroup: Int? = null
 )

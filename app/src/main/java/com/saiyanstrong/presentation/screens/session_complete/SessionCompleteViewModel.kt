@@ -166,7 +166,7 @@ class SessionCompleteViewModel @Inject constructor(
                 name = name,
                 exercises = session.exerciseLogs
                     .sortedBy { it.orderIndex }
-                    .map { log -> TemplateExercise(log.exercise.id, sets = log.sets.map { it.toTemplateSet() }) }
+                    .map { log -> TemplateExercise(log.exercise.id, sets = log.sets.map { it.toTemplateSet() }, supersetGroup = log.supersetGroup) }
             )
             _uiState.update { it.copy(isTemplateSaved = true) }
         }

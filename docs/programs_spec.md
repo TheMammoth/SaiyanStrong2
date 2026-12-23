@@ -1,6 +1,6 @@
 # Programs spec: smarter templates, programs, built-in library, workout extras
 
-Status: accepted, all 6 defaults in section 3. P1 done (v0.111.0, v0.112.0), P2 next. Written 2026-12-23, against v0.110.0 (Room v22).
+Status: accepted, all 6 defaults in section 3. P1 done (v0.111.0, v0.112.0), P2 done (v0.113.0), P3 next. Written 2026-12-23, against v0.110.0 (Room v22).
 
 ## 1. Why
 

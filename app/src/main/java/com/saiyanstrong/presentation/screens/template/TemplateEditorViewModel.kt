@@ -10,6 +10,7 @@ import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.GetExerciseMaxUseCase
+import com.saiyanstrong.domain.util.Supersets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +30,11 @@ data class EditorExercise(
     val note: String = "",
     val sets: List<EditorSet> = emptyList(),
     /** For the kg next to % and RPE targets; null = no max yet. */
-    val maxKg: Double? = null
+    val maxKg: Double? = null,
+    val supersetGroup: Int? = null
 )
+
+internal val editorSupersets = Supersets<EditorExercise>({ it.supersetGroup }, { row, group -> row.copy(supersetGroup = group) })
 
 data class TemplateEditorUiState(
     val isNew: Boolean = true,
@@ -72,8 +76,8 @@ class TemplateEditorViewModel @Inject constructor(
             val exercisesById = exerciseRepository.getAllExercises().first().associateBy { it.id }
             val rows = template?.exercises.orEmpty().mapNotNull { item ->
                 val exercise = exercisesById[item.exerciseId] ?: return@mapNotNull null
-                EditorExercise(exercise, item.note.orEmpty(), item.sets.map { EditorSet(nextKey++, it) }, maxOf(exercise.id))
-            }
+                EditorExercise(exercise, item.note.orEmpty(), item.sets.map { EditorSet(nextKey++, it) }, maxOf(exercise.id), item.supersetGroup)
+            }.let(editorSupersets::clean)
             _uiState.update { it.copy(isLoading = false, name = template?.name.orEmpty(), exercises = rows) }
         }
     }
@@ -96,14 +100,18 @@ class TemplateEditorViewModel @Inject constructor(
         }
     }
 
-    fun onRemoveExercise(exerciseId: Int) = change { it.copy(exercises = it.exercises.filterNot { row -> row.exercise.id == exerciseId }) }
+    fun onRemoveExercise(exerciseId: Int) = change { it.copy(exercises = editorSupersets.clean(it.exercises.filterNot { row -> row.exercise.id == exerciseId })) }
 
-    /** [by] = -1 up, 1 down. */
-    fun onMoveExercise(exerciseId: Int, by: Int) = change { state ->
-        val from = state.exercises.indexOfFirst { it.exercise.id == exerciseId }
-        val to = from + by
-        if (from < 0 || to !in state.exercises.indices) state
-        else state.copy(exercises = state.exercises.toMutableList().apply { add(to, removeAt(from)) })
+    /** [by] = -1 up, 1 down; a superset moves as one. */
+    fun onMoveExercise(exerciseId: Int, by: Int) = changeOrder(exerciseId) { rows, index -> editorSupersets.move(rows, index, by) }
+
+    fun onLinkWithNext(exerciseId: Int) = changeOrder(exerciseId, editorSupersets::linkWithNext)
+
+    fun onUnlink(exerciseId: Int) = changeOrder(exerciseId, editorSupersets::unlink)
+
+    private fun changeOrder(exerciseId: Int, edit: (List<EditorExercise>, Int) -> List<EditorExercise>) = change { state ->
+        val index = state.exercises.indexOfFirst { it.exercise.id == exerciseId }
+        if (index < 0) state else state.copy(exercises = edit(state.exercises, index))
     }
 
     fun onNoteChange(exerciseId: Int, note: String) = changeExercise(exerciseId) { it.copy(note = note) }
@@ -124,7 +132,7 @@ class TemplateEditorViewModel @Inject constructor(
         if (!state.canSave) return
         _uiState.update { it.copy(isSaving = true) }
         val exercises = state.exercises.map { row ->
-            TemplateExercise(row.exercise.id, row.exercise.name, row.note.trim().ifBlank { null }, row.sets.map { it.target })
+            TemplateExercise(row.exercise.id, row.exercise.name, row.note.trim().ifBlank { null }, row.sets.map { it.target }, row.supersetGroup)
         }
         viewModelScope.launch {
             if (state.isNew) templateRepository.saveTemplate(state.name.trim(), exercises)

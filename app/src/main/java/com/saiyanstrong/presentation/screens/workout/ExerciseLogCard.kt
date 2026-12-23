@@ -11,8 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.DropdownMenu
@@ -30,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +50,8 @@ import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.SupersetLabel
+import com.saiyanstrong.presentation.components.supersetBar
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ArmorShape
@@ -64,6 +73,16 @@ internal fun ExerciseLogCard(
     /** The first pending rows, when the workout comes from a template with targets. */
     plannedSets: List<PlannedSet> = emptyList(),
     templateNote: String? = null,
+    /** The user's own note on this exercise. */
+    note: String? = null,
+    isInSuperset: Boolean = false,
+    /** null = not possible here, so the menu leaves it out. */
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    onReplace: (() -> Unit)? = null,
+    onLinkWithNext: (() -> Unit)? = null,
+    onUnlink: (() -> Unit)? = null,
+    onSaveNote: (String) -> Unit = {},
     restTimerSecondsRemaining: Int? = null,
     restTimerTotalSeconds: Int = 90,
     restLabel: String = "1:30",
@@ -91,6 +110,7 @@ internal fun ExerciseLogCard(
 
     var showMenu by remember { mutableStateOf(false) }
     var showRemoveConfirm by remember { mutableStateOf(false) }
+    var showNoteDialog by remember { mutableStateOf(false) }
     var showRestDialog by remember { mutableStateOf(false) }
 
     val accent = LocalSaiyanAccent.current
@@ -98,14 +118,17 @@ internal fun ExerciseLogCard(
         Modifier.fillMaxWidth()
             .clip(ArmorShape)
             .background(Armor)
+            .supersetBar(isInSuperset)
             .border(1.dp, if (pendingCount > 0) accent.copy(alpha = 0.55f) else Hairline, ArmorShape)
     ) {
         // Exercise header
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                if (isInSuperset) SupersetLabel()
                 Text(exerciseLog.exercise.name, style = SaiyanType.Heading, color = TextHigh)
                 templateNote?.let { Text(it, style = SaiyanType.Small, color = TextHigh) }
+                note?.let { Text(it, style = SaiyanType.Small, color = TextMuted) }
                 lastTimeLine(previousSets)?.let {
                     Text(it, style = SaiyanType.Small, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -127,6 +150,13 @@ internal fun ExerciseLogCard(
                             onClick = { showMenu = false; onRecordBarPath() }
                         )
                     }
+                    val choose = { action: () -> Unit -> { showMenu = false; action() } }
+                    MenuItem(if (note == null) "Add note" else "Edit note", Icons.AutoMirrored.Filled.Notes, choose { showNoteDialog = true })
+                    onMoveUp?.let { MenuItem("Move up", Icons.Default.KeyboardArrowUp, choose(it)) }
+                    onMoveDown?.let { MenuItem("Move down", Icons.Default.KeyboardArrowDown, choose(it)) }
+                    onReplace?.let { MenuItem("Replace", Icons.Default.SwapHoriz, choose(it)) }
+                    onLinkWithNext?.let { MenuItem("Superset with next", Icons.Default.Link, choose(it)) }
+                    onUnlink?.let { MenuItem("Remove from superset", Icons.Default.LinkOff, choose(it)) }
                     DropdownMenuItem(
                         text = { Text("Remove exercise", style = SaiyanType.Body, color = Danger) },
                         leadingIcon = { Icon(Icons.Default.Delete, null, tint = Danger, modifier = Modifier.size(20.dp)) },
@@ -144,6 +174,10 @@ internal fun ExerciseLogCard(
                 onConfirm = onRemoveExercise,
                 onDismiss = { showRemoveConfirm = false }
             )
+        }
+
+        if (showNoteDialog) {
+            ExerciseNoteDialog(exerciseLog.exercise.name, note.orEmpty(), onSave = onSaveNote, onDismiss = { showNoteDialog = false })
         }
 
         if (showRestDialog) {
@@ -226,6 +260,13 @@ internal fun ExerciseLogCard(
         }
     }
 }
+
+@Composable
+private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) = DropdownMenuItem(
+    text = { Text(text, style = SaiyanType.Body) },
+    leadingIcon = { Icon(icon, null, tint = TextMuted, modifier = Modifier.size(20.dp)) },
+    onClick = onClick
+)
 
 /** "Last time · 12 Dec: 100×5, 100×5, 105×3" from the previous session's sets, or null. */
 internal fun lastTimeLine(previousSets: List<SetLog>): String? {

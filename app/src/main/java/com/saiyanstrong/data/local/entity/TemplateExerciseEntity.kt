@@ -29,5 +29,7 @@ data class TemplateExerciseEntity(
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
     @ColumnInfo(name = "order_index") val orderIndex: Int,
     /** v23. */
-    val note: String? = null
+    val note: String? = null,
+    /** v24, as in exercise_logs. */
+    @ColumnInfo(name = "superset_group") val supersetGroup: Int? = null
 )

@@ -148,7 +148,8 @@ class SessionRepositoryImpl @Inject constructor(
                 id = logEntity.id,
                 exercise = exercise.toDomain(),
                 sets = sets,
-                orderIndex = logEntity.orderIndex
+                orderIndex = logEntity.orderIndex,
+                supersetGroup = logEntity.supersetGroup
             )
         }
         return toDomain(exerciseLogs)

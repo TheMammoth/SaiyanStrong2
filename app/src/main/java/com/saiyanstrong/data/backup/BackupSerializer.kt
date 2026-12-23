@@ -67,7 +67,8 @@ class BackupSerializer @Inject constructor(
         templateSets = templateDao.getAllTemplateSets().first().map { it.toDto() },
         exerciseFixedMaxes = exerciseDao.getAll().first().mapNotNull { entity ->
             entity.fixedMaxKg?.let { ExerciseFixedMaxDto(entity.id, it) }
-        }
+        },
+        exerciseNotes = exerciseDao.getNotes().first().map { ExerciseNoteDto(it.exerciseId, it.note, it.updatedMs) }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -131,6 +132,10 @@ class BackupSerializer @Inject constructor(
             }
             exerciseDao.clearFixedMaxes()
             payload.exerciseFixedMaxes.forEach { exerciseDao.updateFixedMax(it.exerciseId, it.maxKg) }
+            exerciseDao.deleteAllNotes()
+            exerciseDao.insertNotes(
+                payload.exerciseNotes.map { com.saiyanstrong.data.local.entity.ExerciseNoteEntity(it.exerciseId, it.note, it.updatedMs) }
+            )
         }
         userPreferencesDataStore.setLifetimePowerEarned(payload.lifetimePowerEarned)
         userPreferencesDataStore.setUseFemaleDotsFormula(payload.useFemaleDotsFormula)
@@ -140,8 +145,8 @@ class BackupSerializer @Inject constructor(
     private fun SessionEntity.toDto() = SessionDto(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title)
     private fun SessionDto.toEntity() = SessionEntity(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title)
 
-    private fun ExerciseLogEntity.toDto() = ExerciseLogDto(id, sessionId, exerciseId, orderIndex)
-    private fun ExerciseLogDto.toEntity() = ExerciseLogEntity(id, sessionId, exerciseId, orderIndex)
+    private fun ExerciseLogEntity.toDto() = ExerciseLogDto(id, sessionId, exerciseId, orderIndex, supersetGroup)
+    private fun ExerciseLogDto.toEntity() = ExerciseLogEntity(id, sessionId, exerciseId, orderIndex, supersetGroup)
 
     private fun SetLogEntity.toDto() = SetLogDto(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType, styleId)
     private fun SetLogDto.toEntity() = SetLogEntity(id, exerciseLogId, setNumber, weightKg, reps, rpe, isFailure, volumeKg, timestampMs, setType, styleId)
@@ -149,8 +154,8 @@ class BackupSerializer @Inject constructor(
     private fun TemplateEntity.toDto() = TemplateDto(id, name, createdMs, isFromCoach)
     private fun TemplateDto.toEntity() = TemplateEntity(id, name, createdMs, isFromCoach)
 
-    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex, note)
-    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex, note)
+    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex, note, supersetGroup)
+    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex, note, supersetGroup)
 
     private fun TemplateSetEntity.toDto() = TemplateSetDto(
         id, templateExerciseId, setNumber, setType, repsMin, repsMax, isAmrap, loadMode, targetKg, targetPercent, targetRpe, restSec

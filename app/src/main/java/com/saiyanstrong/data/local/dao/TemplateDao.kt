@@ -14,7 +14,8 @@ data class TemplateExerciseEntry(
     @ColumnInfo(name = "template_id") val templateId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
     val name: String,
-    val note: String?
+    val note: String?,
+    @ColumnInfo(name = "superset_group") val supersetGroup: Int?
 )
 
 @Dao
@@ -23,7 +24,7 @@ interface TemplateDao {
     fun getAll(): Flow<List<TemplateEntity>>
 
     @Query("""
-        SELECT te.id, te.template_id, te.exercise_id, e.name, te.note
+        SELECT te.id, te.template_id, te.exercise_id, e.name, te.note, te.superset_group
         FROM template_exercises te
         INNER JOIN exercises e ON te.exercise_id = e.id
         ORDER BY te.order_index ASC
