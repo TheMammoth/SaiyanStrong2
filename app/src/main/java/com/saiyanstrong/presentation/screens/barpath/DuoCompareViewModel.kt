@@ -7,7 +7,7 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.util.WeightFormatter
-import com.saiyanstrong.util.barpath.BarPathFrameTracker
+import com.saiyanstrong.util.barpath.VideoFrames
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +32,7 @@ class DuoSource @Inject constructor() {
 class DuoClipLoader @Inject constructor(
     private val resultStore: BarPathResultStore,
     private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
-    private val frameTracker: BarPathFrameTracker,
+    private val videoFrames: VideoFrames,
     private val exerciseRepository: ExerciseRepository,
 ) {
     suspend fun load(id: Long): DuoClip? = withContext(Dispatchers.Default) {
@@ -47,7 +47,7 @@ class DuoClipLoader @Inject constructor(
             analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = mass).mapNotNull { it.analysis.metrics }
         }.getOrNull().orEmpty()
         if (reps.isEmpty()) return@withContext null
-        val (w, h) = runCatching { frameTracker.videoDimensions(path) }.getOrDefault(0 to 0)
+        val (w, h) = runCatching { videoFrames.videoDimensions(path) }.getOrDefault(0 to 0)
         val lift = runCatching { exerciseRepository.getExerciseById(record.exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
         val date = record.createdAtMs.takeIf { it > 0 }?.let { SimpleDateFormat("d MMM", Locale.US).format(Date(it)) }
         val label = listOfNotNull(lift, mass.takeIf { it > 0 }?.let { WeightFormatter.format(it) }, date).joinToString(" · ")

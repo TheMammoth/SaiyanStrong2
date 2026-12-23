@@ -25,7 +25,7 @@ dependencies). Not checked with a network proxy on a phone.
 - **Coil**: loads the exercise images above.
 - **WorkManager**: runs the backup and the daily recap check on the phone; it sends nothing itself.
 - **No analytics, no ads, no remote crash reporting.** `CrashReporter` saves the crash on the phone and shows it on the next launch; it's sent only if the user copies it.
-- CameraX, Media3/ExoPlayer, MediaCodec, OpenCV (incl. the bundled TrackerVit model), Room, DataStore, Lottie: on-device only.
+- CameraX, Media3/ExoPlayer, MediaCodec, OpenCV, Room, DataStore, Lottie: on-device only.
 
 ## Videos, frames and fitness data
 - **Videos and frames never leave the phone.** Recording, trimming, tracking (OpenCV) and every

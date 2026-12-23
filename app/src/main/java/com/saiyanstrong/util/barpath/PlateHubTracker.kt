@@ -65,7 +65,6 @@ sealed interface HubTrackResult {
 /**
  * Markerless plate-hub tracker: one fixed template, cut from the reference frame around the tap,
  * matched in every other frame, with hand-held camera motion removed by [CameraMotionCompensator].
- * Replaces [MarkerlessPlateTracker] behind [BarPathVideoTracker].
  *
  *  1. Reference frame = the last frame at or before the tap time (what the paused player shows).
  *     GaussianBlur 5x5, then a (2r+1)² template centred on the tap, r = 0.65 · plateRadiusPx
@@ -86,26 +85,6 @@ sealed interface HubTrackResult {
 class PlateHubTracker @Inject constructor(
     private val frameSource: VideoFrameSource,
 ) : BarPathVideoTracker {
-
-    /**
-     * Adapter for the two-tap-per-rep flow: the BOTTOM tap is the reference and only the rep
-     * window (between the two taps) is decoded. LOST points are linearly interpolated and flagged
-     * [BarPathSample.interpolated]. Failure (incl. OpenCV/codec errors) returns an empty list.
-     */
-    override suspend fun trackRep(
-        videoPath: String,
-        bottom: RepMark,
-        top: RepMark,
-        onProgress: ((Float) -> Unit)?,
-        onSample: ((BarPathSample) -> Unit)?,
-    ): List<BarPathSample> {
-        val loUs = min(bottom.atMs, top.atMs) * 1000
-        val hiUs = max(bottom.atMs, top.atMs) * 1000
-        return track(
-            frames = frameSource.frames(videoPath, startUs = loUs, endUs = hiUs),
-            tap = bottom, spanUs = hiUs - loUs, onProgress = onProgress, onSample = onSample, label = "rep",
-        )
-    }
 
     /** The whole video from one tap: forward and backward from the tap's frame. */
     override suspend fun trackClip(

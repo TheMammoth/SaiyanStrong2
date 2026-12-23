@@ -64,7 +64,7 @@ abstract class RepositoryModule {
     @Binds
     abstract fun bindMilestoneRepository(impl: com.saiyanstrong.data.repository.MilestoneRepositoryImpl): com.saiyanstrong.domain.repository.MilestoneRepository
 
-    /** Offline bar-path tracker: markerless (falls back to colour internally). */
+    /** Offline bar-path tracker. */
     @Binds
     abstract fun bindBarPathVideoTracker(impl: PlateHubTracker): BarPathVideoTracker
 

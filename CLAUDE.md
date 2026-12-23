@@ -141,13 +141,14 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.104.1)
+## What's next (as of 2026-12-23, v0.104.2)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1 done (v0.104.1).
-Next is H2 (old trackers), after Orest has checked H1 on his phone and noted the numbers of a known clip.
+**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1 and H2
+done (v0.104.2). Next is H3 (dead screens and assets), after Orest has compared a known clip's numbers.
+**Then:** `docs/measurement_accuracy_spec.md` (M1–M5, draft), on a new branch `measurement` once housekeeping is in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
@@ -155,6 +156,7 @@ short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
 - H1 (v0.104.1): does Record work without a marker, all the way to a result?
+- H2 (v0.104.2): same numbers as v0.104.1 on the same clip? Saved analyses, Duo and Share still work?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and

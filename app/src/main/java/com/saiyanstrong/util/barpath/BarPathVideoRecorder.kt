@@ -102,10 +102,9 @@ class BarPathVideoRecorder {
         val outputDir = File(context.cacheDir, "bar_path").apply { mkdirs() }
         val outputFile = File(outputDir, "recording_${System.currentTimeMillis()}.mp4")
 
-        // Gyro capture drives OFFLINE shake compensation — it is strictly optional. Registering at
-        // SENSOR_DELAY_FASTEST needs HIGH_SAMPLING_RATE_SENSORS (declared in the manifest on 12+),
-        // but a device that still rejects it (or has no gyro) must NOT block recording. Any failure
-        // here disables shake comp and continues — trackMarker handles a null gyroTimeline.
+        // Gyro capture is strictly optional (nothing reads it yet; kept for camera-motion work). At
+        // SENSOR_DELAY_FASTEST it needs HIGH_SAMPLING_RATE_SENSORS (declared in the manifest on 12+),
+        // but a device that still rejects it (or has no gyro) must NOT block recording.
         try {
             sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
             gyroSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE_UNCALIBRATED)

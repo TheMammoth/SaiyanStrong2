@@ -10,7 +10,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * MediaMetadataRetriever/BarPathFrameTracker both need a real file path, not a content://
+ * MediaMetadataRetriever/VideoFrames both need a real file path, not a content://
  * Uri, so a gallery-picked video is copied into cache first — mirrors the cache-copy
  * pattern SessionShareImageSaver already uses for the opposite direction (file -> share).
  */

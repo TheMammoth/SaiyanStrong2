@@ -27,7 +27,7 @@ import com.saiyanstrong.util.barpath.metersPerPixel
 import com.saiyanstrong.util.barpath.scaleLabel
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.util.SessionShareImageSaver
-import com.saiyanstrong.util.barpath.BarPathFrameTracker
+import com.saiyanstrong.util.barpath.VideoFrames
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetType
@@ -37,8 +37,6 @@ import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.util.barpath.LiveTrackEvent
-import com.saiyanstrong.util.barpath.MarkerColorProfile
-import com.saiyanstrong.util.barpath.VitBarTrackerSupport
 import com.saiyanstrong.util.barpath.MotionEnergyScanner
 import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
 import com.saiyanstrong.domain.util.AutoTrimDetector
@@ -119,8 +117,6 @@ data class BarPathCaptureUiState(
     val lifterFacesRight: Boolean = true,
     /** Bar-path overlay / rep card coloured by speed (true) or one colour. Saved in DataStore. */
     val pathColorBySpeed: Boolean = true,
-    val markerSamplePoint: TapPoint? = null,
-    val colorProfile: MarkerColorProfile? = null,
     /** Playback time (ms) of the first (bottom) mark — used to extract the scale-step still. */
     val markMs: Long? = null,
     /** SCALE step: the plate circle on the reference frame (rep 1's bottom tap), draggable to fix. Its
@@ -224,7 +220,7 @@ data class BarPathCaptureUiState(
 @HiltViewModel
 class BarPathCaptureViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val barPathFrameTracker: BarPathFrameTracker,
+    private val videoFrames: VideoFrames,
     private val barPathVideoImporter: BarPathVideoImporter,
     private val analyzeBarPathUseCase: AnalyzeBarPathUseCase,
     private val barPathRepository: BarPathRepository,
@@ -307,7 +303,7 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         if (_uiState.value.calibrationFrame != null) return
         viewModelScope.launch(Dispatchers.Default) {
-            val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, mark.atMs) }.getOrNull()
+            val frame = runCatching { videoFrames.extractFrameAt(videoPath, mark.atMs) }.getOrNull()
             _uiState.update { it.copy(calibrationFrame = frame) }
         }
     }
@@ -415,7 +411,7 @@ class BarPathCaptureViewModel @Inject constructor(
         autoTrimJob?.cancel()
         _uiState.update { it.copy(isPreparingVideo = true) }
         viewModelScope.launch(Dispatchers.Default) {
-            val (vw, vh) = runCatching { barPathFrameTracker.videoDimensions(path) }.getOrDefault(0 to 0)
+            val (vw, vh) = runCatching { videoFrames.videoDimensions(path) }.getOrDefault(0 to 0)
             val durationMs = timelineThumbnails.durationMs(path)
             _uiState.update {
                 if (vw > 0 && vh > 0) {
@@ -424,7 +420,7 @@ class BarPathCaptureViewModel @Inject constructor(
                         videoWidthPx = vw, videoHeightPx = vh, isPreparingVideo = false,
                         videoDurationMs = durationMs, trimStartMs = 0L, trimEndMs = durationMs,
                         trimThumbnails = emptyList(), isAutoTrimming = false, autoTrimProgress = 0f, trimMessage = null,
-                        markMs = null, colorProfile = null, markerSamplePoint = null,
+                        markMs = null,
                         currentMarks = emptyList()
                     )
                 } else {
@@ -524,9 +520,9 @@ class BarPathCaptureViewModel @Inject constructor(
         val atMs = _uiState.value.let { st ->
             tappedAtMs.coerceIn(st.trimStartMs, if (st.trimEndMs > 0) st.trimEndMs else Long.MAX_VALUE)
         }
-        _uiState.update { it.copy(markerSamplePoint = TapPoint(videoX, videoY), errorMessage = null) }
+        _uiState.update { it.copy(errorMessage = null) }
         viewModelScope.launch(Dispatchers.Default) {
-            val frame = runCatching { barPathFrameTracker.extractFrameAt(videoPath, atMs) }.getOrNull()
+            val frame = runCatching { videoFrames.extractFrameAt(videoPath, atMs) }.getOrNull()
             val state = _uiState.value
             // Circle in VIDEO px (the decoded frame can be smaller than a 4K video) — the same space as
             // the tracker's samples, so the label and the metres maths use one metersPerPixel.
@@ -718,29 +714,6 @@ class BarPathCaptureViewModel @Inject constructor(
             val c = plateCircleDetector.detect(frame, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx)
             onScaleCircleChanged(PlateSelectionUi(c.centerX.toFloat(), c.centerY.toFloat(), (2 * c.radiusPx).toFloat()))
         }
-    }
-
-    /** Averages a small pixel neighborhood around the tap to reduce single-pixel noise. */
-    private fun sampleMarkerColor(frame: Bitmap?, point: TapPoint, radius: Int = 2): MarkerColorProfile? {
-        if (frame == null) return null
-        val cx = point.xPx.toInt().coerceIn(0, frame.width - 1)
-        val cy = point.yPx.toInt().coerceIn(0, frame.height - 1)
-        var sumR = 0L; var sumG = 0L; var sumB = 0L; var count = 0
-        for (dy in -radius..radius) {
-            for (dx in -radius..radius) {
-                val x = cx + dx
-                val y = cy + dy
-                if (x in 0 until frame.width && y in 0 until frame.height) {
-                    val pixel = frame.getPixel(x, y)
-                    sumR += android.graphics.Color.red(pixel)
-                    sumG += android.graphics.Color.green(pixel)
-                    sumB += android.graphics.Color.blue(pixel)
-                    count++
-                }
-            }
-        }
-        if (count == 0) return null
-        return MarkerColorProfile.sample((sumR / count).toInt(), (sumG / count).toInt(), (sumB / count).toInt())
     }
 
     /** SCALE step — restore the circle found at rep 1's bottom tap. */
@@ -1124,7 +1097,7 @@ class BarPathCaptureViewModel @Inject constructor(
                     _uiState.update { it.copy(setType = logged.set.setType) }
                 }
             }
-            val (vw, vh) = runCatching { barPathFrameTracker.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
+            val (vw, vh) = runCatching { videoFrames.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
             _uiState.update {
                 it.copy(
                     step = CaptureStep.PROCESSING, analysisPhase = AnalysisPhase.FINDING_REPS,

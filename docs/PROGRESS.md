@@ -3668,3 +3668,10 @@ _(Claude Code appends here after each completed task)_
   calibration, the live rep session, the lock-on reticle, the high-speed toggle and their tests (about 3,200 lines).
   Gyro recording kept. `Point2D` moved to `ShakeCompensator.kt` (goes in H2). Not tried on a phone, tests not run.
   versionCode 139, versionName 0.104.1.
+
+- [x] Housekeeping H2 — old trackers deleted (v0.104.2; docs/housekeeping_spec.md; no Room change). Gone with their tests:
+  the colour, template, TrackerVit and first markerless trackers, `CameraMotion`, `BarPathVideoDecoder`, `RepSegmenter`,
+  `ConcentricDetector`, `ShakeCompensator`, `trackRep` and the `vittrack` asset. `BarPathFrameTracker` is now `VideoFrames`
+  (size + still frame); `fillGaps` is in `TrackGaps.kt`. Kept: `AnalyzeBarPathUseCase` (replay, share card),
+  `ScaleCorrection` (old saved tracks), `GyroTimeline`. Tests not run, same-clip numbers not compared yet.
+  versionCode 140, versionName 0.104.2.
