@@ -1,0 +1,74 @@
+package com.saiyanstrong.domain.model
+
+import kotlinx.serialization.Serializable
+
+/** DYNAMIC lifts do work; ISOMETRIC holds and CARRY walks don't (shown as "—"), but still count as hard sets. */
+@Serializable
+enum class MechanicsType { DYNAMIC, ISOMETRIC, CARRY }
+
+/**
+ * How the logged weight turns into the load that moves:
+ * - TOTAL: barbell, machine, plate-loaded: the logged weight as is.
+ * - PER_HAND: two dumbbells logged per hand: logged × 2.
+ * - PER_SIDE: one-arm / one-leg work with one weight: logged as is. The user counts both sides in the
+ *   reps (10 per arm = 20 reps), so no extra side factor.
+ * - BODYWEIGHT_PLUS: pull-ups, dips, push-ups, bodyweight core: the user logs bodyweight + added weight,
+ *   so the added part is logged − bodyweight.
+ */
+@Serializable
+enum class LoadMode { TOTAL, PER_HAND, PER_SIDE, BODYWEIGHT_PLUS }
+
+/** Body-profile formula for ROM, where one is reliable. */
+@Serializable
+enum class RomFormula { KNUCKLE_MINUS_PLATE, FOOT_LEVER_042, ARM_LENGTH }
+
+/** Finer muscle list for hard sets per muscle. */
+@Serializable
+enum class Muscle(val label: String) {
+    QUADS("Quads"), HAMSTRINGS("Hamstrings"), GLUTES("Glutes"), ADDUCTORS("Adductors"), CALVES("Calves"),
+    LOWER_BACK("Lower back"), LATS("Lats"), UPPER_BACK("Upper back"), TRAPS("Traps"), CHEST("Chest"),
+    FRONT_DELTS("Front delts"), SIDE_DELTS("Side delts"), REAR_DELTS("Rear delts"), BICEPS("Biceps"),
+    TRICEPS("Triceps"), FOREARMS("Forearms"), ABS("Abs"), OBLIQUES("Obliques"), HIP_FLEXORS("Hip flexors")
+}
+
+/** One entry of assets/exercise_mechanics.json. */
+@Serializable
+data class ExerciseMechanics(
+    val id: Int,
+    val name: String,
+    val type: MechanicsType = MechanicsType.DYNAMIC,
+    val loadMode: LoadMode = LoadMode.TOTAL,
+    /** ROM = ratio × height when nothing better exists. */
+    val defaultRomRatio: Double = 0.0,
+    val romFormula: RomFormula? = null,
+    /** Extra cm added to a body-formula ROM (e.g. the deficit of a deficit deadlift). */
+    val romFormulaExtraCm: Double = 0.0,
+    /** Share of bodyweight that moves the same distance as the load. */
+    val bodyFraction: Double = 0.0,
+    /** Machine / cable / lever lifts: the work is an estimate (sled angles, pulley ratios). */
+    val estimated: Boolean = false,
+    /** Muscle → weight: main muscles 1.0, helpers 0.5. */
+    val muscles: Map<Muscle, Double> = emptyMap()
+)
+
+/** Body measurements in cm (only height is required). The database table comes with W2. */
+data class BodyProfile(
+    val measuredAtMs: Long,
+    val heightCm: Double,
+    val knuckleHeightCm: Double? = null,
+    val shoulderHeightCm: Double? = null,
+    val upperArmCm: Double? = null,
+    val forearmCm: Double? = null,
+    val footLeverCm: Double? = null
+)
+
+enum class RomSource(val label: String) { VIDEO("Video"), TAPE("Tape"), BODY("Body"), DEFAULT("Default") }
+
+data class RomResult(val romCm: Double, val source: RomSource, val estimated: Boolean)
+
+/** Work of one set. [joules] is null when it can't be computed; [missing] says why. */
+data class WorkResult(val joules: Double?, val estimated: Boolean, val missing: WorkMissing? = null) {
+    val kilojoules: Double? get() = joules?.div(1000.0)
+}
+
+enum class WorkMissing { NOT_A_LIFT, NO_ROM, NO_BODYWEIGHT }

@@ -1,0 +1,2055 @@
+[
+ {
+  "id": 1,
+  "name": "Squat (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 2,
+  "name": "Deadlift (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "LOWER_BACK": 1.0,
+   "QUADS": 0.5,
+   "TRAPS": 0.5,
+   "LATS": 0.5,
+   "FOREARMS": 0.5
+  },
+  "romFormula": "KNUCKLE_MINUS_PLATE"
+ },
+ {
+  "id": 3,
+  "name": "Bench Press (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 4,
+  "name": "Overhead Press (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "SIDE_DELTS": 0.5
+  }
+ },
+ {
+  "id": 5,
+  "name": "Front Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5,
+   "UPPER_BACK": 0.5,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 6,
+  "name": "Goblet Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 7,
+  "name": "Bulgarian Split Squat",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5
+  }
+ },
+ {
+  "id": 8,
+  "name": "Hack Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.8,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 9,
+  "name": "Leg Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.15,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 10,
+  "name": "Walking Lunge",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5
+  }
+ },
+ {
+  "id": 11,
+  "name": "Reverse Lunge",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5
+  }
+ },
+ {
+  "id": 12,
+  "name": "Step-Up",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.85,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5
+  }
+ },
+ {
+  "id": 13,
+  "name": "Box Jump",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.95,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5,
+   "CALVES": 0.5
+  }
+ },
+ {
+  "id": 14,
+  "name": "Leg Extension",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.05,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0
+  }
+ },
+ {
+  "id": 15,
+  "name": "Seated Leg Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.05,
+  "estimated": true,
+  "muscles": {
+   "HAMSTRINGS": 1.0
+  }
+ },
+ {
+  "id": 16,
+  "name": "Lying Leg Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.05,
+  "estimated": true,
+  "muscles": {
+   "HAMSTRINGS": 1.0
+  }
+ },
+ {
+  "id": 17,
+  "name": "Standing Calf Raise",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.05,
+  "bodyFraction": 0.97,
+  "estimated": false,
+  "muscles": {
+   "CALVES": 1.0
+  },
+  "romFormula": "FOOT_LEVER_042"
+ },
+ {
+  "id": 18,
+  "name": "Seated Calf Raise",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.05,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "CALVES": 1.0
+  },
+  "romFormula": "FOOT_LEVER_042"
+ },
+ {
+  "id": 19,
+  "name": "Smith Machine Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 20,
+  "name": "Sumo Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 1.0
+  }
+ },
+ {
+  "id": 21,
+  "name": "Single-Leg Press",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.08,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 22,
+  "name": "Glute Bridge",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.1,
+  "bodyFraction": 0.3,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 0.5
+  }
+ },
+ {
+  "id": 23,
+  "name": "Hip Abduction Machine",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.1,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0
+  }
+ },
+ {
+  "id": 24,
+  "name": "Sissy Squat",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.75,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0
+  }
+ },
+ {
+  "id": 25,
+  "name": "Romanian Deadlift (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.45,
+  "estimated": false,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 26,
+  "name": "Sumo Deadlift (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.45,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "ADDUCTORS": 1.0,
+   "QUADS": 0.5,
+   "LOWER_BACK": 0.5,
+   "TRAPS": 0.5
+  }
+ },
+ {
+  "id": 27,
+  "name": "Trap Bar Deadlift",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.55,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 0.5,
+   "LOWER_BACK": 0.5,
+   "TRAPS": 0.5
+  }
+ },
+ {
+  "id": 28,
+  "name": "Stiff-Leg Deadlift",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.24,
+  "bodyFraction": 0.45,
+  "estimated": false,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 29,
+  "name": "Good Morning",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.26,
+  "bodyFraction": 0.45,
+  "estimated": false,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 30,
+  "name": "Hip Thrust",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.12,
+  "bodyFraction": 0.35,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 0.5
+  }
+ },
+ {
+  "id": 31,
+  "name": "Single-Leg Romanian Deadlift",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.45,
+  "estimated": false,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 32,
+  "name": "Kettlebell Swing",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.38,
+  "bodyFraction": 0.2,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 33,
+  "name": "Cable Pull-Through",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.4,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 34,
+  "name": "Back Extension",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "LOWER_BACK": 1.0,
+   "GLUTES": 0.5,
+   "HAMSTRINGS": 0.5
+  }
+ },
+ {
+  "id": 35,
+  "name": "Nordic Hamstring Curl",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.6,
+  "estimated": true,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 36,
+  "name": "Glute Ham Raise",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.55,
+  "estimated": true,
+  "muscles": {
+   "HAMSTRINGS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 37,
+  "name": "Deficit Deadlift",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.35,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "LOWER_BACK": 1.0,
+   "QUADS": 0.5,
+   "TRAPS": 0.5,
+   "LATS": 0.5,
+   "FOREARMS": 0.5
+  },
+  "romFormula": "KNUCKLE_MINUS_PLATE",
+  "romFormulaExtraCm": 5.0
+ },
+ {
+  "id": 38,
+  "name": "Rack Pull",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "LOWER_BACK": 1.0,
+   "GLUTES": 1.0,
+   "TRAPS": 1.0,
+   "HAMSTRINGS": 0.5,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 39,
+  "name": "Snatch-Grip Deadlift",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.37,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "LOWER_BACK": 1.0,
+   "UPPER_BACK": 0.5,
+   "TRAPS": 0.5,
+   "QUADS": 0.5,
+   "FOREARMS": 0.5
+  },
+  "romFormula": "KNUCKLE_MINUS_PLATE",
+  "romFormulaExtraCm": 8.0
+ },
+ {
+  "id": 40,
+  "name": "Block Pull",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.5,
+  "estimated": false,
+  "muscles": {
+   "LOWER_BACK": 1.0,
+   "GLUTES": 1.0,
+   "TRAPS": 1.0,
+   "HAMSTRINGS": 0.5,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 41,
+  "name": "Barbell Hip Thrust",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.12,
+  "bodyFraction": 0.35,
+  "estimated": false,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 0.5
+  }
+ },
+ {
+  "id": 42,
+  "name": "Incline Bench Press (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 43,
+  "name": "Decline Bench Press (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 44,
+  "name": "Bench Press (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 45,
+  "name": "Incline Bench Press (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 46,
+  "name": "Cable Chest Fly",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": true,
+  "muscles": {
+   "CHEST": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 47,
+  "name": "Dumbbell Fly",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.17,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 48,
+  "name": "Pec Deck",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": true,
+  "muscles": {
+   "CHEST": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 49,
+  "name": "Cable Crossover",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": true,
+  "muscles": {
+   "CHEST": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 50,
+  "name": "Push-Up",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.65,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 51,
+  "name": "Close-Grip Bench Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0,
+   "CHEST": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 52,
+  "name": "Dips (Chest)",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.95,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 53,
+  "name": "Landmine Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.03,
+  "estimated": true,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "CHEST": 0.5,
+   "TRICEPS": 0.5
+  }
+ },
+ {
+  "id": 54,
+  "name": "Smith Machine Bench Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 55,
+  "name": "Incline Cable Fly",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": true,
+  "muscles": {
+   "CHEST": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 56,
+  "name": "Overhead Press (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "SIDE_DELTS": 0.5
+  }
+ },
+ {
+  "id": 57,
+  "name": "Arnold Press",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "SIDE_DELTS": 0.5
+  }
+ },
+ {
+  "id": 58,
+  "name": "Push Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "QUADS": 0.5
+  }
+ },
+ {
+  "id": 59,
+  "name": "Lateral Raise (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "SIDE_DELTS": 1.0,
+   "TRAPS": 0.5
+  }
+ },
+ {
+  "id": 60,
+  "name": "Front Raise (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0
+  }
+ },
+ {
+  "id": 61,
+  "name": "Cable Lateral Raise",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.025,
+  "estimated": true,
+  "muscles": {
+   "SIDE_DELTS": 1.0,
+   "TRAPS": 0.5
+  }
+ },
+ {
+  "id": 62,
+  "name": "Face Pull",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "REAR_DELTS": 1.0,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 63,
+  "name": "Upright Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.04,
+  "estimated": false,
+  "muscles": {
+   "SIDE_DELTS": 1.0,
+   "TRAPS": 1.0
+  }
+ },
+ {
+  "id": 64,
+  "name": "Tricep Pushdown",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 65,
+  "name": "Skull Crusher (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 66,
+  "name": "Overhead Tricep Extension",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 67,
+  "name": "Tricep Kickback",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.01,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 68,
+  "name": "Dips (Triceps)",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.95,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0,
+   "CHEST": 0.5
+  }
+ },
+ {
+  "id": 69,
+  "name": "Diamond Push-Up",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.65,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0,
+   "CHEST": 0.5,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 70,
+  "name": "Single-Arm Cable Pushdown",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 71,
+  "name": "Reverse Pec Deck",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "REAR_DELTS": 1.0,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 72,
+  "name": "Pull-Up",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.95,
+  "estimated": false,
+  "muscles": {
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "UPPER_BACK": 0.5
+  },
+  "romFormula": "ARM_LENGTH"
+ },
+ {
+  "id": 73,
+  "name": "Chin-Up",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.95,
+  "estimated": false,
+  "muscles": {
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "UPPER_BACK": 0.5
+  },
+  "romFormula": "ARM_LENGTH"
+ },
+ {
+  "id": 74,
+  "name": "Lat Pulldown Wide",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 75,
+  "name": "Lat Pulldown Close",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 76,
+  "name": "Seated Cable Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 77,
+  "name": "Bent Over Row (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 78,
+  "name": "Pendlay Row (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "LOWER_BACK": 0.5,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 79,
+  "name": "T-Bar Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "LOWER_BACK": 0.5,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 80,
+  "name": "One Arm Row (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 81,
+  "name": "Machine Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 82,
+  "name": "Chest-Supported Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 0.5,
+   "REAR_DELTS": 0.5,
+   "BICEPS": 0.5
+  }
+ },
+ {
+  "id": 83,
+  "name": "Straight-Arm Pulldown",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "LATS": 1.0
+  }
+ },
+ {
+  "id": 84,
+  "name": "Dumbbell Pullover",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "LATS": 1.0,
+   "CHEST": 0.5
+  }
+ },
+ {
+  "id": 85,
+  "name": "Incline Dumbbell Row",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 0.5,
+   "REAR_DELTS": 0.5,
+   "BICEPS": 0.5
+  }
+ },
+ {
+  "id": 86,
+  "name": "Curl (Barbell)",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 87,
+  "name": "Curl (Dumbbell)",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 88,
+  "name": "Hammer Curl",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 89,
+  "name": "Preacher Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 90,
+  "name": "Incline Dumbbell Curl",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 91,
+  "name": "Cable Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": true,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 92,
+  "name": "Concentration Curl",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 93,
+  "name": "Spider Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 94,
+  "name": "Reverse Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 95,
+  "name": "Zottman Curl",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 96,
+  "name": "Machine Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": true,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 97,
+  "name": "Rope Hammer Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": true,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 98,
+  "name": "Ab Wheel Rollout",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.4,
+  "estimated": true,
+  "muscles": {
+   "ABS": 1.0,
+   "LATS": 0.5
+  }
+ },
+ {
+  "id": 99,
+  "name": "Cable Crunch",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.25,
+  "estimated": true,
+  "muscles": {
+   "ABS": 1.0
+  }
+ },
+ {
+  "id": 100,
+  "name": "Hanging Leg Raise",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.35,
+  "bodyFraction": 0.3,
+  "estimated": false,
+  "muscles": {
+   "ABS": 1.0,
+   "HIP_FLEXORS": 0.5
+  }
+ },
+ {
+  "id": 101,
+  "name": "Captain's Chair Leg Raise",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.3,
+  "estimated": false,
+  "muscles": {
+   "ABS": 1.0,
+   "HIP_FLEXORS": 0.5
+  }
+ },
+ {
+  "id": 102,
+  "name": "Decline Sit-Up",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.4,
+  "estimated": false,
+  "muscles": {
+   "ABS": 1.0,
+   "HIP_FLEXORS": 0.5
+  }
+ },
+ {
+  "id": 103,
+  "name": "Russian Twist",
+  "type": "ISOMETRIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 104,
+  "name": "Decline Crunch",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.35,
+  "estimated": false,
+  "muscles": {
+   "ABS": 1.0
+  }
+ },
+ {
+  "id": 105,
+  "name": "Dragon Flag",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.6,
+  "estimated": true,
+  "muscles": {
+   "ABS": 1.0,
+   "HIP_FLEXORS": 0.5
+  }
+ },
+ {
+  "id": 106,
+  "name": "Pallof Press",
+  "type": "ISOMETRIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 107,
+  "name": "Landmine Twist",
+  "type": "ISOMETRIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 108,
+  "name": "Oblique Crunch",
+  "type": "DYNAMIC",
+  "loadMode": "BODYWEIGHT_PLUS",
+  "defaultRomRatio": 0.1,
+  "bodyFraction": 0.3,
+  "estimated": true,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 109,
+  "name": "Weighted Plank",
+  "type": "ISOMETRIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "ABS": 1.0,
+   "OBLIQUES": 0.5
+  }
+ },
+ {
+  "id": 110,
+  "name": "Weighted Side Plank",
+  "type": "ISOMETRIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 111,
+  "name": "Power Clean",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.67,
+  "bodyFraction": 0.5,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "TRAPS": 1.0,
+   "QUADS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 112,
+  "name": "Clean and Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 1.0,
+  "bodyFraction": 0.5,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "FRONT_DELTS": 1.0,
+   "TRAPS": 0.5,
+   "TRICEPS": 0.5,
+   "QUADS": 0.5
+  }
+ },
+ {
+  "id": 113,
+  "name": "Thruster",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.65,
+  "bodyFraction": 0.8,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5
+  }
+ },
+ {
+  "id": 114,
+  "name": "Farmer's Walk",
+  "type": "CARRY",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "FOREARMS": 1.0,
+   "TRAPS": 1.0,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 115,
+  "name": "Turkish Get-Up",
+  "type": "CARRY",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "OBLIQUES": 1.0,
+   "ABS": 0.5,
+   "FRONT_DELTS": 0.5,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 116,
+  "name": "Box Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 117,
+  "name": "Pause Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "ADDUCTORS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 118,
+  "name": "Pin Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.1,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 119,
+  "name": "Floor Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0,
+  "estimated": false,
+  "muscles": {
+   "CHEST": 1.0,
+   "TRICEPS": 1.0,
+   "FRONT_DELTS": 0.5
+  }
+ },
+ {
+  "id": 120,
+  "name": "Rope Pushdown",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 121,
+  "name": "V-Bar Pushdown",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 122,
+  "name": "Rope Face Pull",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "REAR_DELTS": 1.0,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 123,
+  "name": "Rear Delt Fly",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.03,
+  "estimated": false,
+  "muscles": {
+   "REAR_DELTS": 1.0,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 124,
+  "name": "Barbell Shrug",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.045,
+  "bodyFraction": 0.1,
+  "estimated": false,
+  "muscles": {
+   "TRAPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 125,
+  "name": "Dumbbell Shrug",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.045,
+  "bodyFraction": 0.1,
+  "estimated": false,
+  "muscles": {
+   "TRAPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 126,
+  "name": "Behind-the-Neck Pulldown",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 127,
+  "name": "Close-Grip Cable Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 128,
+  "name": "Meadows Row",
+  "type": "DYNAMIC",
+  "loadMode": "PER_SIDE",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0.02,
+  "estimated": true,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "LATS": 1.0,
+   "BICEPS": 0.5,
+   "REAR_DELTS": 0.5
+  }
+ },
+ {
+  "id": 129,
+  "name": "Wide-Grip Seated Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.22,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "UPPER_BACK": 1.0,
+   "REAR_DELTS": 0.5,
+   "LATS": 0.5
+  }
+ },
+ {
+  "id": 130,
+  "name": "Reverse Cable Fly",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "REAR_DELTS": 1.0,
+   "UPPER_BACK": 0.5
+  }
+ },
+ {
+  "id": 131,
+  "name": "EZ Bar Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 132,
+  "name": "Cross-Body Hammer Curl",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 133,
+  "name": "Reverse Barbell Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 1.0
+  }
+ },
+ {
+  "id": 134,
+  "name": "High Cable Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": true,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 135,
+  "name": "Machine Preacher Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.01,
+  "estimated": true,
+  "muscles": {
+   "BICEPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 136,
+  "name": "Smith Machine Shoulder Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "SIDE_DELTS": 0.5
+  }
+ },
+ {
+  "id": 137,
+  "name": "Cable Front Raise",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.33,
+  "bodyFraction": 0.05,
+  "estimated": true,
+  "muscles": {
+   "FRONT_DELTS": 1.0
+  }
+ },
+ {
+  "id": 138,
+  "name": "Upright Cable Row",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.25,
+  "bodyFraction": 0.04,
+  "estimated": true,
+  "muscles": {
+   "SIDE_DELTS": 1.0,
+   "TRAPS": 1.0
+  }
+ },
+ {
+  "id": 139,
+  "name": "Cable Overhead Tricep Extension",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 140,
+  "name": "Barbell Overhead Tricep Extension",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.18,
+  "bodyFraction": 0.02,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 141,
+  "name": "Dumbbell Kickback",
+  "type": "DYNAMIC",
+  "loadMode": "PER_HAND",
+  "defaultRomRatio": 0.15,
+  "bodyFraction": 0.01,
+  "estimated": false,
+  "muscles": {
+   "TRICEPS": 1.0
+  }
+ },
+ {
+  "id": 142,
+  "name": "Behind-the-Neck Press",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.05,
+  "estimated": false,
+  "muscles": {
+   "FRONT_DELTS": 1.0,
+   "TRICEPS": 0.5,
+   "SIDE_DELTS": 0.5
+  }
+ },
+ {
+  "id": 143,
+  "name": "Trap Bar Shrug",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.045,
+  "bodyFraction": 0.1,
+  "estimated": false,
+  "muscles": {
+   "TRAPS": 1.0,
+   "FOREARMS": 0.5
+  }
+ },
+ {
+  "id": 144,
+  "name": "Hack Machine Calf Raise",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.05,
+  "bodyFraction": 0.97,
+  "estimated": true,
+  "muscles": {
+   "CALVES": 1.0
+  },
+  "romFormula": "FOOT_LEVER_042"
+ },
+ {
+  "id": 145,
+  "name": "Donkey Calf Raise",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.05,
+  "bodyFraction": 0.97,
+  "estimated": false,
+  "muscles": {
+   "CALVES": 1.0
+  },
+  "romFormula": "FOOT_LEVER_042"
+ },
+ {
+  "id": 146,
+  "name": "Pendulum Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0.8,
+  "estimated": true,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 0.5
+  }
+ },
+ {
+  "id": 147,
+  "name": "Zercher Squat",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.32,
+  "bodyFraction": 0.8,
+  "estimated": false,
+  "muscles": {
+   "QUADS": 1.0,
+   "GLUTES": 1.0,
+   "UPPER_BACK": 0.5,
+   "ABS": 0.5
+  }
+ },
+ {
+  "id": 148,
+  "name": "Snatch",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 1.0,
+  "bodyFraction": 0.6,
+  "estimated": true,
+  "muscles": {
+   "GLUTES": 1.0,
+   "HAMSTRINGS": 1.0,
+   "TRAPS": 1.0,
+   "QUADS": 0.5,
+   "FRONT_DELTS": 0.5,
+   "LOWER_BACK": 0.5
+  }
+ },
+ {
+  "id": 149,
+  "name": "Jefferson Curl",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.2,
+  "bodyFraction": 0.45,
+  "estimated": true,
+  "muscles": {
+   "LOWER_BACK": 1.0,
+   "HAMSTRINGS": 0.5
+  }
+ },
+ {
+  "id": 150,
+  "name": "Cable Pullover",
+  "type": "DYNAMIC",
+  "loadMode": "TOTAL",
+  "defaultRomRatio": 0.3,
+  "bodyFraction": 0,
+  "estimated": true,
+  "muscles": {
+   "LATS": 1.0,
+   "CHEST": 0.5
+  }
+ }
+]

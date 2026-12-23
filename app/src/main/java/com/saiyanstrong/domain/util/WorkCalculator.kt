@@ -1,0 +1,108 @@
+package com.saiyanstrong.domain.util
+
+import com.saiyanstrong.domain.model.BodyProfile
+import com.saiyanstrong.domain.model.ExerciseMechanics
+import com.saiyanstrong.domain.model.LoadMode
+import com.saiyanstrong.domain.model.MechanicsType
+import com.saiyanstrong.domain.model.Muscle
+import com.saiyanstrong.domain.model.RomFormula
+import com.saiyanstrong.domain.model.RomResult
+import com.saiyanstrong.domain.model.RomSource
+import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.WorkMissing
+import com.saiyanstrong.domain.model.WorkResult
+
+/**
+ * Physical work instead of tonnage (docs/work_metric_spec.md). Per rep, lifting phase only:
+ *   work = (externalLoad + bodyFraction × bodyweight) × g × ROM
+ * so a 200 kg calf raise no longer "beats" a 200 kg squat.
+ */
+object WorkCalculator {
+
+    const val G = 9.81
+    /** Default plate radius for the deadlift body formula (a 45 cm plate). */
+    const val PLATE_RADIUS_CM = 22.5
+    /** RPE from which a set counts as hard (RIR ≤ 3). */
+    const val HARD_RPE = 7f
+    /** Video ROM = median of the last this-many good analyses. */
+    const val VIDEO_ROM_SAMPLES = 5
+
+    /**
+     * ROM in this order: Video (median of the last [VIDEO_ROM_SAMPLES] GREEN/AMBER analyses, newest
+     * first in [videoRomsCm]) → Tape (measured by the user) → Body (profile formula) → Default
+     * (ratio × height). Null when there's nothing to go on (no video/tape and no height).
+     */
+    fun resolveRom(
+        mechanics: ExerciseMechanics,
+        bodyProfile: BodyProfile?,
+        tapeRomCm: Double?,
+        videoRomsCm: List<Double>
+    ): RomResult? {
+        val video = videoRomsCm.filter { it > 0.0 }.take(VIDEO_ROM_SAMPLES)
+        if (video.isNotEmpty()) return RomResult(median(video), RomSource.VIDEO, estimated = false)
+        if (tapeRomCm != null && tapeRomCm > 0.0) return RomResult(tapeRomCm, RomSource.TAPE, estimated = false)
+        bodyRom(mechanics, bodyProfile)?.let { return RomResult(it, RomSource.BODY, estimated = false) }
+        val height = bodyProfile?.heightCm ?: return null
+        if (mechanics.defaultRomRatio <= 0.0) return null
+        return RomResult(mechanics.defaultRomRatio * height, RomSource.DEFAULT, estimated = true)
+    }
+
+    private fun bodyRom(mechanics: ExerciseMechanics, profile: BodyProfile?): Double? {
+        profile ?: return null
+        val rom = when (mechanics.romFormula) {
+            RomFormula.KNUCKLE_MINUS_PLATE -> profile.knuckleHeightCm?.let { it - PLATE_RADIUS_CM }
+            RomFormula.FOOT_LEVER_042 -> profile.footLeverCm?.let { 0.42 * it }
+            RomFormula.ARM_LENGTH -> {
+                val upper = profile.upperArmCm; val fore = profile.forearmCm
+                if (upper != null && fore != null) upper + fore else null
+            }
+            null -> null
+        } ?: return null
+        return (rom + mechanics.romFormulaExtraCm).takeIf { it > 0.0 }
+    }
+
+    /**
+     * Work of one set in joules. "—" (null joules) for holds and carries, or when ROM or (where the
+     * body moves or the load includes it) bodyweight is missing.
+     */
+    fun workForSet(set: SetLog, mechanics: ExerciseMechanics, bodyweightKg: Double?, rom: RomResult?): WorkResult {
+        if (mechanics.type != MechanicsType.DYNAMIC) return WorkResult(null, estimated = false, missing = WorkMissing.NOT_A_LIFT)
+        rom ?: return WorkResult(null, estimated = false, missing = WorkMissing.NO_ROM)
+        val needsBodyweight = mechanics.bodyFraction > 0.0 || mechanics.loadMode == LoadMode.BODYWEIGHT_PLUS
+        if (needsBodyweight && (bodyweightKg == null || bodyweightKg <= 0.0)) {
+            return WorkResult(null, estimated = false, missing = WorkMissing.NO_BODYWEIGHT)
+        }
+        val bodyweight = bodyweightKg ?: 0.0
+        val movingKg = (externalLoadKg(set.weightKg, mechanics.loadMode, bodyweight) + mechanics.bodyFraction * bodyweight)
+            .coerceAtLeast(0.0)
+        val joules = movingKg * G * (rom.romCm / 100.0) * set.reps
+        return WorkResult(joules, estimated = mechanics.estimated || rom.estimated)
+    }
+
+    /** The weight that moves, from the logged weight (see [LoadMode]). */
+    internal fun externalLoadKg(loggedKg: Double, mode: LoadMode, bodyweightKg: Double): Double = when (mode) {
+        LoadMode.TOTAL, LoadMode.PER_SIDE -> loggedKg
+        LoadMode.PER_HAND -> loggedKg * 2
+        // Logged as bodyweight + added; a 0 means "just bodyweight" (nothing added).
+        LoadMode.BODYWEIGHT_PLUS -> if (loggedKg <= 0.0) 0.0 else loggedKg - bodyweightKg
+    }
+
+    /** A set is hard at RPE ≥ 7; without RPE, every set except a warm-up counts. */
+    fun isHardSet(set: SetLog): Boolean = set.rpe?.let { it >= HARD_RPE } ?: (set.setType != SetType.WARMUP)
+
+    /** Hard sets per muscle: each hard set adds the exercise's muscle weights (main 1.0, helper 0.5). */
+    fun hardSetsByMuscle(sets: List<Pair<SetLog, ExerciseMechanics>>): Map<Muscle, Double> {
+        val totals = mutableMapOf<Muscle, Double>()
+        sets.filter { isHardSet(it.first) }.forEach { (_, mechanics) ->
+            mechanics.muscles.forEach { (muscle, weight) -> totals[muscle] = (totals[muscle] ?: 0.0) + weight }
+        }
+        return totals.entries.sortedByDescending { it.value }.associate { it.key to it.value }
+    }
+
+    private fun median(values: List<Double>): Double {
+        val sorted = values.sorted()
+        val mid = sorted.size / 2
+        return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
+    }
+}

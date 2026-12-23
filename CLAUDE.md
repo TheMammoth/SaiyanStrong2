@@ -4049,6 +4049,22 @@ _(Claude Code appends here after each completed task)_
   best set (Epley). Tests written, NOT run: ExerciseChartsTest (3). Build only verified.
 - [x] Release v0.92.0. versionCode 126, versionName 0.92.0.
 
+- [x] W1 — Work (kJ) foundation (docs/work_metric_spec.md; no UI, no Room change). W0 decisions: Power Level
+  stays on tonnage (Q1 = A); dumbbells logged per hand (PER_HAND = ×2); unilateral work logs both sides in
+  the reps (PER_SIDE = weight as is, no side factor); bodyweight lifts logged as bodyweight + added
+  (BODYWEIGHT_PLUS: added = logged − logged bodyweight, 0 = just bodyweight); a finer `Muscle` list (19).
+  New `assets/exercise_mechanics.json` (all 150 exercises by id: type DYNAMIC/ISOMETRIC/CARRY, loadMode,
+  defaultRomRatio, romFormula KNUCKLE_MINUS_PLATE / FOOT_LEVER_042 / ARM_LENGTH (+ romFormulaExtraCm:
+  deficit 5, snatch grip 8), bodyFraction, estimated for machines/cables/levers, muscle weights 1.0/0.5).
+  Generated from a value table (scratchpad gen_mechanics.py), editable by hand. `domain/model/
+  ExerciseMechanics.kt` (+ BodyProfile model, RomSource/RomResult, WorkResult/WorkMissing),
+  `MechanicsRepository` + `MechanicsRepositoryImpl` (asset parsed once, cached). Pure `domain/util/
+  WorkCalculator`: `resolveRom` (Video median of last 5 → Tape → Body → Default ratio × height),
+  `workForSet` ((load + bodyFraction × bw) × 9.81 × ROM × reps; holds/carries/missing → null + reason),
+  `isHardSet` (RPE ≥ 7, else any non-warm-up), `hardSetsByMuscle`. Tests written, NOT run:
+  WorkCalculatorTest (6, incl. the spec's 8.2 / 5.2 / 2.2 kJ example). Build only verified.
+- [x] Release v0.93.0 (W1, nothing visible yet). versionCode 127, versionName 0.93.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

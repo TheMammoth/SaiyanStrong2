@@ -67,4 +67,7 @@ abstract class RepositoryModule {
     /** Offline bar-path tracker: markerless (falls back to colour internally). */
     @Binds
     abstract fun bindBarPathVideoTracker(impl: PlateHubTracker): BarPathVideoTracker
+
+    @Binds
+    abstract fun bindMechanicsRepository(impl: com.saiyanstrong.data.repository.MechanicsRepositoryImpl): com.saiyanstrong.domain.repository.MechanicsRepository
 }
