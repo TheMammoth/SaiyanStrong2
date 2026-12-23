@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -50,7 +49,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
@@ -185,57 +183,6 @@ fun BarPathTrackPlaybackContent(
             )
         }
     }
-}
-
-/**
- * Which tracked sample corresponds to a given playback time: the latest sample at or before
- * [playbackMs]. -1 for an empty list; clamped to 0 before the first sample. Pure/unit-tested.
- */
-internal fun currentSampleIndex(samples: List<BarPathSample>, playbackMs: Long): Int {
-    if (samples.isEmpty()) return -1
-    return samples.indexOfLast { it.timestampMs <= playbackMs }.coerceAtLeast(0)
-}
-
-/**
- * Moving-average smoothing of the tracked positions for a clean DRAWN trail (raw per-frame points
- * are inherently jittery). Index-aligned to [samples]; display only — the analysis smooths the raw
- * samples separately (Savitzky-Golay). A short series is returned unchanged. Pure/unit-tested.
- */
-internal fun smoothedPathPoints(samples: List<BarPathSample>, window: Int = 9): List<Pair<Double, Double>> {
-    if (samples.size < 3 || window <= 1) return samples.map { it.xPx to it.yPx }
-    val half = window / 2
-    return samples.indices.map { i ->
-        var sx = 0.0; var sy = 0.0; var n = 0
-        for (j in (i - half)..(i + half)) {
-            if (j in samples.indices) { sx += samples[j].xPx; sy += samples[j].yPx; n++ }
-        }
-        (sx / n) to (sy / n)
-    }
-}
-
-/** Source crop for the placement magnifier loupe, in bitmap pixels (integer offset + size). */
-internal data class LoupeSrc(val x: Int, val y: Int, val size: Int)
-
-/**
- * The square region of the paused frame to magnify in the loupe: a [loupePx]/[zoom]-sized window
- * centred on the box centre ([centerX], [centerY] in bitmap px), shifted (not shrunk) to stay
- * inside the [bitmapW]×[bitmapH] bitmap so it never reads out of bounds near an edge. Null for a
- * degenerate bitmap. Pure/unit-tested; the Compose drawImage src→dst is the shell.
- */
-internal fun loupeSource(
-    centerX: Double,
-    centerY: Double,
-    bitmapW: Int,
-    bitmapH: Int,
-    loupePx: Int,
-    zoom: Float
-): LoupeSrc? {
-    if (bitmapW <= 0 || bitmapH <= 0 || loupePx <= 0 || zoom <= 0f) return null
-    val src = (loupePx / zoom).toInt().coerceIn(1, minOf(bitmapW, bitmapH))
-    val half = src / 2.0
-    val x = (centerX - half).toInt().coerceIn(0, bitmapW - src)
-    val y = (centerY - half).toInt().coerceIn(0, bitmapH - src)
-    return LoupeSrc(x, y, src)
 }
 
 /**

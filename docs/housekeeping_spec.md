@@ -1,6 +1,6 @@
 # Housekeeping spec: remove old video code, split big files, stop APK pile-up
 
-Status: decisions in section 3 accepted as the defaults. H1 (v0.104.1) and H2 (v0.104.2) done, H3–H5 to do. Written 2026-12-23, against v0.104.0.
+Status: decisions in section 3 accepted as the defaults. H1 (v0.104.1), H2 (v0.104.2) and H3 (v0.104.3) done, H4–H5 to do. Written 2026-12-23, against v0.104.0.
 
 ## 1. Why
 

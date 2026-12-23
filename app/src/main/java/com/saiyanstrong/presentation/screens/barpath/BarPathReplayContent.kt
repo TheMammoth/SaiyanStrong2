@@ -312,39 +312,3 @@ internal fun computeFittedVideoRect(containerW: Float, containerH: Float, videoW
         FittedRect((containerW - w) / 2f, 0f, w, containerH)
     }
 }
-
-private val VELOCITY_ANCHORS = listOf(
-    0.2f to 0xFFFF0000.toInt(), // red
-    0.4f to 0xFFFFA500.toInt(), // orange
-    0.6f to 0xFFFFFF00.toInt(), // yellow
-    0.8f to 0xFF00FF00.toInt()  // green
-)
-
-/**
- * Smooth velocity→colour mapping (opaque ARGB): red (slow / sticking) → orange → yellow → green
- * (fast / explosive), linearly interpolated between the band anchors rather than hard-switching.
- */
-internal fun velocityColorArgb(velocityMps: Float): Int {
-    val v = velocityMps
-    if (v <= VELOCITY_ANCHORS.first().first) return VELOCITY_ANCHORS.first().second
-    if (v >= VELOCITY_ANCHORS.last().first) return VELOCITY_ANCHORS.last().second
-    for (i in 0 until VELOCITY_ANCHORS.size - 1) {
-        val (v0, c0) = VELOCITY_ANCHORS[i]
-        val (v1, c1) = VELOCITY_ANCHORS[i + 1]
-        if (v in v0..v1) {
-            val t = (v - v0) / (v1 - v0)
-            return lerpArgb(c0, c1, t)
-        }
-    }
-    return VELOCITY_ANCHORS.last().second
-}
-
-private fun lerpArgb(a: Int, b: Int, t: Float): Int {
-    val tt = t.coerceIn(0f, 1f)
-    fun ch(shift: Int): Int {
-        val ca = (a shr shift) and 0xFF
-        val cb = (b shr shift) and 0xFF
-        return (ca + ((cb - ca) * tt)).toInt().coerceIn(0, 255)
-    }
-    return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
-}

@@ -3675,3 +3675,10 @@ _(Claude Code appends here after each completed task)_
   (size + still frame); `fillGaps` is in `TrackGaps.kt`. Kept: `AnalyzeBarPathUseCase` (replay, share card),
   `ScaleCorrection` (old saved tracks), `GyroTimeline`. Tests not run, same-clip numbers not compared yet.
   versionCode 140, versionName 0.104.2.
+
+- [x] Housekeeping H3 — dead screens and assets (v0.104.3; docs/housekeeping_spec.md; no Room change). Deleted the old
+  `screens/visualizer/`, `assets/anatomy` (33 MB), `TelemetryLog`, unused helpers in the playback and replay files (+ tests),
+  unused UI pieces (`saiyanGlowBorder`, `scanlineTexture`, `WeightKnobButton`, `SetTypeSheet`) and the Lottie library (the
+  `lottie_asset` column stays). Debug APK 107.8 → 73.6 MB. After H2 Orest saw matching numbers but a slightly different
+  path; the tracking code is unchanged since v0.104.0, so the tap spot is the likely cause (not confirmed). Tests not run.
+  versionCode 141, versionName 0.104.3.

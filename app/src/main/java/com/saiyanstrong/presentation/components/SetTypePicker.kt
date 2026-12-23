@@ -7,29 +7,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.saiyanstrong.domain.model.SetType
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.GiOrange
@@ -75,32 +70,6 @@ fun SetTypeChip(type: SetType, onClick: () -> Unit, modifier: Modifier = Modifie
         color = if (type == SetType.WORK) TextMuted else GiOrange,
         modifier = modifier.clip(ChipShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp)
     )
-}
-
-/** Bottom sheet to pick a set type. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SetTypeSheet(current: SetType, onSelect: (SetType) -> Unit, onDismiss: () -> Unit) {
-    val accent = LocalSaiyanAccent.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Armor) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("SET TYPE", style = SaiyanType.Title, color = TextHigh, modifier = Modifier.padding(bottom = 8.dp))
-            SetType.entries.forEach { type ->
-                val on = type == current
-                Text(
-                    type.label,
-                    style = SaiyanType.Body.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
-                    color = if (on) accent else TextHigh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ChipShape)
-                        .background(if (on) accent.copy(alpha = 0.12f) else Color.Transparent)
-                        .clickable { onSelect(type) }
-                        .padding(horizontal = 12.dp, vertical = 14.dp)
-                )
-            }
-        }
-    }
 }
 
 /** Gold "PR" badge (gold = an achievement, whatever the stage colour). */

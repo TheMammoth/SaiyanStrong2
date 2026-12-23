@@ -38,11 +38,6 @@ import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
 
-private val ROUTES_WITHOUT_BOTTOM_NAV = setOf(
-    Screen.ActiveWorkout.route,
-    "session_complete"   // prefix match below
-)
-
 @Composable
 fun NavGraph() {
     val navController = rememberNavController()

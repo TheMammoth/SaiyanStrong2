@@ -39,8 +39,8 @@ android {
         applicationId = "com.saiyanstrong"
         minSdk = 26
         targetSdk = 35
-        versionCode = 140
-        versionName = "0.104.2"
+        versionCode = 141
+        versionName = "0.104.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -168,7 +168,6 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
 
-    implementation(libs.lottie.compose)
     implementation(libs.coil.compose)
 
     implementation(libs.kotlinx.coroutines.android)

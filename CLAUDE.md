@@ -76,7 +76,7 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
   physics, signal smoothing, rep detection, work and ROM, stickman kinematics, joint demand, recaps).
 - `presentation/` — `theme/`, `components/` (`SaiyanKit.kt` and shared UI), `navigation/` (`NavGraph`,
   `Screen.kt`, `SaiyanBottomBar`), `screens/<feature>/` (home, workout, session_complete, history, exercises,
-  week, body, biomechanics, barpath, recaps, coach, settings, onboarding; `visualizer/` is dormant).
+  week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
 - `util/` — formatters, updater, share saver, sounds, notifications. `util/barpath/` = video analysis
   (`PlateHubTracker`, `CameraMotionCompensator`, `PlateCircleDetector`, `BarPathTrackingRunner`, decoder).
 - `assets/` — `exercise_mechanics.json`, `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`.
@@ -141,13 +141,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.104.2)
+## What's next (as of 2026-12-23, v0.104.3)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1 and H2
-done (v0.104.2). Next is H3 (dead screens and assets), after Orest has compared a known clip's numbers.
+**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1–H3
+done (v0.104.3). Next is H4 (split the files over 500 lines), then H5 (APKs out of the repo).
 **Then:** `docs/measurement_accuracy_spec.md` (M1–M5, draft), on a new branch `measurement` once housekeeping is in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
@@ -156,7 +156,8 @@ short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
 - H1 (v0.104.1): does Record work without a marker, all the way to a result?
-- H2 (v0.104.2): same numbers as v0.104.1 on the same clip? Saved analyses, Duo and Share still work?
+- H2 (v0.104.2): numbers match, but the path looked slightly different to Orest. Tap spot? Analyse one clip twice to compare.
+- H3 (v0.104.3): do all main screens open, and does one video analysis work end to end?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
@@ -177,14 +178,13 @@ short plan and the user's OK first.
 - Joint demand for sumo and bench needs a front view.
 
 **Cleanup, ask first**
-- `BarPathTrackPlaybackContent.kt`: `currentSampleIndex`, `smoothedPathPoints`, `loupeSource` and their tests look unused.
 - The claude-flow (ruflo) toolkit was removed from `.claude/` on 2026-12-23 (backup: `.claude/claude-flow-backup.zip`).
   Its `cmd /c` hooks were the likely source of the empty junk files named after code fragments; if new ones
   still appear, delete them if they're empty and tell Orest.
 
 ## Release rules
 
-- **Updates must never pile up on the phone.** Every release APK is ~100 MB and the in-app
+- **Updates must never pile up on the phone.** Every release APK is ~75 MB and the in-app
   updater saves it to `cache/updates/`. Keep `UpdateInstaller.clearDownloadedUpdates()` called
   both before each download and in `SaiyanStrongApp.onCreate()`. If the updater, the APK file
   name or its folder ever changes, the cleanup must change with it (fixed in v0.89.1 after
