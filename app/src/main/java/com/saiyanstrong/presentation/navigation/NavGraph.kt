@@ -269,7 +269,8 @@ fun NavGraph() {
                         navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId, styleId))
                     },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
-                    onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) }
+                    onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
+                    onOpenExercise = { navController.navigate(Screen.ExerciseDetail.createRoute(it)) }
                 )
             }
 

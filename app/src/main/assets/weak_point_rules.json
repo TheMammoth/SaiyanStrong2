@@ -1,0 +1,46 @@
+{
+  "lowBelow": 0.35,
+  "topAbove": 0.70,
+  "rules": [
+    { "lift": "Squat", "exerciseId": 1, "zones": ["LOW"], "accessories": [
+      { "id": 117, "name": "Pause Squat", "reason": "Builds strength out of the bottom without a bounce." },
+      { "id": 5, "name": "Front Squat", "reason": "Trains the quads hard in a deep, upright position." },
+      { "id": 9, "name": "Leg Press", "reason": "Adds deep leg work without tiring the back." } ] },
+    { "lift": "Squat", "exerciseId": 1, "zones": ["MIDDLE", "TOP"], "joint": "HIPS", "accessories": [
+      { "id": 29, "name": "Good Morning", "reason": "Trains the hips and back with the bar in the same place." },
+      { "id": 25, "name": "Romanian Deadlift (Barbell)", "reason": "Loads the glutes and hamstrings while the hips straighten." },
+      { "id": 30, "name": "Hip Thrust", "reason": "Trains the glutes hardest near the top." } ] },
+    { "lift": "Squat", "exerciseId": 1, "zones": ["MIDDLE", "TOP"], "joint": "KNEES", "accessories": [
+      { "id": 5, "name": "Front Squat", "reason": "Moves more of the work to the knees." },
+      { "id": 8, "name": "Hack Squat", "reason": "Trains the quads through the middle with the back supported." },
+      { "id": 9, "name": "Leg Press", "reason": "Adds quad work without tiring the back." } ] },
+    { "lift": "Squat", "exerciseId": 1, "zones": ["MIDDLE", "TOP"], "accessories": [
+      { "id": 117, "name": "Pause Squat", "reason": "Takes away the bounce, so the middle has to be lifted with strength." },
+      { "id": 5, "name": "Front Squat", "reason": "Trains the quads." },
+      { "id": 29, "name": "Good Morning", "reason": "Trains the hips and back." } ] },
+    { "lift": "Deadlift", "exerciseId": 2, "zones": ["LOW"], "accessories": [
+      { "id": 37, "name": "Deficit Deadlift", "reason": "Makes the start lower, so the first pull gets stronger." },
+      { "id": 5, "name": "Front Squat", "reason": "Trains the quads, which help push the floor away." },
+      { "id": 9, "name": "Leg Press", "reason": "Adds leg drive without tiring the back." } ] },
+    { "lift": "Deadlift", "exerciseId": 2, "zones": ["MIDDLE"], "accessories": [
+      { "id": 25, "name": "Romanian Deadlift (Barbell)", "reason": "Loads the hips and hamstrings around knee height." },
+      { "id": 40, "name": "Block Pull", "reason": "Starts higher, so you can go heavy through this part." },
+      { "id": 78, "name": "Pendlay Row (Barbell)", "reason": "Trains the back to keep the bar close." } ] },
+    { "lift": "Deadlift", "exerciseId": 2, "zones": ["TOP"], "accessories": [
+      { "id": 38, "name": "Rack Pull", "reason": "Trains only the last part of the pull, with more weight." },
+      { "id": 30, "name": "Hip Thrust", "reason": "Trains the glutes to finish the lockout." },
+      { "id": 124, "name": "Barbell Shrug", "reason": "Strengthens the upper back and the grip that hold the bar at the top." } ] },
+    { "lift": "Bench press", "exerciseId": 3, "zones": ["LOW"], "accessories": [
+      { "id": 44, "name": "Bench Press (Dumbbell)", "reason": "Trains the chest through a deeper stretch." },
+      { "id": 45, "name": "Incline Bench Press (Dumbbell)", "reason": "Trains the upper chest and front shoulders from the bottom." },
+      { "id": 47, "name": "Dumbbell Fly", "reason": "Trains the chest in the stretched position." } ] },
+    { "lift": "Bench press", "exerciseId": 3, "zones": ["MIDDLE"], "accessories": [
+      { "id": 51, "name": "Close-Grip Bench Press", "reason": "Gives the triceps more of the work." },
+      { "id": 118, "name": "Pin Press", "reason": "Set the pins at this height and press from a dead stop." },
+      { "id": 4, "name": "Overhead Press (Barbell)", "reason": "Strengthens the front shoulders and triceps." } ] },
+    { "lift": "Bench press", "exerciseId": 3, "zones": ["TOP"], "accessories": [
+      { "id": 51, "name": "Close-Grip Bench Press", "reason": "Trains the triceps through the lockout." },
+      { "id": 119, "name": "Floor Press", "reason": "Skips the bottom, so the triceps do most of the work." },
+      { "id": 65, "name": "Skull Crusher (Barbell)", "reason": "Trains the triceps on their own." } ] }
+  ]
+}

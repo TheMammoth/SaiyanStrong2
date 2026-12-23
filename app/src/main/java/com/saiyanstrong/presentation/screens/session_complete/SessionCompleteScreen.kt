@@ -238,6 +238,9 @@ internal fun SessionCompleteContent(
                             work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—",
                             style = SaiyanType.Number.copy(fontSize = 34.sp, lineHeight = 38.sp), color = TextHigh
                         )
+                        work?.kilojoules?.let {
+                            Text(WorkFormatter.formatKwh(it, work.estimated), style = SaiyanType.Body, color = TextHigh)
+                        }
                         work?.let {
                             Text("${it.hardSets} hard ${if (it.hardSets == 1) "set" else "sets"}", style = SaiyanType.Body, color = TextHigh)
                         }

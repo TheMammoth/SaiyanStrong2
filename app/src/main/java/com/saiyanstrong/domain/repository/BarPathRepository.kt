@@ -29,6 +29,12 @@ interface BarPathRepository {
     ): com.saiyanstrong.domain.model.PreviousSetSpeed?
     /** (weight, fastest rep mean velocity) per Measured/Estimated analysis of [exerciseId] since [sinceMs]. */
     suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long, styleIds: Set<Long?>?): List<com.saiyanstrong.domain.util.LoadVelocityPoint>
+    /** The newest [limit] Measured/Estimated analyses of [exerciseId] at [minKg] or more since [sinceMs]. */
+    suspend fun getHeavyAnalyses(
+        exerciseId: Int, sinceMs: Long, minKg: Double, styleIds: Set<Long?>, limit: Int
+    ): List<com.saiyanstrong.domain.model.HeavyAnalysis>
+    /** The tracked bar path saved at [trackPath]; null when the file is gone. */
+    suspend fun loadTrack(trackPath: String): List<com.saiyanstrong.domain.model.BarPathSample>?
     /** Mean velocities of analysed RPE-10 singles of [exerciseId]. */
     suspend fun getRpe10SingleVelocities(exerciseId: Int, styleIds: Set<Long?>?): List<Double>
     /** Saved analyses for the recaps (exercise names filled in). */

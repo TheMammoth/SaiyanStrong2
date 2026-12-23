@@ -29,6 +29,7 @@ class BarPathRepositoryImpl @Inject constructor(
     private val barPathMetricsDao: BarPathMetricsDao,
     private val videoAnalysisDao: VideoAnalysisDao,
     private val exerciseDao: com.saiyanstrong.data.local.dao.ExerciseDao,
+    private val mediaStore: com.saiyanstrong.util.barpath.AnalysisMediaStore,
 ) : BarPathRepository {
 
     override suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long {
@@ -100,6 +101,16 @@ class BarPathRepositoryImpl @Inject constructor(
         videoAnalysisDao.getLoadVelocityRows(exerciseId, sinceMs)
             .filter { styleIds == null || (!it.pending && it.styleId in styleIds) }
             .map { com.saiyanstrong.domain.util.LoadVelocityPoint(it.loadKg, it.velocityMs) }
+
+    override suspend fun getHeavyAnalyses(
+        exerciseId: Int, sinceMs: Long, minKg: Double, styleIds: Set<Long?>, limit: Int
+    ): List<com.saiyanstrong.domain.model.HeavyAnalysis> =
+        videoAnalysisDao.getHeavyRows(exerciseId, sinceMs, minKg)
+            .filter { !it.pending && it.styleId in styleIds }.take(limit)
+            .map { com.saiyanstrong.domain.model.HeavyAnalysis(it.massKg, it.trackPath, it.metersPerPixel, it.stickingCm, it.romCm) }
+
+    override suspend fun loadTrack(trackPath: String): List<com.saiyanstrong.domain.model.BarPathSample>? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaStore.loadTrack(trackPath) }
 
     override suspend fun getRpe10SingleVelocities(exerciseId: Int, styleIds: Set<Long?>?): List<Double> =
         videoAnalysisDao.getRpe10SingleVelocities(exerciseId)

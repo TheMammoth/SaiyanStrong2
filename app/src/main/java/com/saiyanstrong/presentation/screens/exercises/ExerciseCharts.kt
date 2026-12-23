@@ -57,11 +57,11 @@ internal fun nearestPointIndex(xs: List<Float>, tapX: Float): Int? =
     xs.indices.minByOrNull { kotlin.math.abs(xs[it] - tapX) }
 
 @Composable
-internal fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) {
+internal fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?, weakPoint: WeakPointUi?, onOpenExercise: (Int) -> Unit) {
     var range by remember { mutableStateOf(ChartRange.ALL) }
     val nowMs = remember { System.currentTimeMillis() }
     val hasCharts = uiState.e1RmChart.size >= 2
-    if (!hasCharts && speedE1rm == null) {
+    if (!hasCharts && speedE1rm == null && weakPoint == null) {
         EmptyTabMessage("Log this lift in at least two sessions to unlock charts.")
         return
     }
@@ -71,6 +71,7 @@ internal fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) 
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         speedE1rm?.let { item { SpeedE1rmCard(it) } }
+        weakPoint?.let { item { WeakPointCard(it, onOpenExercise) } }
         if (!hasCharts) {
             item { Text("Log this lift in at least two sessions to unlock the other charts.", style = SaiyanType.Small, color = TextMuted) }
             return@LazyColumn

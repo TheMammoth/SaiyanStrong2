@@ -115,6 +115,9 @@ private fun WeekContent(state: WeekUiState) {
             summary.kilojoules?.let { WorkFormatter.format(it, summary.estimated) } ?: "—",
             style = SaiyanType.Number.copy(fontSize = 34.sp, lineHeight = 38.sp), color = TextHigh
         )
+        summary.kilojoules?.let {
+            Text(WorkFormatter.formatKwh(it, summary.estimated), style = SaiyanType.Body, color = TextHigh)
+        }
         Text(
             "${summary.hardSets} hard ${if (summary.hardSets == 1) "set" else "sets"} of ${summary.sets}",
             style = SaiyanType.Body, color = TextHigh

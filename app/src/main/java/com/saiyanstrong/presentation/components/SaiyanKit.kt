@@ -148,7 +148,7 @@ fun StatTile(
     ) {
         Text(value, style = SaiyanType.Number, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = SaiyanType.Small, color = TextMuted, maxLines = 1)
-        if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted.copy(alpha = 0.7f), maxLines = 1)
+        if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted.copy(alpha = 0.7f), maxLines = caption.lines().size)
     }
 }
 

@@ -115,6 +115,10 @@ fun WhyKjSheet(onDismiss: () -> Unit) {
                 style = SaiyanType.Body, color = TextMuted
             )
             Text(
+                "kWh is the same work in the unit on your electricity bill: 3,600 kJ = 1 kWh. A workout is often only 0.01 to 0.03 kWh.",
+                style = SaiyanType.Body, color = TextMuted
+            )
+            Text(
                 "≈ means estimated: the distance comes from your height or body lengths, or the exercise uses a cable or machine. " +
                     "Measure an exercise on its About tab for a better number.",
                 style = SaiyanType.Body, color = TextMuted

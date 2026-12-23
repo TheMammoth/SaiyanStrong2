@@ -76,6 +76,19 @@ interface VideoAnalysisDao {
     )
     suspend fun getLoadVelocityRows(exerciseId: Int, sinceMs: Long): List<LoadVelocityRow>
 
+    /** Measured/Estimated analyses of [exerciseId] at [minKg] or more since [sinceMs], newest first, with the
+     * sticking point of the stored (fastest) rep. */
+    @Query(
+        "SELECT COALESCE(va.mass_kg, s.weight_kg) AS massKg, va.track_path AS trackPath, va.meters_per_pixel AS metersPerPixel, " +
+            "m.sticking_height_cm AS stickingCm, MAX(m.range_of_motion_cm) AS romCm, s.style_id AS styleId, " +
+            "(va.set_log_id IS NULL AND va.is_gallery = 0) AS pending FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id LEFT JOIN set_logs s ON s.id = va.set_log_id WHERE va.exercise_id = :exerciseId " +
+            "AND va.created_at_ms >= :sinceMs AND va.confidence_level IN ('GREEN', 'AMBER') " +
+            "AND COALESCE(va.mass_kg, s.weight_kg) >= :minKg AND m.range_of_motion_cm > 0 " +
+            "GROUP BY va.id ORDER BY va.created_at_ms DESC"
+    )
+    suspend fun getHeavyRows(exerciseId: Int, sinceMs: Long, minKg: Double): List<HeavyAnalysisRow>
+
     /** ROM (cm) of every Measured/Estimated analysis with the style of its set, newest first (workout
      * analyses still waiting for their set left out). */
     @Query(
@@ -123,6 +136,11 @@ data class ExerciseRomRow(val exerciseId: Int, val styleId: Long?, val createdAt
 
 /** [pending] = recorded in a workout that isn't finished, so its set (and style) isn't known yet. */
 data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double, val styleId: Long?, val pending: Boolean)
+
+data class HeavyAnalysisRow(
+    val massKg: Double, val trackPath: String?, val metersPerPixel: Double?, val stickingCm: Double?, val romCm: Double,
+    val styleId: Long?, val pending: Boolean,
+)
 
 data class SingleVelocityRow(val velocityMs: Double, val styleId: Long?)
 

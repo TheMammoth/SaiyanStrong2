@@ -24,6 +24,10 @@ import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.usecase.EstimateOneRepMaxUseCase
 import com.saiyanstrong.domain.usecase.GetBarPathQuotaUseCase
 import com.saiyanstrong.domain.usecase.GetExerciseRomUseCase
+import com.saiyanstrong.domain.usecase.GetWeakPointUseCase
+import com.saiyanstrong.domain.usecase.exerciseId
+import com.saiyanstrong.domain.model.LiftType
+import com.saiyanstrong.domain.model.StyledLift
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -106,6 +111,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private val exerciseRomRepository: ExerciseRomRepository,
     private val liftStyleRepository: LiftStyleRepository,
     getExerciseRomUseCase: GetExerciseRomUseCase,
+    getWeakPointUseCase: GetWeakPointUseCase,
     getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
 ) : ViewModel() {
 
@@ -134,6 +140,22 @@ class ExerciseDetailViewModel @Inject constructor(
     val styles: StateFlow<List<LiftStyle>> = liftStyleRepository.getAll()
         .map { it[exerciseId].orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Where heavy sets slow (squat, deadlift, bench); worked out again each time the screen opens. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val weakPoint: StateFlow<WeakPointUi?> =
+        if (StyledLift.of(exerciseId) == null) MutableStateFlow(null)
+        else combine(_styleFilter, liftStyleRepository.getAll()) { filter, all -> filter to all[exerciseId].orEmpty() }
+            .flatMapLatest { (filter, styles) ->
+                flow<WeakPointUi?> {
+                    emit(null)
+                    val ids = LiftStyle.sameSetupIds(styles, filter)
+                    val lift = LiftType.entries.first { it.exerciseId == exerciseId }
+                    val data = getWeakPointUseCase.execute(lift, filter, ids)
+                    emit(WeakPointUi(data, setupNote(styles, filter, ids)))
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun onStyleFilter(styleId: Long?) { _styleFilter.value = styleId }
 
@@ -174,13 +196,7 @@ class ExerciseDetailViewModel @Inject constructor(
                         sessionRepository.getExerciseHistory(exerciseId).first()
                             .filter { it.reps == 1 && (ids == null || it.styleId in ids) }.maxOfOrNull { it.weightKg }
                     }.getOrNull()
-                    val shared = styles.filter { it.id != filter && ids != null && it.id in ids }.map { it.name }
-                    val note = when {
-                        ids == null -> null
-                        filter == null -> "Only sets without a style. Pick a style at the top to see its own."
-                        shared.isEmpty() -> null
-                        else -> "Includes ${shared.joinToString(", ")} (same settings)."
-                    }
+                    val note = ids?.let { setupNote(styles, filter, it) }
                     _speedE1rm.value = speed?.let { SpeedE1rmUi(it, singlesMax, note) }
                 }
         }
@@ -203,6 +219,16 @@ class ExerciseDetailViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())
+
+    /** Which sets a card looks at: [ids] are the styles done the same way as [filter]. */
+    private fun setupNote(styles: List<LiftStyle>, filter: Long?, ids: Set<Long?>): String? {
+        val shared = styles.filter { it.id != filter && it.id in ids }.map { it.name }
+        return when {
+            filter == null -> "Only sets without a style. Pick a style at the top to see its own."
+            shared.isEmpty() -> null
+            else -> "Includes ${shared.joinToString(", ")} (same settings)."
+        }
+    }
 
     private fun buildState(
         exercise: Exercise?,

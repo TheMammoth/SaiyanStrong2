@@ -1,6 +1,6 @@
 # SPEC: Your leverages (style, own-body stickman, joint demand, weak points)
 
-Status: APPROVED 2026-12-23, built slice by slice. Builds on work (kJ) W1–W4 and body measurements (v0.98.0).
+Status: APPROVED 2026-12-23, all slices built (B4 in v0.104.0). Builds on work (kJ) W1–W4 and body measurements (v0.98.0).
 
 ## 1. Objective
 
@@ -72,6 +72,8 @@ Includes the bar and the body parts above the joint. Side view, slow movement.
 3. Shows: where it slows ("34 of 57 cm, 60% up"), which joint has the highest demand there, how consistent it
    is, and up to 3 accessory lifts from the app's own exercise list with one plain reason each.
 4. Fixed rules in a readable JSON file. No AI, no upload.
+   Per set the slowest rep with a clear sticking point counts, worked out again from the saved bar track
+   (the database only keeps the fastest rep).
 5. Says "usually matches", not "caused by". A sticking point has more than one possible cause.
 
 ### Not included

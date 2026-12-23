@@ -90,11 +90,13 @@ fun ExerciseDetailScreen(
     onFilmSet: (exerciseId: Int, styleId: Long) -> Unit,
     onOpenBodyMeasurements: () -> Unit,
     onOpenCoachUpgrade: () -> Unit,
+    onOpenExercise: (Int) -> Unit,
     viewModel: ExerciseDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
+    val weakPoint by viewModel.weakPoint.collectAsStateWithLifecycle()
     val rom by viewModel.rom.collectAsStateWithLifecycle()
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     val styles by viewModel.styles.collectAsStateWithLifecycle()
@@ -172,7 +174,7 @@ fun ExerciseDetailScreen(
                         )
                     }
                 }
-                1 -> ChartsTab(uiState, speedE1rm)
+                1 -> ChartsTab(uiState, speedE1rm, weakPoint, onOpenExercise)
                 2 -> RecordsTab(uiState)
                 else -> HistoryTab(uiState, styles.associate { it.id to it.name })
             }

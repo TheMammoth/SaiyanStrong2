@@ -4179,6 +4179,18 @@ _(Claude Code appends here after each completed task)_
   to it. Numbers checked against a separate Python calculation (72 cases, worst 0.011 Nm). Tests written, NOT run:
   JointDemandTest (3). versionCode 137, versionName 0.103.0.
 
+- [x] B4 — Weak points + kWh (v0.104.0; SPEC.md; no Room change); the "Your leverages" spec is complete. "Where it slows"
+  card on the Charts tab of squat, deadlift and bench, following the style filter (same setup only; All = sets without a
+  style). `GetWeakPointUseCase`: the newest 5 GREEN/AMBER analyses of the last 90 days at 80%+ of the best Epley 1RM (sets of
+  1–10 reps, same setup, 90 days). The database keeps only the fastest rep, which slows the least, so all reps are worked out
+  again from the saved track and the slowest one with a sticking point counts (stored rep when there is no track). Pure
+  `domain/util/WeakPointFinder`: 3+ sets and more than half within 15% of the distance, else "film N more" / no clear point /
+  scattered. Joint = hips or knees on the "Me" motion at that height, only when every possible shin angle agrees at 55%+;
+  bench and sumo get none. Accessories: `assets/weak_point_rules.json` (lift, zones, optional joint). Checked on the
+  compiled classes: past the bottom of a squat the hips nearly always win, so the KNEES rule rarely applies. kWh:
+  `WorkFormatter.formatKwh`, on totals only (Home tile, week, session summary, active workout header). Tests written, NOT
+  run: WeakPointFinderTest (6). versionCode 138, versionName 0.104.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

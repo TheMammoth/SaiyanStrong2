@@ -9,6 +9,13 @@ object WorkFormatter {
         return (if (estimated) "≈ " else "") + number.format(Locale.US, kilojoules) + " kJ"
     }
 
+    /** The same work in kWh, for totals: "0.013 kWh". One set is too small for it. 1 kWh = 3,600 kJ. */
+    fun formatKwh(kilojoules: Double, estimated: Boolean = false): String {
+        val kwh = kilojoules / 3600.0
+        val number = if (kwh >= 9.995) "%,.1f" else if (kwh >= 0.0995) "%.2f" else "%.3f"
+        return (if (estimated) "≈ " else "") + number.format(Locale.US, kwh) + " kWh"
+    }
+
     /** Hard sets per muscle: "12", "7.5". */
     fun formatSets(sets: Double): String =
         if (sets % 1.0 == 0.0) sets.toLong().toString() else "%.1f".format(Locale.US, sets)

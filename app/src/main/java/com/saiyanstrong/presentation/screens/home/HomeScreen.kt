@@ -277,7 +277,10 @@ internal fun HomeContent(
                         "This week",
                         thisWeekStats.workKj?.let { WorkFormatter.format(it, thisWeekStats.workEstimated) } ?: "—",
                         Modifier.weight(1f),
-                        caption = if (thisWeekStats.sessions > 0) WeightFormatter.formatVolume(thisWeekStats.volumeKg) else null,
+                        caption = listOfNotNull(
+                            thisWeekStats.workKj?.let { WorkFormatter.formatKwh(it) },
+                            if (thisWeekStats.sessions > 0) WeightFormatter.formatVolume(thisWeekStats.volumeKg) else null
+                        ).joinToString("\n").ifEmpty { null },
                         onClick = onOpenWeek
                     )
                     StatTile("DOTS", dotsScore?.let { "%.1f".format(it) } ?: "—", Modifier.weight(1f))

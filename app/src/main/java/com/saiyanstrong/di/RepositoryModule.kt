@@ -69,6 +69,9 @@ abstract class RepositoryModule {
     abstract fun bindBarPathVideoTracker(impl: PlateHubTracker): BarPathVideoTracker
 
     @Binds
+    abstract fun bindWeakPointRulesRepository(impl: com.saiyanstrong.data.repository.WeakPointRulesRepositoryImpl): com.saiyanstrong.domain.repository.WeakPointRulesRepository
+
+    @Binds
     abstract fun bindMechanicsRepository(impl: com.saiyanstrong.data.repository.MechanicsRepositoryImpl): com.saiyanstrong.domain.repository.MechanicsRepository
 
     @Binds

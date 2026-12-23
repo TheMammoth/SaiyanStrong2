@@ -239,7 +239,7 @@ internal fun ActiveWorkoutContent(
                 )
                 if (totalSets > 0) {
                     Text(
-                        listOfNotNull("${WeightFormatter.formatVolume(totalVolumeKg)} tonnage", work?.let { missingSetsNote(it.missingSets) })
+                        listOfNotNull(work?.kilojoules?.let { WorkFormatter.formatKwh(it, work.estimated) }, "${WeightFormatter.formatVolume(totalVolumeKg)} tonnage", work?.let { missingSetsNote(it.missingSets) })
                             .joinToString(" · "),
                         style = SaiyanType.Small, color = TextMuted
                     )
