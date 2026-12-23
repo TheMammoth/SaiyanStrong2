@@ -71,7 +71,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val barPathRepository: BarPathRepository,
     private val barPathResultStore: BarPathResultStore,
     savedStateHandle: SavedStateHandle,
-    userRepository: UserRepository
+    userRepository: UserRepository,
+    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
@@ -87,6 +88,10 @@ class ActiveWorkoutViewModel @Inject constructor(
     val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
 
     private val _restTimerSoundsEnabled = MutableStateFlow(true)
+
+    /** For the kJ next to each logged set; null while loading. */
+    val workContext: StateFlow<com.saiyanstrong.domain.util.WorkContext?> = getWorkContextUseCase.execute()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Analysis id → thumbnail/PR for sets with a video analysis (recorded during this workout). */
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -85,6 +85,15 @@ interface VideoAnalysisDao {
     )
     fun getRecentRomsCm(exerciseId: Int, limit: Int): Flow<List<Double>>
 
+    /** Same as [getRecentRomsCm] for every exercise, newest first. */
+    @Query(
+        "SELECT va.exercise_id AS exerciseId, MAX(m.range_of_motion_cm) AS romCm FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id WHERE va.confidence_level IN ('GREEN', 'AMBER') " +
+            "AND (va.set_log_id IS NOT NULL OR va.is_gallery = 1) AND m.range_of_motion_cm > 0 " +
+            "GROUP BY va.id ORDER BY va.created_at_ms DESC"
+    )
+    fun getAllRomRows(): Flow<List<ExerciseRomRow>>
+
     /** Every kept analysis for the recaps (workout analyses still waiting for their set left out). */
     @Query(
         "SELECT va.created_at_ms AS createdAtMs, va.exercise_id AS exerciseId, va.mass_kg AS massKg, " +
@@ -114,6 +123,8 @@ interface VideoAnalysisDao {
 }
 
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)
+
+data class ExerciseRomRow(val exerciseId: Int, val romCm: Double)
 
 data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double)
 

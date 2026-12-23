@@ -4092,6 +4092,19 @@ _(Claude Code appends here after each completed task)_
   (2–150 cm). Migration SQL checked against the exported 17.json. Tests written, NOT run:
   TapeRomCalculatorTest (2). Build only verified. versionCode 129, versionName 0.95.0.
 
+- [x] W4 — Work (kJ) and hard sets shown (v0.96.0; no Room change). All live: `GetWorkContextUseCase` →
+  `WorkContext` (mechanics + ROM per exercise + bodyweight log; each set uses the bodyweight logged closest
+  to its date), so a new ROM or an edited set updates old workouts too. Pure `domain/util/WorkSummary` (kJ,
+  kJ per lift, hard sets, hard sets per muscle, sets not counted; holds/carries aren't "missing") +
+  `TrainingWeek` (Monday to Monday). All-exercise ROM queries (`VideoAnalysisDao.getAllRomRows`).
+  `util/WorkFormatter` is the only place that formats kJ ("≈" = estimated). `components/WorkUi.kt`:
+  `SetWorkLabel` ("— kJ" says why when tapped), `WhyKjSheet`. Shown on set rows (active workout, session
+  summary), active workout header ("12 sets, 48 kJ", tonnage below), session summary hero (Work, hard sets,
+  small tonnage, Why kJ?), Home "This week" tile (kJ, tonnage below) → new `screens/week/WeekScreen` (route
+  `week`): total, bars per lift, hard sets per muscle, earlier weeks. Warm-ups count in kJ. Power Level,
+  History cards, recaps, share cards and Coach screens stay on tonnage. Tests written, NOT run:
+  WorkSummaryTest (5). Build only verified. versionCode 130, versionName 0.96.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

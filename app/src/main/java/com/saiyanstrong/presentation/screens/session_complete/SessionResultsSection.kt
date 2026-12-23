@@ -50,8 +50,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.util.WeightFormatter
 
@@ -68,6 +70,7 @@ internal fun ExerciseResultCard(
     onCompareAnalysis: (Long) -> Unit = {},
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
     onDeleteSet: (setLogId: Long) -> Unit,
+    workFor: (SetLog) -> WorkResult? = { null },
     modifier: Modifier = Modifier
 ) {
     val stepKg = if (row.name.contains("Dumbbell", true) || row.name.contains("Kettlebell", true)) 2.0 else 2.5
@@ -106,6 +109,7 @@ internal fun ExerciseResultCard(
                     onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
                     onDelete = { onDeleteSet(set.id) },
+                    work = workFor(set),
                     modifier = Modifier.padding(vertical = 1.dp)
                 )
             }
@@ -123,6 +127,7 @@ private fun EditableResultSetRow(
     onCompareAnalysis: (Long) -> Unit = {},
     onEdit: (Double, Int, Boolean) -> Unit,
     onDelete: () -> Unit,
+    work: WorkResult? = null,
     modifier: Modifier = Modifier
 ) {
     var kgTfv by remember(set.id) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
@@ -194,6 +199,8 @@ private fun EditableResultSetRow(
                 AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, onLongClick = { onCompareAnalysis(it.id) }, modifier = Modifier.padding(start = 6.dp))
             }
         }
+
+        work?.let { SetWorkLabel(it, Modifier.align(Alignment.End)) }
 
         when (focusedCell) {
             "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->

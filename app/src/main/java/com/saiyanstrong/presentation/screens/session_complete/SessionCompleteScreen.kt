@@ -78,6 +78,13 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.rememberComposeGraphicsLayer
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.util.WeightFormatter
+import com.saiyanstrong.util.WorkFormatter
+import com.saiyanstrong.domain.util.WorkContext
+import com.saiyanstrong.domain.util.WorkSummary
+import com.saiyanstrong.presentation.components.WhyKjSheet
+import com.saiyanstrong.presentation.components.missingSetsNote
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -93,6 +100,7 @@ fun SessionCompleteScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val exerciseRows by viewModel.exerciseRows.collectAsStateWithLifecycle()
     val barPathBySetId by viewModel.barPathBySetId.collectAsStateWithLifecycle()
+    val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val graphicsLayer = rememberComposeGraphicsLayer()
@@ -133,6 +141,7 @@ fun SessionCompleteScreen(
         exerciseRows = exerciseRows,
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
+        workContext = workContext,
         onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
         titleInput = uiState.titleInput,
         isTemplateSaved = uiState.isTemplateSaved,
@@ -160,6 +169,7 @@ internal fun SessionCompleteContent(
     exerciseRows: List<ExerciseRow>,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    workContext: WorkContext? = null,
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     titleInput: String,
@@ -173,6 +183,11 @@ internal fun SessionCompleteContent(
     onShare: () -> Unit = {}
 ) {
     val accent = LocalSaiyanAccent.current
+    val work = remember(session, workContext) {
+        if (session != null && workContext != null) WorkSummary.of(session.exerciseLogs, workContext) else null
+    }
+    var showWhyKj by remember { mutableStateOf(false) }
+    if (showWhyKj) WhyKjSheet(onDismiss = { showWhyKj = false })
     Column(Modifier.fillMaxSize().background(Void)) {
         Column(
             modifier = Modifier
@@ -201,21 +216,35 @@ internal fun SessionCompleteContent(
 
             Spacer(Modifier.height(SaiyanSpacing.Section))
 
-            // ── Volume + power ──────────────────────────────────────
+            // ── Work + power ──────────────────────────────────────
             ArmorCard(highlight = accent) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total volume", style = SaiyanType.Small, color = TextMuted)
+                        Text("Work", style = SaiyanType.Small, color = TextMuted)
                         Text(
-                            session?.let { WeightFormatter.formatVolume(it.totalVolumeKg) } ?: "—",
+                            work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—",
                             style = SaiyanType.Number.copy(fontSize = 34.sp, lineHeight = 38.sp), color = TextHigh
                         )
+                        work?.let {
+                            Text("${it.hardSets} hard ${if (it.hardSets == 1) "set" else "sets"}", style = SaiyanType.Body, color = TextHigh)
+                        }
+                        Text(
+                            session?.let { "${WeightFormatter.formatVolume(it.totalVolumeKg)} tonnage" } ?: "",
+                            style = SaiyanType.Small, color = TextMuted
+                        )
+                        work?.let { missingSetsNote(it.missingSets) }?.let {
+                            Text(it, style = SaiyanType.Small, color = TextMuted)
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Power earned", style = SaiyanType.Small, color = TextMuted)
                         Text("+%,d".format(session?.powerEarned ?: 0), style = SaiyanType.Number, color = accent)
                     }
                 }
+                Text(
+                    "Why kJ?", style = SaiyanType.Small, color = accent,
+                    modifier = Modifier.clip(ChipShape).clickable { showWhyKj = true }.padding(vertical = 8.dp)
+                )
                 powerLevel?.let { level ->
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -248,7 +277,8 @@ internal fun SessionCompleteContent(
                         ExerciseResultCard(
                             row = row, barPathBySetId = barPathBySetId,
                             analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
-                            onEditSet = onEditSet, onDeleteSet = onDeleteSet
+                            onEditSet = onEditSet, onDeleteSet = onDeleteSet,
+                            workFor = { set -> workContext?.workFor(row.exerciseId, set) }
                         )
                     }
                 }

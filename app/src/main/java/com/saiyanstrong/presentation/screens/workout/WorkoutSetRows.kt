@@ -43,11 +43,13 @@ import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SetCell
 import com.saiyanstrong.presentation.components.SetTypeChip
+import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
@@ -74,6 +76,7 @@ internal fun CompletedSetRow(
     analysis: VideoAnalysisSummary? = null,
     onOpenAnalysis: (Long) -> Unit = {},
     onSetType: (SetType) -> Unit = {},
+    work: WorkResult? = null,
     modifier: Modifier = Modifier
 ) {
     var kgTfv    by remember(set.id, setIndex) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
@@ -152,6 +155,7 @@ internal fun CompletedSetRow(
                     SetTypeChip(set.setType, onClick = { showMenu = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
                 }
                 Spacer(Modifier.weight(1f))
+                work?.let { SetWorkLabel(it) }
                 analysis?.let {
                     AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) }, modifier = Modifier.padding(top = 3.dp, end = 4.dp))
                 }

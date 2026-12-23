@@ -86,6 +86,7 @@ import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
+import com.saiyanstrong.util.WorkFormatter
 import kotlin.math.roundToInt
 
 @Composable
@@ -96,6 +97,7 @@ fun HomeScreen(
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
+    onOpenWeek: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val powerLevel by viewModel.powerLevel.collectAsStateWithLifecycle()
@@ -153,7 +155,8 @@ fun HomeScreen(
         barPathQuota = barPathQuota,
         onStartBarPathAnalysis = onStartBarPathAnalysis,
         onOpenCoachUpgrade = onOpenCoachUpgrade,
-        onOpenRecaps = onOpenRecaps
+        onOpenRecaps = onOpenRecaps,
+        onOpenWeek = onOpenWeek
     )
 }
 
@@ -178,7 +181,8 @@ internal fun HomeContent(
     barPathQuota: BarPathQuota = BarPathQuota(0, isUnlimited = false),
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
     onOpenCoachUpgrade: () -> Unit = {},
-    onOpenRecaps: () -> Unit = {}
+    onOpenRecaps: () -> Unit = {},
+    onOpenWeek: () -> Unit = {}
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -271,9 +275,10 @@ internal fun HomeContent(
                     StatTile("Streak", "${dashboardStats.streakWeeks} wk", Modifier.weight(1f))
                     StatTile(
                         "This week",
-                        if (thisWeekStats.sessions > 0) WeightFormatter.formatVolume(thisWeekStats.volumeKg) else "—",
+                        thisWeekStats.workKj?.let { WorkFormatter.format(it, thisWeekStats.workEstimated) } ?: "—",
                         Modifier.weight(1f),
-                        caption = if (thisWeekStats.sessions > 0) sessionsLabel(thisWeekStats.sessions) else null
+                        caption = if (thisWeekStats.sessions > 0) WeightFormatter.formatVolume(thisWeekStats.volumeKg) else null,
+                        onClick = onOpenWeek
                     )
                     StatTile("DOTS", dotsScore?.let { "%.1f".format(it) } ?: "—", Modifier.weight(1f))
                 }
@@ -366,8 +371,6 @@ private fun nextStageLine(powerLevel: PowerLevel?): String {
     val pct = (powerLevel.progressToNext * 100).roundToInt()
     return "$pct% of the way to ${next.label} (${"%,d".format(next.threshold)})"
 }
-
-private fun sessionsLabel(count: Int) = if (count == 1) "1 session" else "$count sessions"
 
 // ── Dashboard pieces ─────────────────────────────────────────────────────────
 
@@ -473,7 +476,7 @@ internal fun HomeContentPreview() {
                 ),
                 heat = listOf(1, 2, 0, 3, 2, 2, 1, 3, 2, 4, 3, 2)
             ),
-            thisWeekStats = WeekStats(sessions = 3, volumeKg = 12_400.0, topLiftKg = 210.0, topLiftName = "Deadlift"),
+            thisWeekStats = WeekStats(sessions = 3, volumeKg = 12_400.0, workKj = 86.4, topLiftKg = 210.0, topLiftName = "Deadlift"),
             bodyWeightLogs = listOf(BodyWeightLog(2, 1_700_100_000_000, 84.2), BodyWeightLog(1, 1_700_000_000_000, 84.8)),
             dotsScore = 312.4,
             updateAvailable = null,

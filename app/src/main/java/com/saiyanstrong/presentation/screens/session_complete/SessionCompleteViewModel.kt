@@ -48,7 +48,8 @@ data class ExerciseRow(
     val estOneRmKg: Double,
     val totalReps: Int,
     val totalSets: Int,
-    val sets: List<SetLog> = emptyList()
+    val sets: List<SetLog> = emptyList(),
+    val exerciseId: Int = 0
 )
 
 @HiltViewModel
@@ -59,13 +60,18 @@ class SessionCompleteViewModel @Inject constructor(
     private val barPathRepository: BarPathRepository,
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val deleteSessionUseCase: DeleteSessionUseCase,
-    getEvolutionStageUseCase: GetEvolutionStageUseCase
+    getEvolutionStageUseCase: GetEvolutionStageUseCase,
+    getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase
 ) : ViewModel() {
 
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
 
     private val _uiState = MutableStateFlow(SessionCompleteUiState())
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
+
+    /** What kJ is calculated from; null while loading. */
+    val workContext: StateFlow<com.saiyanstrong.domain.util.WorkContext?> = getWorkContextUseCase.execute()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val exerciseRows: StateFlow<List<ExerciseRow>> = _uiState
         .map { state ->
@@ -80,7 +86,8 @@ class SessionCompleteViewModel @Inject constructor(
                     estOneRmKg = oneRm,
                     totalReps = log.sets.sumOf { it.reps },
                     totalSets = log.sets.size,
-                    sets = log.sets
+                    sets = log.sets,
+                    exerciseId = log.exercise.id
                 )
             } ?: emptyList()
         }

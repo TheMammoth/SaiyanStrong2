@@ -55,7 +55,7 @@ internal data class BottomTab(
     fun owns(currentRoute: String) = prefixes.any { currentRoute.startsWith(it) }
 }
 
-internal val TAB_HOME = BottomTab(Screen.Home.route, "Home", Icons.Filled.Home, listOf(Screen.Home.route, "recap"))
+internal val TAB_HOME = BottomTab(Screen.Home.route, "Home", Icons.Filled.Home, listOf(Screen.Home.route, "recap", "week"))
 internal val TAB_HISTORY = BottomTab(Screen.History.route, "History", Icons.Filled.History)
 internal val TAB_WORKOUT = BottomTab(Screen.WorkoutLanding.route, "Workout", Icons.Filled.FitnessCenter)
 internal val TAB_EXERCISES = BottomTab(

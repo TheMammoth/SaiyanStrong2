@@ -19,6 +19,10 @@ import com.saiyanstrong.domain.usecase.CheckForUpdateUseCase
 import com.saiyanstrong.domain.usecase.EstimateOneRepMaxUseCase
 import com.saiyanstrong.domain.usecase.GetBarPathQuotaUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
+import com.saiyanstrong.domain.usecase.GetWorkContextUseCase
+import com.saiyanstrong.domain.util.TrainingWeek
+import com.saiyanstrong.domain.util.WorkContext
+import com.saiyanstrong.domain.util.WorkSummary
 import com.saiyanstrong.util.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,6 +58,9 @@ private val DOTS_FEMALE = doubleArrayOf(-57.96288, 13.6175032, -0.1126655495, 0.
 data class WeekStats(
     val sessions: Int = 0,
     val volumeKg: Double = 0.0,
+    /** Null when no set could be calculated. */
+    val workKj: Double? = null,
+    val workEstimated: Boolean = false,
     val topLiftKg: Double = 0.0,
     val topLiftName: String = ""
 )
@@ -74,7 +81,8 @@ class HomeViewModel @Inject constructor(
     private val updateInstaller: UpdateInstaller,
     private val estimateOneRepMaxUseCase: EstimateOneRepMaxUseCase,
     exerciseRepository: ExerciseRepository,
-    getBarPathQuotaUseCase: GetBarPathQuotaUseCase
+    getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
+    getWorkContextUseCase: GetWorkContextUseCase
 ) : ViewModel() {
 
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
@@ -96,8 +104,9 @@ class HomeViewModel @Inject constructor(
         .map { sessions -> computeDashboard(sessions) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardStats())
 
-    val thisWeekStats: StateFlow<WeekStats> = allSessions
-        .map { sessions -> computeWeekStats(sessions) }
+    val thisWeekStats: StateFlow<WeekStats> = combine(allSessions, getWorkContextUseCase.execute()) { sessions, context ->
+        computeWeekStats(sessions, context)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekStats())
 
     // Newest first, as stored
@@ -210,13 +219,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun computeWeekStats(sessions: List<WorkoutSession>): WeekStats {
-        val weekStart = Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val thisSessions = sessions.filter { it.dateMs >= weekStart }
+    private fun computeWeekStats(sessions: List<WorkoutSession>, workContext: WorkContext): WeekStats {
+        val week = TrainingWeek.of(System.currentTimeMillis())
+        val thisSessions = sessions.filter { it.dateMs in week }
         if (thisSessions.isEmpty()) return WeekStats()
 
         var topLiftKg = 0.0
@@ -227,7 +232,10 @@ class HomeViewModel @Inject constructor(
                 if (best > topLiftKg) { topLiftKg = best; topLiftName = log.exercise.name }
             }
         }
+        val work = WorkSummary.of(thisSessions.flatMap { it.exerciseLogs }, workContext)
         return WeekStats(
+            workKj = work.kilojoules,
+            workEstimated = work.estimated,
             sessions = thisSessions.size,
             volumeKg = thisSessions.sumOf { it.totalVolumeKg },
             topLiftKg = topLiftKg,

@@ -81,6 +81,11 @@ import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
+import com.saiyanstrong.util.WorkFormatter
+import com.saiyanstrong.domain.model.WorkResult
+import com.saiyanstrong.domain.util.WorkContext
+import com.saiyanstrong.domain.util.WorkSummary
+import com.saiyanstrong.presentation.components.missingSetsNote
 
 
 internal fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
@@ -110,6 +115,7 @@ fun ActiveWorkoutScreen(
     LaunchedEffect(barPathLink) { barPathLink?.let { workoutViewModel.onBarPathLinked(it); onBarPathLinkConsumed() } }
     LaunchedEffect(barPathReps) { barPathReps?.let { workoutViewModel.onBarPathRepsUpdate(it); onBarPathRepsConsumed() } }
     val analysisSummaries by workoutViewModel.analysisSummaries.collectAsStateWithLifecycle()
+    val workContext by workoutViewModel.workContext.collectAsStateWithLifecycle()
     val uiState by workoutViewModel.uiState.collectAsStateWithLifecycle()
     val elapsedSeconds by workoutViewModel.elapsedSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
@@ -136,7 +142,8 @@ fun ActiveWorkoutScreen(
         onRecordBarPath = onRecordBarPath,
         analysisSummaries = analysisSummaries,
         onOpenAnalysis = onOpenAnalysis,
-        onSetType = workoutViewModel::onSetType
+        onSetType = workoutViewModel::onSetType,
+        workContext = workContext
     )
 }
 
@@ -166,10 +173,12 @@ internal fun ActiveWorkoutContent(
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onOpenAnalysis: (Long) -> Unit = {},
-    onSetType: (Int, Int, SetType) -> Unit = { _, _, _ -> }
+    onSetType: (Int, Int, SetType) -> Unit = { _, _, _ -> },
+    workContext: WorkContext? = null
 ) {
     val totalSets = uiState.exerciseLogs.sumOf { it.sets.size }
     val totalVolumeKg = uiState.exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
+    val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
     val elapsed   = formatElapsed(elapsedSeconds)
 
     // Swipe-deleted set → "Set 3 deleted · Undo". No Undo before the bar goes → delete is final.
@@ -218,9 +227,17 @@ internal fun ActiveWorkoutContent(
                 Text(workoutTitle.uppercase(), style = SaiyanType.Title, color = TextHigh)
                 Text(
                     if (totalSets == 0) "Add an exercise to begin"
-                    else "${if (totalSets == 1) "1 set" else "$totalSets sets"}, ${WeightFormatter.formatVolume(totalVolumeKg)} lifted",
-                    style = SaiyanType.Small, color = TextMuted
+                    else (if (totalSets == 1) "1 set" else "$totalSets sets") +
+                        (work?.kilojoules?.let { ", ${WorkFormatter.format(it, work.estimated)}" } ?: ""),
+                    style = SaiyanType.Body, color = if (totalSets == 0) TextMuted else TextHigh
                 )
+                if (totalSets > 0) {
+                    Text(
+                        listOfNotNull("${WeightFormatter.formatVolume(totalVolumeKg)} tonnage", work?.let { missingSetsNote(it.missingSets) })
+                            .joinToString(" · "),
+                        style = SaiyanType.Small, color = TextMuted
+                    )
+                }
             }
 
             // ── Exercise list ────────────────────────────────────
@@ -253,7 +270,8 @@ internal fun ActiveWorkoutContent(
                         },
                         analysisSummaries = analysisSummaries,
                         onOpenAnalysis = onOpenAnalysis,
-                        onSetType = { idx, type -> onSetType(log.exercise.id, idx, type) }
+                        onSetType = { idx, type -> onSetType(log.exercise.id, idx, type) },
+                        workFor = { set -> workContext?.workFor(log.exercise.id, set) }
                     )
                 }
                 item {
@@ -296,7 +314,8 @@ internal fun ExerciseLogCard(
     onRecordBarPath: () -> Unit = {},
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onOpenAnalysis: (Long) -> Unit = {},
-    onSetType: (Int, SetType) -> Unit = { _, _ -> }
+    onSetType: (Int, SetType) -> Unit = { _, _ -> },
+    workFor: (SetLog) -> WorkResult? = { null }
 ) {
     val lastWeight = exerciseLog.sets.lastOrNull()?.weightKg ?: 60.0
     val lastReps   = exerciseLog.sets.lastOrNull()?.reps ?: 5
@@ -391,6 +410,7 @@ internal fun ExerciseLogCard(
                 analysis = set.analysisId?.let { analysisSummaries[it] },
                 onOpenAnalysis = onOpenAnalysis,
                 onSetType = { type -> onSetType(idx, type) },
+                work = workFor(set),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
             ) }
             when {

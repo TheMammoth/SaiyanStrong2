@@ -111,8 +111,13 @@ fun NavGraph() {
                         navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId))
                     },
                     onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
-                    onOpenRecaps = { navController.navigate(Screen.Recaps.route) }
+                    onOpenRecaps = { navController.navigate(Screen.Recaps.route) },
+                    onOpenWeek = { navController.navigate(Screen.Week.route) }
                 )
+            }
+
+            composable(Screen.Week.route) {
+                com.saiyanstrong.presentation.screens.week.WeekScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.Recaps.route) {

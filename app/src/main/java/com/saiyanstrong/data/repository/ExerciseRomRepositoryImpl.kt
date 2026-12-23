@@ -27,4 +27,10 @@ class ExerciseRomRepositoryImpl @Inject constructor(
 
     override fun getVideoRomsCm(exerciseId: Int, limit: Int): Flow<List<Double>> =
         videoAnalysisDao.getRecentRomsCm(exerciseId, limit)
+
+    override fun getAllTapeRomsCm(): Flow<Map<Int, Double>> =
+        exerciseRomDao.getAll().map { rows -> rows.associate { it.exerciseId to it.romCm } }
+
+    override fun getAllVideoRomsCm(): Flow<Map<Int, List<Double>>> =
+        videoAnalysisDao.getAllRomRows().map { rows -> rows.groupBy({ it.exerciseId }, { it.romCm }) }
 }
