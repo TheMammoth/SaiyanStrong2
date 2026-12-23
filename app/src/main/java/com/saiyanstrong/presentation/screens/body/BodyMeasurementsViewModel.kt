@@ -23,11 +23,17 @@ import javax.inject.Inject
 internal fun BodyField.instruction(): String = when (this) {
     BodyField.HEIGHT -> "Stand barefoot against a wall. Measure from the floor to the top of your head."
     BodyField.BODYWEIGHT -> "Your current bodyweight. It is saved to your bodyweight log."
+    BodyField.KNEE_HEIGHT -> "Stand tall. Measure from the floor to the middle of your knee joint, on the outside of the leg."
+    BodyField.HIP_HEIGHT -> "Find the bony point on the side of your hip: it moves when you turn your leg in and out. Measure from the floor to it."
     BodyField.KNUCKLE_HEIGHT -> "Stand tall, arms relaxed at your sides. Measure from the floor to your middle knuckle."
     BodyField.SHOULDER_HEIGHT -> "Measure from the floor to the bony point on top of your shoulder."
     BodyField.UPPER_ARM -> "Arm hanging. Measure from the shoulder point to the bony point on the outside of the elbow."
     BodyField.FOREARM -> "Measure from the elbow point to the crease of your wrist."
-    BodyField.FOOT_LEVER -> "Measure from the back of your heel to the big-toe joint."
+    BodyField.CALF_RANGE -> "Stand with the balls of your feet on a step. Measure floor to heel in your deepest stretch, then again " +
+        "at your highest point. Enter the difference. Use your normal form."
+    BodyField.FOOT_LEVER -> "Measure from the back of your heel to the big-toe joint. This estimates your calf raises."
+    BodyField.CURL_RANGE -> "Hold a light weight. Measure floor to middle knuckle with your arm hanging, then again fully curled. " +
+        "Enter the difference in height, not the length of the curve."
 }
 
 data class BodyMeasurementsUiState(
@@ -71,7 +77,6 @@ class BodyMeasurementsViewModel @Inject constructor(
     /** Opens the step-by-step setup, pre-filled with the last measurements. */
     fun startSetup() {
         val state = _uiState.value
-        val steps = BodyField.entries.filter { it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null }
         val profile = state.profile
         val texts = buildMap {
             profile?.let { p ->
@@ -81,7 +86,14 @@ class BodyMeasurementsViewModel @Inject constructor(
                 p.upperArmCm?.let { put(BodyField.UPPER_ARM, fmt(it)) }
                 p.forearmCm?.let { put(BodyField.FOREARM, fmt(it)) }
                 p.footLeverCm?.let { put(BodyField.FOOT_LEVER, fmt(it)) }
+                p.kneeHeightCm?.let { put(BodyField.KNEE_HEIGHT, fmt(it)) }
+                p.hipHeightCm?.let { put(BodyField.HIP_HEIGHT, fmt(it)) }
+                p.calfRangeCm?.let { put(BodyField.CALF_RANGE, fmt(it)) }
+                p.curlRangeCm?.let { put(BodyField.CURL_RANGE, fmt(it)) }
             }
+        }
+        val steps = BodyField.entries.filter {
+            it != BodyField.FOOT_LEVER && (it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null)
         }
         _uiState.update { it.copy(steps = steps, stepIndex = 0, texts = texts, error = null) }
     }
@@ -112,7 +124,7 @@ class BodyMeasurementsViewModel @Inject constructor(
 
     private fun advance(skip: Boolean) {
         val state = _uiState.value
-        val steps = state.steps ?: return
+        var steps = state.steps ?: return
         val field = state.currentField ?: return
         var texts = state.texts
         if (skip) {
@@ -125,8 +137,15 @@ class BodyMeasurementsViewModel @Inject constructor(
                 return
             }
         }
+        if (field == BodyField.CALF_RANGE) {
+            // The foot lever is only a stand-in for a skipped calf range.
+            steps = steps - BodyField.FOOT_LEVER
+            if (texts[field].isNullOrBlank()) {
+                steps = steps.take(state.stepIndex + 1) + BodyField.FOOT_LEVER + steps.drop(state.stepIndex + 1)
+            }
+        }
         if (state.stepIndex < steps.lastIndex) {
-            _uiState.update { it.copy(texts = texts, stepIndex = it.stepIndex + 1, error = null) }
+            _uiState.update { it.copy(steps = steps, texts = texts, stepIndex = it.stepIndex + 1, error = null) }
         } else {
             save(texts)
         }
@@ -142,7 +161,11 @@ class BodyMeasurementsViewModel @Inject constructor(
             shoulderHeightCm = values[BodyField.SHOULDER_HEIGHT],
             upperArmCm = values[BodyField.UPPER_ARM],
             forearmCm = values[BodyField.FOREARM],
-            footLeverCm = values[BodyField.FOOT_LEVER]
+            footLeverCm = values[BodyField.FOOT_LEVER],
+            kneeHeightCm = values[BodyField.KNEE_HEIGHT],
+            hipHeightCm = values[BodyField.HIP_HEIGHT],
+            calfRangeCm = values[BodyField.CALF_RANGE],
+            curlRangeCm = values[BodyField.CURL_RANGE]
         )
         viewModelScope.launch {
             values[BodyField.BODYWEIGHT]?.let { userRepository.logBodyWeight(it) }

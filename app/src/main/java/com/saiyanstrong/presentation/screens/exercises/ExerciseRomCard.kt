@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
+import com.saiyanstrong.domain.model.ExerciseMechanics
 import com.saiyanstrong.domain.model.ExerciseRom
 import com.saiyanstrong.domain.model.LoadMode
 import com.saiyanstrong.domain.model.RomFormula
@@ -184,7 +185,13 @@ private fun sourceText(rom: ExerciseRom): String = when (rom.result?.source) {
     RomSource.TAPE -> "You measured this by tape on ${rom.tape?.let { formatDate(it.measuredAtMs) } ?: "—"}."
     RomSource.BODY -> "Calculated from your body measurements: " + when (rom.mechanics.romFormula) {
         RomFormula.KNUCKLE_MINUS_PLATE -> "your knuckle height minus the height of the bar on the floor."
-        RomFormula.FOOT_LEVER_042 -> "how far your heel rises for the length of your foot."
+        RomFormula.CALF ->
+            if (rom.result?.estimated == true) "an estimate from the length of your foot. Measure your calf range for your real number."
+            else "your calf range."
+        RomFormula.CURL -> "your curl range."
+        RomFormula.SQUAT -> "your thigh, shin and torso length, with your thighs level at the bottom. Going deeper or higher changes it."
+        RomFormula.LUNGE -> "the length of your thigh, with your front thigh level at the bottom."
+        RomFormula.HINGE -> "the length of your torso, tipping forward until it's almost level."
         RomFormula.ARM_LENGTH -> "the length of your arm."
         null -> "your own lengths."
     }
@@ -207,7 +214,11 @@ private fun TapeForm(exercise: Exercise, rom: ExerciseRom, onSave: (Double) -> U
     val romCm = TapeRomCalculator.romCm(start, end)
 
     Text(exercise.name, style = SaiyanType.Heading, color = TextHigh)
-    tapeSteps(exercise.category, rom.mechanics.loadMode).forEachIndexed { index, step ->
+    Text(
+        "Only the difference in height counts. If the weight moves in a curve, ignore the curve.",
+        style = SaiyanType.Body, color = TextMuted
+    )
+    tapeSteps(exercise.category, rom.mechanics).forEachIndexed { index, step ->
         Text("${index + 1}. $step", style = SaiyanType.Body, color = TextHigh)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -227,9 +238,14 @@ private fun TapeForm(exercise: Exercise, rom: ExerciseRom, onSave: (Double) -> U
     }
 }
 
-/** What to hold and mark. Bodyweight lifts move the lifter, not a bar. */
-private fun tapeSteps(category: ExerciseCategory, loadMode: LoadMode): List<String> {
-    if (loadMode == LoadMode.BODYWEIGHT_PLUS) return listOf(
+/** What to hold and mark. Bodyweight lifts move the lifter, cables and machines a weight stack. */
+private fun tapeSteps(category: ExerciseCategory, mechanics: ExerciseMechanics): List<String> {
+    if (mechanics.stack) return listOf(
+        "On a cable or machine, measure the weight stack, not your hands.",
+        "Set a light weight and get into the start position. Have someone measure from the floor to the top plate that moves.",
+        "Do the rep and hold the end position. Measure the same plate again."
+    )
+    if (mechanics.loadMode == LoadMode.BODYWEIGHT_PLUS) return listOf(
         "Set up next to a wall, or have someone hold a tape measure beside you.",
         "Pick one point that moves with you: the top of your head for pull-ups, your shoulder for dips and push-ups.",
         "Take the bottom position and measure from the floor to that point.",

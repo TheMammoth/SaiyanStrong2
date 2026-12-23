@@ -234,6 +234,15 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
     }
 }
 
+/** Knee and hip height, calf and curl range: empty columns, existing measurements stay. */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        listOf("knee_height_cm", "hip_height_cm", "calf_range_cm", "curl_range_cm").forEach { column ->
+            database.execSQL("ALTER TABLE `body_profiles` ADD COLUMN `$column` REAL")
+        }
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -249,7 +258,7 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
         BodyProfileEntity::class,
         ExerciseRomEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -4105,6 +4105,19 @@ _(Claude Code appends here after each completed task)_
   History cards, recaps, share cards and Coach screens stay on tonnage. Tests written, NOT run:
   WorkSummaryTest (5). Build only verified. versionCode 130, versionName 0.96.0.
 
+- [x] More body measurements + movement ranges (v0.97.0), from the user's phone check of W4. Room v18
+  (`MIGRATION_17_18`: 4 nullable ADD COLUMNs on body_profiles: knee_height_cm, hip_height_cm, calf_range_cm,
+  curl_range_cm; in backups). `RomFormula` now KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT (thigh + 0.12 × knee
+  height + 0.18 × torso), LUNGE (thigh), HINGE (0.72 × torso), CALF (measured range, else 0.42 × foot lever),
+  CURL (measured range); thigh = hip − knee, torso = shoulder − hip. Formulas with assumed joint angles
+  return estimated = true ("≈"). The foot lever step only appears when calf range is skipped. Standing
+  free-weight curls default 0.20 → 0.30 × height (preacher, incline, spider, concentration, cable and machine
+  curls still 0.20, probably low). Validator: shoulder 76–88% of height, hip ≥ knee + 20, shoulder ≥ hip + 25.
+  Mechanics JSON flag `stack` (36 cable/machine lifts): tape steps say to measure the weight stack; all tape
+  steps say only the height difference counts. Layout: the NavGraph Scaffold already pads the system bars, so
+  tab screens must NOT add `statusBarsPadding()` (removed from Body, Weekly work, Recaps, Recap); the Workout
+  tab label is no longer cut off. Tests written, NOT run. Build only verified. versionCode 131, versionName 0.97.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -72,7 +71,6 @@ fun BodyMeasurementsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Void)
-            .statusBarsPadding()
             .imePadding()
     ) {
         ScreenHeader(title = "BODY MEASUREMENTS", onBack = goBack)
@@ -180,11 +178,15 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
         Text("Measured $date", style = SaiyanType.Small, color = TextMuted)
         ArmorCard {
             MeasurementRow("Height", profile.heightCm)
+            MeasurementRow("Knee height", profile.kneeHeightCm)
+            MeasurementRow("Hip height", profile.hipHeightCm)
             MeasurementRow("Knuckle height", profile.knuckleHeightCm)
             MeasurementRow("Shoulder height", profile.shoulderHeightCm)
             MeasurementRow("Upper arm", profile.upperArmCm)
             MeasurementRow("Forearm", profile.forearmCm)
-            MeasurementRow("Foot lever", profile.footLeverCm)
+            if (profile.calfRangeCm == null && profile.footLeverCm != null) MeasurementRow("Foot lever", profile.footLeverCm)
+            else MeasurementRow("Calf range", profile.calfRangeCm)
+            MeasurementRow("Curl range", profile.curlRangeCm)
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Bodyweight (latest log)", style = SaiyanType.Body, color = TextMuted)
                 Text(bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", style = SaiyanType.Number, color = ScouterGreen)

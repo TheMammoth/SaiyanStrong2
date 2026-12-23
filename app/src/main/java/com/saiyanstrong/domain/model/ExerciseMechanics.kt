@@ -20,7 +20,7 @@ enum class LoadMode { TOTAL, PER_HAND, PER_SIDE, BODYWEIGHT_PLUS }
 
 /** Body-profile formula for ROM, where one is reliable. */
 @Serializable
-enum class RomFormula { KNUCKLE_MINUS_PLATE, FOOT_LEVER_042, ARM_LENGTH }
+enum class RomFormula { KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT, LUNGE, HINGE, CALF, CURL }
 
 /** Finer muscle list for hard sets per muscle. */
 @Serializable
@@ -49,6 +49,8 @@ data class ExerciseMechanics(
     val estimated: Boolean = false,
     /** False where no round plate is in view (goblet squat…), so a filmed set can't be tracked. */
     val hasPlate: Boolean = true,
+    /** Weight-stack cables and machines: the stack's travel is what counts, not the hand's. */
+    val stack: Boolean = false,
     /** Muscle → weight: main muscles 1.0, helpers 0.5. */
     val muscles: Map<Muscle, Double> = emptyMap()
 ) {
@@ -56,7 +58,7 @@ data class ExerciseMechanics(
     val canFilm: Boolean get() = type == MechanicsType.DYNAMIC && loadMode == LoadMode.TOTAL && !estimated && hasPlate
 }
 
-/** Body measurements in cm (only height is required). The database table comes with W2. */
+/** Body measurements in cm (only height is required). */
 data class BodyProfile(
     val measuredAtMs: Long,
     val heightCm: Double,
@@ -64,8 +66,17 @@ data class BodyProfile(
     val shoulderHeightCm: Double? = null,
     val upperArmCm: Double? = null,
     val forearmCm: Double? = null,
-    val footLeverCm: Double? = null
-)
+    val footLeverCm: Double? = null,
+    val kneeHeightCm: Double? = null,
+    val hipHeightCm: Double? = null,
+    /** Heel height at the top of a calf raise minus the deepest stretch (ankle mobility included). */
+    val calfRangeCm: Double? = null,
+    /** Knuckle height fully curled minus hanging (arm size included). */
+    val curlRangeCm: Double? = null
+) {
+    val thighCm: Double? get() = if (hipHeightCm != null && kneeHeightCm != null) hipHeightCm - kneeHeightCm else null
+    val torsoCm: Double? get() = if (shoulderHeightCm != null && hipHeightCm != null) shoulderHeightCm - hipHeightCm else null
+}
 
 enum class RomSource(val label: String) { VIDEO("Video"), TAPE("Tape"), BODY("Body"), DEFAULT("Default") }
 

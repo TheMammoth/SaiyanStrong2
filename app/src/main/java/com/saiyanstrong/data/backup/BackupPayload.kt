@@ -96,7 +96,11 @@ data class BodyProfileDto(
     val shoulderHeightCm: Double? = null,
     val upperArmCm: Double? = null,
     val forearmCm: Double? = null,
-    val footLeverCm: Double? = null
+    val footLeverCm: Double? = null,
+    val kneeHeightCm: Double? = null,
+    val hipHeightCm: Double? = null,
+    val calfRangeCm: Double? = null,
+    val curlRangeCm: Double? = null
 )
 
 @Serializable

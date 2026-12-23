@@ -69,6 +69,22 @@ class WorkCalculatorTest {
         assertNull(WorkCalculator.resolveRom(mech(), null, null, emptyList()))
     }
 
+    @Test fun `body lengths give squat, lunge, hinge, calf and curl rom`() {
+        val p = BodyProfile(0, heightCm = 183.0, shoulderHeightCm = 150.0, kneeHeightCm = 50.0, hipHeightCm = 95.0, footLeverCm = 19.0)
+        fun rom(f: RomFormula, profile: BodyProfile = p) = WorkCalculator.resolveRom(mech(formula = f, ratio = 0.3), profile, null, emptyList())!!
+        assertEquals(45.0 + 6.0 + 9.9, rom(RomFormula.SQUAT).romCm, 1e-9)
+        assertTrue(rom(RomFormula.SQUAT).estimated)
+        assertEquals(45.0, rom(RomFormula.LUNGE).romCm, 1e-9)
+        assertEquals(39.6, rom(RomFormula.HINGE).romCm, 1e-9)
+        assertEquals(7.98, rom(RomFormula.CALF).romCm, 1e-9)
+        assertTrue(rom(RomFormula.CALF).estimated)
+        val measured = p.copy(calfRangeCm = 13.0, curlRangeCm = 50.0)
+        assertEquals(RomResult(13.0, RomSource.BODY, false), rom(RomFormula.CALF, measured))
+        assertEquals(RomResult(50.0, RomSource.BODY, false), rom(RomFormula.CURL, measured))
+        assertEquals(RomSource.DEFAULT, rom(RomFormula.CURL).source)                          // skipped
+        assertEquals(RomSource.DEFAULT, rom(RomFormula.SQUAT, p.copy(hipHeightCm = null)).source)
+    }
+
     @Test fun `hard sets per muscle`() {
         val squat = mech(muscles = mapOf(Muscle.QUADS to 1.0, Muscle.GLUTES to 1.0, Muscle.ADDUCTORS to 0.5))
         val sets = listOf(

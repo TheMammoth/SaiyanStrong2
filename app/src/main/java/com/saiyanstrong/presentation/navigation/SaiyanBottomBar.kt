@@ -107,19 +107,20 @@ private fun BarItem(tab: BottomTab, selected: Boolean, onSelect: (BottomTab) -> 
 /** The raised gi-orange Workout button in the middle of the bar. */
 @Composable
 private fun WorkoutItem(selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    Column(
+    // A Box, not a Column: the raised button must not push the label out of the 64 dp bar.
+    Box(
         modifier
             .height(64.dp)
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                 role = Role.Tab, onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally
+            )
     ) {
         Box(
             Modifier
-                .offset(y = (-14).dp)
+                .align(Alignment.TopCenter)
+                .offset(y = (-18).dp)
                 .size(56.dp)
                 .clip(CircleShape)
                 .background(GiOrange)
@@ -132,7 +133,8 @@ private fun WorkoutItem(selected: Boolean, onClick: () -> Unit, modifier: Modifi
             TAB_WORKOUT.label,
             style = SaiyanType.Small.copy(fontSize = SaiyanType.Small.fontSize * 0.92f),
             color = if (selected) GiOrange else TextMuted,
-            modifier = Modifier.offset(y = (-10).dp).padding(top = 0.dp)
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
         )
     }
 }

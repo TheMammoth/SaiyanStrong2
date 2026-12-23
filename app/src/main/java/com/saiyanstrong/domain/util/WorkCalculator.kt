@@ -42,24 +42,38 @@ object WorkCalculator {
         val video = videoRomsCm.filter { it > 0.0 }.take(VIDEO_ROM_SAMPLES)
         if (video.isNotEmpty()) return RomResult(median(video), RomSource.VIDEO, estimated = false)
         if (tapeRomCm != null && tapeRomCm > 0.0) return RomResult(tapeRomCm, RomSource.TAPE, estimated = false)
-        bodyRom(mechanics, bodyProfile)?.let { return RomResult(it, RomSource.BODY, estimated = false) }
+        bodyRom(mechanics, bodyProfile)?.let { return it }
         val height = bodyProfile?.heightCm ?: return null
         if (mechanics.defaultRomRatio <= 0.0) return null
         return RomResult(mechanics.defaultRomRatio * height, RomSource.DEFAULT, estimated = true)
     }
 
-    private fun bodyRom(mechanics: ExerciseMechanics, profile: BodyProfile?): Double? {
+    private fun bodyRom(mechanics: ExerciseMechanics, profile: BodyProfile?): RomResult? {
         profile ?: return null
+        // Built on assumed joint angles, so still an estimate.
+        var estimated = false
         val rom = when (mechanics.romFormula) {
             RomFormula.KNUCKLE_MINUS_PLATE -> profile.knuckleHeightCm?.let { it - PLATE_RADIUS_CM }
-            RomFormula.FOOT_LEVER_042 -> profile.footLeverCm?.let { 0.42 * it }
+            RomFormula.CALF -> profile.calfRangeCm ?: profile.footLeverCm?.let { estimated = true; 0.42 * it }
+            RomFormula.CURL -> profile.curlRangeCm
+            // Thighs level at the bottom: the hips drop one thigh length, plus a little for the shins (about 30°)
+            // and the torso (about 35°) leaning forward.
+            RomFormula.SQUAT -> {
+                val thigh = profile.thighCm; val torso = profile.torsoCm; val knee = profile.kneeHeightCm
+                estimated = true
+                if (thigh != null && torso != null && knee != null) thigh + 0.12 * knee + 0.18 * torso else null
+            }
+            // Front thigh level, shin and torso upright.
+            RomFormula.LUNGE -> { estimated = true; profile.thighCm }
+            // The torso tips from upright to about 75° around the hips.
+            RomFormula.HINGE -> { estimated = true; profile.torsoCm?.let { 0.72 * it } }
             RomFormula.ARM_LENGTH -> {
                 val upper = profile.upperArmCm; val fore = profile.forearmCm
                 if (upper != null && fore != null) upper + fore else null
             }
             null -> null
         } ?: return null
-        return (rom + mechanics.romFormulaExtraCm).takeIf { it > 0.0 }
+        return (rom + mechanics.romFormulaExtraCm).takeIf { it > 0.0 }?.let { RomResult(it, RomSource.BODY, estimated) }
     }
 
     /**

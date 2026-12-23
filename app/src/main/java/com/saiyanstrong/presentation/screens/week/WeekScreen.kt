@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +60,7 @@ fun WeekScreen(onBack: () -> Unit, viewModel: WeekViewModel = hiltViewModel()) {
     var showWhy by rememberSaveable { mutableStateOf(false) }
     if (showWhy) WhyKjSheet(onDismiss = { showWhy = false })
 
-    Column(Modifier.fillMaxSize().background(Void).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Void)) {
         ScreenHeader(title = "Weekly work", onBack = onBack, actions = {
             TextButton(onClick = { showWhy = true }) {
                 Text("Why kJ?", style = SaiyanType.Body, color = LocalSaiyanAccent.current)

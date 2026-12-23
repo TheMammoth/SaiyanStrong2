@@ -115,7 +115,7 @@ fun WhyKjSheet(onDismiss: () -> Unit) {
                 style = SaiyanType.Body, color = TextMuted
             )
             Text(
-                "≈ means estimated: the distance comes from your height, or the exercise uses a cable or machine. " +
+                "≈ means estimated: the distance comes from your height or body lengths, or the exercise uses a cable or machine. " +
                     "Measure an exercise on its About tab for a better number.",
                 style = SaiyanType.Body, color = TextMuted
             )

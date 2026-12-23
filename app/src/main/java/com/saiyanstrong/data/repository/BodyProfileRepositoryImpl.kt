@@ -25,7 +25,11 @@ class BodyProfileRepositoryImpl @Inject constructor(
                 shoulderHeightCm = profile.shoulderHeightCm,
                 upperArmCm = profile.upperArmCm,
                 forearmCm = profile.forearmCm,
-                footLeverCm = profile.footLeverCm
+                footLeverCm = profile.footLeverCm,
+                kneeHeightCm = profile.kneeHeightCm,
+                hipHeightCm = profile.hipHeightCm,
+                calfRangeCm = profile.calfRangeCm,
+                curlRangeCm = profile.curlRangeCm
             )
         )
     }
@@ -37,6 +41,10 @@ class BodyProfileRepositoryImpl @Inject constructor(
         shoulderHeightCm = shoulderHeightCm,
         upperArmCm = upperArmCm,
         forearmCm = forearmCm,
-        footLeverCm = footLeverCm
+        footLeverCm = footLeverCm,
+        kneeHeightCm = kneeHeightCm,
+        hipHeightCm = hipHeightCm,
+        calfRangeCm = calfRangeCm,
+        curlRangeCm = curlRangeCm
     )
 }

@@ -134,10 +134,12 @@ class BackupSerializer @Inject constructor(
     private fun BodyWeightDto.toEntity() = BodyWeightEntity(id, dateMs, weightKg)
 
     private fun com.saiyanstrong.data.local.entity.BodyProfileEntity.toDto() = BodyProfileDto(
-        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm
+        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm,
+        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm
     )
     private fun BodyProfileDto.toEntity() = com.saiyanstrong.data.local.entity.BodyProfileEntity(
-        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm
+        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm,
+        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm
     )
 
     private fun BarPathMetricsEntity.toDto() = BarPathMetricsDto(

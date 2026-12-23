@@ -34,4 +34,12 @@ class BodyMeasurementValidatorTest {
         )
         assertNotNull(BodyMeasurementValidator.validate(BodyField.SHOULDER_HEIGHT, "105", mapOf(BodyField.KNUCKLE_HEIGHT to 106.0)))
     }
+
+    @Test fun `shoulder must fit the height, hip must be above the knee`() {
+        val at183 = mapOf(BodyField.HEIGHT to 183.0)
+        assertNotNull(BodyMeasurementValidator.validate(BodyField.SHOULDER_HEIGHT, "178", at183))
+        assertNull(BodyMeasurementValidator.validate(BodyField.SHOULDER_HEIGHT, "150", at183))
+        assertNotNull(BodyMeasurementValidator.validate(BodyField.HIP_HEIGHT, "66", mapOf(BodyField.KNEE_HEIGHT to 50.0)))
+        assertNull(BodyMeasurementValidator.validate(BodyField.HIP_HEIGHT, "95", mapOf(BodyField.KNEE_HEIGHT to 50.0)))
+    }
 }
