@@ -1,5 +1,11 @@
 package com.saiyanstrong.presentation.screens.history
 
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.saiyanstrong.domain.repository.BarPathRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.WorkoutSession
@@ -16,8 +22,8 @@ import java.util.Calendar
 import javax.inject.Inject
 
 sealed class HistoryItem {
-    data class MonthHeader(val label: String, val count: Int) : HistoryItem()
-    data class SessionCard(val session: WorkoutSession, val prCount: Int) : HistoryItem()
+    data class MonthHeader(val label: String, val count: Int, val volumeKg: Double = 0.0) : HistoryItem()
+    data class SessionCard(val session: WorkoutSession, val prCount: Int, val hasVideo: Boolean = false) : HistoryItem()
 }
 
 data class HistoryUiState(
@@ -28,20 +34,26 @@ data class HistoryUiState(
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
-    private val deleteSessionUseCase: DeleteSessionUseCase
+    private val deleteSessionUseCase: DeleteSessionUseCase,
+    private val barPathRepository: BarPathRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val sessionsWithVideo = sessionRepository.getAllSessions()
+        .flatMapLatest { sessions ->
+            val setToSession = sessions.flatMap { s -> s.exerciseLogs.flatMap { log -> log.sets.map { it.id to s.id } } }.toMap()
+            barPathRepository.getAnalysisSummariesForSets(setToSession.keys.toList())
+                .map { bySet -> bySet.keys.mapNotNull { setToSession[it] }.toSet() }
+        }
+
     init {
-        sessionRepository.getAllSessions()
-            .onEach { sessions ->
-                _uiState.value = HistoryUiState(
-                    items = buildHistoryItems(sessions),
-                    isLoading = false
-                )
-            }
+        combine(sessionRepository.getAllSessions(), sessionsWithVideo.onStart { emit(emptySet()) }) { sessions, video ->
+            HistoryUiState(items = buildHistoryItems(sessions, video), isLoading = false)
+        }
+            .onEach { _uiState.value = it }
             .launchIn(viewModelScope)
     }
 
@@ -49,7 +61,7 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch { deleteSessionUseCase.execute(sessionId) }
     }
 
-    private fun buildHistoryItems(sessions: List<WorkoutSession>): List<HistoryItem> {
+    private fun buildHistoryItems(sessions: List<WorkoutSession>, withVideo: Set<Long>): List<HistoryItem> {
         val sorted = sessions.sortedByDescending { it.dateMs }
         val grouped = sorted.groupBy { session ->
             val cal = Calendar.getInstance().apply { timeInMillis = session.dateMs }
@@ -60,11 +72,12 @@ class HistoryViewModel @Inject constructor(
             val cal = Calendar.getInstance().apply { timeInMillis = groupSessions.first().dateMs }
             val monthName = MONTH_NAMES[cal.get(Calendar.MONTH)]
             val year = cal.get(Calendar.YEAR)
-            result += HistoryItem.MonthHeader("$monthName $year", groupSessions.size)
+            result += HistoryItem.MonthHeader("$monthName $year", groupSessions.size, groupSessions.sumOf { it.totalVolumeKg })
             groupSessions.forEach { session ->
                 result += HistoryItem.SessionCard(
                     session = session,
-                    prCount = computePrCount(session, sessions)
+                    prCount = computePrCount(session, sessions),
+                    hasVideo = session.id in withVideo
                 )
             }
         }

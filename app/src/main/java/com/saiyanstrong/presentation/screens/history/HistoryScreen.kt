@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.screens.history
 
+import java.util.Calendar
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Videocam
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.Danger
@@ -128,6 +132,7 @@ internal fun HistoryContent(
                         is HistoryItem.SessionCard -> SwipeableSessionRow(
                             session = item.session,
                             prCount = item.prCount,
+                            hasVideo = item.hasVideo,
                             onClick = { onSessionClick(item.session.id) },
                             onDelete = { onDeleteSession(item.session.id) }
                         )
@@ -149,7 +154,8 @@ private fun MonthHeaderRow(header: HistoryItem.MonthHeader) {
     ) {
         Text(header.label, style = SaiyanType.Heading, color = TextHigh)
         Text(
-            if (header.count == 1) "1 workout" else "${header.count} workouts",
+            (if (header.count == 1) "1 workout" else "${header.count} workouts") +
+                " · " + WeightFormatter.formatVolume(header.volumeKg),
             style = SaiyanType.Small, color = TextMuted
         )
     }
@@ -160,6 +166,7 @@ private fun MonthHeaderRow(header: HistoryItem.MonthHeader) {
 internal fun SwipeableSessionRow(
     session: WorkoutSession,
     prCount: Int = 0,
+    hasVideo: Boolean = false,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -196,12 +203,12 @@ internal fun SwipeableSessionRow(
         },
         enableDismissFromStartToEnd = false
     ) {
-        SessionCard(session = session, prCount = prCount, onClick = onClick)
+        SessionCard(session = session, prCount = prCount, hasVideo = hasVideo, onClick = onClick)
     }
 }
 
 @Composable
-internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, onClick: () -> Unit) {
+internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Boolean = false, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,62 +218,73 @@ internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, onClick: () 
             .clickable(onClick = onClick)
             .padding(16.dp)
     ) {
-        // Title + full date
-        Text(session.title.ifBlank { "Workout" }, style = SaiyanType.Heading, color = TextHigh)
-        Text(
-            SimpleDateFormat("EEEE, MMMM d, yyyy 'at' h:mm a", Locale.getDefault())
-                .format(Date(session.dateMs)),
-            color = TextMuted,
-            fontSize = 13.sp
-        )
-
-        // Sets | Best set columns
-        if (session.exerciseLogs.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)) {
-                Text("Sets", color = TextMuted, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.58f))
-                Text("Best set", color = TextMuted, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.42f))
-            }
-            session.exerciseLogs.forEach { log ->
-                val bestSet = log.sets.maxByOrNull { s ->
-                    if (s.reps == 1) s.weightKg else s.weightKg * (1.0 + s.reps / 30.0)
-                }
-                if (bestSet != null) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                        Text(
-                            "${log.sets.size} × ${log.exercise.name}",
-                            color = TextMuted, fontSize = 13.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(0.58f)
-                        )
-                        Text(
-                            "${WeightFormatter.format(bestSet.weightKg)} × ${bestSet.reps}" +
-                                if (bestSet.isFailure) " [F]" else "",
-                            color = if (bestSet.isFailure) Danger else TextHigh,
-                            fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(0.42f)
-                        )
-                    }
-                }
+        // Title (+ video icon) · relative date · duration / volume / PRs
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(session.title.ifBlank { "Workout" }, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f, fill = false))
+            if (hasVideo) {
+                Icon(Icons.Default.Videocam, contentDescription = "Has a video analysis", tint = LocalSaiyanAccent.current,
+                    modifier = Modifier.padding(start = 8.dp).size(18.dp))
             }
         }
-
-        // Footer chips: duration · volume · PRs
+        Text(relativeSessionDate(session.dateMs, System.currentTimeMillis()), style = SaiyanType.Small, color = TextMuted)
         Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FooterStat(Icons.Default.Schedule, formatDuration(session.durationMs))
             FooterStat(Icons.Default.FitnessCenter, WeightFormatter.formatVolume(session.totalVolumeKg))
-            FooterStat(
-                Icons.Default.EmojiEvents,
-                "$prCount PR${if (prCount != 1) "s" else ""}",
-                tint = if (prCount > 0) KiGold else TextMuted
-            )
+            if (prCount > 0) FooterStat(Icons.Default.EmojiEvents, if (prCount == 1) "1 PR" else "$prCount PRs", tint = KiGold)
+        }
+
+        // Up to 4 exercises: "3 × Deadlift (Barbell)" | best set
+        val logs = session.exerciseLogs
+        if (logs.isNotEmpty()) {
+            HorizontalDivider(color = Hairline, modifier = Modifier.padding(vertical = 10.dp))
+            logs.take(MAX_EXERCISE_LINES).forEach { log ->
+                val bestSet = log.sets.maxByOrNull { s -> if (s.reps == 1) s.weightKg else s.weightKg * (1.0 + s.reps / 30.0) }
+                if (bestSet != null) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(
+                            "${log.sets.size} × ${log.exercise.name}",
+                            style = SaiyanType.Body, color = TextHigh,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(0.6f)
+                        )
+                        Text(
+                            "${WeightFormatter.format(bestSet.weightKg)} × ${bestSet.reps}" + if (bestSet.isFailure) " F" else "",
+                            style = SaiyanType.Body.copy(fontFeatureSettings = "tnum"),
+                            color = if (bestSet.isFailure) Danger else TextMuted,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(0.4f), textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+            if (logs.size > MAX_EXERCISE_LINES) {
+                Text("+${logs.size - MAX_EXERCISE_LINES} more", style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
+}
+
+private const val MAX_EXERCISE_LINES = 4
+
+/** "Today · 18:30", "Yesterday · 07:10", "Mon 15 Dec · 18:30" (year added when not this year). */
+internal fun relativeSessionDate(dateMs: Long, nowMs: Long): String {
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(dateMs))
+    val day = Calendar.getInstance().apply { timeInMillis = dateMs }
+    val today = Calendar.getInstance().apply { timeInMillis = nowMs }
+    fun dayIndex(c: Calendar) = c.get(Calendar.YEAR) * 400 + c.get(Calendar.DAY_OF_YEAR)
+    val label = when (dayIndex(today) - dayIndex(day)) {
+        0 -> "Today"
+        1 -> "Yesterday"
+        else -> SimpleDateFormat(
+            if (day.get(Calendar.YEAR) == today.get(Calendar.YEAR)) "EEE d MMM" else "EEE d MMM yyyy",
+            Locale.getDefault()
+        ).format(Date(dateMs))
+    }
+    return "$label · $time"
 }
 
 @Composable

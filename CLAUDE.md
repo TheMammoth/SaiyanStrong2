@@ -4038,6 +4038,17 @@ _(Claude Code appends here after each completed task)_
   exercise name (`lastTimeLine`). Build only verified.
 - [x] Release v0.91.0. versionCode 125, versionName 0.91.0.
 
+- [x] History + exercise detail layout (v0.92.0), release 3 of 3. History: month headers "3 workouts · 4.20 t";
+  session cards lead with title (+ video icon when a set has an analysis — VM flatMapLatest over
+  `getAnalysisSummariesForSets`), "Today / Yesterday / Mon 15 Dec · 18:30" (`relativeSessionDate`),
+  duration · volume · PRs (gold, only when > 0), then at most 4 exercise lines and "+N more". Exercise
+  detail: summary header above the tabs (best est. 1RM in scouter green, "Last done 3 days ago", session
+  count); charts moved to new `exercises/ExerciseCharts.kt` with 3 months / 1 year / All chips
+  (`filterRange`), sentence-case titles, "Peak x" and tap a point to read its date + value
+  (`nearestPointIndex`, highlighted point + guide line); History tab cards show sets · volume and mark the
+  best set (Epley). Tests written, NOT run: ExerciseChartsTest (3). Build only verified.
+- [x] Release v0.92.0. versionCode 126, versionName 0.92.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

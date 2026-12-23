@@ -1,5 +1,10 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import androidx.compose.foundation.layout.width
+import com.saiyanstrong.presentation.components.lastUsedLabel
+import com.saiyanstrong.presentation.theme.ScouterGreen
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.Hairline
@@ -88,6 +93,7 @@ fun ExerciseDetailScreen(
                 .padding(padding)
         ) {
             ScreenHeader(title = uiState.exercise?.name ?: "…", onBack = onBack)
+            if (uiState.sessionHistory.isNotEmpty()) ExerciseSummaryHeader(uiState)
 
             // ── Tabs ──────────────────────────────────────────────────
             TabRow(
@@ -226,60 +232,6 @@ private fun FlipBookImage(imageUrls: List<String>) {
 
 // ── CHARTS ────────────────────────────────────────────────────────────────────
 
-@Composable
-private fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?) {
-    val hasCharts = uiState.e1RmChart.size >= 2
-    if (!hasCharts && speedE1rm == null) {
-        EmptyTabMessage("Log this lift in at least two sessions to unlock charts.")
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        speedE1rm?.let { item { SpeedE1rmCard(it) } }
-        if (!hasCharts) {
-            item { Text("Log this lift in at least two sessions to unlock the other charts.", color = TextMuted, fontSize = 13.sp) }
-            return@LazyColumn
-        }
-        item { ChartCard("BEST SET (EST. 1RM)", uiState.e1RmChart) }
-        item { ChartCard("BEST SET (MAX WEIGHT)", uiState.weightChart) }
-        item { ChartCard("SESSION VOLUME (KG)", uiState.volumeChart) }
-        if (uiState.velocityChart.size >= 2) {
-            item { ChartCard("BAR SPEED (MEAN VELOCITY, M/S)", uiState.velocityChart) }
-        }
-    }
-}
-
-@Composable
-private fun ChartCard(title: String, points: List<ChartPoint>) {
-    Column(
-        Modifier.fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
-            .border(1.dp, Hairline, ArmorShapeSmall)
-            .padding(12.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(
-                "%.1f".format(points.maxOf { it.value }),
-                color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black
-            )
-        }
-        DetailLineChart(
-            points = points,
-            modifier = Modifier.fillMaxWidth().height(120.dp).padding(top = 10.dp)
-        )
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatShortDate(points.first().dateMs), color = TextMuted,
-                fontSize = 13.sp)
-            Text(formatShortDate(points.last().dateMs), color = TextMuted,
-                fontSize = 13.sp)
-        }
-    }
-}
-
 // ── RECORDS ───────────────────────────────────────────────────────────────────
 
 @Composable
@@ -355,36 +307,66 @@ private fun HistoryTab(uiState: ExerciseDetailUiState) {
         EmptyTabMessage("Not performed yet. Previous performances of this lift will show here.")
         return
     }
+    val accent = LocalSaiyanAccent.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(uiState.sessionHistory, key = { it.dateMs }) { group ->
+            val best = group.sets.maxByOrNull { epley(it.weightKg, it.reps) }
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Armor, ArmorShapeSmall)
-                    .padding(12.dp)
+                    .clip(ArmorShape)
+                    .background(Armor)
+                    .border(1.dp, Hairline, ArmorShape)
+                    .padding(14.dp)
             ) {
-                Text(formatFullDate(group.dateMs), color = PowerAmber, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold)
+                Text(formatFullDate(group.dateMs), style = SaiyanType.Heading, color = TextHigh)
+                Text(
+                    "${group.sets.size} sets · ${WeightFormatter.formatVolume(group.sets.sumOf { it.weightKg * it.reps })}",
+                    style = SaiyanType.Small, color = TextMuted
+                )
                 group.sets.forEachIndexed { index, set ->
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Set ${index + 1}", color = TextMuted,
-                            fontSize = 13.sp)
+                    val isBest = set === best
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${index + 1}", style = SaiyanType.Body, color = TextMuted, modifier = Modifier.width(28.dp))
                         Text(
-                            "${WeightFormatter.format(set.weightKg)} × ${set.reps}" +
-                                if (set.isFailure) "  [F]" else "",
-                            color = if (set.isFailure) DangerRed else TextHigh,
-                            fontSize = 13.sp
+                            "${WeightFormatter.format(set.weightKg)} × ${set.reps}" + if (set.isFailure) "  F" else "",
+                            style = SaiyanType.Body.copy(fontWeight = if (isBest) FontWeight.Bold else FontWeight.Normal),
+                            color = when { set.isFailure -> Danger; isBest -> TextHigh; else -> TextMuted },
+                            modifier = Modifier.weight(1f)
                         )
+                        if (isBest) Text("Best", style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = accent)
                     }
                 }
             }
         }
     }
 }
+
+/** Best estimated 1RM, when the lift was last done and how often — above the tabs. */
+@Composable
+private fun ExerciseSummaryHeader(uiState: ExerciseDetailUiState) {
+    val nowMs = remember { System.currentTimeMillis() }
+    val last = uiState.sessionHistory.maxOf { it.dateMs }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Best est. 1RM", style = SaiyanType.Small, color = TextMuted)
+            Text(WeightFormatter.formatOneRm(uiState.bestE1RmKg), style = SaiyanType.Number.copy(fontSize = 30.sp), color = ScouterGreen)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("Last done ${lastUsedLabel(last, nowMs)}", style = SaiyanType.Body, color = TextHigh)
+            val n = uiState.sessionHistory.size
+            Text(if (n == 1) "1 session" else "$n sessions", style = SaiyanType.Small, color = TextMuted)
+        }
+    }
+}
+
+private fun epley(weightKg: Double, reps: Int): Double = if (reps <= 1) weightKg else weightKg * (1.0 + reps / 30.0)
 
 // ── Shared pieces ─────────────────────────────────────────────────────────────
 
@@ -411,7 +393,7 @@ private fun DetailStatChip(label: String, value: String, modifier: Modifier = Mo
 }
 
 @Composable
-private fun EmptyTabMessage(message: String) {
+internal fun EmptyTabMessage(message: String) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -422,43 +404,6 @@ private fun EmptyTabMessage(message: String) {
             color = TextMuted, fontSize = 13.sp,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-private fun DetailLineChart(points: List<ChartPoint>, modifier: Modifier = Modifier) {
-    val green = NeonGreen
-    Canvas(modifier = modifier) {
-        if (points.size < 2) return@Canvas
-        val minVal = points.minOf { it.value }
-        val maxVal = points.maxOf { it.value }
-        val range = (maxVal - minVal).takeIf { it > 0.0 } ?: 1.0
-        val minDate = points.first().dateMs
-        val dateRange = (points.last().dateMs - minDate).takeIf { it > 0 } ?: 1L
-
-        repeat(4) { i ->
-            val y = size.height * (i / 3f)
-            drawLine(green.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), strokeWidth = 0.5f)
-        }
-
-        val pts = points.map { point ->
-            Offset(
-                x = ((point.dateMs - minDate).toFloat() / dateRange) * size.width,
-                y = size.height * (1f - ((point.value - minVal) / range).toFloat() * 0.85f - 0.075f)
-            )
-        }
-
-        val path = Path().apply {
-            moveTo(pts.first().x, size.height)
-            pts.forEach { lineTo(it.x, it.y) }
-            lineTo(pts.last().x, size.height)
-            close()
-        }
-        drawPath(path, green.copy(alpha = 0.12f), style = Fill)
-        for (i in 0 until pts.size - 1) {
-            drawLine(green, pts[i], pts[i + 1], strokeWidth = 2.dp.toPx())
-        }
-        pts.forEach { drawCircle(green, 3.dp.toPx(), it) }
     }
 }
 
