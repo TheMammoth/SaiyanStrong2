@@ -29,7 +29,7 @@ enum class MvtLift(val label: String, val defaultMvtMs: Double) {
 data class LoadVelocityPoint(val loadKg: Double, val velocityMs: Double)
 
 sealed interface ProfileResult {
-    /** Fewer than 3 loads at least 10% apart. */
+    /** Fewer than [LoadVelocityProfile.MIN_LOADS] loads at least 10% apart. */
     data object NeedsMoreLoads : ProfileResult
     /** The line doesn't slope down (heavier wasn't slower). */
     data class NoSlope(val fit: LineFit) : ProfileResult
@@ -40,6 +40,7 @@ sealed interface ProfileResult {
         val standardErrorKg: Double,
         val mvtMs: Double,
     ) : ProfileResult {
+        /** The sets don't fit the line well: even less certain than usual. */
         val rough: Boolean get() = fit.r2 < ROUGH_R2
     }
 }
@@ -48,10 +49,10 @@ sealed interface ProfileResult {
 data class LineFit(val intercept: Double, val slope: Double, val r2: Double, val residualSd: Double, val n: Int, val meanLoad: Double, val sxx: Double)
 
 private const val ROUGH_R2 = 0.8
-private const val MIN_LOADS = 3
 private const val MIN_LOAD_STEP = 0.10
 
 object LoadVelocityProfile {
+    const val MIN_LOADS = 4
 
     /** Distinct loads, each at least 10% heavier than the previous one counted. */
     fun spreadLoadCount(points: List<LoadVelocityPoint>): Int {

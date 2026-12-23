@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0), M2 (v0.106.0), M3 (v0.107.0) and M4 (v0.108.0) done, M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0), M2 (v0.106.0), M3 (v0.107.0) M4 (v0.108.0) and M5 (v0.110.0) done. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why

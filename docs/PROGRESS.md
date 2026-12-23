@@ -3726,3 +3726,8 @@ _(Claude Code appends here after each completed task)_
   lean on the tapped frame goes with the mark, the samples (`phoneLean`) and the track file. `PathCorrection` turns the path upright and
   corrects height, in results, CSV and replay numbers; it replaces the outline's vertical estimate. Drawn paths are not turned. Gallery and
   old videos: unchanged. Tests written, not run; direction not checked on a phone. versionCode 148, versionName 0.109.0.
+
+- [x] M5 honest labels (v0.110.0; no Room change). Speed-based 1RM needs 4 loads (`LoadVelocityProfile.MIN_LOADS`), always says "Rough
+  estimate" plus the 10–15% line, and an extra warning when R² < 0.8. Weak-point card: "probably", "Worth trying", no study behind it.
+  Details: speed loss is the most reliable number (sets of 2+ reps, hidden on Path only). Tests updated, not run.
+  versionCode 149, versionName 0.110.0.

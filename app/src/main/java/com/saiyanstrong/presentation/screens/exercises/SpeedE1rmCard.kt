@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.util.LoadVelocityPoint
+import com.saiyanstrong.domain.util.LoadVelocityProfile
 import com.saiyanstrong.domain.util.ProfileResult
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
@@ -50,7 +51,7 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
         val singles = ui.singlesMaxKg?.let { " (singles log: ${kg(it)})" } ?: ""
         when (result) {
             ProfileResult.NeedsMoreLoads ->
-                Text("Analyse sets at 3 different weights to unlock this.", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("Analyse sets at ${LoadVelocityProfile.MIN_LOADS} different weights, each at least 10% heavier than the last, to unlock this.", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             is ProfileResult.NoSlope ->
                 Text("Your heavier sets weren't slower, so no estimate yet — analyse a few more sets.", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             is ProfileResult.Estimate -> {
@@ -61,9 +62,13 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
                     fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp)
                 )
                 Text("Range ${kg(low)} – ${kg(high)} (±1 standard error)", color = TextHigh, fontSize = 13.sp)
+                Text("Rough estimate · R² %.2f".format(result.fit.r2), color = PowerAmber, fontSize = 13.sp)
+                if (result.rough) {
+                    Text("Your sets don't line up well, so trust this even less.", color = PowerAmber, fontSize = 13.sp)
+                }
                 Text(
-                    "R² %.2f".format(result.fit.r2) + if (result.rough) " · rough estimate" else "",
-                    color = if (result.rough) PowerAmber else muted, fontSize = 13.sp
+                    "Studies find this off by 10–15% for one person. Your logged singles are the real number.",
+                    color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }

@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 /** [note] = which sets are looked at, when that needs saying. */
 data class WeakPointUi(val data: WeakPoint, val note: String?)
 
-/** Where the bar slows in heavy sets, what works hardest there, and lifts that usually match. */
+/** Where the bar slows in heavy sets, what works hardest there, and lifts worth trying. */
 @Composable
 internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
     val data = ui.data
@@ -55,7 +55,7 @@ private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenEx
     Text("In ${found.matching} of your last ${found.sets} heavy filmed sets.", style = SaiyanType.Body, color = TextHigh)
     data.joint?.let { Text(jointText(it), style = SaiyanType.Body, color = TextHigh) }
     if (data.accessories.isEmpty()) return
-    Text("Lifts that usually match this", style = SaiyanType.Small, color = TextMuted)
+    Text("Worth trying", style = SaiyanType.Small, color = TextMuted)
     data.accessories.forEach { accessory ->
         Column(
             Modifier.fillMaxWidth().clip(ChipShape).clickable { onOpenExercise(accessory.id) }.padding(vertical = 6.dp)
@@ -64,7 +64,10 @@ private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenEx
             Text(accessory.reason, style = SaiyanType.Small, color = TextMuted)
         }
     }
-    Text("A bar can slow for more than one reason, so treat these as ideas.", style = SaiyanType.Small, color = TextMuted)
+    Text(
+        "A bar can slow for more than one reason, and no study has tested picking lifts this way. Treat these as ideas.",
+        style = SaiyanType.Small, color = TextMuted
+    )
 }
 
 private fun notFoundText(pattern: StickingPattern): String = when (pattern) {
@@ -78,7 +81,7 @@ private fun notFoundText(pattern: StickingPattern): String = when (pattern) {
 }
 
 private fun jointText(answer: JointAnswer): String = when (answer) {
-    is JointAnswer.Known -> "≈ The ${if (answer.joint == DemandJoint.HIPS) "hips" else "knees"} work hardest there."
+    is JointAnswer.Known -> "The bar probably slows where your ${if (answer.joint == DemandJoint.HIPS) "hips" else "knees"} work hardest."
     JointAnswer.TooClose -> "≈ Hips and knees work about equally hard there."
     JointAnswer.NeedsKneeTravel -> "Hips or knees? Too close to say. Add your knee travel in Settings, Body measurements."
     JointAnswer.KneeTravelDoesNotFit -> "Hips or knees? Can't say, because your knee travel doesn't fit your other measurements."

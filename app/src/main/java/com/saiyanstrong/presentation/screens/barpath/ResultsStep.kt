@@ -177,6 +177,12 @@ internal fun ResultsStep(
                 selectedIndex = index
                 if (playback != null) repResults.firstOrNull { it.index == index }?.analysis?.metrics?.let { onPlayRep(repPlayRange(it)) }
             })
+            if (velocityLoss != null && level != ConfidenceLevel.RED) {
+                Text(
+                    "Speed loss within a set is the most reliable number: same video, same scale.",
+                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Text(
                 "Best rep", color = PowerAmber, fontSize = 13.sp,
