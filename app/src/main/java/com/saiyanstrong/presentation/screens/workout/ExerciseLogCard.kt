@@ -41,6 +41,7 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
+import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
@@ -62,6 +63,7 @@ internal fun ExerciseLogCard(
     pendingCount: Int = 0,
     /** The first pending rows, when the workout comes from a template with targets. */
     plannedSets: List<PlannedSet> = emptyList(),
+    templateNote: String? = null,
     restTimerSecondsRemaining: Int? = null,
     restTimerTotalSeconds: Int = 90,
     restLabel: String = "1:30",
@@ -85,8 +87,7 @@ internal fun ExerciseLogCard(
 ) {
     val lastWeight = exerciseLog.sets.lastOrNull()?.weightKg ?: 60.0
     val lastReps   = exerciseLog.sets.lastOrNull()?.reps ?: 5
-    val stepKg = if (exerciseLog.exercise.name.contains("Dumbbell", true) ||
-        exerciseLog.exercise.name.contains("Kettlebell", true)) 2.0 else 2.5
+    val stepKg = exerciseLog.exercise.weightStepKg
 
     var showMenu by remember { mutableStateOf(false) }
     var showRemoveConfirm by remember { mutableStateOf(false) }
@@ -104,6 +105,7 @@ internal fun ExerciseLogCard(
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(exerciseLog.exercise.name, style = SaiyanType.Heading, color = TextHigh)
+                templateNote?.let { Text(it, style = SaiyanType.Small, color = TextHigh) }
                 lastTimeLine(previousSets)?.let {
                     Text(it, style = SaiyanType.Small, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -201,12 +203,13 @@ internal fun ExerciseLogCard(
                     setNumber = exerciseLog.sets.size + pendingIdx + 1,
                     previousSet = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx),
                     // Start from the plan, else last time's numbers for this set, else the set above.
-                    initialWeightKg = planned?.target?.startWeightKg()
-                        ?: previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.weightKg ?: lastWeight,
+                    initialWeightKg = if (planned?.isWeightMissing == true) null
+                    else planned?.weightKg ?: previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.weightKg ?: lastWeight,
+                    plannedWeightKg = planned?.weightKg,
                     initialReps = planned?.target?.repsMin
                         ?: previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.reps ?: lastReps,
                     initialSetType = planned?.target?.setType ?: SetType.WORK,
-                    targetLabel = planned?.target?.targetLabel(),
+                    targetLabel = planned?.targetLabel(),
                     stepKg = stepKg,
                     onLogSet = { kg, reps, rpe, fail, type -> onLogSet(kg, reps, rpe, fail, type, planned?.key) },
                     onRemove = { onRemovePendingSet(planned?.key) },

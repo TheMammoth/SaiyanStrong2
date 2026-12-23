@@ -48,19 +48,30 @@ class TemplateRepositoryImpl @Inject constructor(
             val templateId = templateDao.insert(
                 TemplateEntity(name = name, createdMs = System.currentTimeMillis(), isFromCoach = isFromCoach)
             )
-            exercises.forEachIndexed { index, exercise ->
-                val templateExerciseId = templateDao.insertExercise(
-                    TemplateExerciseEntity(
-                        templateId = templateId,
-                        exerciseId = exercise.exerciseId,
-                        orderIndex = index,
-                        note = exercise.note
-                    )
-                )
-                templateDao.insertSets(exercise.sets.mapIndexed { i, set -> set.toEntity(templateExerciseId, setNumber = i + 1) })
-            }
+            insertExercises(templateId, exercises)
             templateId
         }
+
+    override suspend fun updateTemplate(templateId: Long, name: String, exercises: List<TemplateExercise>) =
+        appDatabase.withTransaction {
+            templateDao.updateName(templateId, name)
+            templateDao.deleteExercisesOf(templateId)
+            insertExercises(templateId, exercises)
+        }
+
+    private suspend fun insertExercises(templateId: Long, exercises: List<TemplateExercise>) {
+        exercises.forEachIndexed { index, exercise ->
+            val templateExerciseId = templateDao.insertExercise(
+                TemplateExerciseEntity(
+                    templateId = templateId,
+                    exerciseId = exercise.exerciseId,
+                    orderIndex = index,
+                    note = exercise.note
+                )
+            )
+            templateDao.insertSets(exercise.sets.mapIndexed { i, set -> set.toEntity(templateExerciseId, setNumber = i + 1) })
+        }
+    }
 
     override suspend fun deleteTemplate(templateId: Long) =
         templateDao.deleteById(templateId)

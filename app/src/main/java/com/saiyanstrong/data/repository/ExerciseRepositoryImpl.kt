@@ -28,4 +28,7 @@ class ExerciseRepositoryImpl @Inject constructor(
 
     override suspend fun setRestTimerSec(exerciseId: Int, seconds: Int?) =
         exerciseDao.updateRestTimer(exerciseId, seconds)
+
+    override suspend fun setFixedMaxKg(exerciseId: Int, maxKg: Double?) =
+        exerciseDao.updateFixedMax(exerciseId, maxKg)
 }

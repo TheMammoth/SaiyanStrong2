@@ -23,6 +23,8 @@ import com.saiyanstrong.domain.repository.ExerciseRomRepository
 import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.usecase.EstimateOneRepMaxUseCase
 import com.saiyanstrong.domain.usecase.GetBarPathQuotaUseCase
+import com.saiyanstrong.domain.usecase.ExerciseMax
+import com.saiyanstrong.domain.usecase.GetExerciseMaxUseCase
 import com.saiyanstrong.domain.usecase.GetExerciseRomUseCase
 import com.saiyanstrong.domain.usecase.GetWeakPointUseCase
 import com.saiyanstrong.domain.usecase.exerciseId
@@ -102,7 +104,7 @@ data class SpeedE1rmUi(val data: SpeedBasedE1rm, val singlesMaxKg: Double?, val 
 @HiltViewModel
 class ExerciseDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    exerciseRepository: ExerciseRepository,
+    private val exerciseRepository: ExerciseRepository,
     private val sessionRepository: SessionRepository,
     private val barPathRepository: BarPathRepository,
     private val estimateOneRepMaxUseCase: EstimateOneRepMaxUseCase,
@@ -112,6 +114,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private val liftStyleRepository: LiftStyleRepository,
     getExerciseRomUseCase: GetExerciseRomUseCase,
     getWeakPointUseCase: GetWeakPointUseCase,
+    getExerciseMaxUseCase: GetExerciseMaxUseCase,
     getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
 ) : ViewModel() {
 
@@ -132,6 +135,12 @@ class ExerciseDetailViewModel @Inject constructor(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val rom: StateFlow<ExerciseRom?> = _styleFilter.flatMapLatest { getExerciseRomUseCase.execute(exerciseId, it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** For % and RPE targets; all styles count. */
+    val max: StateFlow<ExerciseMax?> = getExerciseMaxUseCase.execute(exerciseId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun onSetFixedMax(maxKg: Double?) { viewModelScope.launch { exerciseRepository.setFixedMaxKg(exerciseId, maxKg) } }
 
     val barPathQuota: StateFlow<BarPathQuota> = getBarPathQuotaUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarPathQuota(0, isUnlimited = false))

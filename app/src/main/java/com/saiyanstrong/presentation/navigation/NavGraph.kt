@@ -36,6 +36,7 @@ import com.saiyanstrong.presentation.screens.onboarding.OnboardingScreen
 import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScreen
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
+import com.saiyanstrong.presentation.screens.template.TemplateEditorScreen
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
 
 @Composable
@@ -51,7 +52,7 @@ fun NavGraph() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
 
-    val showBottomBar = currentRoute != Screen.ActiveWorkout.route &&
+    val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
             currentRoute != Screen.Onboarding.route &&
             !currentRoute.startsWith("session_complete") &&
             !currentRoute.startsWith("bar_path_capture") &&
@@ -138,8 +139,16 @@ fun NavGraph() {
                     onStartTemplate = { templateId ->
                         navController.navigate(Screen.ActiveWorkout.createRoute(templateId = templateId))
                     },
-                    onRepeatLast = { navController.navigate(Screen.ActiveWorkout.createRoute(repeatLast = true)) }
+                    onRepeatLast = { navController.navigate(Screen.ActiveWorkout.createRoute(repeatLast = true)) },
+                    onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) }
                 )
+            }
+
+            composable(
+                route = Screen.TemplateEditor.route,
+                arguments = listOf(navArgument("templateId") { type = NavType.LongType; defaultValue = -1L })
+            ) {
+                TemplateEditorScreen(onClose = { navController.popBackStack() })
             }
 
             composable(

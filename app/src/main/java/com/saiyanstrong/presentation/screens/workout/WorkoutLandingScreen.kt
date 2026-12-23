@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.workout
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import com.saiyanstrong.presentation.components.SectionTitle
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ArmorShape
+import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
@@ -67,6 +69,8 @@ fun WorkoutLandingScreen(
     onStartEmpty: () -> Unit,
     onStartTemplate: (Long) -> Unit,
     onRepeatLast: () -> Unit,
+    /** null = a new template. */
+    onEditTemplate: (Long?) -> Unit,
     viewModel: WorkoutLandingViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -141,7 +145,8 @@ fun WorkoutLandingScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionTitle(
                     if (templates.isEmpty()) "My templates" else "My templates (${templates.size})",
-                    modifier = Modifier.padding(top = 14.dp)
+                    modifier = Modifier.padding(top = 14.dp),
+                    action = "New template", onAction = { onEditTemplate(null) }
                 )
             }
 
@@ -150,7 +155,7 @@ fun WorkoutLandingScreen(
                     ArmorCard {
                         Text("No templates yet", style = SaiyanType.Heading, color = TextHigh)
                         Text(
-                            "Finish a workout, then tap Save as template to start it again in one tap.",
+                            "Tap New template to plan one, or finish a workout and tap Save as template.",
                             style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -160,6 +165,7 @@ fun WorkoutLandingScreen(
                     TemplateCard(
                         template = template,
                         onStart = { onStartTemplate(template.id) },
+                        onEdit = { onEditTemplate(template.id) },
                         onDelete = { viewModel.onDeleteTemplate(template.id) }
                     )
                 }
@@ -199,6 +205,7 @@ private fun PendingPushedTemplateCard(
 private fun TemplateCard(
     template: WorkoutTemplate,
     onStart: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     var showConfirm by remember { mutableStateOf(false) }
@@ -231,6 +238,12 @@ private fun TemplateCard(
             maxLines = 3, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.weight(1f))
-        Text("${template.exerciseIds.size} exercises", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${template.exerciseIds.size} exercises", style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f))
+            Text(
+                "Edit", style = SaiyanType.Body, color = LocalSaiyanAccent.current,
+                modifier = Modifier.clip(ChipShape).clickable(onClick = onEdit).padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
     }
 }

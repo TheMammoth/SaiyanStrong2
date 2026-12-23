@@ -234,6 +234,7 @@ internal fun ActiveWorkoutContent(
                         previousSets = uiState.previousPerformance[log.exercise.id] ?: emptyList(),
                         pendingCount = uiState.pendingSetCounts[log.exercise.id] ?: 0,
                         plannedSets = uiState.plannedSets[log.exercise.id].orEmpty(),
+                        templateNote = uiState.templateNotes[log.exercise.id],
                         restTimerSecondsRemaining = if (log.exercise.id == uiState.restTimerForExerciseId)
                             uiState.restTimerSecondsRemaining else null,
                         restTimerTotalSeconds = uiState.restTimerTotalSeconds,

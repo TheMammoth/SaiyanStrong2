@@ -13,7 +13,8 @@ fun ExerciseEntity.toDomain(): Exercise = Exercise(
     secondaryMuscles = secondaryMuscles.toMuscleGroupList(),
     lottieAsset = lottieAsset,
     svgAssetName = svgAssetName,
-    restTimerSec = restTimerSec
+    restTimerSec = restTimerSec,
+    fixedMaxKg = fixedMaxKg
 )
 
 private fun String.toMuscleGroupList(): List<MuscleGroup> =

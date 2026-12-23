@@ -3736,3 +3736,9 @@ _(Claude Code appends here after each completed task)_
   the backup). Save as template keeps kg, reps and set type. A template with targets starts with filled rows and a grey target line
   (`PlannedSet`, rows keyed so each keeps its numbers); templates without targets start as before. No editor and no %/RPE kg yet (part 2).
   Tests written, not run. versionCode 150, versionName 0.111.0.
+
+- [x] P1 part 2: template editor and loads (v0.112.0; Room still v23). `screens/template/` (editor + set sheet: reps, range, "or more", kg / % of
+  max / RPE / % of top set, rest, note), opened from Workout → New template / Edit. kg from `TargetWeightCalculator`, rounded to
+  `Exercise.weightStepKg`; max from `GetExerciseMaxUseCase` (fixed kg or best e1RM of 90 days), set on the About tab (`ExerciseMaxCard`).
+  No max = empty kg cell. Untouched "% of top set" rows follow the logged top set. "Add set" copies the last set, so there is no separate
+  duplicate button. Tests written, not run. versionCode 151, versionName 0.112.0.

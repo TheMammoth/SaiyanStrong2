@@ -1,0 +1,145 @@
+package com.saiyanstrong.presentation.screens.template
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
+import com.saiyanstrong.domain.model.TemplateExercise
+import com.saiyanstrong.domain.model.TemplateSet
+import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.repository.TemplateRepository
+import com.saiyanstrong.domain.usecase.GetExerciseMaxUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** [key] is stable while other sets are added or deleted. */
+data class EditorSet(val key: Int, val target: TemplateSet)
+
+data class EditorExercise(
+    val exercise: Exercise,
+    val note: String = "",
+    val sets: List<EditorSet> = emptyList(),
+    /** For the kg next to % and RPE targets; null = no max yet. */
+    val maxKg: Double? = null
+)
+
+data class TemplateEditorUiState(
+    val isNew: Boolean = true,
+    val isLoading: Boolean = true,
+    val name: String = "",
+    val exercises: List<EditorExercise> = emptyList(),
+    val availableExercises: List<Exercise> = emptyList(),
+    val exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
+    val isPickerVisible: Boolean = false,
+    val hasChanges: Boolean = false,
+    val isSaving: Boolean = false,
+    val isDone: Boolean = false
+) {
+    val canSave: Boolean get() = !isLoading && !isSaving && name.isNotBlank() && exercises.isNotEmpty()
+}
+
+@HiltViewModel
+class TemplateEditorViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val templateRepository: TemplateRepository,
+    exerciseRepository: ExerciseRepository,
+    private val getExerciseMaxUseCase: GetExerciseMaxUseCase
+) : ViewModel() {
+
+    /** -1 = a new template. */
+    private val templateId: Long = savedStateHandle["templateId"] ?: -1L
+    private var nextKey = 0
+
+    private val _uiState = MutableStateFlow(TemplateEditorUiState(isNew = templateId <= 0))
+    val uiState: StateFlow<TemplateEditorUiState> = _uiState.asStateFlow()
+
+    init {
+        combine(exerciseRepository.getAllExercises(), exerciseRepository.getExerciseUsage()) { exercises, usage ->
+            _uiState.update { it.copy(availableExercises = exercises, exerciseUsage = usage) }
+        }.launchIn(viewModelScope)
+
+        viewModelScope.launch {
+            val template = if (templateId > 0) templateRepository.getAllTemplates().first().firstOrNull { it.id == templateId } else null
+            val exercisesById = exerciseRepository.getAllExercises().first().associateBy { it.id }
+            val rows = template?.exercises.orEmpty().mapNotNull { item ->
+                val exercise = exercisesById[item.exerciseId] ?: return@mapNotNull null
+                EditorExercise(exercise, item.note.orEmpty(), item.sets.map { EditorSet(nextKey++, it) }, maxOf(exercise.id))
+            }
+            _uiState.update { it.copy(isLoading = false, name = template?.name.orEmpty(), exercises = rows) }
+        }
+    }
+
+    private suspend fun maxOf(exerciseId: Int): Double? = getExerciseMaxUseCase.execute(exerciseId).first().kg
+
+    fun onNameChange(name: String) = change { it.copy(name = name) }
+
+    fun onPickerVisible(visible: Boolean) = _uiState.update { it.copy(isPickerVisible = visible) }
+
+    /** An exercise can be in a template once: a workout has one card per exercise. */
+    fun onAddExercise(exercise: Exercise) {
+        onPickerVisible(false)
+        if (_uiState.value.exercises.any { it.exercise.id == exercise.id }) return
+        val firstSet = EditorSet(nextKey++, TemplateSet(repsMin = DEFAULT_REPS))
+        change { it.copy(exercises = it.exercises + EditorExercise(exercise, sets = listOf(firstSet))) }
+        viewModelScope.launch {
+            val maxKg = maxOf(exercise.id)
+            _uiState.update { it.copy(exercises = it.exercises.map { row -> if (row.exercise.id == exercise.id) row.copy(maxKg = maxKg) else row }) }
+        }
+    }
+
+    fun onRemoveExercise(exerciseId: Int) = change { it.copy(exercises = it.exercises.filterNot { row -> row.exercise.id == exerciseId }) }
+
+    /** [by] = -1 up, 1 down. */
+    fun onMoveExercise(exerciseId: Int, by: Int) = change { state ->
+        val from = state.exercises.indexOfFirst { it.exercise.id == exerciseId }
+        val to = from + by
+        if (from < 0 || to !in state.exercises.indices) state
+        else state.copy(exercises = state.exercises.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    fun onNoteChange(exerciseId: Int, note: String) = changeExercise(exerciseId) { it.copy(note = note) }
+
+    /** The new set is a copy of the last one. */
+    fun onAddSet(exerciseId: Int) = changeExercise(exerciseId) { row ->
+        row.copy(sets = row.sets + EditorSet(nextKey++, row.sets.lastOrNull()?.target ?: TemplateSet(repsMin = DEFAULT_REPS)))
+    }
+
+    fun onChangeSet(exerciseId: Int, key: Int, target: TemplateSet) = changeExercise(exerciseId) { row ->
+        row.copy(sets = row.sets.map { if (it.key == key) it.copy(target = target) else it })
+    }
+
+    fun onDeleteSet(exerciseId: Int, key: Int) = changeExercise(exerciseId) { row -> row.copy(sets = row.sets.filterNot { it.key == key }) }
+
+    fun onSave() {
+        val state = _uiState.value
+        if (!state.canSave) return
+        _uiState.update { it.copy(isSaving = true) }
+        val exercises = state.exercises.map { row ->
+            TemplateExercise(row.exercise.id, row.exercise.name, row.note.trim().ifBlank { null }, row.sets.map { it.target })
+        }
+        viewModelScope.launch {
+            if (state.isNew) templateRepository.saveTemplate(state.name.trim(), exercises)
+            else templateRepository.updateTemplate(templateId, state.name.trim(), exercises)
+            _uiState.update { it.copy(isDone = true) }
+        }
+    }
+
+    private fun change(edit: (TemplateEditorUiState) -> TemplateEditorUiState) = _uiState.update { edit(it).copy(hasChanges = true) }
+
+    private fun changeExercise(exerciseId: Int, edit: (EditorExercise) -> EditorExercise) = change { state ->
+        state.copy(exercises = state.exercises.map { if (it.exercise.id == exerciseId) edit(it) else it })
+    }
+
+    private companion object {
+        const val DEFAULT_REPS = 5
+    }
+}

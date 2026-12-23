@@ -10,6 +10,10 @@ sealed class Screen(val route: String) {
         fun createRoute(templateId: Long = -1L, repeatLast: Boolean = false) =
             "workout?templateId=$templateId&repeatLast=$repeatLast"
     }
+    data object TemplateEditor : Screen("template_editor?templateId={templateId}") {
+        /** null = a new template. */
+        fun createRoute(templateId: Long?) = "template_editor?templateId=${templateId ?: -1L}"
+    }
     data object SessionComplete: Screen("session_complete/{sessionId}") {
         fun createRoute(sessionId: Long) = "session_complete/$sessionId"
     }

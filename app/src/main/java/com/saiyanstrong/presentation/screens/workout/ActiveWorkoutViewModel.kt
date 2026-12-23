@@ -22,7 +22,8 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.model.TemplateExercise
-import com.saiyanstrong.domain.model.TemplateSet
+import com.saiyanstrong.domain.model.weightStepKg
+import com.saiyanstrong.domain.usecase.GetExerciseMaxUseCase
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.CompleteSessionUseCase
@@ -53,6 +54,8 @@ data class ActiveWorkoutUiState(
     val pendingSetCounts: Map<Int, Int> = emptyMap(),  // exerciseId → visible pending row count
     /** Exercise id → its rows from the template still to do; they come before the other pending rows and are part of the count. */
     val plannedSets: Map<Int, List<PlannedSet>> = emptyMap(),
+    /** Exercise id → its note in the template. */
+    val templateNotes: Map<Int, String> = emptyMap(),
     val restTimerForExerciseId: Int? = null,
     val restTimerSecondsRemaining: Int? = null,
     val restTimerTotalSeconds: Int = REST_DURATION_SECONDS,
@@ -74,6 +77,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val completeSessionUseCase: CompleteSessionUseCase,
     private val getLastSessionSetsUseCase: GetLastSessionSetsUseCase,
     private val templateRepository: TemplateRepository,
+    private val getExerciseMaxUseCase: GetExerciseMaxUseCase,
     private val sessionRepository: SessionRepository,
     private val restTimerSoundPlayer: RestTimerSoundPlayer,
     private val barPathRepository: BarPathRepository,
@@ -154,7 +158,11 @@ class ActiveWorkoutViewModel @Inject constructor(
                         ?.exercises
                         .orEmpty()
                 }
-                planned.forEach { item -> exercises.firstOrNull { it.id == item.exerciseId }?.let { addExercise(it, item.sets) } }
+                planned.forEach { item ->
+                    val exercise = exercises.firstOrNull { it.id == item.exerciseId } ?: return@forEach
+                    val maxKg = if (item.sets.isEmpty()) null else getExerciseMaxUseCase.execute(exercise.id).first().kg
+                    addExercise(exercise, planSets(item.sets, maxKg, exercise.weightStepKg), item.note)
+                }
             }
         }
 
@@ -176,7 +184,7 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     fun onExerciseSelected(exercise: Exercise) = addExercise(exercise)
 
-    private fun addExercise(exercise: Exercise, targets: List<TemplateSet> = emptyList()) {
+    private fun addExercise(exercise: Exercise, planned: List<PlannedSet> = emptyList(), note: String? = null) {
         _uiState.update { state ->
             val alreadyAdded = state.exerciseLogs.any { it.exercise.id == exercise.id }
             val exerciseLogs = if (alreadyAdded) state.exerciseLogs else {
@@ -187,13 +195,13 @@ class ActiveWorkoutViewModel @Inject constructor(
                 )
             }
             val pending = state.pendingSetCounts.toMutableMap()
-            if (!alreadyAdded) pending[exercise.id] = targets.size.coerceAtLeast(1)  // the plan, or one empty row
+            if (!alreadyAdded) pending[exercise.id] = planned.size.coerceAtLeast(1)  // the plan, or one empty row
             state.copy(
                 exerciseLogs = exerciseLogs,
                 isExercisePickerVisible = false,
                 pendingSetCounts = pending,
-                plannedSets = if (alreadyAdded || targets.isEmpty()) state.plannedSets
-                else state.plannedSets + (exercise.id to targets.mapIndexed { i, target -> PlannedSet(i, target) })
+                plannedSets = if (alreadyAdded || planned.isEmpty()) state.plannedSets else state.plannedSets + (exercise.id to planned),
+                templateNotes = if (alreadyAdded || note == null) state.templateNotes else state.templateNotes + (exercise.id to note)
             )
         }
         viewModelScope.launch {
@@ -235,7 +243,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             state.copy(
                 exerciseLogs = exerciseLogs,
                 pendingSetCounts = state.pendingSetCounts + (exerciseId to newCount),
-                plannedSets = state.plannedSets.without(exerciseId, plannedKey),
+                plannedSets = state.plannedSets.without(exerciseId, plannedKey)
+                    .let { if (setType == SetType.TOP_SET) it.afterTopSet(state, exerciseId, weightKg) else it },
                 restTimerForExerciseId = exerciseId,
                 restTimerSecondsRemaining = restSeconds
             )
@@ -259,6 +268,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     .mapIndexed { index, log -> log.copy(orderIndex = index) },
                 pendingSetCounts = state.pendingSetCounts - exerciseId,
                 plannedSets = state.plannedSets - exerciseId,
+                templateNotes = state.templateNotes - exerciseId,
                 previousPerformance = state.previousPerformance - exerciseId,
                 restTimerForExerciseId = if (timerWasHere) null else state.restTimerForExerciseId,
                 restTimerSecondsRemaining = if (timerWasHere) null else state.restTimerSecondsRemaining
@@ -293,8 +303,18 @@ class ActiveWorkoutViewModel @Inject constructor(
                     log.copy(sets = updated)
                 }
             }
-            state.copy(exerciseLogs = exerciseLogs)
+            val isTopSet = exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.sets?.getOrNull(setIndex)?.setType == SetType.TOP_SET
+            state.copy(
+                exerciseLogs = exerciseLogs,
+                plannedSets = if (isTopSet) state.plannedSets.afterTopSet(state, exerciseId, weightKg) else state.plannedSets
+            )
         }
+    }
+
+    private fun Map<Int, List<PlannedSet>>.afterTopSet(state: ActiveWorkoutUiState, exerciseId: Int, topSetKg: Double): Map<Int, List<PlannedSet>> {
+        val rows = this[exerciseId] ?: return this
+        val exercise = state.exerciseLogs.firstOrNull { it.exercise.id == exerciseId }?.exercise ?: return this
+        return this + (exerciseId to rows.afterTopSet(topSetKg, exercise.weightStepKg))
     }
 
     /** A set's type (warm-up / work / top set / back-off). */

@@ -28,6 +28,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -190,7 +191,10 @@ internal fun CompletedSetRow(
 internal fun PendingSetRow(
     setNumber: Int,
     previousSet: SetLog?,
-    initialWeightKg: Double,
+    /** null = the cell starts empty. */
+    initialWeightKg: Double?,
+    /** From a template; when it changes, a weight the user hasn't touched follows it. */
+    plannedWeightKg: Double? = null,
     initialReps: Int,
     initialSetType: SetType = SetType.WORK,
     targetLabel: String? = null,
@@ -199,7 +203,7 @@ internal fun PendingSetRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var kgTfv     by remember { mutableStateOf(TextFieldValue(initialWeightKg.fmtKg())) }
+    var kgTfv     by remember { mutableStateOf(TextFieldValue(initialWeightKg?.fmtKg().orEmpty())) }
     var repsTfv   by remember { mutableStateOf(TextFieldValue("$initialReps")) }
     var isFailure by remember { mutableStateOf(false) }
     var setType   by remember { mutableStateOf(initialSetType) }
@@ -212,8 +216,16 @@ internal fun PendingSetRow(
     val focusMgr  = LocalFocusManager.current
     val suggestion = remember(previousSet, stepKg) { previousSet?.let { SuggestNextLoadUseCase().execute(it, stepKg) } }
 
+    var autoKgText by remember { mutableStateOf(kgTfv.text) }
+    LaunchedEffect(plannedWeightKg) {
+        val text = plannedWeightKg?.fmtKg() ?: return@LaunchedEffect
+        if (kgTfv.text == autoKgText) kgTfv = TextFieldValue(text)
+        autoKgText = text
+    }
+
     fun logSet() {
-        val kg = (kgTfv.text.toDoubleOrNull() ?: initialWeightKg).coerceAtLeast(0.0)
+        // No weight typed and none planned: ask for it instead of logging a guess.
+        val kg = (kgTfv.text.toDoubleOrNull() ?: plannedWeightKg ?: initialWeightKg ?: return kgFocus.requestFocus()).coerceAtLeast(0.0)
         val r  = (repsTfv.text.toIntOrNull()  ?: initialReps).coerceAtLeast(1)
         onLogSet(kg, r, rpe, isFailure, setType)
         focusMgr.clearFocus()
@@ -285,7 +297,7 @@ internal fun PendingSetRow(
 
             when (focusedCell) {
                 "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
-                    val kg = ((kgTfv.text.toDoubleOrNull() ?: initialWeightKg) + direction * stepKg).coerceAtLeast(0.0)
+                    val kg = ((kgTfv.text.toDoubleOrNull() ?: plannedWeightKg ?: initialWeightKg ?: 0.0) + direction * stepKg).coerceAtLeast(0.0)
                     kgTfv = TextFieldValue(kg.fmtKg())
                 })
                 "reps" -> StepperRow(stepLabel = "1", onStep = { direction ->
@@ -302,7 +314,7 @@ internal fun PendingSetRow(
 /** Swipe a set left to delete it (the screen shows an Undo bar for logged sets). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeToDeleteRow(onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SwipeToDeleteRow(onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) onDelete()

@@ -45,6 +45,13 @@ interface TemplateDao {
     @Insert
     suspend fun insertSets(sets: List<TemplateSetEntity>)
 
+    @Query("UPDATE templates SET name = :name WHERE id = :templateId")
+    suspend fun updateName(templateId: Long, name: String)
+
+    /** Their planned sets go with them. */
+    @Query("DELETE FROM template_exercises WHERE template_id = :templateId")
+    suspend fun deleteExercisesOf(templateId: Long)
+
     @Query("DELETE FROM templates WHERE id = :templateId")
     suspend fun deleteById(templateId: Long)
 

@@ -1,35 +1,50 @@
 package com.saiyanstrong.presentation.screens.workout
 
-import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.model.toTemplateSet
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlannedSetTest {
+
+    private val backOff = TemplateSet(SetType.BACKOFF, 5, loadMode = TargetLoad.TOP_SET_PERCENT, targetPercent = 90.0)
+    private fun label(set: TemplateSet, maxKg: Double? = null) = planSets(listOf(set), maxKg, 2.5).single().targetLabel()
 
     @Test
     fun `a logged set becomes a target with the same kg, reps and type`() {
         val target = SetLog(setNumber = 1, weightKg = 100.0, reps = 5, setType = SetType.TOP_SET).toTemplateSet()
         assertEquals(TemplateSet(SetType.TOP_SET, repsMin = 5, loadMode = TargetLoad.KG, targetKg = 100.0), target)
-        assertEquals(100.0, target.startWeightKg()!!, 1e-9)
+        assertEquals(100.0, planSets(listOf(target), null, 2.5).single().weightKg!!, 1e-9)
     }
 
     @Test
-    fun `labels show reps and load`() {
-        assertEquals("Target: 5 × 100 kg", TemplateSet(repsMin = 5, loadMode = TargetLoad.KG, targetKg = 100.0).targetLabel())
-        assertEquals("Target: 8–12 @ RPE 8", TemplateSet(repsMin = 8, repsMax = 12, loadMode = TargetLoad.RPE, targetRpe = 8f).targetLabel())
-        assertEquals("Target: 5+ × 80%", TemplateSet(repsMin = 5, isAmrap = true, loadMode = TargetLoad.PERCENT, targetPercent = 80.0).targetLabel())
-        assertEquals("Target: 5 × 90% of top set", TemplateSet(repsMin = 5, loadMode = TargetLoad.TOP_SET_PERCENT, targetPercent = 90.0).targetLabel())
+    fun `labels show the plan and where the kg comes from`() {
+        assertEquals("Target: 5 × 100 kg", label(TemplateSet(repsMin = 5, loadMode = TargetLoad.KG, targetKg = 100.0)))
+        val percent = TemplateSet(repsMin = 5, isAmrap = true, loadMode = TargetLoad.PERCENT, targetPercent = 80.0)
+        assertEquals("Target: 5+ × 80% · max 200 kg", label(percent, 200.0))
+        assertEquals("Target: 5+ × 80% · no max yet", label(percent))
+        val rpe = TemplateSet(repsMin = 3, repsMax = 5, loadMode = TargetLoad.RPE, targetRpe = 8f)
+        assertEquals("Target: 3–5 @ RPE 8 · no max yet", label(rpe))
+        assertEquals("Target: 5 × 90% of top set · log the top set first", label(backOff))
     }
 
     @Test
     fun `bodyweight and no load show only reps`() {
-        assertEquals("Target: 10 reps", TemplateSet(repsMin = 10, loadMode = TargetLoad.KG, targetKg = 0.0).targetLabel())
-        assertEquals("Target: 10 reps", TemplateSet(repsMin = 10).targetLabel())
-        assertNull(TemplateSet(repsMin = 10).startWeightKg())
+        assertEquals("Target: 10 reps", label(TemplateSet(repsMin = 10, loadMode = TargetLoad.KG, targetKg = 0.0)))
+        assertEquals("Target: 10 reps", label(TemplateSet(repsMin = 10)))
+        assertFalse(planSets(listOf(TemplateSet(repsMin = 10)), null, 2.5).single().isWeightMissing)
+        assertTrue(planSets(listOf(backOff), null, 2.5).single().isWeightMissing)
+    }
+
+    @Test
+    fun `only back-offs follow the lifted top set`() {
+        val fixed = TemplateSet(repsMin = 5, loadMode = TargetLoad.KG, targetKg = 60.0)
+        val rows = planSets(listOf(backOff, fixed), null, 2.5).afterTopSet(topSetKg = 200.0, stepKg = 2.5)
+        assertEquals(listOf(180.0, 60.0), rows.map { it.weightKg })
     }
 }

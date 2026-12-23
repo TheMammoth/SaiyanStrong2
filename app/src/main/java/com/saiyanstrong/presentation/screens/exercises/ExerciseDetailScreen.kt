@@ -97,6 +97,7 @@ fun ExerciseDetailScreen(
     val media by viewModel.media.collectAsStateWithLifecycle()
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
     val weakPoint by viewModel.weakPoint.collectAsStateWithLifecycle()
+    val max by viewModel.max.collectAsStateWithLifecycle()
     val rom by viewModel.rom.collectAsStateWithLifecycle()
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     val styles by viewModel.styles.collectAsStateWithLifecycle()
@@ -161,7 +162,7 @@ fun ExerciseDetailScreen(
             }
 
             when (selectedTab) {
-                0 -> AboutTab(uiState, media, styleCard = {
+                0 -> AboutTab(uiState, media, maxCard = { max?.let { ExerciseMaxCard(it, viewModel::onSetFixedMax) } }, styleCard = {
                     StyledLift.of(uiState.exercise?.id ?: 0)?.let { lift ->
                         LiftStyleCard(lift, styles, viewModel::onSaveStyle, viewModel::onRemoveStyle, viewModel::onRestoreStyles)
                     }
@@ -197,7 +198,7 @@ fun ExerciseDetailScreen(
 // ── ABOUT ─────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, styleCard: @Composable () -> Unit, romCard: @Composable () -> Unit) {
+private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxCard: @Composable () -> Unit, styleCard: @Composable () -> Unit, romCard: @Composable () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -206,6 +207,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, styl
         if (media != null && media.imageUrls.isNotEmpty()) {
             item { FlipBookImage(media.imageUrls) }
         }
+        item { maxCard() }
         item { romCard() }
         if (StyledLift.of(uiState.exercise?.id ?: 0) != null) item { styleCard() }
         uiState.exercise?.let { exercise ->
