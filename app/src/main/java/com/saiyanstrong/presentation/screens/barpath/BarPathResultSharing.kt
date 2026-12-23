@@ -1,0 +1,231 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.domain.model.CoachSummaryRequest
+import com.saiyanstrong.domain.repository.BarPathRepository
+import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
+import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.util.SessionShareImageSaver
+import com.saiyanstrong.util.barpath.metersPerPixel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Takes a result out of the screen: problem report, CSV, rep card, Coach summary and Duo mode. */
+internal class BarPathResultSharing(
+    private val session: BarPathSession,
+    private val scope: CoroutineScope,
+    private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
+    private val trackingReportBuilder: com.saiyanstrong.util.barpath.TrackingReportBuilder,
+    private val sessionShareImageSaver: SessionShareImageSaver,
+    private val exerciseRepository: ExerciseRepository,
+    private val barPathRepository: BarPathRepository,
+    private val getCoachSummaryUseCase: GetCoachSummaryUseCase,
+    private val duoSource: DuoSource,
+) {
+    private val _uiState = session.uiState
+
+    /** RESULTS (debug builds) — shares every tracked frame as a CSV file. */
+    /**
+     * "Report a tracking problem": zip of frames.csv, analysis.json (settings, tap point, scale,
+     * confidence, metrics), device.txt and — only when [includeClip] — the trimmed clip; then the
+     * share sheet. Nothing leaves the phone unless the user sends it.
+     */
+    fun onReportProblem(includeClip: Boolean) {
+        val st = _uiState.value
+        val mPerPx = session.resultsMetersPerPixel
+        if (st.trackedSamples.isEmpty() || mPerPx <= 0.0 || st.isBuildingReport) return
+        _uiState.update { it.copy(isBuildingReport = true) }
+        scope.launch(Dispatchers.Default) {
+            runCatching {
+                val csv = analyzeVideoSetUseCase.frameCsv(st.trackedSamples, mPerPx)
+                val clip = st.videoPath?.takeIf { includeClip }?.let { path ->
+                    val endMs = if (st.trimEndMs > 0) st.trimEndMs else st.videoDurationMs
+                    com.saiyanstrong.util.barpath.TrackingReportBuilder.Clip(
+                        sourcePath = path, startUs = st.trimStartMs * 1000, endUs = endMs * 1000,
+                        alreadyTrimmed = st.isReopened
+                    )
+                }
+                val zip = trackingReportBuilder.build(csv, reportJson(st, mPerPx), clip)
+                sessionShareImageSaver.shareFile(zip, "application/zip", "SaiyanStrong tracking report")
+            }.onFailure { if (it is CancellationException) throw it }
+            _uiState.update { it.copy(isBuildingReport = false) }
+        }
+    }
+
+    private fun reportJson(st: BarPathCaptureUiState, mPerPx: Double): String {
+        val obj = kotlinx.serialization.json.buildJsonObject {
+            put("exerciseId", kotlinx.serialization.json.JsonPrimitive(session.exerciseId))
+            put("trimStartMs", kotlinx.serialization.json.JsonPrimitive(st.trimStartMs))
+            put("trimEndMs", kotlinx.serialization.json.JsonPrimitive(st.trimEndMs))
+            put("videoWidthPx", kotlinx.serialization.json.JsonPrimitive(st.videoWidthPx))
+            put("videoHeightPx", kotlinx.serialization.json.JsonPrimitive(st.videoHeightPx))
+            st.currentMarks.firstOrNull()?.let { m ->
+                put("tap", kotlinx.serialization.json.buildJsonObject {
+                    put("xPx", kotlinx.serialization.json.JsonPrimitive(m.tap.xPx))
+                    put("yPx", kotlinx.serialization.json.JsonPrimitive(m.tap.yPx))
+                    put("atMs", kotlinx.serialization.json.JsonPrimitive(m.atMs))
+                })
+            }
+            st.scaleCircle?.let { c ->
+                put("plateOutline", kotlinx.serialization.json.buildJsonObject {
+                    put("centerXPx", kotlinx.serialization.json.JsonPrimitive(c.centerXVideo))
+                    put("centerYPx", kotlinx.serialization.json.JsonPrimitive(c.centerYVideo))
+                    put("widthPx", kotlinx.serialization.json.JsonPrimitive(c.diameterVideo))
+                    put("heightPx", kotlinx.serialization.json.JsonPrimitive(c.heightVideo))
+                })
+            }
+            put("metersPerPixel", kotlinx.serialization.json.JsonPrimitive(mPerPx))
+            put("plateDiameterCm", kotlinx.serialization.json.JsonPrimitive(st.plateDiameterCm))
+            put("weightKg", kotlinx.serialization.json.JsonPrimitive(session.resultsMassKg))
+            put("lifterFacesRight", kotlinx.serialization.json.JsonPrimitive(st.lifterFacesRight))
+            st.confidence?.let { c ->
+                put("confidence", kotlinx.serialization.json.buildJsonObject {
+                    put("level", kotlinx.serialization.json.JsonPrimitive(c.level.name))
+                    put("camShiftPct", kotlinx.serialization.json.JsonPrimitive(c.camShiftPct))
+                    put("rejectedFrac", kotlinx.serialization.json.JsonPrimitive(c.rejectedFrac))
+                    put("medianInliers", kotlinx.serialization.json.JsonPrimitive(c.medianInliers))
+                })
+            }
+            put("reps", kotlinx.serialization.json.buildJsonArray {
+                st.repResults.forEach { r ->
+                    val m = r.analysis.metrics
+                    add(kotlinx.serialization.json.buildJsonObject {
+                        put("index", kotlinx.serialization.json.JsonPrimitive(r.index))
+                        put("meanVelocityMs", kotlinx.serialization.json.JsonPrimitive(r.analysis.meanConcentricVelocityMs))
+                        put("peakVelocityMs", kotlinx.serialization.json.JsonPrimitive(r.analysis.peakVelocityMs))
+                        put("romCm", kotlinx.serialization.json.JsonPrimitive(r.analysis.rangeOfMotionCm))
+                        if (m != null) {
+                            put("liftOffMs", kotlinx.serialization.json.JsonPrimitive(m.liftOffMs))
+                            put("concentricEndMs", kotlinx.serialization.json.JsonPrimitive(m.concentricEndMs))
+                            put("peakVelocityHeightCm", kotlinx.serialization.json.JsonPrimitive(m.peakVelocity.heightCm))
+                            m.stickingPoint?.let { put("stickingHeightCm", kotlinx.serialization.json.JsonPrimitive(it.heightCm)) }
+                            put("driftMinCm", kotlinx.serialization.json.JsonPrimitive(m.driftMinCm))
+                            put("driftMaxCm", kotlinx.serialization.json.JsonPrimitive(m.driftMaxCm))
+                            m.eccentricDurationMs?.let { put("eccentricDurationMs", kotlinx.serialization.json.JsonPrimitive(it)) }
+                        }
+                    })
+                }
+            })
+            st.velocityLoss?.let { put("velocityLoss", kotlinx.serialization.json.JsonPrimitive(it)) }
+        }
+        return kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
+    }
+
+    fun onExportCsv() {
+        val samples = _uiState.value.trackedSamples
+        val mPerPx = session.resultsMetersPerPixel
+        if (samples.isEmpty() || mPerPx <= 0.0) return
+        scope.launch(Dispatchers.Default) {
+            runCatching {
+                val csv = analyzeVideoSetUseCase.frameCsv(samples, mPerPx)
+                sessionShareImageSaver.shareText(csv, "saiyanstrong-track.csv", "text/csv")
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+    }
+
+    /**
+     * RESULTS — the rep whose details are on screen. Coach tier only: fetches (or reads from the Room
+     * cache) a short coaching summary for it. Any failure just leaves the card hidden.
+     */
+    fun onCoachSummaryNeeded(repIndex: Int) {
+        val state = _uiState.value
+        // No coaching read-out on numbers we don't trust.
+        if (state.confidence?.level == ConfidenceLevel.RED) return
+        if (!session.coachSummaryRequested.add(repIndex)) return
+        val metrics = state.repResults.firstOrNull { it.index == repIndex }?.analysis?.metrics
+            ?: state.analysis?.metrics?.takeIf { state.repResults.isEmpty() }
+            ?: return
+        val facesRight = state.lifterFacesRight
+        val pickedRpe = state.rpe
+        _uiState.update { it.copy(coachSummaryLoading = true) }
+        scope.launch {
+            val summary = runCatching {
+                val lift = exerciseRepository.getExerciseById(session.exerciseId).firstOrNull()?.name ?: return@launch
+                val rpe = if (session.isStandalone) pickedRpe else session.knownRpe
+                getCoachSummaryUseCase.execute(
+                    CoachSummaryRequest(lift, session.resultsMassKg, rpe, facesRight, metrics)
+                )
+            }.getOrNull()
+            if (summary == null) {
+                session.coachSummaryRequested.remove(repIndex) // the button can be tapped again
+                _uiState.update { it.copy(coachSummaryLoading = false) }
+                return@launch
+            }
+            _uiState.update {
+                // Drop a late answer for a facing the user has since flipped away from.
+                if (it.lifterFacesRight != facesRight) it.copy(coachSummaryLoading = false)
+                else it.copy(coachSummaries = it.coachSummaries + (repIndex to summary), coachSummaryLoading = false)
+            }
+        }
+    }
+
+    /** Generate the shareable rep card (Canvas drawing on Dispatchers.Default) and open the share
+     * sheet via the existing image-share util (cache PNG + FileProvider + ACTION_SEND). */
+    fun onShareRep() {
+        val state = _uiState.value
+        val analysis = state.analysis ?: return
+        val frames = state.trackedFrames
+        if (frames.isEmpty()) return
+        val weightKg = if (session.isStandalone) state.weightKgInput.toDoubleOrNull() ?: 0.0 else session.knownWeightKg
+        scope.launch(Dispatchers.Default) {
+            val exerciseName = runCatching {
+                exerciseRepository.getExerciseById(session.exerciseId).firstOrNull()?.name
+            }.getOrNull() ?: ""
+            val metrics = analysis.metrics
+            val tutSeconds = metrics?.let { (it.concentricEndMs - it.liftOffMs) / 1000.0 }
+                ?: ((frames.last().timestampMs - frames.first().timestampMs) / 1000.0)
+            val bitmap = RepCardGenerator.generateRepCard(
+                RepCardData(
+                    frames = frames,
+                    exerciseName = exerciseName,
+                    weightKg = weightKg,
+                    meanVelocityMps = analysis.meanConcentricVelocityMs,
+                    peakVelocityMps = analysis.peakVelocityMs,
+                    romMeters = analysis.rangeOfMotionCm / 100.0,
+                    tutSeconds = tutSeconds,
+                    dateMs = System.currentTimeMillis(),
+                    metrics = metrics,
+                    confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN,
+                    colorBySpeed = state.pathColorBySpeed
+                )
+            )
+            sessionShareImageSaver.share(bitmap, "saiyanstrong-rep.png")
+        }
+    }
+
+    /** Duo: opens "compare with…" — other saved analyses of this lift, newest first (not this one). */
+    fun onOpenDuoPicker() {
+        val currentId = session.savedAnalysisId
+        _uiState.update { it.copy(showDuoPicker = true, duoCanCompareOthers = currentId > 0L) }
+        if (currentId <= 0L || session.exerciseId <= 0) return
+        scope.launch {
+            val list = runCatching { barPathRepository.getDuoCandidates(session.exerciseId).first() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(duoCandidates = list.filter { c -> c.id != currentId }) }
+        }
+    }
+
+    fun onDismissDuoPicker() {
+        _uiState.update { it.copy(showDuoPicker = false) }
+    }
+
+    /** Hands this result's clip to the Duo screen (as clip A). False when there's nothing to compare. */
+    fun prepareDuo(): Boolean {
+        val st = _uiState.value
+        val path = st.videoPath ?: return false
+        val reps = st.repResults.mapNotNull { it.analysis.metrics }
+        if (reps.isEmpty() || session.resultsMetersPerPixel <= 0.0) return false
+        duoSource.current = DuoClip(
+            label = st.resultLabel ?: "This set", videoPath = path, timeOffsetMs = st.timeOffsetMs,
+            widthPx = st.videoWidthPx, heightPx = st.videoHeightPx, samples = st.trackedSamples, reps = reps,
+            metersPerPixel = session.resultsMetersPerPixel, level = st.confidence?.level ?: ConfidenceLevel.GREEN
+        )
+        _uiState.update { it.copy(showDuoPicker = false) }
+        return true
+    }
+}

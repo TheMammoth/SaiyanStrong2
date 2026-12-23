@@ -1,0 +1,69 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import androidx.lifecycle.SavedStateHandle
+import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.SetType
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * What every part of the bar-path flow shares: the screen state, the set the video belongs to and the
+ * numbers behind the results. Owned by [BarPathCaptureViewModel].
+ */
+internal class BarPathSession(savedStateHandle: SavedStateHandle) {
+
+    val uiState = MutableStateFlow(BarPathCaptureUiState())
+
+    /** The lift; for a reopened result it comes from the saved analysis. */
+    var exerciseId: Int = savedStateHandle.get<Int>("exerciseId") ?: -1
+    val setLogId: Long = savedStateHandle.get<Long>("setLogId") ?: -1L
+    /** Weight and reps of the set the analysis belongs to (route args, or read from the logged set). */
+    var knownWeightKg: Double = (savedStateHandle.get<Float>("weightKg") ?: -1f).toDouble()
+    var knownReps: Int = savedStateHandle.get<Int>("reps") ?: -1
+    var knownRpe: Float? = savedStateHandle.get<Float>("rpe")?.takeIf { it > 0f }
+    /** Route: a style id, "no style" or "by reps". For a set that exists it's that set's own style. */
+    val routeStyleId: Long = savedStateHandle.get<Long>("styleId") ?: LiftStyle.AUTO_ID
+    var knownStyleId: Long? = routeStyleId.takeIf { it > 0L }
+    /** Active workout: index of the (not yet saved) set in its exercise. */
+    val workoutSetIndex: Int = savedStateHandle.get<Int>("setIndex") ?: -1
+    val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
+    val initialSetType: SetType = SetType.fromName(savedStateHandle.get<String>("setType"))
+    /** "Set n/N" on the result label. Workout: the set being recorded is the exercise's last one. */
+    var setNumber: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    var setCount: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    /** Id of the saved analysis (reopened, or after SAVE) — what DELETE removes. */
+    var savedAnalysisId: Long = openAnalysisId
+
+    /** From a set in the active workout (the set isn't in the database until the workout is saved). */
+    val isWorkoutSet: Boolean = workoutSetIndex >= 0
+    /** From a saved set (History). */
+    val isLoggedSet: Boolean = setLogId > 0L && !isWorkoutSet
+    /** Opening a saved result. */
+    val isReopen: Boolean = openAnalysisId > 0L
+
+    /** No set yet — a gallery video from the Home card. Saving creates its set. */
+    val isStandalone: Boolean = !isWorkoutSet && !isLoggedSet && !isReopen
+
+    /** Load (kg) of the current results — sent with a Coach summary request. */
+    var resultsMassKg: Double = 0.0
+    /** Scale of the analysis on screen (for the debug CSV export). */
+    var resultsMetersPerPixel: Double = 0.0
+    /** A reopened analysis' save time ("vs last time" looks only at earlier sets). */
+    var openedCreatedAtMs: Long = Long.MAX_VALUE
+    /** Rep indices with a Coach summary request in flight (or already failed this session). */
+    val coachSummaryRequested = mutableSetOf<Int>()
+
+    /** The style of the set on screen; a gallery video follows the choice on the confirm screen. */
+    fun styleIdFor(reps: Int): Long? {
+        if (!isStandalone) return knownStyleId
+        val state = uiState.value
+        return when (state.styleChoice) {
+            LiftStyle.AUTO_ID -> LiftStyle.forReps(state.liftStyles, reps)?.id
+            LiftStyle.NONE_ID -> null
+            else -> state.styleChoice
+        }
+    }
+}
+
+/** ANALYZE parameters, waiting for the tracking pass to finish. ViewModel-only: lost (and asked
+ * again on the confirm screen) if the ViewModel is recreated mid-analysis. */
+internal data class AnalysisRequest(val metersPerPixel: Double, val massKg: Double)
