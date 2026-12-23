@@ -146,8 +146,8 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1–H4
-done (v0.104.4). Next is H5 (APKs out of the repo), then merge to `main`.
+**Next: merge `housekeeping` to `main`** once Orest has checked v0.104.4 on his phone. Housekeeping
+(`docs/housekeeping_spec.md`, H1–H5) is done.
 **Then:** `docs/measurement_accuracy_spec.md` (M1–M5, draft), on a new branch `measurement` once housekeeping is in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
@@ -197,7 +197,8 @@ short plan and the user's OK first.
 - Always build the APK locally (`.\gradlew assembleGithubDebug`) and upload with
   `gh release upload <tag> SaiyanStrong-<tag>-debug.apk --clobber` immediately
   after `gh release create` — do not wait for CI. The flavored debug APK lands at
-  `app/build/outputs/apk/github/debug/app-github-debug.apk`.
+  `app/build/outputs/apk/github/debug/app-github-debug.apk`. Copy it to `C:\Users\User\SaiyanStrong-apks\`
+  under the release name and upload from there. Never put an APK in the repo folder.
 - Bump `versionCode` (+1) and `versionName` (= release tag without "v") in
   `app/build.gradle.kts` on every release so the in-app updater compares correctly.
   This single version stream is shared by both flavors — never give `play` its own

@@ -3689,3 +3689,7 @@ _(Claude Code appends here after each completed task)_
   `ActiveWorkoutScreen` → + `ExerciseLogCard`, `RestTimerUi`; `PlateHubTracker` → + `HubTracking`. `speedColorArgb` is now
   red (slow) → orange → gold → green (near the rep's peak); display only. Tests not run, not tried on a phone.
   versionCode 142, versionName 0.104.4.
+
+- [x] Housekeeping H5 — APKs out of the repo (docs/housekeeping_spec.md; no app change, no release). 37 old APKs (2 GB) moved
+  from the project folder to `C:\Users\User\SaiyanStrong-apks\`; v0.9.0 and v0.9.1 are no longer tracked by git (still in its
+  history). Release rule in CLAUDE.md now uses that folder. Still versionCode 142, versionName 0.104.4.
