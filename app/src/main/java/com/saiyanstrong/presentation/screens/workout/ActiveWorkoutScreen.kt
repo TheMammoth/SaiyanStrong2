@@ -139,12 +139,12 @@ internal fun ActiveWorkoutContent(
     onExerciseSelected: (Exercise) -> Unit,
     onExercisePickerDismissed: () -> Unit,
     onAddSetClicked: (Int) -> Unit,
-    onLogSet: (Int, Double, Int, Float?, Boolean, SetType) -> Unit,
+    onLogSet: (Int, Double, Int, Float?, Boolean, SetType, Int?) -> Unit,
     onEditSet: (Int, Int, Double, Int, Float?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
     onDeleteSet: (Int, Int) -> Unit,
     onUndoDelete: () -> Unit = {},
     onDeleteCommitted: () -> Unit = {},
-    onRemovePendingSet: (Int) -> Unit = {},
+    onRemovePendingSet: (Int, Int?) -> Unit = { _, _ -> },
     onSkipRest: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onFinishWorkout: () -> Unit,
@@ -233,14 +233,15 @@ internal fun ActiveWorkoutContent(
                         exerciseLog = log,
                         previousSets = uiState.previousPerformance[log.exercise.id] ?: emptyList(),
                         pendingCount = uiState.pendingSetCounts[log.exercise.id] ?: 0,
+                        plannedSets = uiState.plannedSets[log.exercise.id].orEmpty(),
                         restTimerSecondsRemaining = if (log.exercise.id == uiState.restTimerForExerciseId)
                             uiState.restTimerSecondsRemaining else null,
                         restTimerTotalSeconds = uiState.restTimerTotalSeconds,
                         restLabel = formatRestLabel(log.exercise.restTimerSec ?: restDurationSeconds),
                         defaultRestSeconds = restDurationSeconds,
                         onAddSetClicked = { onAddSetClicked(log.exercise.id) },
-                        onLogSet = { kg, reps, rpe, fail, type -> onLogSet(log.exercise.id, kg, reps, rpe, fail, type) },
-                        onRemovePendingSet = { onRemovePendingSet(log.exercise.id) },
+                        onLogSet = { kg, reps, rpe, fail, type, plannedKey -> onLogSet(log.exercise.id, kg, reps, rpe, fail, type, plannedKey) },
+                        onRemovePendingSet = { plannedKey -> onRemovePendingSet(log.exercise.id, plannedKey) },
                         onEditSet = { idx, kg, reps, rpe, fail -> onEditSet(log.exercise.id, idx, kg, reps, rpe, fail) },
                         onDeleteSet = { idx -> onDeleteSet(log.exercise.id, idx) },
                         onSkipRest = onSkipRest,
@@ -297,7 +298,7 @@ internal fun ActiveWorkoutEmptyPreview() {
             uiState = ActiveWorkoutUiState(), elapsedSeconds = 42,
             onViewHistory = {}, onAddExerciseClicked = {}, onExerciseSelected = {},
             onExercisePickerDismissed = {}, onAddSetClicked = {},
-            onLogSet = { _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
+            onLogSet = { _, _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
             onSkipRest = {}, onAdjustRest = {}, onFinishWorkout = {}
         )
     }
@@ -319,7 +320,7 @@ internal fun ActiveWorkoutWithSetsPreview() {
             elapsedSeconds = 610,
             onViewHistory = {}, onAddExerciseClicked = {}, onExerciseSelected = {},
             onExercisePickerDismissed = {}, onAddSetClicked = {},
-            onLogSet = { _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
+            onLogSet = { _, _, _, _, _, _, _ -> }, onDeleteSet = { _, _ -> },
             onSkipRest = {}, onAdjustRest = {}, onFinishWorkout = {}
         )
     }

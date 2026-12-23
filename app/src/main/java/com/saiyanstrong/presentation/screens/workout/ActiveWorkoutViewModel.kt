@@ -21,6 +21,8 @@ import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.SessionRepository
+import com.saiyanstrong.domain.model.TemplateExercise
+import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.CompleteSessionUseCase
@@ -49,6 +51,8 @@ data class ActiveWorkoutUiState(
     val exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
     val previousPerformance: Map<Int, List<SetLog>> = emptyMap(),
     val pendingSetCounts: Map<Int, Int> = emptyMap(),  // exerciseId → visible pending row count
+    /** Exercise id → its rows from the template still to do; they come before the other pending rows and are part of the count. */
+    val plannedSets: Map<Int, List<PlannedSet>> = emptyMap(),
     val restTimerForExerciseId: Int? = null,
     val restTimerSecondsRemaining: Int? = null,
     val restTimerTotalSeconds: Int = REST_DURATION_SECONDS,
@@ -138,19 +142,19 @@ class ActiveWorkoutViewModel @Inject constructor(
         if (templateId > 0 || repeatLast) {
             viewModelScope.launch {
                 val exercises = exerciseRepository.getAllExercises().first()
-                val ids = if (repeatLast) {
+                val planned = if (repeatLast) {
                     sessionRepository.getAllSessions().first().firstOrNull()
                         ?.exerciseLogs
                         ?.sortedBy { it.orderIndex }
-                        ?.map { it.exercise.id }
+                        ?.map { TemplateExercise(it.exercise.id) }
                         .orEmpty()
                 } else {
                     templateRepository.getAllTemplates().first()
                         .firstOrNull { it.id == templateId }
-                        ?.exerciseIds
+                        ?.exercises
                         .orEmpty()
                 }
-                ids.forEach { id -> exercises.firstOrNull { it.id == id }?.let(::addExercise) }
+                planned.forEach { item -> exercises.firstOrNull { it.id == item.exerciseId }?.let { addExercise(it, item.sets) } }
             }
         }
 
@@ -172,7 +176,7 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     fun onExerciseSelected(exercise: Exercise) = addExercise(exercise)
 
-    private fun addExercise(exercise: Exercise) {
+    private fun addExercise(exercise: Exercise, targets: List<TemplateSet> = emptyList()) {
         _uiState.update { state ->
             val alreadyAdded = state.exerciseLogs.any { it.exercise.id == exercise.id }
             val exerciseLogs = if (alreadyAdded) state.exerciseLogs else {
@@ -183,11 +187,13 @@ class ActiveWorkoutViewModel @Inject constructor(
                 )
             }
             val pending = state.pendingSetCounts.toMutableMap()
-            if (!alreadyAdded) pending[exercise.id] = 1  // start with one pending row
+            if (!alreadyAdded) pending[exercise.id] = targets.size.coerceAtLeast(1)  // the plan, or one empty row
             state.copy(
                 exerciseLogs = exerciseLogs,
                 isExercisePickerVisible = false,
-                pendingSetCounts = pending
+                pendingSetCounts = pending,
+                plannedSets = if (alreadyAdded || targets.isEmpty()) state.plannedSets
+                else state.plannedSets + (exercise.id to targets.mapIndexed { i, target -> PlannedSet(i, target) })
             )
         }
         viewModelScope.launch {
@@ -203,8 +209,13 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    fun onLogSet(exerciseId: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean = false, setType: SetType = SetType.WORK) {
-        val restSeconds = restSecondsFor(exerciseId)
+    /** [plannedKey] = the template row this set was logged from, if any. */
+    fun onLogSet(
+        exerciseId: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean = false,
+        setType: SetType = SetType.WORK, plannedKey: Int? = null
+    ) {
+        val planned = _uiState.value.plannedSets[exerciseId]?.firstOrNull { it.key == plannedKey }
+        val restSeconds = planned?.target?.restSec ?: restSecondsFor(exerciseId)
         _uiState.update { state ->
             val exerciseLogs = state.exerciseLogs.map { log ->
                 if (log.exercise.id != exerciseId) log
@@ -224,6 +235,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             state.copy(
                 exerciseLogs = exerciseLogs,
                 pendingSetCounts = state.pendingSetCounts + (exerciseId to newCount),
+                plannedSets = state.plannedSets.without(exerciseId, plannedKey),
                 restTimerForExerciseId = exerciseId,
                 restTimerSecondsRemaining = restSeconds
             )
@@ -246,6 +258,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     .filter { it.exercise.id != exerciseId }
                     .mapIndexed { index, log -> log.copy(orderIndex = index) },
                 pendingSetCounts = state.pendingSetCounts - exerciseId,
+                plannedSets = state.plannedSets - exerciseId,
                 previousPerformance = state.previousPerformance - exerciseId,
                 restTimerForExerciseId = if (timerWasHere) null else state.restTimerForExerciseId,
                 restTimerSecondsRemaining = if (timerWasHere) null else state.restTimerSecondsRemaining
@@ -375,13 +388,19 @@ class ActiveWorkoutViewModel @Inject constructor(
         deleted.set.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
     }
 
-    /** Swipe on a not-yet-logged row: just one fewer empty row. */
-    fun onRemovePendingSet(exerciseId: Int) {
+    /** Swipe on a not-yet-logged row: just one fewer row. */
+    fun onRemovePendingSet(exerciseId: Int, plannedKey: Int? = null) {
         _uiState.update { state ->
             val count = ((state.pendingSetCounts[exerciseId] ?: 0) - 1).coerceAtLeast(0)
-            state.copy(pendingSetCounts = state.pendingSetCounts + (exerciseId to count))
+            state.copy(
+                pendingSetCounts = state.pendingSetCounts + (exerciseId to count),
+                plannedSets = state.plannedSets.without(exerciseId, plannedKey)
+            )
         }
     }
+
+    private fun Map<Int, List<PlannedSet>>.without(exerciseId: Int, plannedKey: Int?): Map<Int, List<PlannedSet>> =
+        if (plannedKey == null) this else this + (exerciseId to this[exerciseId].orEmpty().filterNot { it.key == plannedKey })
 
     fun onSkipRest() {
         restTimerJob?.cancel()

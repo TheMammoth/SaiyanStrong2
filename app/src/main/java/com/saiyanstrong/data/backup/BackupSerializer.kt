@@ -19,6 +19,7 @@ import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
 import com.saiyanstrong.data.local.entity.TemplateExerciseEntity
+import com.saiyanstrong.data.local.entity.TemplateSetEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -62,6 +63,10 @@ class BackupSerializer @Inject constructor(
         exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs, it.styleId) },
         liftStyles = liftStyleDao.getAll().first().map {
             LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived, it.kneeTravelCm)
+        },
+        templateSets = templateDao.getAllTemplateSets().first().map { it.toDto() },
+        exerciseFixedMaxes = exerciseDao.getAll().first().mapNotNull { entity ->
+            entity.fixedMaxKg?.let { ExerciseFixedMaxDto(entity.id, it) }
         }
     )
 
@@ -74,6 +79,7 @@ class BackupSerializer @Inject constructor(
             setLogDao.deleteAll()
             exerciseLogDao.deleteAll()
             sessionDao.deleteAll()
+            templateDao.deleteAllSets()
             templateDao.deleteAllExercises()
             templateDao.deleteAll()
             bodyWeightDao.deleteAll()
@@ -88,6 +94,7 @@ class BackupSerializer @Inject constructor(
             setLogDao.insertAll(payload.setLogs.map { it.toEntity() })
             templateDao.insertAll(payload.templates.map { it.toEntity() })
             templateDao.insertExercises(payload.templateExercises.map { it.toEntity() })
+            templateDao.insertSets(payload.templateSets.map { it.toEntity() })
             bodyWeightDao.insertAll(payload.bodyWeightLogs.map { it.toEntity() })
             bodyProfileDao.insertAll(payload.bodyProfiles.map { it.toEntity() })
             liftStyleDao.insertMissing(
@@ -122,6 +129,8 @@ class BackupSerializer @Inject constructor(
             payload.exerciseRestTimerOverrides.forEach { override ->
                 exerciseDao.updateRestTimer(override.exerciseId, override.restTimerSec)
             }
+            exerciseDao.clearFixedMaxes()
+            payload.exerciseFixedMaxes.forEach { exerciseDao.updateFixedMax(it.exerciseId, it.maxKg) }
         }
         userPreferencesDataStore.setLifetimePowerEarned(payload.lifetimePowerEarned)
         userPreferencesDataStore.setUseFemaleDotsFormula(payload.useFemaleDotsFormula)
@@ -140,8 +149,15 @@ class BackupSerializer @Inject constructor(
     private fun TemplateEntity.toDto() = TemplateDto(id, name, createdMs, isFromCoach)
     private fun TemplateDto.toEntity() = TemplateEntity(id, name, createdMs, isFromCoach)
 
-    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex)
-    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex)
+    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex, note)
+    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex, note)
+
+    private fun TemplateSetEntity.toDto() = TemplateSetDto(
+        id, templateExerciseId, setNumber, setType, repsMin, repsMax, isAmrap, loadMode, targetKg, targetPercent, targetRpe, restSec
+    )
+    private fun TemplateSetDto.toEntity() = TemplateSetEntity(
+        id, templateExerciseId, setNumber, setType, repsMin, repsMax, isAmrap, loadMode, targetKg, targetPercent, targetRpe, restSec
+    )
 
     private fun BodyWeightEntity.toDto() = BodyWeightDto(id, dateMs, weightKg)
     private fun BodyWeightDto.toEntity() = BodyWeightEntity(id, dateMs, weightKg)

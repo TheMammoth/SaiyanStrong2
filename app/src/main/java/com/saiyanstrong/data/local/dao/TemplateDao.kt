@@ -6,12 +6,15 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.saiyanstrong.data.local.entity.TemplateEntity
 import com.saiyanstrong.data.local.entity.TemplateExerciseEntity
+import com.saiyanstrong.data.local.entity.TemplateSetEntity
 import kotlinx.coroutines.flow.Flow
 
 data class TemplateExerciseEntry(
+    val id: Long,
     @ColumnInfo(name = "template_id") val templateId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
-    val name: String
+    val name: String,
+    val note: String?
 )
 
 @Dao
@@ -20,7 +23,7 @@ interface TemplateDao {
     fun getAll(): Flow<List<TemplateEntity>>
 
     @Query("""
-        SELECT te.template_id, te.exercise_id, e.name
+        SELECT te.id, te.template_id, te.exercise_id, e.name, te.note
         FROM template_exercises te
         INNER JOIN exercises e ON te.exercise_id = e.id
         ORDER BY te.order_index ASC
@@ -39,6 +42,9 @@ interface TemplateDao {
     @Insert
     suspend fun insertExercises(templateExercises: List<TemplateExerciseEntity>)
 
+    @Insert
+    suspend fun insertSets(sets: List<TemplateSetEntity>)
+
     @Query("DELETE FROM templates WHERE id = :templateId")
     suspend fun deleteById(templateId: Long)
 
@@ -47,6 +53,12 @@ interface TemplateDao {
 
     @Query("DELETE FROM template_exercises")
     suspend fun deleteAllExercises()
+
+    @Query("DELETE FROM template_sets")
+    suspend fun deleteAllSets()
+
+    @Query("SELECT * FROM template_sets ORDER BY template_exercise_id, set_number")
+    fun getAllTemplateSets(): Flow<List<TemplateSetEntity>>
 
     @Query("SELECT * FROM templates")
     fun getAllTemplates(): Flow<List<TemplateEntity>>

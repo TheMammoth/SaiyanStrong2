@@ -27,5 +27,7 @@ data class TemplateExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "template_id") val templateId: Long,
     @ColumnInfo(name = "exercise_id") val exerciseId: Int,
-    @ColumnInfo(name = "order_index") val orderIndex: Int
+    @ColumnInfo(name = "order_index") val orderIndex: Int,
+    /** v23. */
+    val note: String? = null
 )

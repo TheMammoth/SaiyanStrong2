@@ -83,8 +83,8 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
 
 ## Database
 
-Room version **22**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
-sessions, exercise_logs, set_logs, templates, template_exercises, body_weight_logs, bar_path_metrics,
+Room version **23**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
+sessions, exercise_logs, set_logs, templates, template_exercises, template_sets, body_weight_logs, bar_path_metrics,
 video_analyses, coach_summaries, body_profiles, exercise_roms, lift_styles. The backup must carry every
 user table.
 
@@ -141,12 +141,14 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.110.0)
+## What's next (as of 2026-12-23, v0.111.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** no open spec. `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
+**Next:** `docs/programs_spec.md` (P1–P5, decisions confirmed), branch `programs`, one prompt at a time, plan first. P1 is built in two
+releases: part 1 done (v0.111.0: planned sets in the database, Save as template keeps sets, rows start filled); part 2 is next (template
+editor, % of max / RPE / % of top set loads, "Max for %" on the About tab). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
 results for M3, M4 and the lean correction are still owed (list below). If hand-held videos still end as "Path only": gyro backup (its section 5, plan first). Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
@@ -164,6 +166,7 @@ short plan and the user's OK first.
 - Lean correction (v0.109.0): a lift filmed ~10° sideways and one filmed level show about the same drift? If the lean doubles the drift,
   the direction is wrong (`PathCorrection`, `PhoneTilt`).
 - M5 (v0.110.0): wording on the speed-based 1RM card (now needs 4 weights), "Where it slows" and the speed loss line in Details.
+- P1 part 1 (v0.111.0): old data intact after the update; a saved workout starts with the same kg, reps and set types; backup keeps them.
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.

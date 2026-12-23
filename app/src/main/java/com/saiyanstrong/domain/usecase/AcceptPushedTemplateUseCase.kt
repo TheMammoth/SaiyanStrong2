@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.usecase
 
 import com.saiyanstrong.domain.model.PushedTemplate
+import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.repository.CoachRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import javax.inject.Inject
@@ -16,7 +17,7 @@ class AcceptPushedTemplateUseCase @Inject constructor(
     suspend fun execute(pushedTemplate: PushedTemplate): Result<Unit> = runCatching {
         templateRepository.saveTemplate(
             name = pushedTemplate.name,
-            exerciseIds = pushedTemplate.exerciseIds,
+            exercises = pushedTemplate.exerciseIds.map { TemplateExercise(it) },
             isFromCoach = true
         )
         coachRepository.markPushedTemplateAccepted(pushedTemplate.id).getOrThrow()

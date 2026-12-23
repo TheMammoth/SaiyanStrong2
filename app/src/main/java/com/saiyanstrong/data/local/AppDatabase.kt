@@ -26,6 +26,7 @@ import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
 import com.saiyanstrong.data.local.entity.TemplateExerciseEntity
+import com.saiyanstrong.data.local.entity.TemplateSetEntity
 import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 
 val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -288,6 +289,31 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
     }
 }
 
+/** Planned sets and notes in templates, and a fixed max per exercise for % targets. */
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `template_sets` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`template_exercise_id` INTEGER NOT NULL, " +
+                "`set_number` INTEGER NOT NULL, " +
+                "`set_type` TEXT NOT NULL, " +
+                "`reps_min` INTEGER NOT NULL, " +
+                "`reps_max` INTEGER NOT NULL, " +
+                "`is_amrap` INTEGER NOT NULL, " +
+                "`load_mode` TEXT NOT NULL, " +
+                "`target_kg` REAL, " +
+                "`target_percent` REAL, " +
+                "`target_rpe` REAL, " +
+                "`rest_sec` INTEGER, " +
+                "FOREIGN KEY(`template_exercise_id`) REFERENCES `template_exercises`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_template_sets_template_exercise_id` ON `template_sets` (`template_exercise_id`)")
+        database.execSQL("ALTER TABLE `template_exercises` ADD COLUMN `note` TEXT")
+        database.execSQL("ALTER TABLE `exercises` ADD COLUMN `fixed_max_kg` REAL")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -296,6 +322,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
         SetLogEntity::class,
         TemplateEntity::class,
         TemplateExerciseEntity::class,
+        TemplateSetEntity::class,
         BodyWeightEntity::class,
         BarPathMetricsEntity::class,
         CoachSummaryEntity::class,
@@ -304,7 +331,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
         ExerciseRomEntity::class,
         com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

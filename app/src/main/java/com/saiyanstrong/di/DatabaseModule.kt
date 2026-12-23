@@ -21,6 +21,7 @@ import com.saiyanstrong.data.local.MIGRATION_18_19
 import com.saiyanstrong.data.local.MIGRATION_19_20
 import com.saiyanstrong.data.local.MIGRATION_20_21
 import com.saiyanstrong.data.local.MIGRATION_21_22
+import com.saiyanstrong.data.local.MIGRATION_22_23
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.CoachSummaryDao
@@ -71,7 +72,7 @@ object DatabaseModule {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-                MIGRATION_21_22
+                MIGRATION_21_22, MIGRATION_22_23
             )
             .build()
 

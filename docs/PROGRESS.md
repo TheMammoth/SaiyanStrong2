@@ -3731,3 +3731,8 @@ _(Claude Code appends here after each completed task)_
   estimate" plus the 10–15% line, and an extra warning when R² < 0.8. Weak-point card: "probably", "Worth trying", no study behind it.
   Details: speed loss is the most reliable number (sets of 2+ reps, hidden on Path only). Tests updated, not run.
   versionCode 149, versionName 0.110.0.
+
+- [x] P1 part 1: templates with targets (v0.111.0; **Room v23**: `template_sets`, `template_exercises.note`, `exercises.fixed_max_kg`; all in
+  the backup). Save as template keeps kg, reps and set type. A template with targets starts with filled rows and a grey target line
+  (`PlannedSet`, rows keyed so each keeps its numbers); templates without targets start as before. No editor and no %/RPE kg yet (part 2).
+  Tests written, not run. versionCode 150, versionName 0.111.0.

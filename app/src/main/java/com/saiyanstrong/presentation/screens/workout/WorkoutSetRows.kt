@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetLog
@@ -191,6 +192,8 @@ internal fun PendingSetRow(
     previousSet: SetLog?,
     initialWeightKg: Double,
     initialReps: Int,
+    initialSetType: SetType = SetType.WORK,
+    targetLabel: String? = null,
     stepKg: Double = 2.5,
     onLogSet: (Double, Int, Float?, Boolean, SetType) -> Unit,
     onRemove: () -> Unit,
@@ -199,7 +202,7 @@ internal fun PendingSetRow(
     var kgTfv     by remember { mutableStateOf(TextFieldValue(initialWeightKg.fmtKg())) }
     var repsTfv   by remember { mutableStateOf(TextFieldValue("$initialReps")) }
     var isFailure by remember { mutableStateOf(false) }
-    var setType   by remember { mutableStateOf(SetType.WORK) }
+    var setType   by remember { mutableStateOf(initialSetType) }
     var rpe       by remember { mutableStateOf<Float?>(null) }
     var focusedCell by remember { mutableStateOf<String?>(null) }
     var showRpeSheet by remember { mutableStateOf(false) }
@@ -274,6 +277,9 @@ internal fun PendingSetRow(
                 RpeChip(rpe = rpe, onClick = { showRpeSheet = true })
                 if (setType != SetType.WORK) {
                     SetTypeChip(setType, onClick = { showMenu = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                }
+                targetLabel?.let {
+                    Text(it, style = SaiyanType.Small, color = TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
                 }
             }
 

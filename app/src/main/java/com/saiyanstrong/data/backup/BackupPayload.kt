@@ -30,7 +30,10 @@ data class BackupPayload(
     // v17+: ranges of motion measured by hand; absent in older backups.
     val exerciseRoms: List<ExerciseRomDto> = emptyList(),
     // v20+: lift styles; absent in older backups.
-    val liftStyles: List<LiftStyleDto> = emptyList()
+    val liftStyles: List<LiftStyleDto> = emptyList(),
+    // v23+: planned sets of templates and fixed maxes; absent in older backups.
+    val templateSets: List<TemplateSetDto> = emptyList(),
+    val exerciseFixedMaxes: List<ExerciseFixedMaxDto> = emptyList()
 )
 
 @Serializable
@@ -80,7 +83,30 @@ data class TemplateExerciseDto(
     val id: Long,
     val templateId: Long,
     val exerciseId: Int,
-    val orderIndex: Int
+    val orderIndex: Int,
+    val note: String? = null
+)
+
+@Serializable
+data class TemplateSetDto(
+    val id: Long,
+    val templateExerciseId: Long,
+    val setNumber: Int,
+    val setType: String,
+    val repsMin: Int,
+    val repsMax: Int,
+    val isAmrap: Boolean = false,
+    val loadMode: String,
+    val targetKg: Double? = null,
+    val targetPercent: Double? = null,
+    val targetRpe: Float? = null,
+    val restSec: Int? = null
+)
+
+@Serializable
+data class ExerciseFixedMaxDto(
+    val exerciseId: Int,
+    val maxKg: Double
 )
 
 @Serializable

@@ -13,5 +13,7 @@ data class ExerciseEntity(
     @ColumnInfo(name = "secondary_muscles") val secondaryMuscles: String,
     @ColumnInfo(name = "lottie_asset") val lottieAsset: String,
     @ColumnInfo(name = "svg_asset_name") val svgAssetName: String,
-    @ColumnInfo(name = "rest_timer_sec") val restTimerSec: Int? = null
+    @ColumnInfo(name = "rest_timer_sec") val restTimerSec: Int? = null,
+    /** The max that % targets use (v23); null = automatic. */
+    @ColumnInfo(name = "fixed_max_kg") val fixedMaxKg: Double? = null
 )

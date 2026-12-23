@@ -60,13 +60,15 @@ internal fun ExerciseLogCard(
     exerciseLog: ExerciseLog,
     previousSets: List<SetLog> = emptyList(),
     pendingCount: Int = 0,
+    /** The first pending rows, when the workout comes from a template with targets. */
+    plannedSets: List<PlannedSet> = emptyList(),
     restTimerSecondsRemaining: Int? = null,
     restTimerTotalSeconds: Int = 90,
     restLabel: String = "1:30",
     defaultRestSeconds: Int = 90,
     onAddSetClicked: () -> Unit = {},
-    onLogSet: (Double, Int, Float?, Boolean, SetType) -> Unit = { _, _, _, _, _ -> },
-    onRemovePendingSet: () -> Unit = {},
+    onLogSet: (Double, Int, Float?, Boolean, SetType, Int?) -> Unit = { _, _, _, _, _, _ -> },
+    onRemovePendingSet: (Int?) -> Unit = {},
     onEditSet: (Int, Double, Int, Float?, Boolean) -> Unit = { _, _, _, _, _ -> },
     onDeleteSet: (Int) -> Unit = {},
     onSkipRest: () -> Unit = {},
@@ -191,18 +193,26 @@ internal fun ExerciseLogCard(
 
         // Pending sets
         repeat(pendingCount) { pendingIdx ->
-            if (pendingIdx > 0) RestLabel(restLabel)
-            PendingSetRow(
-                setNumber = exerciseLog.sets.size + pendingIdx + 1,
-                previousSet = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx),
-                // Start from last time's numbers for this set, else the set above.
-                initialWeightKg = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.weightKg ?: lastWeight,
-                initialReps = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.reps ?: lastReps,
-                stepKg = stepKg,
-                onLogSet = onLogSet,
-                onRemove = onRemovePendingSet,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
-            )
+            val planned = plannedSets.getOrNull(pendingIdx)
+            if (pendingIdx > 0) RestLabel(plannedSets.getOrNull(pendingIdx - 1)?.target?.restSec?.let(::formatRestLabel) ?: restLabel)
+            // A planned row keeps its own numbers when the rows above it are logged.
+            key(planned?.key ?: "row ${pendingIdx - plannedSets.size}") {
+                PendingSetRow(
+                    setNumber = exerciseLog.sets.size + pendingIdx + 1,
+                    previousSet = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx),
+                    // Start from the plan, else last time's numbers for this set, else the set above.
+                    initialWeightKg = planned?.target?.startWeightKg()
+                        ?: previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.weightKg ?: lastWeight,
+                    initialReps = planned?.target?.repsMin
+                        ?: previousSets.getOrNull(exerciseLog.sets.size + pendingIdx)?.reps ?: lastReps,
+                    initialSetType = planned?.target?.setType ?: SetType.WORK,
+                    targetLabel = planned?.target?.targetLabel(),
+                    stepKg = stepKg,
+                    onLogSet = { kg, reps, rpe, fail, type -> onLogSet(kg, reps, rpe, fail, type, planned?.key) },
+                    onRemove = { onRemovePendingSet(planned?.key) },
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
+                )
+            }
         }
 
         // ADD SET

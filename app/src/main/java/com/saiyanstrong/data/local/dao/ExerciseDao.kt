@@ -20,4 +20,10 @@ interface ExerciseDao {
 
     @Query("UPDATE exercises SET rest_timer_sec = :seconds WHERE id = :exerciseId")
     suspend fun updateRestTimer(exerciseId: Int, seconds: Int?)
+
+    @Query("UPDATE exercises SET fixed_max_kg = :maxKg WHERE id = :exerciseId")
+    suspend fun updateFixedMax(exerciseId: Int, maxKg: Double?)
+
+    @Query("UPDATE exercises SET fixed_max_kg = NULL")
+    suspend fun clearFixedMaxes()
 }

@@ -5,6 +5,9 @@ import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.TemplateDao
 import com.saiyanstrong.data.local.entity.TemplateEntity
 import com.saiyanstrong.data.local.entity.TemplateExerciseEntity
+import com.saiyanstrong.data.mapper.toDomain
+import com.saiyanstrong.data.mapper.toEntity
+import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.domain.repository.TemplateRepository
 import kotlinx.coroutines.flow.Flow
@@ -21,8 +24,10 @@ class TemplateRepositoryImpl @Inject constructor(
     override fun getAllTemplates(): Flow<List<WorkoutTemplate>> =
         combine(
             templateDao.getAll(),
-            templateDao.getAllTemplateExerciseEntries()
-        ) { templates, entries ->
+            templateDao.getAllTemplateExerciseEntries(),
+            templateDao.getAllTemplateSets()
+        ) { templates, entries, sets ->
+            val setsByExercise = sets.groupBy { it.templateExerciseId }
             val entriesByTemplate = entries.groupBy { it.templateId }
             templates.map { template ->
                 val templateEntries = entriesByTemplate[template.id].orEmpty()
@@ -30,26 +35,29 @@ class TemplateRepositoryImpl @Inject constructor(
                     id = template.id,
                     name = template.name,
                     createdMs = template.createdMs,
-                    exerciseIds = templateEntries.map { it.exerciseId },
-                    exerciseNames = templateEntries.map { it.name },
+                    exercises = templateEntries.map { entry ->
+                        TemplateExercise(entry.exerciseId, entry.name, entry.note, setsByExercise[entry.id].orEmpty().map { it.toDomain() })
+                    },
                     isFromCoach = template.isFromCoach
                 )
             }
         }
 
-    override suspend fun saveTemplate(name: String, exerciseIds: List<Int>, isFromCoach: Boolean): Long =
+    override suspend fun saveTemplate(name: String, exercises: List<TemplateExercise>, isFromCoach: Boolean): Long =
         appDatabase.withTransaction {
             val templateId = templateDao.insert(
                 TemplateEntity(name = name, createdMs = System.currentTimeMillis(), isFromCoach = isFromCoach)
             )
-            exerciseIds.forEachIndexed { index, exerciseId ->
-                templateDao.insertExercise(
+            exercises.forEachIndexed { index, exercise ->
+                val templateExerciseId = templateDao.insertExercise(
                     TemplateExerciseEntity(
                         templateId = templateId,
-                        exerciseId = exerciseId,
-                        orderIndex = index
+                        exerciseId = exercise.exerciseId,
+                        orderIndex = index,
+                        note = exercise.note
                     )
                 )
+                templateDao.insertSets(exercise.sets.mapIndexed { i, set -> set.toEntity(templateExerciseId, setNumber = i + 1) })
             }
             templateId
         }

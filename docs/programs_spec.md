@@ -1,6 +1,6 @@
 # Programs spec: smarter templates, programs, built-in library, workout extras
 
-Status: draft, waiting for Orest's OK. Written 2026-12-23, against v0.110.0 (Room v22).
+Status: accepted, all 6 defaults in section 3. P1 part 1 done (v0.111.0), part 2 (editor, %/RPE loads, max) next. Written 2026-12-23, against v0.110.0 (Room v22).
 
 ## 1. Why
 
@@ -57,7 +57,8 @@ What does not change: logging sets, video analysis, Power Level, kJ, history. Ol
 Database (v23):
 - New `template_sets`: id, template_exercise_id (FK cascade), set_number, set_type (WARMUP/WORK/TOP_SET/
   BACKOFF/DROP), reps_min, reps_max (equal = fixed reps), is_amrap, load_mode (NONE / KG / PERCENT / RPE),
-  target_kg, target_percent, target_rpe, rest_sec (null = exercise/default rest).
+  target_kg, target_percent, target_rpe, rest_sec (null = exercise/default rest). Agreed later: a fifth load_mode TOP_SET_PERCENT
+  ("90% of the top set", recalculated when the top set is logged), and `exercises.fixed_max_kg` for decision 1.
 - `template_exercises` + `note` (nullable text).
 - Existing templates: no rows in `template_sets` = "no targets", they start exactly as today.
 

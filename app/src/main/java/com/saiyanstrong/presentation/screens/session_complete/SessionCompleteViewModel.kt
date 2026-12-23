@@ -11,6 +11,8 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.SessionRepository
+import com.saiyanstrong.domain.model.TemplateExercise
+import com.saiyanstrong.domain.model.toTemplateSet
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.DeleteSessionUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
@@ -162,9 +164,9 @@ class SessionCompleteViewModel @Inject constructor(
             }
             templateRepository.saveTemplate(
                 name = name,
-                exerciseIds = session.exerciseLogs
+                exercises = session.exerciseLogs
                     .sortedBy { it.orderIndex }
-                    .map { it.exercise.id }
+                    .map { log -> TemplateExercise(log.exercise.id, sets = log.sets.map { it.toTemplateSet() }) }
             )
             _uiState.update { it.copy(isTemplateSaved = true) }
         }
