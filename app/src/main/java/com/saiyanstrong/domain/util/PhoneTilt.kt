@@ -10,21 +10,20 @@ import kotlin.math.sqrt
 /**
  * How the phone is held while filming, from gravity along its own axes (x right, y up, z out of the screen).
  *
- * @param upDownDeg how far the camera points above or below the horizon: makes the lift look shorter.
- * @param sidewaysDeg how far the picture is turned from upright (portrait or landscape): reads as bar drift,
- * so its limit is stricter.
+ * @param upDownDeg how far the back camera points below (+) or above (−) the horizon: makes the lift look shorter.
+ * @param sidewaysDeg how far the phone is turned left (+, counter-clockwise as you look at the screen) or right (−)
+ * from upright (portrait or landscape): reads as bar drift, so its limit is stricter.
  */
 data class PhoneTilt(val upDownDeg: Double, val sidewaysDeg: Double) {
 
-    val isUpDownOk: Boolean get() = upDownDeg < MAX_UP_DOWN_DEG
-    val isSidewaysOk: Boolean get() = sidewaysDeg < MAX_SIDEWAYS_DEG
+    val isUpDownOk: Boolean get() = abs(upDownDeg) < MAX_UP_DOWN_DEG
+    val isSidewaysOk: Boolean get() = abs(sidewaysDeg) < MAX_SIDEWAYS_DEG
 
-    /** The hint on the camera screen. */
-    fun label(): String = when {
-        !isUpDownOk -> "Phone tilted ${upDownDeg.roundToInt()}° up or down"
-        !isSidewaysOk -> "Phone tilted ${sidewaysDeg.roundToInt()}° sideways"
-        else -> "Phone level"
-    }
+    /** What to do to get the phone level, one hint per direction; empty when it is level. */
+    fun corrections(): List<String> = listOfNotNull(
+        "Turn the phone ${abs(sidewaysDeg).roundToInt()}° ${if (sidewaysDeg > 0) "right ↻" else "left ↺"}".takeIf { !isSidewaysOk },
+        "Point the camera ${abs(upDownDeg).roundToInt()}° ${if (upDownDeg > 0) "up ↑" else "down ↓"}".takeIf { !isUpDownOk },
+    )
 
     companion object {
         const val MAX_UP_DOWN_DEG = 10.0
@@ -34,11 +33,11 @@ data class PhoneTilt(val upDownDeg: Double, val sidewaysDeg: Double) {
         fun fromGravity(x: Double, y: Double, z: Double): PhoneTilt? {
             val total = sqrt(x * x + y * y + z * z)
             if (total < 1.0) return null
-            val upDownDeg = Math.toDegrees(asin((abs(z) / total).coerceAtMost(1.0)))
+            val upDownDeg = Math.toDegrees(asin((z / total).coerceIn(-1.0, 1.0)))
             // Lying nearly flat, "sideways" means nothing.
             if (hypot(x, y) < 0.2 * total) return PhoneTilt(upDownDeg, 0.0)
-            val turn = abs(Math.toDegrees(atan2(x, y))) % 90.0
-            return PhoneTilt(upDownDeg, minOf(turn, 90.0 - turn))
+            val turn = Math.toDegrees(atan2(x, y))
+            return PhoneTilt(upDownDeg, turn - 90.0 * (turn / 90.0).roundToInt())
         }
     }
 }

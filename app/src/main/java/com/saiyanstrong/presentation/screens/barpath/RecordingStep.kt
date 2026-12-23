@@ -206,7 +206,10 @@ private fun FilmingHints(modifier: Modifier = Modifier) {
             val steady = CameraStability.classify(it) == StabilityLevel.STABLE
             FilmingHint(if (steady) "Phone steady" else "Hold the phone still", steady)
         }
-        tilt?.let { FilmingHint(it.label(), it.isUpDownOk && it.isSidewaysOk) }
+        tilt?.corrections()?.let { corrections ->
+            if (corrections.isEmpty()) FilmingHint("Phone level", isGood = true)
+            corrections.forEach { FilmingHint(it, isGood = false) }
+        }
     }
 }
 

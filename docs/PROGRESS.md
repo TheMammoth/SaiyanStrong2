@@ -3717,3 +3717,7 @@ _(Claude Code appends here after each completed task)_
   (`StabilityMonitor`, back from git) and level (`PhoneTilt`: 10° up/down, 3° sideways). Lost plate now also needs 0.16 s. Report file has
   `videoFps`. Tests written, not run; not tried on a phone. Known gap: 60 fps analysis takes up to twice as long.
   versionCode 146, versionName 0.108.0.
+
+- [x] Filming hints say which way (v0.108.1; no Room change): "Turn the phone 5° right ↻", "Point the camera 12° up ↑" (`PhoneTilt.corrections`,
+  signed angles). Asked for by Orest after v0.108.0. Tests updated, not run; directions not checked on a phone.
+  versionCode 147, versionName 0.108.1.

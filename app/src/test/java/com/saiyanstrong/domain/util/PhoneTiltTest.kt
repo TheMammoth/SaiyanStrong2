@@ -19,25 +19,34 @@ class PhoneTiltTest {
             val tilt = PhoneTilt.fromGravity(x, y, 0.0)!!
             assertEquals(0.0, tilt.upDownDeg, 1e-6)
             assertEquals(0.0, tilt.sidewaysDeg, 1e-6)
-            assertEquals("Phone level", tilt.label())
+            assertEquals(emptyList<String>(), tilt.corrections())
         }
     }
 
     @Test
     fun `pointing up or down is allowed to 10 degrees`() {
         assertTrue(PhoneTilt.fromGravity(0.0, g * cosDeg(9.0), g * sinDeg(9.0))!!.isUpDownOk)
-        val down = PhoneTilt.fromGravity(0.0, g * cosDeg(18.0), -g * sinDeg(18.0))!!
+        // Screen turned towards the ceiling (z up) = the back camera looks at the floor.
+        val down = PhoneTilt.fromGravity(0.0, g * cosDeg(18.0), g * sinDeg(18.0))!!
         assertEquals(18.0, down.upDownDeg, 1e-6)
-        assertEquals("Phone tilted 18° up or down", down.label())
+        assertEquals(listOf("Point the camera 18° up ↑"), down.corrections())
+        val up = PhoneTilt.fromGravity(0.0, g * cosDeg(18.0), -g * sinDeg(18.0))!!
+        assertEquals(listOf("Point the camera 18° down ↓"), up.corrections())
     }
 
     @Test
     fun `leaning sideways is allowed to 3 degrees, to either side and in landscape`() {
         assertTrue(PhoneTilt.fromGravity(g * sinDeg(2.0), g * cosDeg(2.0), 0.0)!!.isSidewaysOk)
-        listOf(5.0, -5.0, 85.0, 95.0, -95.0).forEach { deg ->
+        // Turned left (counter-clockwise), the left edge goes down and x reads up: +.
+        listOf(5.0, 95.0, -85.0).forEach { deg ->
             val tilt = PhoneTilt.fromGravity(g * sinDeg(deg), g * cosDeg(deg), 0.0)!!
             assertEquals("turned $deg", 5.0, tilt.sidewaysDeg, 1e-6)
             assertFalse(tilt.isSidewaysOk)
+            assertEquals(listOf("Turn the phone 5° right ↻"), tilt.corrections())
+        }
+        listOf(-5.0, 85.0, -95.0).forEach { deg ->
+            val tilt = PhoneTilt.fromGravity(g * sinDeg(deg), g * cosDeg(deg), 0.0)!!
+            assertEquals(listOf("Turn the phone 5° left ↺"), tilt.corrections())
         }
     }
 
