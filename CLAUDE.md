@@ -141,13 +141,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.105.0)
+## What's next (as of 2026-12-23, v0.106.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next:** `docs/measurement_accuracy_spec.md` (M1–M5, decisions confirmed), branch `measurement`, one prompt at a time,
-plan first. M1 is done (v0.105.0). Next is M2, after Orest has checked M1 on his phone. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
+plan first. M1 (v0.105.0) and M2 (v0.106.0) are done. Next is M3, after Orest has checked both on his phone. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
@@ -158,6 +158,7 @@ short plan and the user's OK first.
 - H2 (v0.104.2): numbers match, but the path looked slightly different to Orest. Tap spot? Analyse one clip twice to compare.
 - H3 (v0.104.3): do all main screens open, and does one video analysis work end to end?
 - M1 (v0.105.0): the 250 kg deadlift clip (was 0.28 / 0.41 m/s, ROM 62 cm). ROM should be near 57 cm. Outline on the outer rim?
+- M2 (v0.106.0): 250 kg clip mean speed +1–2% against v0.105.0, peak about the same; a fast light set reads a higher peak.
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.

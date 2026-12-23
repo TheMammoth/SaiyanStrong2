@@ -120,7 +120,7 @@ internal fun duoDeltas(a: RepMetrics, b: RepMetrics, levelA: ConfidenceLevel, le
     }
     return listOf(
         row("Mean velocity", a.meanConcentricVelocityMs, b.meanConcentricVelocityMs, 2, "m/s"),
-        row("Peak velocity", a.peakVelocity.velocityMs, b.peakVelocity.velocityMs, 2, "m/s"),
+        row("Peak velocity (approx.)", a.peakVelocity.velocityMs, b.peakVelocity.velocityMs, 2, "m/s"),
         row("ROM", a.romCm, b.romCm, 0, "cm"),
         row("Sticking point", a.stickingPoint?.heightCm, b.stickingPoint?.heightCm, 0, "cm"),
         row("Drift", maxDriftCm(a), maxDriftCm(b), 1, "cm"),

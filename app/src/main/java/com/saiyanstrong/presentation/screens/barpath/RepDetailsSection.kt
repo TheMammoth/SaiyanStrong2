@@ -46,7 +46,7 @@ fun RepDetailsSection(
     }
     DetailRow("Concentric time", "%.2f s".format((metrics.concentricEndMs - metrics.liftOffMs) / 1000.0), MetricKind.VELOCITY, level)
     DetailRow("Lockout height", "%.1f cm".format(metrics.fullLockoutCm), MetricKind.HEIGHT, level)
-    DetailRow("Peak velocity", metrics.peakVelocity.describe(), MetricKind.VELOCITY, level)
+    DetailRow("Peak velocity (approx.)", metrics.peakVelocity.describe(), MetricKind.VELOCITY, level)
     DetailRow("Sticking point", metrics.stickingPoint?.describe() ?: "no sticking point", MetricKind.VELOCITY, level)
     DetailRow("Second peak", metrics.secondPeak?.describe() ?: "—", MetricKind.VELOCITY, level)
     DetailRow("Drift", driftText(metrics, lifterFacesRight), MetricKind.HEIGHT, level)
@@ -56,6 +56,10 @@ fun RepDetailsSection(
             "%.2f s · peak %s m/s".format(metrics.eccentricDurationMs / 1000.0, formatSpeed(metrics.peakEccentricVelocityMs))
         } else "not in the clip",
         MetricKind.VELOCITY, level
+    )
+    Text(
+        "Mean speed = lift height ÷ time from lift-off (bar faster than 0.05 m/s) to the end of the lift.",
+        color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)
     )
 }
 

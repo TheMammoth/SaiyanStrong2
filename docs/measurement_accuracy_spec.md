@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: accepted, all 5 decisions in section 3 as the defaults. M1 done (v0.105.0), M2–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0) and M2 (v0.106.0) done, M3–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why
@@ -103,6 +103,10 @@ Phone check:
 - Known clip: mean speed changes by a few % at most; peak speed may go up a little; lift-off time changes
   by less than one frame.
 - A fast, light set (e.g. 60% squat): peak readings look higher and the velocity chart has sharper peaks.
+
+**Built (v0.106.0), different from the text above:** the 0.15 s window is only used for lifts under 1.5 s. In a simulation it read
+slow 2.1 s lifts 1–4% too high (tracking jitter), while 0.3 s was within 1%; on 0.6 s lifts 0.3 s read 6% too low. Expect mean speed
++1–2% on heavy lifts and +2–4% on fast ones, because the old lift time was up to two frames too long.
 
 ### M3 — Camera compensation that trusts the near background
 

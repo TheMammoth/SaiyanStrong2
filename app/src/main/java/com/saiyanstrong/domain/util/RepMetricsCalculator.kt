@@ -39,7 +39,12 @@ object RepMetricsCalculator {
         val loweringAfter = ((concentricEnd + 1)..boundEnd).firstOrNull { v[it] < -LOWERING_VELOCITY_MS }
         val lockoutEnd = loweringAfter?.minus(1) ?: boundEnd
         val fullLockout = (liftOff..max(liftOff, lockoutEnd)).maxOf { height(it) }
-        val concentricSeconds = (t[concentricEnd] - t[liftOff]) / 1000.0
+        // The exact moments the bar passes 0.05 m/s, between two frames.
+        val liftOffMs = crossingMs(t, v, liftOff, liftOff + 1, VideoRepDetector.STILL_VELOCITY_MS) ?: t[liftOff]
+        val concentricEndMs = crossingMs(t, v, concentricEnd - 1, concentricEnd, CONCENTRIC_END_VELOCITY_MS) ?: t[concentricEnd]
+        val concentricSeconds = (concentricEndMs - liftOffMs) / 1000.0
+        val peakLine = signal.peakVelocityMs(concentricEndMs.toLong() - liftOffMs.toLong())
+        val shownPeak = (liftOff..concentricEnd).maxBy { peakLine[it] }
 
         val sticking = stickingPoint(v, liftOff, concentricEnd)
         // Searched only after the sticking point; no sticking point → no second peak.
@@ -65,6 +70,9 @@ object RepMetricsCalculator {
             }
         }
 
+        val loweringStartMs = lowering?.first?.let { crossingMs(t, v, it - 1, it, -LOWERING_VELOCITY_MS) ?: t[it] }
+        val loweringEndMs = lowering?.last?.let { crossingMs(t, v, it, it + 1, -LOWERING_VELOCITY_MS) ?: t[it] }
+
         val lead = (SERIES_LEAD_MS / signal.intervalMs).roundToInt()
         val tail = (SERIES_TAIL_MS / signal.intervalMs).roundToInt()
         val seriesStart = max(0, min(lowering?.first ?: liftOff, liftOff) - lead)
@@ -72,23 +80,30 @@ object RepMetricsCalculator {
 
         fun at(i: Int) = VelocityAtHeight(v[i], height(i) * 100.0, t[i].toLong())
         return RepMetrics(
-            liftOffMs = t[liftOff].toLong(),
-            concentricEndMs = t[concentricEnd].toLong(),
+            liftOffMs = liftOffMs.toLong(),
+            concentricEndMs = concentricEndMs.toLong(),
             romCm = rom * 100.0,
             fullLockoutCm = fullLockout * 100.0,
             meanConcentricVelocityMs = if (concentricSeconds > 0) rom / concentricSeconds else 0.0,
-            peakVelocity = at(peakVel),
+            peakVelocity = VelocityAtHeight(peakLine[shownPeak], height(shownPeak) * 100.0, t[shownPeak].toLong()),
             stickingPoint = sticking?.let(::at),
             secondPeak = secondPeak?.let(::at),
             driftMinCm = drift.min() * 100.0,
             driftMaxCm = drift.max() * 100.0,
-            eccentricDurationMs = lowering?.let { (t[it.last] - t[it.first]).toLong() },
+            eccentricDurationMs = if (loweringStartMs != null && loweringEndMs != null) (loweringEndMs - loweringStartMs).toLong() else null,
             peakEccentricVelocityMs = lowering?.let { r -> r.maxOf { -v[it] } },
             series = (seriesStart..seriesEnd).map { i ->
-                SeriesPoint(t[i].toLong(), height(i), v[i], signal.xM[i] - x0)
+                SeriesPoint(t[i].toLong(), height(i), peakLine[i], signal.xM[i] - x0)
             },
-            eccentricStartMs = lowering?.let { t[it.first].toLong() },
+            eccentricStartMs = loweringStartMs?.toLong(),
         )
+    }
+
+    /** The time velocity passes [level] between the neighbouring samples [i] and [j] (straight line between them);
+     * null when it doesn't pass it there, or one of them is outside the video. */
+    internal fun crossingMs(t: DoubleArray, v: DoubleArray, i: Int, j: Int, level: Double): Double? {
+        if (i < 0 || j > v.lastIndex || (v[i] < level) == (v[j] < level)) return null
+        return t[i] + (level - v[i]) / (v[j] - v[i]) * (t[j] - t[i])
     }
 
     /**

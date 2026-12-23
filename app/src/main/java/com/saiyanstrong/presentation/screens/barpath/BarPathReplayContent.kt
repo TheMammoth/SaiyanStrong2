@@ -199,7 +199,7 @@ private fun PathOverlay(
                     drawTriangle(startP, 8.dp.toPx(), up = true, color = TextHigh)
                     drawTriangle(endP, 8.dp.toPx(), up = false, color = TextHigh)
                     drawContext.canvas.nativeCanvas.apply {
-                        drawText("Peak ${formatSpeed(frames[peakIndex].velocityMps)} m/s", peak.x + 14f, peak.y - 14f, labelPaint)
+                        drawText("Peak ≈ ${formatSpeed(frames[peakIndex].velocityMps)} m/s", peak.x + 14f, peak.y - 14f, labelPaint)
                         drawText("Sticking Point", sticking.x + 14f, sticking.y + 28f, labelPaint)
                     }
                 }
@@ -258,7 +258,7 @@ private fun HudBox(analysis: BarPathAnalysis?, currentVelocity: Double, modifier
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         HudLine("Mean Vel", "${formatSpeed(analysis?.meanConcentricVelocityMs ?: 0.0)} m/s")
-        HudLine("Peak Vel", "${formatSpeed(analysis?.peakVelocityMs ?: 0.0)} m/s")
+        HudLine("Peak (approx.)", "${formatSpeed(analysis?.peakVelocityMs ?: 0.0)} m/s")
         HudLine("ROM", "%.2f m".format((analysis?.rangeOfMotionCm ?: 0.0) / 100.0))
         HudLine("Current", "${formatSpeed(currentVelocity)} m/s")
     }

@@ -76,6 +76,8 @@ class VideoRepPipelineTest {
         assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 30))
         assertEquals(19, BarSignalBuilder.sgWindow(1000.0 / 60))
         assertEquals(5, BarSignalBuilder.sgWindow(100.0))
+        assertEquals(5, BarSignalBuilder.sgWindow(1000.0 / 30, BarSignalBuilder.LIGHT_SG_WINDOW_SECONDS))
+        assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 60, BarSignalBuilder.LIGHT_SG_WINDOW_SECONDS))
     }
 
     @Test
@@ -317,6 +319,34 @@ class VideoRepPipelineTest {
         // Mean power ≈ m·g·mean v (the bar starts and ends at rest, so m·a averages out).
         val a = reps.single().analysis
         assertEquals(250.0 * 9.81 * a.meanConcentricVelocityMs, a.meanPowerWatts, 60.0)
+    }
+
+    @Test
+    fun `threshold crossings are read between the two frames`() {
+        val t = doubleArrayOf(0.0, 100.0, 200.0)
+        val v = doubleArrayOf(0.0, 0.2, 0.0)
+        assertEquals(25.0, RepMetricsCalculator.crossingMs(t, v, 0, 1, 0.05)!!, 1e-9)
+        assertEquals(175.0, RepMetricsCalculator.crossingMs(t, v, 1, 2, 0.05)!!, 1e-9)
+        assertNull("never passes it", RepMetricsCalculator.crossingMs(t, v, 0, 1, 0.5))
+        assertNull("outside the video", RepMetricsCalculator.crossingMs(t, v, 2, 3, 0.05))
+    }
+
+    @Test
+    fun `fast lift - the light window keeps the peak the normal one flattens`() {
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(0.6, 0.0, 0.5), still(1.0, 0.5))))
+        val truePeak = 0.5 * PI / (2 * 0.6)
+        assertTrue(s.velocityMs.max() < truePeak * 0.96)
+        assertEquals(truePeak, s.lightVelocityMs.max(), truePeak * 0.03)
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertEquals(s.lightVelocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
+        assertEquals(rep.peakVelocity.velocityMs, rep.series.maxOf { it.velocityMs }, 1e-9)
+    }
+
+    @Test
+    fun `slow lift keeps the normal window for its peak`() {
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(2.1, 0.0, 0.57), still(1.0, 0.57)), noiseMm = 1.0))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertEquals(s.velocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
     }
 
     @Test

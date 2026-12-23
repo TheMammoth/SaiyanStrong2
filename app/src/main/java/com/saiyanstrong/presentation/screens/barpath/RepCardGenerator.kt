@@ -41,12 +41,12 @@ data class RepCardData(
 /** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
 internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
     if (data.confidenceLevel == ConfidenceLevel.RED) {
-        return listOf("MEAN VELOCITY", "PEAK VELOCITY", "RANGE OF MOTION", "TIME UNDER TENSION")
+        return listOf("MEAN VELOCITY", "PEAK (APPROX.)", "RANGE OF MOTION", "TIME UNDER TENSION")
             .map { Triple(it, "—", "phone moved") }
     }
     val base = listOf(
         Triple("MEAN VELOCITY", formatSpeed(data.meanVelocityMps), "m/s"),
-        Triple("PEAK VELOCITY", formatSpeed(data.peakVelocityMps), "m/s"),
+        Triple("PEAK (APPROX.)", formatSpeed(data.peakVelocityMps), "m/s"),
         Triple("RANGE OF MOTION", "%.2f".format(data.romMeters), "m"),
         Triple("TIME UNDER TENSION", "%.1f".format(data.tutSeconds), "s")
     )

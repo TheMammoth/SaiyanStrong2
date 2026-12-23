@@ -70,7 +70,7 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, estimated: Boo
             AxisLabel("%.1f s".format((time.last - time.first) / 1000.0))
         }
         Row(Modifier.padding(top = 4.dp)) {
-            Legend("● peak", NeonGreen)
+            Legend("● peak (approx.)", NeonGreen)
             Legend("● sticking point", DangerRed)
             Legend("● second peak", PowerAmber)
         }

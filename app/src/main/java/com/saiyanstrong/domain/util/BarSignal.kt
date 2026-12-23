@@ -15,14 +15,29 @@ class BarSignal(
     val velocityMs: DoubleArray,
     val xM: DoubleArray,
     val intervalMs: Double,
+    /** Velocity from a lighter smoothing pass: keeps the short peak of a fast lift, but shows more tracking jitter. */
+    val lightVelocityMs: DoubleArray = velocityMs,
 ) {
     val size: Int get() = tMs.size
+
+    /**
+     * The velocity to read peaks from and to draw, for a lift that took [liftMs]. On slow lifts the light pass
+     * reads jitter as speed (simulated: up to 4% too high), and the normal one loses nothing.
+     */
+    fun peakVelocityMs(liftMs: Long): DoubleArray = if (liftMs < FAST_LIFT_MS) lightVelocityMs else velocityMs
+
+    companion object {
+        const val FAST_LIFT_MS = 1500L
+    }
 }
 
 object BarSignalBuilder {
 
     /** Savitzky-Golay window length in seconds (≈ 9 samples at 30 fps). */
     const val SG_WINDOW_SECONDS = 0.3
+
+    /** The lighter window for the peaks of fast lifts (5 samples at 30 fps, 9 at 60). */
+    const val LIGHT_SG_WINDOW_SECONDS = 0.15
 
     /**
      * Compensated samples ([BarPathSample.stableXPx]/[stableYPx], raw px when absent) → metres,
@@ -57,18 +72,20 @@ object BarSignalBuilder {
         val gridList = grid.toList()
         // One SG pass on the raw height: smoothed height AND velocity from the same fit.
         val (height, velocity) = SavitzkyGolayFilter.smoothWithVelocity(heightRaw, gridList, window)
+        val light = SavitzkyGolayFilter.smoothWithVelocity(heightRaw, gridList, sgWindow(interval, LIGHT_SG_WINDOW_SECONDS)).second
         return BarSignal(
             tMs = grid,
             heightM = height.toDoubleArray(),
             velocityMs = velocity.toDoubleArray(),
             xM = SavitzkyGolayFilter.smooth(xRaw, window).toDoubleArray(),
             intervalMs = interval,
+            lightVelocityMs = light.toDoubleArray(),
         )
     }
 
-    /** Odd SG window covering ≈ [SG_WINDOW_SECONDS]: 9 at 30 fps, 5 minimum. */
-    fun sgWindow(intervalMs: Double): Int {
-        val n = (SG_WINDOW_SECONDS * 1000.0 / intervalMs).roundToInt().coerceAtLeast(5)
+    /** Odd SG window covering ≈ [seconds]: 9 at 30 fps for 0.3 s, 5 minimum. */
+    fun sgWindow(intervalMs: Double, seconds: Double = SG_WINDOW_SECONDS): Int {
+        val n = (seconds * 1000.0 / intervalMs).roundToInt().coerceAtLeast(5)
         return if (n % 2 == 0) n + 1 else n
     }
 

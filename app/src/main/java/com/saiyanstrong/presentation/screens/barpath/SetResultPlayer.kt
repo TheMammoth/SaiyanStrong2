@@ -248,7 +248,7 @@ private fun LiveReadoutBox(readout: LiveReadout, level: ConfidenceLevel, modifie
         ReadoutLine("Height", readout.heightCm?.let { "%.0f cm".format(it) } ?: "—")
         readout.finished?.let { rep ->
             ReadoutLine("Average", "${formatSpeed(rep.meanConcentricVelocityMs)} m/s")
-            ReadoutLine("Peak", "${formatSpeed(rep.peakVelocity.velocityMs)} m/s")
+            ReadoutLine("Peak (approx.)", "${formatSpeed(rep.peakVelocity.velocityMs)} m/s")
             ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
         }
         if (level == ConfidenceLevel.AMBER) {

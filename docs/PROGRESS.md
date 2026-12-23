@@ -3699,3 +3699,9 @@ _(Claude Code appends here after each completed task)_
   carried as `BarPathSample.plateTilt` and saved in the track file (old tracks: none). Over 15° → AMBER. Method checked in Python on
   synthetic plates and one real screenshot; the Kotlin version compiles, tests written but not run, not tried on a phone. Known gaps:
   thick bumpers read too small an angle and up to ~4% too big. versionCode 143, versionName 0.105.0.
+
+- [x] Measurement M2 — exact lift times, sharper peak on fast lifts (v0.106.0; docs/measurement_accuracy_spec.md; no Room change).
+  `RepMetricsCalculator.crossingMs` reads lift-off, lift end and lowering start/end between frames. `BarSignal.lightVelocityMs`
+  (0.15 s window) feeds peak speed, peak power and the speed chart for lifts under 1.5 s only; slower lifts keep 0.3 s. Peak speed
+  is labelled "approx.". Saved results are recalculated on opening, history keeps the old numbers. Tests written, not run; not tried
+  on a phone. versionCode 144, versionName 0.106.0.

@@ -246,7 +246,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis) {
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Text(analysis.velocityZone.label, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)
-        BarPathStatLine("Peak velocity", "%.2f m/s".format(analysis.peakVelocityMs))
+        BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs))
         BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs))
         BarPathStatLine("Peak power", "%.0f W".format(analysis.peakPowerWatts))
         BarPathStatLine("Mean power", "%.0f W".format(analysis.meanPowerWatts))

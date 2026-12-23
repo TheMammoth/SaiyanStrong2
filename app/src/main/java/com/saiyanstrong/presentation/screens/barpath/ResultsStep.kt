@@ -180,7 +180,7 @@ internal fun ResultsStep(
                 fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        ConfidenceMetricRow("Peak velocity", "${formatSpeed(analysis.peakVelocityMs)} m/s", MetricKind.VELOCITY, level)
+        ConfidenceMetricRow("Peak velocity (approx.)", "${formatSpeed(analysis.peakVelocityMs)} m/s", MetricKind.VELOCITY, level)
         ConfidenceMetricRow(
             "Mean concentric velocity", "${formatSpeed(analysis.meanConcentricVelocityMs)} m/s", MetricKind.VELOCITY, level
         )
@@ -305,7 +305,7 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
         ) {
             Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            Text(if (hidden) "—" else "pk %.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
+            Text(if (hidden) "—" else "pk ≈%.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
             Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.8f))
         }
     }

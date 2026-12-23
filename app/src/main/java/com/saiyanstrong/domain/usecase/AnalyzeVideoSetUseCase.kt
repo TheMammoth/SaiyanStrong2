@@ -19,7 +19,8 @@ data class VideoRep(val index: Int, val analysis: BarPathAnalysis)
 /**
  * Offline video set analysis: compensated track → metres (up positive) on a uniform grid →
  * Savitzky-Golay → [VideoRepDetector] → [RepMetricsCalculator] per rep. Power comes from the same
- * smoothed signal over lift-off → concentric end: F = m·(g + a), P = F·v.
+ * smoothed signal over lift-off → concentric end: F = m·(g + a), P = F·v (peak power from the peak
+ * velocity line, see [BarSignal.peakVelocityMs]).
  */
 class AnalyzeVideoSetUseCase @Inject constructor() {
 
@@ -81,21 +82,22 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
 
     private fun toAnalysis(signal: BarSignal, m: RepMetrics, massKg: Double): BarPathAnalysis {
         val t = signal.tMs
-        val v = signal.velocityMs
         val from = t.indexOfFirst { it.toLong() >= m.liftOffMs }.coerceAtLeast(0)
         val to = t.indexOfLast { it.toLong() <= m.concentricEndMs }.coerceAtLeast(from)
-        val powers = (from..to).map { i ->
+        fun powers(v: DoubleArray) = (from..to).map { i ->
             val lo = (i - 1).coerceAtLeast(0)
             val hi = (i + 1).coerceAtMost(signal.size - 1)
             val dt = (t[hi] - t[lo]) / 1000.0
             val acceleration = if (dt > 0) (v[hi] - v[lo]) / dt else 0.0
             massKg * (GRAVITY_MS2 + acceleration) * v[i]
         }
+        val meanPowers = powers(signal.velocityMs)
+        val peakPowers = powers(signal.peakVelocityMs(m.concentricEndMs - m.liftOffMs))
         return BarPathAnalysis(
             peakVelocityMs = m.peakVelocity.velocityMs,
             meanConcentricVelocityMs = m.meanConcentricVelocityMs,
-            peakPowerWatts = powers.maxOrNull() ?: 0.0,
-            meanPowerWatts = if (powers.isNotEmpty()) powers.average() else 0.0,
+            peakPowerWatts = peakPowers.maxOrNull() ?: 0.0,
+            meanPowerWatts = if (meanPowers.isNotEmpty()) meanPowers.average() else 0.0,
             rangeOfMotionCm = m.romCm,
             barPathDeviationCm = m.driftMaxCm - m.driftMinCm,
             velocityZone = VelocityZone.fromVelocity(m.meanConcentricVelocityMs),
