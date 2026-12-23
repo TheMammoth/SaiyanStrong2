@@ -8,6 +8,8 @@ enum class BodyField(val label: String, val unit: String, val min: Double, val m
     HIP_HEIGHT("Hip height", "cm", 65.0, 125.0, required = false),
     /** Only asked when the hip height is filled in. */
     SQUAT_HIP("Squat depth", "cm", 15.0, 85.0, required = false),
+    /** Only asked when the hip height is filled in. */
+    KNEE_TRAVEL("Knee travel", "cm", 3.0, 35.0, required = false),
     KNUCKLE_HEIGHT("Knuckle height", "cm", 50.0, 110.0, required = false),
     SHOULDER_HEIGHT("Shoulder height", "cm", 100.0, 200.0, required = false),
     UPPER_ARM("Upper arm", "cm", 20.0, 50.0, required = false),
@@ -27,6 +29,7 @@ object BodyMeasurementValidator {
     private const val MIN_THIGH_CM = 20.0
     private const val MIN_SQUAT_DROP_CM = 20.0
     private const val MIN_TORSO_CM = 25.0
+    const val MAX_KNEE_TRAVEL_SHARE = 0.7
 
     /** Accepts "." or "," as the decimal mark; null when the text is not a number. */
     fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()
@@ -54,6 +57,11 @@ object BodyMeasurementValidator {
             BodyField.SQUAT_HIP -> when {
                 hip != null && hip - value < MIN_SQUAT_DROP_CM ->
                     "This is your hip height at the bottom, so it should be at least ${fmt(MIN_SQUAT_DROP_CM)} cm below your standing hip height."
+                else -> null
+            }
+            BodyField.KNEE_TRAVEL -> when {
+                knee != null && value > knee * MAX_KNEE_TRAVEL_SHARE ->
+                    "That's too far for your knee height. Measure from the ankle bone to the knee joint, straight along the floor."
                 else -> null
             }
             BodyField.KNUCKLE_HEIGHT -> when {

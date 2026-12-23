@@ -4167,6 +4167,18 @@ _(Claude Code appends here after each completed task)_
   limbs, bar drift 0, no jumps) and looking at rendered poses. Tests written, NOT run: BodyStickmanBuilderTest (4).
   versionCode 136, versionName 0.102.0.
 
+- [x] B3 — Joint demand (v0.103.0; SPEC.md). New optional measurement **knee travel** (knee joint in front of the ankle
+  bone at the bottom of the squat), in the body profile and per squat style: the shin angle decides the hip/knee split
+  (5 degrees is about 7 points) and bar distance can't show it. Room v22 (`MIGRATION_21_22`): `knee_travel_cm` on
+  body_profiles and lift_styles, both in backups; it doesn't change ROM, kJ or `sameSetupIds`. `BodyStickmanBuilder` uses
+  it for the squat (else the angle that fits the ROM) and gives `BodyMotion.sideAt` (joint x positions). Pure
+  `domain/util/JointDemand.kt`: Nm at hip, knee, lower back = weight above the joint x horizontal distance; share at the
+  hardest point. Without knee travel the split is a range (`MyStickman.alternatives`, shin ±5° with a measured ROM, else
+  ±10°) and styles are never ranked. `JointDemandPanel.kt` on the "Me" visualizer (squat, conventional deadlift): live Nm,
+  share bar, weight steps (starts at the last logged set, `GetLiftLoadUseCase`), "Compare with" another squat style next
+  to it. Numbers checked against a separate Python calculation (72 cases, worst 0.011 Nm). Tests written, NOT run:
+  JointDemandTest (3). versionCode 137, versionName 0.103.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

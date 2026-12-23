@@ -61,7 +61,7 @@ class BackupSerializer @Inject constructor(
         bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() },
         exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs, it.styleId) },
         liftStyles = liftStyleDao.getAll().first().map {
-            LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived)
+            LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived, it.kneeTravelCm)
         }
     )
 
@@ -94,7 +94,7 @@ class BackupSerializer @Inject constructor(
                 payload.liftStyles.map {
                     com.saiyanstrong.data.local.entity.LiftStyleEntity(
                         it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm,
-                        it.stance, it.repStop, it.archived
+                        it.stance, it.repStop, it.archived, it.kneeTravelCm
                     )
                 } + com.saiyanstrong.data.local.entity.LiftStyleEntity.DEFAULTS // for backups made before styles
             )
@@ -148,11 +148,11 @@ class BackupSerializer @Inject constructor(
 
     private fun com.saiyanstrong.data.local.entity.BodyProfileEntity.toDto() = BodyProfileDto(
         id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm,
-        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm, squatHipCm
+        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm, squatHipCm, kneeTravelCm
     )
     private fun BodyProfileDto.toEntity() = com.saiyanstrong.data.local.entity.BodyProfileEntity(
         id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm,
-        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm, squatHipCm
+        kneeHeightCm, hipHeightCm, calfRangeCm, curlRangeCm, squatHipCm, kneeTravelCm
     )
 
     private fun BarPathMetricsEntity.toDto() = BarPathMetricsDto(

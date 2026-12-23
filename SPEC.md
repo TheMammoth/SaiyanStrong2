@@ -56,7 +56,10 @@ Gym; the user adds their own, e.g. "High bar" or "Flat back".
 Estimated turning force (Nm) at each joint = weight above the joint × its horizontal distance from the joint.
 Includes the bar and the body parts above the joint. Side view, slow movement.
 
-1. Squat: hip and knee. Deadlift: hip, knee and lower back. Bench: shoulder and elbow, from grip width.
+0. Knee travel (knee joint in front of the ankle at the bottom of the squat) is an optional measurement, for the
+   normal squat and per style. Without it the squat split is shown as a range and styles are not ranked, because the
+   shin angle decides the split and bar distance can't show it (approved 2026-12-23).
+1. Squat and deadlift: hip, knee and lower back. Bench: shoulder and elbow, from grip width.
 2. Shown at every point of the movement on the "Me" stickman, plus a share bar, e.g. "Hips 62%, knees 38%".
 3. Compare two styles side by side: high bar vs low bar, flat vs arch, conventional vs sumo.
 4. Always marked "estimate". Sumo and bench need a front view, so they come after squat and conventional deadlift.
@@ -90,11 +93,11 @@ from video (one camera on the plate can't see the joints); muscle forces (needs 
 |---|---|---|
 | B1 | `domain/model/LiftStyle.kt`, `LiftStyleRepository` + Impl, `lift_styles` table, `exercises/LiftStyleCard.kt` | `set_logs.style` (nullable), `exercise_roms` (per style), `video_analyses.style`, `WorkCalculator`, set rows, backup |
 | B2 | `domain/util/BodyStickmanBuilder.kt` | `StickmanKinematics`, `GetArchetypeAnimationUseCase`, Body mechanics screens |
-| B3 | `domain/util/JointDemand.kt`, `assets/body_segments.json`, `biomechanics/JointDemandPanel.kt` | visualizer and compare screens |
+| B3 | `domain/util/JointDemand.kt` (with the body-part shares), `biomechanics/JointDemandPanel.kt` | visualizer and compare screens |
 | B4 | `domain/util/WeakPointFinder.kt`, `assets/weak_point_rules.json`, `exercises/WeakPointCard.kt` | exercise detail |
 
-Only B1 changes the database: Room v20. It adds a table and columns, and rebuilds `exercise_roms` with its
-rows copied. B2–B4 are calculated live.
+B1 changes the database: Room v20. B3 adds two empty knee travel columns (v22). It adds a table and columns, and rebuilds `exercise_roms` with its
+rows copied. B2 and B4 are calculated live.
 
 ## 6. Code style
 As in CLAUDE.md: Kotlin + Compose, Clean Architecture, Hilt, StateFlow, metric only, theme tokens only, files

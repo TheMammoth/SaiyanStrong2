@@ -74,7 +74,9 @@ data class BodyProfile(
     /** Knuckle height fully curled minus hanging (arm size included). */
     val curlRangeCm: Double? = null,
     /** Floor to the hip point at the bottom of the user's squat. */
-    val squatHipCm: Double? = null
+    val squatHipCm: Double? = null,
+    /** Bottom of the squat: how far the knee joint sits in front of the ankle bone. Doesn't change ROM or kJ. */
+    val kneeTravelCm: Double? = null
 ) {
     val thighCm: Double? get() = if (hipHeightCm != null && kneeHeightCm != null) hipHeightCm - kneeHeightCm else null
     val torsoCm: Double? get() = if (shoulderHeightCm != null && hipHeightCm != null) shoulderHeightCm - hipHeightCm else null

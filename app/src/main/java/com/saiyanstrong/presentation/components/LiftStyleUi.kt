@@ -50,6 +50,7 @@ fun RepStop.label(lift: StyledLift?): String = when {
 fun LiftStyle.summary(): String? = listOfNotNull(
     barPosition?.label,
     squatHipCm?.let { "hips at ${cm(it)} cm" },
+    kneeTravelCm?.let { "knees ${cm(it)} cm forward" },
     arch?.label,
     gripWidthCm?.let { "grip ${cm(it)} cm" },
     stance?.label,

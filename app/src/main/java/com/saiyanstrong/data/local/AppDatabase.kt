@@ -280,6 +280,14 @@ val MIGRATION_20_21 = object : Migration(20, 21) {
     }
 }
 
+/** Knee travel at the bottom of the squat, for the normal squat and per style. */
+val MIGRATION_21_22 = object : Migration(21, 22) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `body_profiles` ADD COLUMN `knee_travel_cm` REAL")
+        database.execSQL("ALTER TABLE `lift_styles` ADD COLUMN `knee_travel_cm` REAL")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -296,7 +304,7 @@ val MIGRATION_20_21 = object : Migration(20, 21) {
         ExerciseRomEntity::class,
         com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

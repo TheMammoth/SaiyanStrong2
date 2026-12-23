@@ -26,6 +26,8 @@ internal fun BodyField.instruction(): String = when (this) {
     BodyField.KNEE_HEIGHT -> "Stand tall. Measure from the floor to the middle of your knee joint, on the outside of the leg."
     BodyField.HIP_HEIGHT -> "Find the bony point on the side of your hip: it moves when you turn your leg in and out. Measure from the floor to it. Bone, not glute."
     BodyField.SQUAT_HIP -> "Hold the bottom of your squat at your usual depth, with a light bar or none. Have someone measure from the floor to the same bony hip point."
+    BodyField.KNEE_TRAVEL -> "Hold the bottom of your squat again, seen from the side. Have someone measure how far the middle of your knee joint " +
+        "is in front of your ankle bone, straight along the floor. It shows how your hips and knees share the squat."
     BodyField.KNUCKLE_HEIGHT -> "Stand tall, arms relaxed at your sides. Measure from the floor to your middle knuckle."
     BodyField.SHOULDER_HEIGHT -> "Measure from the floor to the hard bony point on top of your shoulder, at the outer edge. Bone, not muscle."
     BodyField.UPPER_ARM -> "Arm hanging. Measure from the shoulder point to the bony point on the outside of the elbow."
@@ -91,11 +93,13 @@ class BodyMeasurementsViewModel @Inject constructor(
                 p.hipHeightCm?.let { put(BodyField.HIP_HEIGHT, fmt(it)) }
                 p.calfRangeCm?.let { put(BodyField.CALF_RANGE, fmt(it)) }
                 p.squatHipCm?.let { put(BodyField.SQUAT_HIP, fmt(it)) }
+                p.kneeTravelCm?.let { put(BodyField.KNEE_TRAVEL, fmt(it)) }
                 p.curlRangeCm?.let { put(BodyField.CURL_RANGE, fmt(it)) }
             }
         }
         val steps = BodyField.entries.filter {
-            it != BodyField.FOOT_LEVER && it != BodyField.SQUAT_HIP && (it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null)
+            it != BodyField.FOOT_LEVER && it != BodyField.SQUAT_HIP && it != BodyField.KNEE_TRAVEL &&
+                (it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null)
         }
         _uiState.update { it.copy(steps = steps, stepIndex = 0, texts = texts, error = null) }
     }
@@ -140,9 +144,12 @@ class BodyMeasurementsViewModel @Inject constructor(
             }
         }
         val isBlank = texts[field].isNullOrBlank()
-        // The foot lever is only a stand-in for a skipped calf range; squat depth needs the hip height.
+        // The foot lever is only a stand-in for a skipped calf range; squat depth and knee travel need the hip height.
         if (field == BodyField.CALF_RANGE) steps = steps.withFollowUp(field, BodyField.FOOT_LEVER, show = isBlank)
-        if (field == BodyField.HIP_HEIGHT) steps = steps.withFollowUp(field, BodyField.SQUAT_HIP, show = !isBlank)
+        if (field == BodyField.HIP_HEIGHT) {
+            steps = steps.withFollowUp(field, BodyField.KNEE_TRAVEL, show = !isBlank)
+                .withFollowUp(field, BodyField.SQUAT_HIP, show = !isBlank)
+        }
         if (state.stepIndex < steps.lastIndex) {
             _uiState.update { it.copy(steps = steps, texts = texts, stepIndex = it.stepIndex + 1, error = null) }
         } else {
@@ -171,7 +178,8 @@ class BodyMeasurementsViewModel @Inject constructor(
             hipHeightCm = values[BodyField.HIP_HEIGHT],
             calfRangeCm = values[BodyField.CALF_RANGE],
             curlRangeCm = values[BodyField.CURL_RANGE],
-            squatHipCm = values[BodyField.SQUAT_HIP]
+            squatHipCm = values[BodyField.SQUAT_HIP],
+            kneeTravelCm = values[BodyField.KNEE_TRAVEL]
         )
         viewModelScope.launch {
             values[BodyField.BODYWEIGHT]?.let { userRepository.logBodyWeight(it) }

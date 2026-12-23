@@ -42,6 +42,7 @@ import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.RepStop
 import com.saiyanstrong.domain.model.StyleRole
 import com.saiyanstrong.domain.model.StyledLift
+import com.saiyanstrong.domain.util.BodyField
 import com.saiyanstrong.domain.util.BodyMeasurementValidator
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ConfirmDialog
@@ -63,6 +64,7 @@ import com.saiyanstrong.presentation.theme.TextMuted
 
 private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
+private val KNEE_RANGE = BodyField.KNEE_TRAVEL.min..BodyField.KNEE_TRAVEL.max
 
 /** The lift's styles on the About tab: tap one to edit, add your own, remove or bring back. */
 @Composable
@@ -134,6 +136,7 @@ private fun StyleEditorSheet(
     var cmText by remember {
         mutableStateOf((if (lift == StyledLift.SQUAT) initial.squatHipCm else initial.gripWidthCm)?.let(::formatCm).orEmpty())
     }
+    var kneeText by remember { mutableStateOf(initial.kneeTravelCm?.let(::formatCm).orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
 
@@ -141,16 +144,19 @@ private fun StyleEditorSheet(
         val nameError = LiftStyle.nameError(draft.name, others)
         val value = BodyMeasurementValidator.parse(cmText)
         val range = if (lift == StyledLift.SQUAT) DEPTH_RANGE else GRIP_RANGE
+        val knee = BodyMeasurementValidator.parse(kneeText)
         error = when {
             nameError != null -> nameError
             lift != StyledLift.DEADLIFT && cmText.isNotBlank() && (value == null || value !in range) ->
                 "Enter a number between ${formatCm(range.start)} and ${formatCm(range.endInclusive)} cm, or leave it empty."
+            lift == StyledLift.SQUAT && kneeText.isNotBlank() && (knee == null || knee !in KNEE_RANGE) ->
+                "Knee travel should be between ${formatCm(KNEE_RANGE.start)} and ${formatCm(KNEE_RANGE.endInclusive)} cm, or empty."
             else -> null
         }
         if (error != null) return
         onSave(
             when (lift) {
-                StyledLift.SQUAT -> draft.copy(squatHipCm = value)
+                StyledLift.SQUAT -> draft.copy(squatHipCm = value, kneeTravelCm = knee)
                 StyledLift.BENCH -> draft.copy(gripWidthCm = value)
                 StyledLift.DEADLIFT -> draft
             }
@@ -179,6 +185,11 @@ private fun StyleEditorSheet(
                     Choices("Bar position", BarPosition.entries, draft.barPosition, { it.label }) { draft = draft.copy(barPosition = it) }
                     StyleField("Hip height at the bottom (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
                     Text("Floor to the bony point on the side of your hip, at the bottom of this squat.", style = SaiyanType.Small, color = TextMuted)
+                    StyleField("Knee travel at the bottom (cm)", kneeText, KeyboardType.Decimal) { kneeText = it; error = null }
+                    Text(
+                        "How far your knee joint is in front of your ankle bone, straight along the floor. Used for joint demand.",
+                        style = SaiyanType.Small, color = TextMuted
+                    )
                 }
                 StyledLift.BENCH -> {
                     Choices("Arch", BenchArch.entries, draft.arch, { it.label }) { draft = draft.copy(arch = it) }

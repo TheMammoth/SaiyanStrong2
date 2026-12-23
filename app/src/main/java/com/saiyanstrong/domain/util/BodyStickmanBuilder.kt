@@ -25,6 +25,8 @@ class BodyMotion(
     /** Squat bottom / deadlift start, degrees forward of vertical. */
     val shinLeanDeg: Double? = null,
     val torsoLeanDeg: Double? = null,
+    /** Where the joints and the bar are, for joint demand; null for lifts that need a front view. */
+    val sideAt: ((Float) -> SideView)? = null,
     val nodesAt: (Float) -> List<NodePosition>
 )
 
@@ -37,7 +39,8 @@ object BodyStickmanBuilder {
     const val PLATE_RADIUS_CM = 22.5
     /** The drawing agrees with the app's bar distance up to here. */
     const val MATCH_CM = 3.0
-    private val SHIN_RANGE_DEG = 15.0..42.0
+    /** Shin angles picked from when the knee travel isn't measured. */
+    val SHIN_RANGE_DEG = 15.0..42.0
     private const val DEFAULT_SHIN_DEG = 30.0
     private const val SCALE = 0.80
     /** Smaller, so arms overhead still fit. */
@@ -47,9 +50,11 @@ object BodyStickmanBuilder {
     private data class P(val x: Double, val y: Double)
     private class Pose(val knee: P, val hip: P, val shoulder: P, val bar: P, val leanDeg: Double)
 
-    /** [romCm] = the distance the app uses for this lift (or style). */
-    fun build(body: BodyLengths, lift: LiftType, romCm: Double?, barPosition: BarPosition? = null): BodyMotion = when (lift) {
-        LiftType.SQUAT -> squat(body, romCm, barPosition)
+    /** [romCm] = the distance the app uses for this lift (or style). [shinDeg] forces the squat's shin angle at the bottom. */
+    fun build(
+        body: BodyLengths, lift: LiftType, romCm: Double?, barPosition: BarPosition? = null, shinDeg: Double? = null
+    ): BodyMotion = when (lift) {
+        LiftType.SQUAT -> squat(body, romCm, barPosition, shinDeg)
         LiftType.DEADLIFT -> deadlift(body)
         LiftType.OVERHEAD_PRESS -> press(body)
         LiftType.BENCH -> bench(body, romCm)
@@ -77,7 +82,7 @@ object BodyStickmanBuilder {
         return Pose(knee, hip, hip.up(b.torsoCm, lean), hip.up(span, lean), lean)
     }
 
-    private fun squat(b: BodyLengths, romCm: Double?, position: BarPosition?): BodyMotion {
+    private fun squat(b: BodyLengths, romCm: Double?, position: BarPosition?, shinDeg: Double? = null): BodyMotion {
         // The bar along the back, measured from the shoulder point.
         val span = b.torsoCm + when (position) {
             BarPosition.HIGH_BAR -> 0.01 * b.heightCm
@@ -96,10 +101,17 @@ object BodyStickmanBuilder {
         fun works(maxShin: Double, ease: Double) = (0..20).all { pose(maxShin, it / 20.0, ease) != null }
         fun travel(maxShin: Double) = pose(maxShin, 0.0)!!.bar.y - pose(maxShin, 1.0)!!.bar.y
 
-        val angles = generateSequence(SHIN_RANGE_DEG.start) { it + 0.5 }.takeWhile { it <= SHIN_RANGE_DEG.endInclusive }
-            .filter { works(it, 1.0) }.toList()
-        val shin = angles.minByOrNull { if (romCm != null) abs(travel(it) - romCm) else abs(it - DEFAULT_SHIN_DEG) }
-            ?: SHIN_RANGE_DEG.endInclusive
+        fun workingAngles(range: ClosedFloatingPointRange<Double>) =
+            generateSequence(range.start) { it + 0.5 }.takeWhile { it <= range.endInclusive }.filter { works(it, 1.0) }
+
+        // The measured knee travel decides; without it, the angle that fits the app's bar distance best.
+        val wanted = shinDeg ?: b.kneeTravelCm?.let { Math.toDegrees(asin((it / b.shinCm).coerceIn(0.0, 0.9))) }
+        val shin = when {
+            wanted == null -> workingAngles(SHIN_RANGE_DEG)
+                .minByOrNull { if (romCm != null) abs(travel(it) - romCm) else abs(it - DEFAULT_SHIN_DEG) }
+            works(wanted, 1.0) -> wanted
+            else -> workingAngles(0.0..60.0).minByOrNull { abs(it - wanted) }
+        } ?: SHIN_RANGE_DEG.endInclusive
         val ease = listOf(1.6, 1.3).firstOrNull { works(shin, it) } ?: 1.0
         val bottom = pose(shin, 1.0)
 
@@ -110,11 +122,11 @@ object BodyStickmanBuilder {
             add(MotionTick(0.5f, "BOTTOM"))
             add(MotionTick(1f, "STAND"))
         }
-        return BodyMotion(if (bottom == null) null else travel(shin), ticks, shin, bottom?.leanDeg) { progress ->
-            val u = halfRep(progress)
-            val p = pose(shin, u, if (progress > 0.5f) ease else 1.0) ?: pose(shin, 0.0)!!
-            nodes(b, p, halfGrip = 0.12 * b.heightCm)
-        }
+        fun poseAt(progress: Float) =
+            pose(shin, halfRep(progress), if (progress > 0.5f) ease else 1.0) ?: pose(shin, 0.0)!!
+        return BodyMotion(
+            if (bottom == null) null else travel(shin), ticks, shin, bottom?.leanDeg, sideAt = { side(b, poseAt(it)) }
+        ) { progress -> nodes(b, poseAt(progress), halfGrip = 0.12 * b.heightCm) }
     }
 
     // ── Deadlift ───────────────────────────────────────────────────────────────
@@ -141,11 +153,12 @@ object BodyStickmanBuilder {
         }
         val kneeFraction = (asin(((b.kneeCm - start) / (top - start)).coerceIn(0.0, 1.0)) / PI).toFloat()
         val setup = pose(start)
+        fun poseAt(progress: Float) = pose(start + (top - start) * slowing(halfRep(progress)))
         return BodyMotion(
             top - start,
             listOf(MotionTick(0f, "FLOOR"), MotionTick(kneeFraction, "KNEES"), MotionTick(0.5f, "LOCK"), MotionTick(1f, "FLOOR")),
-            startShin, setup.leanDeg
-        ) { progress -> nodes(b, pose(start + (top - start) * slowing(halfRep(progress))), halfGrip = 0.09 * b.heightCm) }
+            startShin, setup.leanDeg, sideAt = { side(b, poseAt(it)) }
+        ) { progress -> nodes(b, poseAt(progress), halfGrip = 0.09 * b.heightCm) }
     }
 
     /** The joint [r1] from [a] and [r2] from [c], on the side away from the bar. */
@@ -193,6 +206,9 @@ object BodyStickmanBuilder {
     }
 
     // ── Nodes ──────────────────────────────────────────────────────────────────
+
+    private fun side(b: BodyLengths, p: Pose) =
+        SideView(p.knee.x, p.hip.x, p.shoulder.x, p.shoulder.up(0.11 * b.heightCm, p.leanDeg).x, p.bar.x)
 
     private fun nodes(
         b: BodyLengths, p: Pose, halfGrip: Double, scale: Double = SCALE, ankleX: Double = 0.0,

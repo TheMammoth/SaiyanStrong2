@@ -104,7 +104,8 @@ data class BodyProfileDto(
     val hipHeightCm: Double? = null,
     val calfRangeCm: Double? = null,
     val curlRangeCm: Double? = null,
-    val squatHipCm: Double? = null
+    val squatHipCm: Double? = null,
+    val kneeTravelCm: Double? = null
 )
 
 @Serializable
@@ -119,7 +120,8 @@ data class LiftStyleDto(
     val gripWidthCm: Double? = null,
     val stance: String? = null,
     val repStop: String? = null,
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    val kneeTravelCm: Double? = null
 )
 
 @Serializable

@@ -22,11 +22,18 @@ internal fun myStickmanFacts(me: MyStickman, lift: LiftType): List<String> = bui
             add(
                 "The bar moves ${drawn.roundToInt()} cm here, but the app uses $app. " + when {
                     lift == LiftType.DEADLIFT -> "The drawing goes from a 45 cm plate to your knuckle height, pulled conventionally."
+                    lift == LiftType.SQUAT && body.kneeTravelCm != null -> "It's drawn from your knee travel. One of your measurements may be off."
                     lift == LiftType.SQUAT -> "No realistic shin angle fits that number. One of your measurements may be off."
                     else -> "One of your measurements may be off."
                 }
             )
         }
+    }
+    if (lift == LiftType.SQUAT) me.adjustedKneeTravelCm?.let { drawn ->
+        add(
+            "With your lengths, the bar can't stay over mid-foot at ${formatCm(body.kneeTravelCm ?: drawn)} cm of knee travel, " +
+                "so it's drawn with ${drawn.roundToInt()} cm. One of your measurements may be off."
+        )
     }
     val shin = me.motion.shinLeanDeg?.roundToInt()
     val torso = me.motion.torsoLeanDeg?.roundToInt()

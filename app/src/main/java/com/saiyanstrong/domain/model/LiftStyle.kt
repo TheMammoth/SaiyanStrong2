@@ -36,7 +36,9 @@ data class LiftStyle(
     val gripWidthCm: Double? = null,
     val stance: DeadliftStance? = null,
     val repStop: RepStop? = null,
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    /** Bottom of the squat: knee joint in front of the ankle bone. Only for the stickman and joint demand. */
+    val kneeTravelCm: Double? = null
 ) {
     companion object {
         const val MAX_NAME_LENGTH = 20
@@ -63,7 +65,8 @@ data class LiftStyle(
             return styles.filter { it.isSetUp() && it.settings() == style.settings() }.map { it.id }.toSet()
         }
 
-        private fun LiftStyle.settings() = copy(id = 0, name = "", role = StyleRole.CUSTOM, archived = false)
+        private fun LiftStyle.settings() = 
+            copy(id = 0, name = "", role = StyleRole.CUSTOM, archived = false, kneeTravelCm = null)
 
         /** Why [name] can't be used, or null when it's fine. [others] = the lift's other styles. */
         fun nameError(name: String, others: List<LiftStyle>): String? {

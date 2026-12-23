@@ -9,6 +9,7 @@ import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,7 +65,9 @@ fun BiomechanicsVisualizerScreen(
         onBack = onBack,
         onCompare = onCompare,
         onSliderChanged = viewModel::onSliderChanged,
-        onStyleSelected = viewModel::onStyleSelected
+        onStyleSelected = viewModel::onStyleSelected,
+        onCompareStyle = viewModel::onCompareSelected,
+        onLoadStep = viewModel::onLoadStep
     )
 }
 
@@ -74,7 +77,9 @@ fun BiomechanicsVisualizerContent(
     onBack: () -> Unit,
     onCompare: () -> Unit,
     onSliderChanged: (Float) -> Unit,
-    onStyleSelected: (Long?) -> Unit = {}
+    onStyleSelected: (Long?) -> Unit = {},
+    onCompareStyle: (Long?) -> Unit = {},
+    onLoadStep: (Double) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
         ScreenHeader(title = "${uiState.liftName}: ${uiState.archetypeName}", onBack = onBack)
@@ -91,10 +96,21 @@ fun BiomechanicsVisualizerContent(
             }
         }
 
-        StickmanCanvas(
-            nodes = uiState.nodes,
-            modifier = Modifier.fillMaxWidth().weight(0.6f)
-        )
+        if (uiState.compareNodes.isEmpty()) {
+            StickmanCanvas(
+                nodes = uiState.nodes,
+                modifier = Modifier.fillMaxWidth().weight(0.6f)
+            )
+        } else {
+            Row(Modifier.fillMaxWidth().weight(0.6f), verticalAlignment = Alignment.CenterVertically) {
+                listOf(uiState.nodes, uiState.compareNodes).forEachIndexed { index, nodes ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(uiState.names.getOrElse(index) { "" }, color = TextHigh, fontSize = 13.sp)
+                        StickmanCanvas(nodes = nodes, modifier = Modifier.aspectRatio(1f))
+                    }
+                }
+            }
+        }
 
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Slider(
@@ -119,6 +135,9 @@ fun BiomechanicsVisualizerContent(
             modifier = Modifier.fillMaxWidth().weight(0.4f).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            uiState.demand?.let { demand ->
+                item { JointDemandPanel(demand, onLoadStep, onCompareStyle, Modifier.padding(top = 8.dp)) }
+            }
             item {
                 Text(
                     "What's happening mechanically",

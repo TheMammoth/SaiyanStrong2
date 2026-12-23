@@ -18,7 +18,8 @@ data class LiftStyleEntity(
     @ColumnInfo(name = "grip_width_cm") val gripWidthCm: Double? = null,
     val stance: String? = null,
     @ColumnInfo(name = "rep_stop") val repStop: String? = null,
-    @ColumnInfo(defaultValue = "0") val archived: Boolean = false
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    @ColumnInfo(name = "knee_travel_cm") val kneeTravelCm: Double? = null
 ) {
     companion object {
         /** Competition and Gym for squat, deadlift and bench. Fixed ids, inserted with IGNORE on every start,

@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.util
 
 import com.saiyanstrong.domain.model.BodyProfile
+import com.saiyanstrong.domain.model.LiftStyle
 
 /**
  * The lengths (cm) the "Me" stickman is drawn with. Missing or impossible measurements are replaced by
@@ -18,13 +19,23 @@ data class BodyLengths(
     val upperArmCm: Double,
     /** Floor to the hip point at the bottom of the squat; null = thighs level. */
     val squatHipCm: Double?,
-    val estimated: List<String>
+    val estimated: List<String>,
+    /** Bottom of the squat: knee joint in front of the ankle; null = not measured. */
+    val kneeTravelCm: Double? = null
 ) {
     val shinCm get() = kneeCm - ankleCm
     val thighCm get() = hipCm - kneeCm
     val torsoCm get() = shoulderCm - hipCm
 
+    /** The same body with [style]'s own squat depth and knee travel, where it has them. */
+    fun withSquatOf(style: LiftStyle?): BodyLengths = copy(
+        squatHipCm = style?.squatHipCm?.takeIf { it < hipCm } ?: squatHipCm,
+        kneeTravelCm = style?.kneeTravelCm?.coerceAtMost(maxKneeTravel(kneeCm)) ?: kneeTravelCm
+    )
+
     companion object {
+        private fun maxKneeTravel(kneeCm: Double) = kneeCm * BodyMeasurementValidator.MAX_KNEE_TRAVEL_SHARE
+
         // Average segment heights as shares of standing height (Drillis and Contini).
         private const val ANKLE = 0.039
         private const val KNEE = 0.285
@@ -53,7 +64,8 @@ data class BodyLengths(
             return BodyLengths(
                 heightCm = h, ankleCm = ANKLE * h, kneeCm = knee, hipCm = hip, shoulderCm = shoulder,
                 armCm = arm, upperArmCm = upperArm,
-                squatHipCm = profile.squatHipCm?.takeIf { it > 0.1 * h && it < hip }, estimated = estimated
+                squatHipCm = profile.squatHipCm?.takeIf { it > 0.1 * h && it < hip }, estimated = estimated,
+                kneeTravelCm = profile.kneeTravelCm?.coerceAtMost(maxKneeTravel(knee))
             )
         }
     }
