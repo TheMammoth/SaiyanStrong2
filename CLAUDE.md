@@ -146,8 +146,8 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/measurement_accuracy_spec.md` (M1–M5, draft): settle its open decisions with Orest first, then work on a
-new branch `measurement`. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
+**Next:** `docs/measurement_accuracy_spec.md` (M1–M5, decisions confirmed), branch `measurement`, one prompt at a time,
+plan first. Next is M1. Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or

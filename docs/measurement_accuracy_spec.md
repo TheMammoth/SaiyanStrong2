@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: draft, waiting for Orest's OK. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why
@@ -41,7 +41,7 @@ in the reply.
 **Before M1, note the numbers of one known clip** (e.g. 22778.mp4: ROM, mean, peak, lift-off time) so each
 prompt can be compared against them.
 
-## 3. Decisions (Orest, please confirm or change)
+## 3. Decisions (confirmed by Orest: all defaults)
 
 1. **Angle alone never makes a result RED.** More than 15° off square → AMBER ("est.") with the angle shown.
    The ellipse already corrects the scale, so RED stays for camera movement. *Default: yes.*
