@@ -1,5 +1,8 @@
 package com.saiyanstrong.domain.util
 
+/** Pure 2D point — substitutes for android.graphics.PointF to stay Android-free. */
+data class Point2D(val x: Double, val y: Double)
+
 /**
  * Gyroscope-based camera-shake compensation. A camera rotation makes a stationary point appear to
  * move by `focalLengthPx * angle` (small-angle: tan θ ≈ θ). Subtracting the predicted apparent

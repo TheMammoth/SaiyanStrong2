@@ -8,8 +8,7 @@ import kotlin.math.sqrt
 
 /**
  * Builds one [MarkerColorProfile] from a list of sampled HSV pixels — the shared statistics core
- * behind both the single-tap patch sampler ([sampleColorPatch]) and the multi-sample calibration
- * flow ("train the marker before recording", SPEC.md). Pure, no Android dependency.
+ * behind the marker-colour trackers. Pure, no Android dependency.
  *
  * The point of feeding it MANY samples (calibration accumulates the marker across ~1-2 s of live
  * frames, not one patch) is a color RANGE that already spans the glare/shadow the marker will move

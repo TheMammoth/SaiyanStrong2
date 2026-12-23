@@ -3662,3 +3662,9 @@ _(Claude Code appends here after each completed task)_
   compiled classes: past the bottom of a squat the hips nearly always win, so the KNEES rule rarely applies. kWh:
   `WorkFormatter.formatKwh`, on totals only (Home tile, week, session summary, active workout header). Tests written, NOT
   run: WeakPointFinderTest (6). versionCode 138, versionName 0.104.0.
+
+- [x] Housekeeping H1 — recording without the marker step (v0.104.1; docs/housekeeping_spec.md; no Room change). Record
+  opens the camera straight away (Preview + Video), then trim → tap the plate as before. Removed the colour-marker
+  calibration, the live rep session, the lock-on reticle, the high-speed toggle and their tests (about 3,200 lines).
+  Gyro recording kept. `Point2D` moved to `ShakeCompensator.kt` (goes in H2). Not tried on a phone, tests not run.
+  versionCode 139, versionName 0.104.1.

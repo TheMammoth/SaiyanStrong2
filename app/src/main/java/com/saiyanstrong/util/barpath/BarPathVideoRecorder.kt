@@ -1,13 +1,8 @@
 package com.saiyanstrong.util.barpath
 
 import android.content.Context
-import android.hardware.camera2.CaptureRequest
 import android.util.Log
-import android.util.Range
-import androidx.camera.camera2.interop.Camera2Interop
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
@@ -22,8 +17,6 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.io.File
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -38,24 +31,11 @@ import com.saiyanstrong.domain.util.GyroTimeline
  * audio — one less permission, and audio isn't used for anything here) to a cache file. Not
  * tested against a real device this session — CameraX's binding/lifecycle behavior is exactly
  * the kind of thing that needs a real phone to confirm.
- *
- * High-speed mode requests a higher target frame rate via [Camera2Interop] on the [Preview]
- * builder — `CONTROL_AE_TARGET_FPS_RANGE` is a session-wide 3A parameter (not tied to one
- * specific surface), so applying it through Preview's interop point influences the whole bound
- * session, including what VideoCapture records. This is a *request*, not a guarantee the way
- * `CameraConstrainedHighSpeedCaptureSession` is on raw Camera2 — CameraX has no equivalent to
- * that session type, so some devices will silently record at a lower rate than requested rather
- * than fail outright. [BarPathFrameTracker] derives its actual sample interval from the
- * recorded video's real frame rate, not an assumed one, so this degrades gracefully either way.
  */
 class BarPathVideoRecorder {
 
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: Recording? = null
-    private var analyzerExecutor: ExecutorService? = null
-    private var liveAnalyzer: BarPathLiveAnalyzer? = null
-    private var calibrationExecutor: ExecutorService? = null
-    private var calibrationAnalyzer: MarkerCalibrationAnalyzer? = null
 
     private var sensorManager: SensorManager? = null
     private var gyroSensor: Sensor? = null
@@ -67,128 +47,13 @@ class BarPathVideoRecorder {
     private var lastGyroTimestampNs = 0L
 
     /**
-     * @param onLiveResult when non-null, binds a live [ImageAnalysis] loop ([BarPathLiveAnalyzer])
-     * alongside preview + video and reports per-frame marker tracking. This is best-effort and
-     * fully guarded: on some devices binding a third camera stream (preview + video + analysis)
-     * exceeds the supported combination, so if that bind fails it falls back to preview + video
-     * only — recording always survives, the live loop is what degrades. Null (the default) leaves
-     * the recording path exactly as it was, with no live analysis.
-     *
-     * @param onBound fires once [videoCapture] is actually set and usable — this whole method
-     * runs async (`ProcessCameraProvider.getInstance` resolves on a later main-executor tick, not
-     * synchronously with this call), so a caller that enables RECORD on permission alone can call
-     * [startRecording] before [videoCapture] is non-null, hitting the
-     * `videoCapture ?: run { onFinalized(null, ...) }` guard below and surfacing "Recording
-     * failed" even though nothing actually went wrong — this callback lets the UI gate RECORD on
-     * real bind completion instead of just permission.
+     * Binds preview + video capture. Async: [onBound] fires once [videoCapture] is usable, so the UI
+     * can keep RECORD disabled until then (recording earlier fails with "camera not ready").
      */
-    @OptIn(ExperimentalCamera2Interop::class)
     fun bindCamera(
         context: Context,
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
-        highSpeedEnabled: Boolean = false,
-        onHighSpeedUnavailable: () -> Unit = {},
-        onError: (String) -> Unit = {},
-        onBound: () -> Unit = {},
-        onLiveResult: ((LiveFrameResult) -> Unit)? = null
-    ) {
-        val providerFuture = ProcessCameraProvider.getInstance(context)
-        providerFuture.addListener({
-          try {
-            val provider = providerFuture.get()
-
-            val tier = if (highSpeedEnabled) HighSpeedCapabilityChecker.check(provider) else HighSpeedTier.STANDARD_30
-
-            val previewBuilder = Preview.Builder()
-            if (tier != HighSpeedTier.STANDARD_30) {
-                val targetFps = if (tier == HighSpeedTier.FPS_120) 120 else 60
-                Camera2Interop.Extender(previewBuilder)
-                    .setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(targetFps, targetFps))
-            }
-            val preview = previewBuilder.build().also {
-                it.surfaceProvider = previewView.surfaceProvider
-            }
-
-            // Resolve to whatever this device actually supports rather than demanding HD — a
-            // fixed HD selector that the bound camera can't satisfy is a common cause of an
-            // immediate "recording failed" at finalize on some devices.
-            val recorder = Recorder.Builder()
-                .setQualitySelector(
-                    QualitySelector.fromOrderedList(
-                        listOf(Quality.HD, Quality.SD),
-                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
-                    )
-                )
-                .build()
-            val capture = VideoCapture.withOutput(recorder)
-            videoCapture = capture
-
-            provider.unbindAll()
-            analyzerExecutor?.shutdown()
-            analyzerExecutor = null
-            liveAnalyzer = null
-            // Leaving calibration behind (transition to recording) — release its analysis thread.
-            calibrationExecutor?.shutdown()
-            calibrationExecutor = null
-            calibrationAnalyzer = null
-
-            val imageAnalysis = onLiveResult?.let { callback ->
-                val executor = Executors.newSingleThreadExecutor().also { analyzerExecutor = it }
-                val analyzer = BarPathLiveAnalyzer(callback).also { liveAnalyzer = it }
-                ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also { it.setAnalyzer(executor, analyzer) }
-            }
-
-            val boundWithAnalysis = imageAnalysis != null && runCatching {
-                provider.bindToLifecycle(
-                    lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture, imageAnalysis
-                )
-            }.onFailure { Log.w("BarPathVideoRecorder", "Live analysis bind failed; recording without it", it) }
-                .isSuccess
-
-            if (!boundWithAnalysis) {
-                analyzerExecutor?.shutdown()
-                analyzerExecutor = null
-                liveAnalyzer = null
-                runCatching {
-                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
-                }.onSuccess {
-                    onBound()
-                }.onFailure { e ->
-                    Log.e("BarPathVideoRecorder", "Camera bind failed", e)
-                    if (tier != HighSpeedTier.STANDARD_30) {
-                        onHighSpeedUnavailable()
-                        bindCamera(context, lifecycleOwner, previewView, highSpeedEnabled = false, onError = onError, onBound = onBound, onLiveResult = onLiveResult)
-                    } else {
-                        onError("Camera unavailable on this device")
-                    }
-                }
-            } else {
-                onBound()
-            }
-          } catch (t: Throwable) {
-            // Last-resort guard: nothing on the camera provider callback may crash the app.
-            Log.e("BarPathVideoRecorder", "Camera setup failed", t)
-            onError("Camera failed to start")
-          }
-        }, ContextCompat.getMainExecutor(context))
-    }
-
-    /**
-     * The pre-record marker-calibration bind: Preview + ImageAnalysis ONLY (no VideoCapture), so
-     * it's a two-stream bind supported on effectively all devices — deliberately NOT the fragile
-     * three-stream (preview+video+analysis) combination v0.51.0 removed. Feeds a
-     * [MarkerCalibrationAnalyzer]; the caller transitions to [bindCamera] (preview+video) for the
-     * actual recording, which unbinds this and releases its analysis thread.
-     */
-    fun bindCalibration(
-        context: Context,
-        lifecycleOwner: LifecycleOwner,
-        previewView: PreviewView,
-        onResult: (CalibrationFrameResult) -> Unit,
         onError: (String) -> Unit = {},
         onBound: () -> Unit = {}
     ) {
@@ -200,66 +65,35 @@ class BarPathVideoRecorder {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
 
-                provider.unbindAll()
-                analyzerExecutor?.shutdown(); analyzerExecutor = null; liveAnalyzer = null
-                calibrationExecutor?.shutdown(); calibrationExecutor = null
-
-                val executor = Executors.newSingleThreadExecutor().also { calibrationExecutor = it }
-                val analyzer = MarkerCalibrationAnalyzer(onResult).also { calibrationAnalyzer = it }
-                val imageAnalysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also { it.setAnalyzer(executor, analyzer) }
-
-                runCatching {
-                    provider.bindToLifecycle(
-                        lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageAnalysis
+                // Resolve to whatever this device actually supports rather than demanding HD — a
+                // fixed HD selector that the bound camera can't satisfy is a common cause of an
+                // immediate "recording failed" at finalize on some devices.
+                val recorder = Recorder.Builder()
+                    .setQualitySelector(
+                        QualitySelector.fromOrderedList(
+                            listOf(Quality.HD, Quality.SD),
+                            FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                        )
                     )
+                    .build()
+                val capture = VideoCapture.withOutput(recorder)
+                videoCapture = capture
+
+                provider.unbindAll()
+                runCatching {
+                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
                 }.onSuccess {
                     onBound()
                 }.onFailure { e ->
-                    Log.e("BarPathVideoRecorder", "Calibration bind failed", e)
+                    Log.e("BarPathVideoRecorder", "Camera bind failed", e)
                     onError("Camera unavailable on this device")
                 }
             } catch (t: Throwable) {
-                Log.e("BarPathVideoRecorder", "Calibration setup failed", t)
+                // Last-resort guard: nothing on the camera provider callback may crash the app.
+                Log.e("BarPathVideoRecorder", "Camera setup failed", t)
                 onError("Camera failed to start")
             }
         }, ContextCompat.getMainExecutor(context))
-    }
-
-    /** User tapped their marker in the live calibration preview — [normX]/[normY] must come from
-     * `PreviewView.meteringPointFactory.createPoint(...)` (see [PendingColorSample]). No-op if the
-     * calibration loop isn't bound. */
-    fun requestCalibrationSample(normX: Float, normY: Float) {
-        calibrationAnalyzer?.pendingTap = PendingColorSample(normX, normY)
-    }
-
-    /** Clear accumulated calibration samples so the next tap starts a fresh marker (RE-TAP). */
-    fun resetCalibration() {
-        calibrationAnalyzer?.reset()
-    }
-
-    /** User tapped "Start rep" — drives the live phase machine's settling window. Independent of
-     * video [startRecording] (which still produces the file for post-hoc analysis). */
-    fun startRep() {
-        liveAnalyzer?.startRep()
-    }
-
-    /** User tapped the marker in the live preview — [normX]/[normY] must come from
-     * `PreviewView.meteringPointFactory.createPoint(...)`, not raw view pixels (see
-     * [BarPathLiveAnalyzer.pendingColorSample] for the coordinate-space assumption/caveat). A
-     * no-op if the live analysis loop isn't bound (e.g. the third camera stream failed to bind).
-     * [widenTolerance]/[angularVelocityMagnitudeAtTap] come from the stability indicator at the
-     * moment of the tap — see [PendingColorSample]. */
-    fun requestColorSample(
-        normX: Float,
-        normY: Float,
-        widenTolerance: Boolean = false,
-        angularVelocityMagnitudeAtTap: Float = 0f
-    ) {
-        liveAnalyzer?.pendingColorSample =
-            PendingColorSample(normX, normY, widenTolerance, angularVelocityMagnitudeAtTap)
     }
 
     fun startRecording(context: Context, onFinalized: (path: String?, gyroTimeline: GyroTimeline?, focalMm: Double, sensorWidthMm: Double, videoStartUptimeNs: Long, errorDetail: String?) -> Unit) {

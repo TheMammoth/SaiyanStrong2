@@ -177,13 +177,6 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setBarPathTipsDismissed(dismissed)
     }
 
-    override fun getHighSpeedModeEnabled(): Flow<Boolean?> =
-        userPreferencesDataStore.highSpeedModeEnabled
-
-    override suspend fun setHighSpeedModeEnabled(enabled: Boolean) {
-        userPreferencesDataStore.setHighSpeedModeEnabled(enabled)
-    }
-
     override fun getSelectedArchetype(): Flow<Archetype> =
         userPreferencesDataStore.selectedArchetypeName.map { name ->
             runCatching { Archetype.valueOf(name) }.getOrDefault(Archetype.PROPORTIONAL)

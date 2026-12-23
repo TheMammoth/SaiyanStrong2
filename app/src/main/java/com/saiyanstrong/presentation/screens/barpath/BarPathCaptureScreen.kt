@@ -281,8 +281,7 @@ fun BarPathCaptureScreen(
                     tipsDismissed = tipsDismissed,
                     onDismissTips = viewModel::onDismissTips,
                     onFinished = viewModel::onRecordingFinished,
-                    onGalleryVideoPicked = viewModel::onGalleryVideoPicked,
-                    onCalibrated = viewModel::onMarkerCalibrated
+                    onGalleryVideoPicked = viewModel::onGalleryVideoPicked
                 )
                 CaptureStep.SCALE -> ScaleStep(
                     uiState = uiState,
@@ -340,8 +339,7 @@ private fun RecordingStep(
     tipsDismissed: Boolean,
     onDismissTips: () -> Unit,
     onFinished: (String?, GyroTimeline?, Double, Double, Long, String?) -> Unit,
-    onGalleryVideoPicked: (Uri) -> Unit,
-    onCalibrated: (com.saiyanstrong.util.barpath.MarkerColorProfile) -> Unit
+    onGalleryVideoPicked: (Uri) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -376,30 +374,10 @@ private fun RecordingStep(
         }
     }
 
-    // Pre-record marker calibration ("train the marker"): live Preview+Analysis session, tap the
-    // marker → mask/region overlay + clash warning, START RECORDING gated on a stable lock. On
-    // transition, the recording camera (Preview+Video) rebinds on the same PreviewView.
-    var calibrating by remember { mutableStateOf(true) }
-    var calib by remember { mutableStateOf<com.saiyanstrong.util.barpath.CalibrationFrameResult?>(null) }
-    var previewRef by remember { mutableStateOf<PreviewView?>(null) }
-    var tapFlash by remember { mutableStateOf<Offset?>(null) }
-    LaunchedEffect(tapFlash) { if (tapFlash != null) { kotlinx.coroutines.delay(700); tapFlash = null } }
-    LaunchedEffect(calibrating) {
-        if (!calibrating) {
-            previewRef?.let { pv ->
-                isCameraBound = false
-                recorder.bindCamera(
-                    context, lifecycleOwner, pv,
-                    onError = { snackbarMessage = it }, onBound = { isCameraBound = true }
-                )
-            }
-        }
-    }
-
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "Attach a bright, distinctly-colored marker to the bar. Point the camera so the full range of motion stays in frame.",
+                "Point the camera from the side so one whole plate stays in frame for the full lift.",
                 color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -425,43 +403,19 @@ private fun RecordingStep(
             }
             if (!showCamera) return@Column
 
-            if (calibrating) {
-                calib?.advice?.let { CalibrationAdviceBanner(it, modifier = Modifier.padding(bottom = 8.dp)) }
-            }
-
             if (hasPermission) {
-                Box(Modifier.fillMaxWidth().height(360.dp)) {
-                    AndroidView(
-                        factory = { ctx ->
-                            PreviewView(ctx).also { previewView ->
-                                previewRef = previewView
-                                // Start in CALIBRATION (Preview + Analysis). Recording rebinds this
-                                // same PreviewView once the marker is locked (LaunchedEffect above).
-                                recorder.bindCalibration(
-                                    ctx, lifecycleOwner, previewView,
-                                    onResult = { calib = it },
-                                    onError = { msg -> snackbarMessage = msg }
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    if (calibrating) {
-                        CalibrationOverlay(
-                            result = calib,
-                            tapFlash = tapFlash,
-                            modifier = Modifier.fillMaxSize().pointerInput(previewRef) {
-                                detectTapGestures { offset ->
-                                    previewRef?.let { pv ->
-                                        val point = pv.meteringPointFactory.createPoint(offset.x, offset.y)
-                                        recorder.requestCalibrationSample(point.x, point.y)
-                                        tapFlash = offset
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
+                AndroidView(
+                    factory = { ctx ->
+                        PreviewView(ctx).also { previewView ->
+                            isCameraBound = false
+                            recorder.bindCamera(
+                                ctx, lifecycleOwner, previewView,
+                                onError = { snackbarMessage = it }, onBound = { isCameraBound = true }
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(360.dp)
+                )
             } else {
                 Box(
                     Modifier.fillMaxWidth().height(360.dp).background(SaiyanGray),
@@ -473,36 +427,25 @@ private fun RecordingStep(
 
             Spacer(Modifier.height(16.dp))
 
-            if (calibrating) {
-                CalibrationControls(
-                    result = calib,
-                    onRetap = { recorder.resetCalibration(); calib = null },
-                    onStartRecording = {
-                        calib?.profile?.let(onCalibrated)
-                        calibrating = false
-                    }
-                )
-            } else {
-                OutlinedButton(
-                    onClick = {
-                        if (!isRecording) {
-                            isRecording = true
-                            recorder.startRecording(context) { path, timeline, focal, sensor, startUptime, errorDetail ->
-                                onFinished(path, timeline, focal, sensor, startUptime, errorDetail)
-                                isRecording = false
-                            }
-                        } else {
-                            recorder.stopRecording()
+            OutlinedButton(
+                onClick = {
+                    if (!isRecording) {
+                        isRecording = true
+                        recorder.startRecording(context) { path, timeline, focal, sensor, startUptime, errorDetail ->
+                            onFinished(path, timeline, focal, sensor, startUptime, errorDetail)
+                            isRecording = false
                         }
-                    },
-                    enabled = hasPermission && (isRecording || isCameraBound),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
-                ) {
-                    Text(
-                        if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
-                        fontWeight = FontWeight.Black
-                    )
-                }
+                    } else {
+                        recorder.stopRecording()
+                    }
+                },
+                enabled = hasPermission && (isRecording || isCameraBound),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
+            ) {
+                Text(
+                    if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
+                    fontWeight = FontWeight.Black
+                )
             }
         }
 
@@ -527,144 +470,6 @@ private fun BarPathTipsCard(onDismiss: () -> Unit, modifier: Modifier = Modifier
                 Box(Modifier.padding(top = 7.dp).size(6.dp).background(LocalSaiyanAccent.current, CircleShape))
                 Spacer(Modifier.width(10.dp))
                 Text(tip, style = SaiyanType.Body, color = TextMuted)
-            }
-        }
-    }
-}
-
-/**
- * The live calibration overlay drawn over the camera preview: the detected marker region glows
- * green, background clashes of the same color glow red, and a white flash marks the last tap. This
- * IS the "see it isolate" feedback — a marker that lights up cleanly with a dark background tracks
- * well; red patches elsewhere mean the color clashes.
- *
- * Regions are in normalized [0,1] analysis-frame coords; they're scaled onto the preview box
- * assuming Preview and ImageAnalysis share a crop (the known CameraX caveat, unverified on device).
- */
-@Composable
-private fun CalibrationOverlay(
-    result: com.saiyanstrong.util.barpath.CalibrationFrameResult?,
-    tapFlash: Offset?,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier) {
-        result?.clashRegions?.forEach { r ->
-            drawRect(
-                color = DangerRed.copy(alpha = 0.30f),
-                topLeft = Offset(r.nx * size.width, r.ny * size.height),
-                size = Size(r.nw * size.width, r.nh * size.height)
-            )
-        }
-        result?.markerRegion?.let { r ->
-            val topLeft = Offset(r.nx * size.width, r.ny * size.height)
-            val boxSize = Size(r.nw * size.width, r.nh * size.height)
-            drawRect(color = NeonGreen.copy(alpha = 0.30f), topLeft = topLeft, size = boxSize)
-            drawRect(color = NeonGreen, topLeft = topLeft, size = boxSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f))
-        }
-        tapFlash?.let { drawCircle(color = TextHigh, radius = 26f, center = it, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)) }
-    }
-}
-
-/** Maps a nameable palette colour to a representative swatch colour for the recommendation UI.
- * These are data swatches (showing which real-world colour to use), not theme chrome — a fixed,
- * intentional mapping, not a hardcoded-colour rule violation. */
-private fun swatchColor(name: String): Color = when (name) {
-    "Blue" -> Color(0xFF2979FF)
-    "Purple" -> Color(0xFFAA00FF)
-    "Magenta" -> Color(0xFFFF00AA)
-    "Cyan" -> Color(0xFF00E5FF)
-    "Orange" -> Color(0xFFFF9100)
-    "Red" -> Color(0xFFFF1744)
-    "Yellow" -> Color(0xFFFFEA00)
-    "Green" -> Color(0xFF00E676)
-    else -> TextHigh
-}
-
-/** The "read the room" banner: which marker colour to use here (most absent from the scene) and
- * which to avoid (already present). Live on the calibrate screen, before/regardless of any tap. */
-@Composable
-private fun CalibrationAdviceBanner(
-    advice: com.saiyanstrong.util.barpath.MarkerAdvice,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(10.dp)
-    ) {
-        Text(
-            "Best marker colour here", color = PowerAmber, fontSize = 13.sp,
-            fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 6.dp)
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            advice.recommended.forEach { c -> ColourSwatch(c.name, big = true) }
-        }
-        if (advice.avoid.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("avoid:", color = TextMuted, fontSize = 13.sp)
-                advice.avoid.forEach { c -> ColourSwatch(c.name, big = false) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColourSwatch(name: String, big: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(if (big) 16.dp else 11.dp)) {
-            drawCircle(color = swatchColor(name))
-        }
-        Spacer(Modifier.size(5.dp))
-        Text(
-            name, color = TextHigh.copy(alpha = if (big) 0.9f else 0.5f),
-            fontSize = if (big) 13.sp else 11.sp,
-            fontWeight = if (big) FontWeight.Black else FontWeight.Normal
-        )
-    }
-}
-
-/** Status + RE-TAP + START RECORDING for the calibration step. START enables only on a stable lock;
- * the clash warning + marker grade are advisory (do not block recording), per SPEC.md. */
-@Composable
-private fun CalibrationControls(
-    result: com.saiyanstrong.util.barpath.CalibrationFrameResult?,
-    onRetap: () -> Unit,
-    onStartRecording: () -> Unit
-) {
-    val hasProfile = result?.profile != null
-    val locked = result?.locked == true
-    val status = when {
-        !hasProfile -> "Point at your marker and tap it to train the color."
-        !locked -> "Locking on… hold steady."
-        else -> "Marker locked ✓ — ready to record."
-    }
-    val topPick = result?.advice?.recommended?.firstOrNull()?.name
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            status,
-            color = if (locked) NeonGreen else PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-        )
-        result?.markerGrade?.let { grade ->
-            val (label, color) = when (grade) {
-                com.saiyanstrong.util.barpath.MarkerGrade.GOOD -> "Marker: GOOD ✓ — stands out from the scene" to NeonGreen
-                com.saiyanstrong.util.barpath.MarkerGrade.OK -> "Marker: OK — usable, but not ideal" to PowerAmber
-                com.saiyanstrong.util.barpath.MarkerGrade.BAD ->
-                    ("Marker: BAD — clashes with the scene" + (topPick?.let { ", try $it" } ?: "")) to DangerRed
-            }
-            Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 8.dp))
-        }
-        if (result?.clash == true) {
-            Text(
-                "⚠ This color also shows up in the background (red). Move it out of frame or use a different marker color.",
-                color = DangerRed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onRetap, enabled = hasProfile, modifier = Modifier.weight(1f)) {
-                Text("Re-tap", fontSize = 13.sp, fontWeight = FontWeight.Black)
-            }
-            SaiyanButton(onClick = onStartRecording, enabled = locked, modifier = Modifier.weight(1f)) {
-                Text("Start recording", fontWeight = FontWeight.Black, fontSize = 13.sp)
             }
         }
     }

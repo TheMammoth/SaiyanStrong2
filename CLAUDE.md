@@ -141,20 +141,20 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.104.0)
+## What's next (as of 2026-12-23, v0.104.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next (agreed 2026-12-23): housekeeping.** Remove the dead video-analysis code, split the three files over
-500 lines (`BarPathCaptureViewModel`, `BarPathCaptureScreen`, `BarPathFrameTracker`), untrack the old APKs.
-Write its spec first and get Orest's OK.
+**Next: housekeeping** (`docs/housekeeping_spec.md`, branch `housekeeping`, one prompt at a time). H1 done (v0.104.1).
+Next is H2 (old trackers), after Orest has checked H1 on his phone and noted the numbers of a known clip.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- H1 (v0.104.1): does Record work without a marker, all the way to a result?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
