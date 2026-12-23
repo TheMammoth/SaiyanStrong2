@@ -176,7 +176,9 @@ short plan and the user's OK first.
 
 **Cleanup, ask first**
 - `BarPathTrackPlaybackContent.kt`: `currentSampleIndex`, `smoothedPathPoints`, `loupeSource` and their tests look unused.
-- Empty junk files named after code fragments (e.g. `Unit`) keep appearing: delete new ones if they're empty.
+- The claude-flow (ruflo) toolkit was removed from `.claude/` on 2026-12-23 (backup: `.claude/claude-flow-backup.zip`).
+  Its `cmd /c` hooks were the likely source of the empty junk files named after code fragments; if new ones
+  still appear, delete them if they're empty and tell Orest.
 
 ## Release rules
 
