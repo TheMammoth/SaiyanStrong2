@@ -6,6 +6,7 @@ import android.util.Log
 import com.saiyanstrong.data.video.AnalysisFrame
 import com.saiyanstrong.data.video.VideoFrameSource
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.CameraModel
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.min
@@ -45,6 +46,9 @@ data class TrackPoint(
     val inliers: Int? = null,
     /** Whether this frame's own homography passed [homographyAcceptable]; null = not measured. */
     val homographyAccepted: Boolean? = null,
+    /** The estimate's model and the picture quarters its inliers cover; null = not measured or no trusted fit. */
+    val cameraModel: CameraModel? = null,
+    val inlierQuarters: Int? = null,
 ) {
     val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
 }
@@ -301,6 +305,8 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             confidence = p.confidence,
             inliers = p.inliers,
             homographyAccepted = p.homographyAccepted,
+            cameraModel = p.cameraModel,
+            inlierQuarters = p.inlierQuarters,
         )
     }
 }

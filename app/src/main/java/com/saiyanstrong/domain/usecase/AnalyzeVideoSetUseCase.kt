@@ -35,7 +35,7 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
      * Debug export, one row per tracked frame: t (ms), raw image position, camera-compensated
      * position (source px), match confidence, homography inliers / accepted, height above the first
      * rep's floor (cm) and velocity (m/s) from the smoothed signal at that time, and whether the frame
-     * was LOST (interpolated). Pass [cleanTrack]'s output.
+     * was LOST (interpolated), camera model and picture quarters its points cover. Pass [cleanTrack]'s output.
      */
     fun frameCsv(samples: List<BarPathSample>, metersPerPixel: Double): String {
         val sorted = samples.sortedBy { it.timestampMs }
@@ -46,7 +46,7 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
         val verticalFactor = sorted.firstOrNull()?.plateTilt?.verticalFactor ?: 1.0
         fun num(v: Double?, digits: Int) = v?.let { "%.${digits}f".format(java.util.Locale.US, it) } ?: ""
         return buildString {
-            append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost\n")
+            append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters\n")
             sorted.forEach { s ->
                 val yRef = s.stableYPx ?: s.yPx
                 val heightCm = y0?.let { (-(yRef - it) * metersPerPixel / verticalFactor - floorM) * 100 }
@@ -58,7 +58,8 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
                 append(s.inliers?.toString() ?: "").append(',')
                 append(s.homographyAccepted?.toString() ?: "").append(',')
                 append(num(heightCm, 2)).append(',').append(num(v, 3)).append(',')
-                append(s.interpolated).append('\n')
+                append(s.interpolated).append(',')
+                append(s.cameraModel?.name?.lowercase() ?: "").append(',').append(s.inlierQuarters?.toString() ?: "").append('\n')
             }
         }
     }

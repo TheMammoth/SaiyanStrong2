@@ -189,6 +189,7 @@ private class HubSession(
         }
         private var framesInPass = 0
         private var lastGoodHomography = Homography.IDENTITY
+        private var rejectedInARow = 0
 
         fun step(gray: Mat, timestampUs: Long): Tracked {
             val interval = abs(timestampUs - lastTimestampUs)
@@ -213,9 +214,13 @@ private class HubSession(
             val estimate = compensator.estimate(gray, x)
             val h = estimate.homography
             val accepted = h != null && homographyAcceptable(
-                lastGoodHomography, h, estimate.inliers, estimate.matches, gray.cols(), gray.rows(),
+                lastGoodHomography, h, estimate.inliers, estimate.matches, gray.cols(), gray.rows(), rejectedInARow,
             )
-            val measured = point.copy(inliers = estimate.inliers, homographyAccepted = accepted)
+            val measured = point.copy(
+                inliers = estimate.inliers, homographyAccepted = accepted,
+                cameraModel = estimate.model, inlierQuarters = estimate.quarters,
+            )
+            rejectedInARow = if (accepted) 0 else rejectedInARow + 1
             // Rejected (or no estimate) → reuse the last good homography; the frame counts as low stability.
             if (!accepted) return Tracked(measured.copy(lowStability = true), lastGoodHomography)
             lastGoodHomography = h!!

@@ -1,6 +1,7 @@
 package com.saiyanstrong.util.barpath
 
 import com.saiyanstrong.data.video.AnalysisFrame
+import com.saiyanstrong.domain.model.CameraModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -160,9 +161,46 @@ class CameraMotionCompensatorTest {
     }
 
     @Test
-    fun `mask band is three plate diameters wide and clamped to the frame`() {
-        assertEquals(140 to 500, maskBand(640, 320.0, 60.0))
-        assertEquals(0 to 210, maskBand(640, 30.0, 60.0))
+    fun `mask band is two plate diameters wide and clamped to the frame`() {
+        assertEquals(200 to 440, maskBand(640, 320.0, 60.0))
+        assertEquals(0 to 150, maskBand(640, 30.0, 60.0))
+    }
+
+    @Test
+    fun `background in one corner uses the simple camera model and stays accurate`() {
+        // Everything but the top-left corner is blank, so a homography could bend freely at the plate.
+        fun cornerOnly(camera: DoubleArray): Mat {
+            val world = Mat(H, W, CvType.CV_8UC1, Scalar(90.0))
+            val corner = Rect(0, 0, 230, 220)
+            val from = background.submat(corner)
+            val to = world.submat(corner)
+            from.copyTo(to)
+            val matrix = Mat(3, 3, CvType.CV_64F)
+            matrix.put(0, 0, *camera)
+            val frame = Mat()
+            Imgproc.warpPerspective(world, frame, matrix, Size(W.toDouble(), H.toDouble()))
+            listOf(from, to, world, matrix).forEach { it.release() }
+            return frame
+        }
+        val camera = shake(3)
+        val reference = cornerOnly(Homography.IDENTITY)
+        val moved = cornerOnly(camera)
+        val estimate = CameraMotionCompensator(reference, 440.0, 60.0).use { it.estimate(moved, 440.0) }
+        assertEquals(CameraModel.SIMILARITY, estimate.model)
+        assertEquals(1, estimate.quarters)
+        val (x, y) = Homography.apply(camera, 440.0, 300.0)
+        val (backX, backY) = Homography.apply(estimate.homography!!, x, y)
+        assertTrue(hypot(backX - 440.0, backY - 300.0) < 2.0)
+        reference.release()
+        moved.release()
+    }
+
+    @Test
+    fun `a quarter counts from five points`() {
+        val topLeft = List(5) { Point(10.0 + it, 10.0) }
+        val bottomRight = List(4) { Point(600.0 + it, 400.0) }
+        assertEquals(1, quartersCovered(topLeft + bottomRight, W, H))
+        assertEquals(2, quartersCovered(topLeft + bottomRight + Point(610.0, 410.0), W, H))
     }
 
     @Test

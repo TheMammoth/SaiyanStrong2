@@ -10,6 +10,7 @@ import android.media.MediaMuxer
 import android.os.Build
 import android.util.Log
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.CameraModel
 import com.saiyanstrong.domain.model.PlateTilt
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
@@ -181,16 +182,18 @@ private class TrackSampleDto(
     val c: Double? = null,
     val n: Int? = null,
     val ok: Boolean? = null,
+    val m: CameraModel? = null,
+    val q: Int? = null,
 )
 
 private fun BarPathSample.toDto() = TrackSampleDto(
     t = timestampMs, x = xPx, y = yPx, sx = stableXPx, sy = stableYPx, d = apparentDiameterPx,
     lost = interpolated, low = lowStability, h = homography?.toList(), c = confidence, n = inliers,
-    ok = homographyAccepted
+    ok = homographyAccepted, m = cameraModel, q = inlierQuarters
 )
 
 private fun TrackSampleDto.toSample() = BarPathSample(
     timestampMs = t, xPx = x, yPx = y, apparentDiameterPx = d, stableXPx = sx, stableYPx = sy,
     interpolated = lost, lowStability = low, homography = h?.toDoubleArray(), confidence = c, inliers = n,
-    homographyAccepted = ok
+    homographyAccepted = ok, cameraModel = m, inlierQuarters = q
 )

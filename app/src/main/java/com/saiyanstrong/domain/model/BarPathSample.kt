@@ -1,5 +1,8 @@
 package com.saiyanstrong.domain.model
 
+/** How one frame's camera movement was described: any flat view change, or only move, turn and zoom. */
+enum class CameraModel { HOMOGRAPHY, SIMILARITY }
+
 /**
  * One tracked video frame of the bar marker — pixel position + timestamp.
  *
@@ -44,4 +47,7 @@ data class BarPathSample(
     val homographyAccepted: Boolean? = null,
     /** Camera angle to the plate, the same for every frame of a track. Null = square on, or not known (old tracks). */
     val plateTilt: PlateTilt? = null,
+    /** Model of this frame's own camera estimate, and the quarters of the picture its points cover (debug export). */
+    val cameraModel: CameraModel? = null,
+    val inlierQuarters: Int? = null,
 )

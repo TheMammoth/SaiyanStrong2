@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0) and M2 (v0.106.0) done, M3–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0), M2 (v0.106.0) and M3 (v0.107.0) done, M4–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why
@@ -124,6 +124,18 @@ Phone check:
 - A hand-held clip that showed "Path only" before: fewer rejected frames in the CSV
   (`homographyAccepted`), and ideally AMBER instead of RED. Compare ROM with the tape value from M1.
 - Gym clip with people walking behind: path stays on the plate, no jumps.
+
+**Built (v0.107.0), different from the text above.** A simulation (error at the plate, phone turning and sliding in a deep gym) showed:
+- The similarity is not better in general: the same when the phone slides, worse when it turns (95%: 0.8 cm against 0.06 cm). It is
+  better only when the background points sit in one corner (typical error 0.4 cm against 1.1 cm). So the homography stays first, and
+  the similarity takes over when the points cover fewer than 3 quarters. Spread alone never rejects a frame.
+- The second pass (drop > 2 px, fit again) changed nothing: left out.
+- 5 px is a second try when 3 px gives nothing trusted: far fewer rejected frames, same accuracy.
+- Added: the limits against the last good frame (5% shift, 3% zoom, 2° turn) grow with each rejected frame, up to 3 times. Before,
+  one lost stretch could reject the rest of the video.
+What stays: a phone that slides sideways or up and down can't be fully corrected (about 1–4 cm in the simulation).
+
+**M1 + M2 on the phone** (Orest, v0.106.0, the 250 kg clip): mean 0.27, peak 0.39 m/s, ROM 58 cm, AMBER (before M1: 0.28 / 0.41 / 62).
 
 ### M4 — Better in-app recording and filming checks
 

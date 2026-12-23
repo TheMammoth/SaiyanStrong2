@@ -56,6 +56,15 @@ class HomographyCheckTest {
     }
 
     @Test
+    fun `limits grow with each rejected frame, up to three times`() {
+        fun ok(tx: Double, rejected: Int) = homographyAcceptable(id, similarity(tx = tx), 200, 400, w, h, rejected)
+        assertFalse(ok(90.0, rejected = 0))
+        assertTrue(ok(90.0, rejected = 1))
+        assertTrue(ok(140.0, rejected = 2))
+        assertFalse(ok(160.0, rejected = 50))
+    }
+
+    @Test
     fun `compared with the previous good homography, not the reference`() {
         val previous = similarity(tx = 120.0)
         assertTrue(homographyAcceptable(previous, similarity(tx = 150.0), 200, 400, w, h))

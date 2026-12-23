@@ -3705,3 +3705,9 @@ _(Claude Code appends here after each completed task)_
   (0.15 s window) feeds peak speed, peak power and the speed chart for lifts under 1.5 s only; slower lifts keep 0.3 s. Peak speed
   is labelled "approx.". Saved results are recalculated on opening, history keeps the old numbers. Tests written, not run; not tried
   on a phone. versionCode 144, versionName 0.106.0.
+
+- [x] Measurement M3 — steadier camera correction (v0.107.0; docs/measurement_accuracy_spec.md; no Room change). Homography first;
+  similarity when the background points cover fewer than 3 picture quarters; 5 px retry; ignored strip 2 plates wide (was 3); limits
+  grow after rejected frames (max 3×) so tracking can't stay stuck. Debug CSV: `model`, `inlierQuarters`. Order of the models and the
+  dropped second pass differ from the spec because a simulation said so. Tests written, not run; not tried on a phone. Known gap: a
+  phone that slides can't be fully corrected. versionCode 145, versionName 0.107.0.
