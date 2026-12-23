@@ -7,7 +7,10 @@ import com.saiyanstrong.domain.model.ArchetypeInfo
 import com.saiyanstrong.domain.model.BiomechanicsPhase
 import com.saiyanstrong.domain.model.LiftType
 import com.saiyanstrong.domain.model.NodePosition
+import com.saiyanstrong.domain.repository.BodyProfileRepository
 import com.saiyanstrong.domain.repository.UserRepository
+import com.saiyanstrong.domain.util.BodyLengths
+import com.saiyanstrong.domain.util.BodyStickmanBuilder
 import com.saiyanstrong.domain.usecase.GetArchetypeAnimationUseCase
 import com.saiyanstrong.domain.usecase.GetArchetypeInfoListUseCase
 import com.saiyanstrong.domain.util.StickmanKinematics
@@ -28,7 +31,8 @@ import javax.inject.Inject
 class ArchetypeSelectionViewModel @Inject constructor(
     private val getArchetypeInfoListUseCase: GetArchetypeInfoListUseCase,
     private val getArchetypeAnimationUseCase: GetArchetypeAnimationUseCase,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    bodyProfileRepository: BodyProfileRepository
 ) : ViewModel() {
 
     data class UiState(
@@ -36,7 +40,9 @@ class ArchetypeSelectionViewModel @Inject constructor(
         val standingNodes: Map<Archetype, List<NodePosition>> = emptyMap(),
         val selectedArchetype: Archetype = Archetype.PROPORTIONAL,
         val isLoading: Boolean = true,
-        val showDisclaimer: Boolean = false
+        val showDisclaimer: Boolean = false,
+        /** No height saved yet, so "Me" can't be drawn. */
+        val needsBodyProfile: Boolean = false
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -45,12 +51,18 @@ class ArchetypeSelectionViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val infos = getArchetypeInfoListUseCase.execute()
-            val standing = Archetype.entries.associateWith { archetype ->
+            val standing = (Archetype.FIXED + Archetype.CUSTOM).associateWith { archetype ->
                 val animation = getArchetypeAnimationUseCase.execute(archetype, LiftType.SQUAT)
                 val standingAngles = animation.keyframes.first { it.phase == BiomechanicsPhase.STANDING }.angles
                 StickmanKinematics.buildNodes(animation.limbRatios, standingAngles)
             }
-            _uiState.update { it.copy(archetypes = infos, standingNodes = standing, isLoading = false) }
+            _uiState.update { it.copy(archetypes = infos, standingNodes = it.standingNodes + standing, isLoading = false) }
+        }
+        viewModelScope.launch {
+            bodyProfileRepository.getLatest().collect { profile ->
+                val nodes = profile?.let { BodyStickmanBuilder.standing(BodyLengths.from(it)) }.orEmpty()
+                _uiState.update { it.copy(needsBodyProfile = profile == null, standingNodes = it.standingNodes + (Archetype.ME to nodes)) }
+            }
         }
         viewModelScope.launch {
             userRepository.getSelectedArchetype().collect { archetype ->

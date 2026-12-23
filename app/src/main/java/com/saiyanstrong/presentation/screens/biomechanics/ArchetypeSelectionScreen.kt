@@ -47,6 +47,7 @@ fun ArchetypeSelectionScreen(
     onBack: (() -> Unit)? = null,
     onArchetypeChosen: (Archetype) -> Unit,
     onCompareAll: () -> Unit,
+    onOpenBodyMeasurements: () -> Unit,
     viewModel: ArchetypeSelectionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,8 +55,12 @@ fun ArchetypeSelectionScreen(
     ArchetypeSelectionContent(
         uiState = uiState,
         onArchetypeClick = { archetype ->
-            viewModel.onArchetypeSelected(archetype)
-            onArchetypeChosen(archetype)
+            if (archetype == Archetype.ME && uiState.needsBodyProfile) {
+                onOpenBodyMeasurements()
+            } else {
+                viewModel.onArchetypeSelected(archetype)
+                onArchetypeChosen(archetype)
+            }
         },
         onCompareAll = onCompareAll,
         onDisclaimerDismissed = viewModel::onDisclaimerDismissed,
@@ -105,7 +110,7 @@ fun ArchetypeSelectionContent(
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    "Pick the proportion that feels most like yours. You can change this anytime.",
+                    "Pick yourself or a body type. You can change this anytime.",
                     color = TextMuted,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
@@ -113,7 +118,10 @@ fun ArchetypeSelectionContent(
             }
         }
 
-        items(uiState.archetypes) { info ->
+        val me = ArchetypeInfo(
+            Archetype.ME, "Me", if (uiState.needsBodyProfile) "Add your height to see yourself" else "Your own lengths and depth"
+        )
+        items(listOf(me) + uiState.archetypes) { info ->
             ArchetypeCard(
                 info = info,
                 standingNodes = uiState.standingNodes[info.archetype].orEmpty(),

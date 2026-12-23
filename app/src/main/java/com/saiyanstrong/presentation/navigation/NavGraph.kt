@@ -317,6 +317,7 @@ fun NavGraph() {
 
             composable(Screen.BiomechanicsSelection.route) {
                 ArchetypeSelectionScreen(
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
                     onBack = { navController.popBackStack() },
                     onArchetypeChosen = { archetype ->
                         if (archetype == Archetype.CUSTOM) {
@@ -326,10 +327,7 @@ fun NavGraph() {
                         }
                     },
                     onCompareAll = {
-                        // "Compare all four" — CUSTOM isn't one of the 4 fixed body types this
-                        // was built to compare, so it's excluded here even though it's a 5th
-                        // Archetype.entries value.
-                        val fixedArchetypes = Archetype.entries.filter { it != Archetype.CUSTOM }.map { it.name }
+                        val fixedArchetypes = Archetype.FIXED.map { it.name }
                         navController.navigate(
                             Screen.BiomechanicsCompare.createRoute(fixedArchetypes, LiftType.SQUAT.name)
                         )

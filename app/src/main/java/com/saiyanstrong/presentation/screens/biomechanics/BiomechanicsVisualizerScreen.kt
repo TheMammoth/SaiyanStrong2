@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -60,7 +63,8 @@ fun BiomechanicsVisualizerScreen(
         uiState = uiState,
         onBack = onBack,
         onCompare = onCompare,
-        onSliderChanged = viewModel::onSliderChanged
+        onSliderChanged = viewModel::onSliderChanged,
+        onStyleSelected = viewModel::onStyleSelected
     )
 }
 
@@ -69,10 +73,23 @@ fun BiomechanicsVisualizerContent(
     uiState: BiomechanicsVisualizerViewModel.UiState,
     onBack: () -> Unit,
     onCompare: () -> Unit,
-    onSliderChanged: (Float) -> Unit
+    onSliderChanged: (Float) -> Unit,
+    onStyleSelected: (Long?) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
         ScreenHeader(title = "${uiState.liftName}: ${uiState.archetypeName}", onBack = onBack)
+
+        if (uiState.styles.isNotEmpty()) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SaiyanChip("No style", selected = uiState.styleId == null, onClick = { onStyleSelected(null) })
+                uiState.styles.forEach { style ->
+                    SaiyanChip(style.name, selected = style.id == uiState.styleId, onClick = { onStyleSelected(style.id) })
+                }
+            }
+        }
 
         StickmanCanvas(
             nodes = uiState.nodes,
@@ -112,30 +129,32 @@ fun BiomechanicsVisualizerContent(
             items(uiState.mechanicalFacts) { fact ->
                 Text("•  $fact", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
-            item { HorizontalDivider(color = SaiyanGray, modifier = Modifier.padding(vertical = 8.dp)) }
-            item {
-                Text("Coaching cue that doesn't apply here", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 13.sp)
-            }
-            item {
-                Text(
-                    uiState.irrelevantCue,
-                    color = TextHigh,
-                    fontSize = 13.sp,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-                )
-            }
-            item { HorizontalDivider(color = SaiyanGray, modifier = Modifier.padding(bottom = 8.dp)) }
-            item {
-                Text("Try this instead", color = DangerRed, fontWeight = FontWeight.Black, fontSize = 13.sp)
-            }
-            item {
-                Text(
-                    uiState.stanceCue,
-                    color = TextHigh,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                )
+            if (uiState.irrelevantCue.isNotEmpty()) {
+                item { HorizontalDivider(color = SaiyanGray, modifier = Modifier.padding(vertical = 8.dp)) }
+                item {
+                    Text("Coaching cue that doesn't apply here", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                }
+                item {
+                    Text(
+                        uiState.irrelevantCue,
+                        color = TextHigh,
+                        fontSize = 13.sp,
+                        fontStyle = FontStyle.Italic,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                    )
+                }
+                item { HorizontalDivider(color = SaiyanGray, modifier = Modifier.padding(bottom = 8.dp)) }
+                item {
+                    Text("Try this instead", color = DangerRed, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                }
+                item {
+                    Text(
+                        uiState.stanceCue,
+                        color = TextHigh,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                    )
+                }
             }
             item {
                 OutlinedButton(onClick = onCompare, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {

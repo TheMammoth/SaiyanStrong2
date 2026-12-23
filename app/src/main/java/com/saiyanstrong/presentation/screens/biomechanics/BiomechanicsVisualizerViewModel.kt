@@ -8,7 +8,14 @@ import com.saiyanstrong.domain.model.LiftType
 import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.domain.model.NodePosition
 import com.saiyanstrong.domain.model.StickmanKeyframe
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.usecase.GetArchetypeAnimationUseCase
+import com.saiyanstrong.domain.usecase.GetMyStickmanUseCase
+import com.saiyanstrong.domain.util.BodyMotion
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import com.saiyanstrong.domain.util.StickmanInterpolator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +28,7 @@ import javax.inject.Inject
 @HiltViewModel
 class BiomechanicsVisualizerViewModel @Inject constructor(
     private val getArchetypeAnimationUseCase: GetArchetypeAnimationUseCase,
+    private val getMyStickmanUseCase: GetMyStickmanUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -36,7 +44,10 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
         val irrelevantCue: String = "",
         val isLoading: Boolean = true,
         val sliderProgress: Float = 0f,
-        val phaseTicks: List<PhaseTick> = emptyList()
+        val phaseTicks: List<PhaseTick> = emptyList(),
+        /** "Me" only: the lift's styles, and the one drawn (null = the usual way). */
+        val styles: List<LiftStyle> = emptyList(),
+        val styleId: Long? = null
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -46,8 +57,34 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     private val lift = LiftType.valueOf(checkNotNull(savedStateHandle.get<String>("lift")))
     private var keyframes = emptyList<StickmanKeyframe>()
     private var ratios: LimbRatios? = null
+    private val styleId = MutableStateFlow<Long?>(null)
+    private var myMotion: BodyMotion? = null
 
     init {
+        if (archetype == Archetype.ME) collectMe() else loadArchetype()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun collectMe() {
+        viewModelScope.launch {
+            styleId.flatMapLatest { getMyStickmanUseCase.execute(lift, it) }.flowOn(Dispatchers.Default).collect { me ->
+                me ?: return@collect
+                myMotion = me.motion
+                _uiState.update {
+                    it.copy(
+                        archetypeName = archetype.displayName(), liftName = lift.displayName(),
+                        mechanicalFacts = myStickmanFacts(me, lift), styles = me.styles, styleId = me.style?.id,
+                        phaseTicks = me.motion.ticks.map { t -> PhaseTick(t.fraction, t.label) },
+                        nodes = me.motion.nodesAt(it.sliderProgress), isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun onStyleSelected(id: Long?) { styleId.value = id }
+
+    private fun loadArchetype() {
         viewModelScope.launch {
             val animation = getArchetypeAnimationUseCase.execute(archetype, lift)
             keyframes = animation.keyframes
@@ -68,6 +105,10 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     }
 
     fun onSliderChanged(progress: Float) {
+        myMotion?.let { motion ->
+            _uiState.update { it.copy(nodes = motion.nodesAt(progress), sliderProgress = progress) }
+            return
+        }
         val currentRatios = ratios ?: return
         val nodes = StickmanInterpolator.interpolate(keyframes, currentRatios, progress, lift)
         _uiState.update { it.copy(nodes = nodes, sliderProgress = progress) }
@@ -111,6 +152,7 @@ fun Archetype.displayName(): String = when (this) {
     Archetype.PROPORTIONAL -> "Proportional"
     Archetype.WIDE_HIP -> "Wide Hip"
     Archetype.CUSTOM -> "Custom"
+    Archetype.ME -> "Me"
 }
 
 fun LiftType.displayName(): String = when (this) {

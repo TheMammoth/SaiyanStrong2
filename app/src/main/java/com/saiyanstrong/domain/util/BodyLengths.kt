@@ -1,0 +1,60 @@
+package com.saiyanstrong.domain.util
+
+import com.saiyanstrong.domain.model.BodyProfile
+
+/**
+ * The lengths (cm) the "Me" stickman is drawn with. Missing or impossible measurements are replaced by
+ * average shares of body height, and named in [estimated] so the screen can say so.
+ */
+data class BodyLengths(
+    val heightCm: Double,
+    /** Floor to the ankle joint. Never measured, too small to matter. */
+    val ankleCm: Double,
+    val kneeCm: Double,
+    val hipCm: Double,
+    val shoulderCm: Double,
+    /** Shoulder to the bar in the hand, arm straight. */
+    val armCm: Double,
+    val upperArmCm: Double,
+    /** Floor to the hip point at the bottom of the squat; null = thighs level. */
+    val squatHipCm: Double?,
+    val estimated: List<String>
+) {
+    val shinCm get() = kneeCm - ankleCm
+    val thighCm get() = hipCm - kneeCm
+    val torsoCm get() = shoulderCm - hipCm
+
+    companion object {
+        // Average segment heights as shares of standing height (Drillis and Contini).
+        private const val ANKLE = 0.039
+        private const val KNEE = 0.285
+        private const val HIP = 0.530
+        private const val SHOULDER = 0.818
+        private const val UPPER_ARM = 0.186
+        private const val FOREARM = 0.146
+        /** Wrist to the bar in a closed hand. */
+        private const val GRIP = 0.05
+
+        fun from(profile: BodyProfile): BodyLengths {
+            val h = profile.heightCm
+            val estimated = mutableListOf<String>()
+            fun pick(value: Double?, share: Double, tolerance: Double, name: String): Double =
+                value?.takeIf { it in h * (share - tolerance)..h * (share + tolerance) } ?: (h * share).also { estimated += name }
+
+            val knee = pick(profile.kneeHeightCm, KNEE, 0.06, "knee height")
+            val hip = pick(profile.hipHeightCm, HIP, 0.07, "hip height")
+            val shoulder = pick(profile.shoulderHeightCm, SHOULDER, 0.06, "shoulder height")
+            val hanging = profile.knuckleHeightCm?.let { shoulder - it }
+                ?.takeIf { it in h * 0.30..h * 0.48 }
+            // The upper arm alone only places the elbow, so it isn't listed when the whole arm is known.
+            val upperArm = pick(profile.upperArmCm, UPPER_ARM, 0.05, "upper arm")
+            if (hanging != null) estimated -= "upper arm"
+            val arm = hanging ?: (upperArm + pick(profile.forearmCm, FOREARM, 0.05, "forearm") + GRIP * h)
+            return BodyLengths(
+                heightCm = h, ankleCm = ANKLE * h, kneeCm = knee, hipCm = hip, shoulderCm = shoulder,
+                armCm = arm, upperArmCm = upperArm,
+                squatHipCm = profile.squatHipCm?.takeIf { it > 0.1 * h && it < hip }, estimated = estimated
+            )
+        }
+    }
+}

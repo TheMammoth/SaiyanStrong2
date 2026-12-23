@@ -4155,6 +4155,18 @@ _(Claude Code appends here after each completed task)_
   sheet; the sheets moved out of `ExerciseRomCard` into `ExerciseRomSheets` at screen level. Power Level stays on
   tonnage. Build only verified. versionCode 135, versionName 0.101.0.
 
+- [x] B2 — Your body in the stickman (v0.102.0; SPEC.md; no Room change). New `Archetype.ME` (first card in Body
+  mechanics; opens Body measurements without a profile; not in the JSON assets, `Archetype.FIXED` = the four types).
+  Pure `domain/util/BodyLengths` (profile → lengths; missing or impossible ones from average shares of height,
+  listed) and `BodyStickmanBuilder` (cm geometry → the same nodes as `StickmanKinematics`): squat to the user's or
+  style's depth, bar on the back by bar position, torso solved so the bar stays over mid-foot, shin angle (15–42°)
+  picked so the bar travels the app's ROM; deadlift from plate height to knuckle height; bench = the app's ROM;
+  press without a distance claim. `GetMyStickmanUseCase` (live), `MyStickmanFacts.kt` (text; shows both numbers when
+  they differ > 3 cm), style chips on the visualizer. Compare: "Me" vs one fixed type (chips); fixed a bug that drew
+  every lift in Compare as a squat. kJ unchanged. Checked by running the compiled geometry for 8 bodies (rigid
+  limbs, bar drift 0, no jumps) and looking at rendered poses. Tests written, NOT run: BodyStickmanBuilderTest (4).
+  versionCode 136, versionName 0.102.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

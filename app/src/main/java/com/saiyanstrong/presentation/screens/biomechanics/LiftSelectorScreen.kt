@@ -38,7 +38,7 @@ fun LiftSelectorScreen(
     ) {
         Text("PICK A LIFT", style = SaiyanType.Title, color = TextHigh)
         Text(
-            "For the ${archetype.displayName()} build",
+            if (archetype == Archetype.ME) "With your own body" else "For the ${archetype.displayName()} build",
             style = SaiyanType.Body,
             color = LocalSaiyanAccent.current,
             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)

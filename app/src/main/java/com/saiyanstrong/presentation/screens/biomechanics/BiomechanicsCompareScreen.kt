@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorShapeSmall
@@ -48,17 +51,29 @@ fun BiomechanicsCompareScreen(
     viewModel: BiomechanicsCompareViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    BiomechanicsCompareContent(uiState = uiState, onBack = onBack, onSliderChanged = viewModel::onSliderChanged)
+    BiomechanicsCompareContent(uiState = uiState, onBack = onBack, onSliderChanged = viewModel::onSliderChanged, onChoice = viewModel::onChoice)
 }
 
 @Composable
 fun BiomechanicsCompareContent(
     uiState: BiomechanicsCompareViewModel.UiState,
     onBack: () -> Unit,
-    onSliderChanged: (Float) -> Unit
+    onSliderChanged: (Float) -> Unit,
+    onChoice: (Archetype) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MatteBlack)) {
         ScreenHeader(title = "Compare builds", onBack = onBack)
+
+        if (uiState.choices.isNotEmpty()) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                uiState.choices.forEach { build ->
+                    SaiyanChip(build.displayName(), selected = build == uiState.choice, onClick = { onChoice(build) })
+                }
+            }
+        }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (uiState.entries.size <= 2) uiState.entries.size.coerceAtLeast(1) else 2),
@@ -78,8 +93,8 @@ fun BiomechanicsCompareContent(
                 colors = SliderDefaults.colors(thumbColor = NeonGreen, activeTrackColor = NeonGreen)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Standing", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                Text("Bottom", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("Start", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("End of rep", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Black)
             }
         }
     }

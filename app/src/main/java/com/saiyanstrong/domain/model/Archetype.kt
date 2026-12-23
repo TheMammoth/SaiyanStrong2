@@ -11,4 +11,13 @@ import kotlinx.serialization.Serializable
  * differ, and those come from the user's saved sliders instead of the JSON asset.
  */
 @Serializable
-enum class Archetype { LONG_FEMUR, SHORT_FEMUR, PROPORTIONAL, WIDE_HIP, CUSTOM }
+enum class Archetype {
+    LONG_FEMUR, SHORT_FEMUR, PROPORTIONAL, WIDE_HIP, CUSTOM,
+    /** The user's own body, from their measurements: no JSON entry, see [com.saiyanstrong.domain.usecase.GetMyStickmanUseCase]. */
+    ME;
+
+    companion object {
+        /** The four built-in body types. */
+        val FIXED = listOf(LONG_FEMUR, SHORT_FEMUR, PROPORTIONAL, WIDE_HIP)
+    }
+}
