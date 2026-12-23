@@ -4065,6 +4065,20 @@ _(Claude Code appends here after each completed task)_
   WorkCalculatorTest (6, incl. the spec's 8.2 / 5.2 / 2.2 kJ example). Build only verified.
 - [x] Release v0.93.0 (W1, nothing visible yet). versionCode 127, versionName 0.93.0.
 
+- [x] W2 — Body measurements (v0.94.0). Room v16 (`MIGRATION_15_16`, CREATE TABLE only — existing data
+  untouched): `body_profiles` (measured_at_ms, height_cm required, knuckle/shoulder height, upper arm,
+  forearm, foot lever — all cm, nullable). A new row per "Measure again"; the newest is used.
+  `BodyProfileEntity`/`BodyProfileDao`, `BodyProfileRepository` + Impl (returns W1's `BodyProfile`).
+  Backup carries `bodyProfiles` (defaulted → old backups decode). Pure `domain/util/BodyMeasurementValidator`
+  (`BodyField` ranges: height 120–230, bodyweight 30–250 kg, knuckle 50–110, shoulder 100–200, upper arm
+  20–50, forearm 18–40, foot lever 10–25; "," or "."; knuckle < shoulder < height). New
+  `screens/body/BodyMeasurementsScreen` + VM (route `body_measurements`, under the Settings tab): step by
+  step, one field per page with the spec's measuring instruction, a "Video guide coming soon" box, Next/Back,
+  Skip for optional fields; bodyweight step only when the bodyweight log is empty (saved into that log);
+  summary page + Measure again (pre-filled). Settings → Training → "Body measurements" row ("Not set" /
+  "180 cm · 12 Dec"). Migration SQL checked against the exported 16.json. Tests written, NOT run:
+  BodyMeasurementValidatorTest (4). Build only verified. versionCode 128, versionName 0.94.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

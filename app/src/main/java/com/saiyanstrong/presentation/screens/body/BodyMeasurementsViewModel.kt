@@ -1,0 +1,160 @@
+package com.saiyanstrong.presentation.screens.body
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.saiyanstrong.domain.model.BodyProfile
+import com.saiyanstrong.domain.repository.BodyProfileRepository
+import com.saiyanstrong.domain.repository.UserRepository
+import com.saiyanstrong.domain.util.BodyField
+import com.saiyanstrong.domain.util.BodyMeasurementValidator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Floor-to-point instructions shown on each setup step (docs/work_metric_spec.md, section 3). */
+internal fun BodyField.instruction(): String = when (this) {
+    BodyField.HEIGHT -> "Stand barefoot against a wall. Measure from the floor to the top of your head."
+    BodyField.BODYWEIGHT -> "Your current bodyweight. It is saved to your bodyweight log."
+    BodyField.KNUCKLE_HEIGHT -> "Stand tall, arms relaxed at your sides. Measure from the floor to your middle knuckle."
+    BodyField.SHOULDER_HEIGHT -> "Measure from the floor to the bony point on top of your shoulder."
+    BodyField.UPPER_ARM -> "Arm hanging. Measure from the shoulder point to the bony point on the outside of the elbow."
+    BodyField.FOREARM -> "Measure from the elbow point to the crease of your wrist."
+    BodyField.FOOT_LEVER -> "Measure from the back of your heel to the big-toe joint."
+}
+
+data class BodyMeasurementsUiState(
+    val loaded: Boolean = false,
+    val profile: BodyProfile? = null,
+    val latestBodyweightKg: Double? = null,
+    /** Null = summary page; otherwise the setup steps and where the user is. */
+    val steps: List<BodyField>? = null,
+    val stepIndex: Int = 0,
+    val texts: Map<BodyField, String> = emptyMap(),
+    val error: String? = null
+) {
+    val currentField: BodyField? get() = steps?.getOrNull(stepIndex)
+}
+
+@HiltViewModel
+class BodyMeasurementsViewModel @Inject constructor(
+    private val bodyProfileRepository: BodyProfileRepository,
+    private val userRepository: UserRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(BodyMeasurementsUiState())
+    val uiState: StateFlow<BodyMeasurementsUiState> = _uiState.asStateFlow()
+
+    private val latestBodyweight: StateFlow<Double?> = userRepository.getBodyWeightLogs()
+        .map { logs -> logs.maxByOrNull { it.dateMs }?.weightKg }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            val profile = bodyProfileRepository.getLatest().first()
+            val bodyweight = userRepository.getBodyWeightLogs().first().maxByOrNull { it.dateMs }?.weightKg
+            _uiState.update { it.copy(loaded = true, profile = profile, latestBodyweightKg = bodyweight) }
+            if (profile == null) startSetup()
+        }
+        viewModelScope.launch {
+            latestBodyweight.collect { kg -> _uiState.update { it.copy(latestBodyweightKg = kg) } }
+        }
+    }
+
+    /** Opens the step-by-step setup, pre-filled with the last measurements. */
+    fun startSetup() {
+        val state = _uiState.value
+        val steps = BodyField.entries.filter { it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null }
+        val profile = state.profile
+        val texts = buildMap {
+            profile?.let { p ->
+                put(BodyField.HEIGHT, fmt(p.heightCm))
+                p.knuckleHeightCm?.let { put(BodyField.KNUCKLE_HEIGHT, fmt(it)) }
+                p.shoulderHeightCm?.let { put(BodyField.SHOULDER_HEIGHT, fmt(it)) }
+                p.upperArmCm?.let { put(BodyField.UPPER_ARM, fmt(it)) }
+                p.forearmCm?.let { put(BodyField.FOREARM, fmt(it)) }
+                p.footLeverCm?.let { put(BodyField.FOOT_LEVER, fmt(it)) }
+            }
+        }
+        _uiState.update { it.copy(steps = steps, stepIndex = 0, texts = texts, error = null) }
+    }
+
+    fun onTextChange(text: String) {
+        val field = _uiState.value.currentField ?: return
+        _uiState.update { it.copy(texts = it.texts + (field to text), error = null) }
+    }
+
+    fun onNext() = advance(skip = false)
+
+    fun onSkip() = advance(skip = true)
+
+    fun onBack() {
+        val state = _uiState.value
+        when {
+            state.steps == null -> Unit
+            state.stepIndex > 0 -> _uiState.update { it.copy(stepIndex = it.stepIndex - 1, error = null) }
+            state.profile != null -> _uiState.update { it.copy(steps = null, error = null) }
+        }
+    }
+
+    /** True when Back should leave the screen (summary, or the very first setup with nothing saved). */
+    fun backLeavesScreen(): Boolean {
+        val state = _uiState.value
+        return state.steps == null || (state.stepIndex == 0 && state.profile == null)
+    }
+
+    private fun advance(skip: Boolean) {
+        val state = _uiState.value
+        val steps = state.steps ?: return
+        val field = state.currentField ?: return
+        var texts = state.texts
+        if (skip) {
+            if (field.required) return
+            texts = texts - field
+        } else {
+            val error = BodyMeasurementValidator.validate(field, texts[field].orEmpty(), parsedValues(texts, except = field))
+            if (error != null) {
+                _uiState.update { it.copy(error = error) }
+                return
+            }
+        }
+        if (state.stepIndex < steps.lastIndex) {
+            _uiState.update { it.copy(texts = texts, stepIndex = it.stepIndex + 1, error = null) }
+        } else {
+            save(texts)
+        }
+    }
+
+    private fun save(texts: Map<BodyField, String>) {
+        val values = parsedValues(texts, except = null)
+        val height = values[BodyField.HEIGHT] ?: return
+        val profile = BodyProfile(
+            measuredAtMs = System.currentTimeMillis(),
+            heightCm = height,
+            knuckleHeightCm = values[BodyField.KNUCKLE_HEIGHT],
+            shoulderHeightCm = values[BodyField.SHOULDER_HEIGHT],
+            upperArmCm = values[BodyField.UPPER_ARM],
+            forearmCm = values[BodyField.FOREARM],
+            footLeverCm = values[BodyField.FOOT_LEVER]
+        )
+        viewModelScope.launch {
+            values[BodyField.BODYWEIGHT]?.let { userRepository.logBodyWeight(it) }
+            bodyProfileRepository.save(profile)
+            _uiState.update { it.copy(profile = profile, steps = null, texts = emptyMap(), error = null) }
+        }
+    }
+
+    private fun parsedValues(texts: Map<BodyField, String>, except: BodyField?): Map<BodyField, Double> =
+        texts.filterKeys { it != except }.mapNotNull { (field, text) ->
+            BodyMeasurementValidator.parse(text)?.let { field to it }
+        }.toMap()
+
+    private fun fmt(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else "%.1f".format(value)
+}

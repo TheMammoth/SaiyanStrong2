@@ -68,6 +68,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onReplayIntro: () -> Unit = {},
     onManageCoachMode: () -> Unit = {},
+    onOpenBodyMeasurements: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val checkState by viewModel.checkState.collectAsStateWithLifecycle()
@@ -83,6 +84,7 @@ fun SettingsScreen(
     val isBackingUp by viewModel.isBackingUp.collectAsStateWithLifecycle()
     val isRestoring by viewModel.isRestoring.collectAsStateWithLifecycle()
     val coachStatus by viewModel.coachStatus.collectAsStateWithLifecycle()
+    val bodyProfileLabel by viewModel.bodyProfileLabel.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -231,6 +233,9 @@ fun SettingsScreen(
 
                 // ── Training section ──────────────────────────────────
                 SectionHeader("Training")
+                Box(Modifier.clickable { onOpenBodyMeasurements() }) {
+                    SettingsRow("Body measurements", bodyProfileLabel, valueColor = NeonGreen)
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -35,6 +35,7 @@ class BackupSerializer @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val barPathMetricsDao: BarPathMetricsDao,
     private val videoAnalysisDao: VideoAnalysisDao,
+    private val bodyProfileDao: com.saiyanstrong.data.local.dao.BodyProfileDao,
     private val userPreferencesDataStore: UserPreferencesDataStore
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -54,7 +55,8 @@ class BackupSerializer @Inject constructor(
         useFemaleDotsFormula = userPreferencesDataStore.useFemaleDotsFormula.first(),
         defaultRestSeconds = userPreferencesDataStore.defaultRestSeconds.first(),
         barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() },
-        videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() }
+        videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() },
+        bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -71,6 +73,7 @@ class BackupSerializer @Inject constructor(
             bodyWeightDao.deleteAll()
             barPathMetricsDao.deleteAll()
             videoAnalysisDao.deleteAll()
+            bodyProfileDao.deleteAll()
 
             sessionDao.insertAll(payload.sessions.map { it.toEntity() })
             exerciseLogDao.insertAll(payload.exerciseLogs.map { it.toEntity() })
@@ -78,6 +81,7 @@ class BackupSerializer @Inject constructor(
             templateDao.insertAll(payload.templates.map { it.toEntity() })
             templateDao.insertExercises(payload.templateExercises.map { it.toEntity() })
             bodyWeightDao.insertAll(payload.bodyWeightLogs.map { it.toEntity() })
+            bodyProfileDao.insertAll(payload.bodyProfiles.map { it.toEntity() })
 
             // Pre-v0.25.0 backups have no exerciseId on bar path rows — resolve it from the
             // payload itself (set -> exercise_log -> exercise_id) rather than a DB query,
@@ -120,6 +124,13 @@ class BackupSerializer @Inject constructor(
 
     private fun BodyWeightEntity.toDto() = BodyWeightDto(id, dateMs, weightKg)
     private fun BodyWeightDto.toEntity() = BodyWeightEntity(id, dateMs, weightKg)
+
+    private fun com.saiyanstrong.data.local.entity.BodyProfileEntity.toDto() = BodyProfileDto(
+        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm
+    )
+    private fun BodyProfileDto.toEntity() = com.saiyanstrong.data.local.entity.BodyProfileEntity(
+        id, measuredAtMs, heightCm, knuckleHeightCm, shoulderHeightCm, upperArmCm, forearmCm, footLeverCm
+    )
 
     private fun BarPathMetricsEntity.toDto() = BarPathMetricsDto(
         id, setLogId, exerciseId, createdAtMs, peakVelocityMs, meanConcentricVelocityMs,

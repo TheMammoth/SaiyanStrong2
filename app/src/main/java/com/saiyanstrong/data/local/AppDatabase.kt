@@ -16,6 +16,8 @@ import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.local.entity.CoachSummaryEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
+import com.saiyanstrong.data.local.dao.BodyProfileDao
+import com.saiyanstrong.data.local.entity.BodyProfileEntity
 import com.saiyanstrong.data.local.entity.ExerciseEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
@@ -127,6 +129,17 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+/** v16: body measurements for Work (kJ). Adds a table only; existing data is untouched. */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `body_profiles` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`measured_at_ms` INTEGER NOT NULL, `height_cm` REAL NOT NULL, `knuckle_height_cm` REAL, " +
+                "`shoulder_height_cm` REAL, `upper_arm_cm` REAL, `forearm_cm` REAL, `foot_lever_cm` REAL)"
+        )
+    }
+}
+
 val MIGRATION_13_14 = object : Migration(13, 14) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE `set_logs` ADD COLUMN `set_type` TEXT NOT NULL DEFAULT 'WORK'")
@@ -220,9 +233,10 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         BodyWeightEntity::class,
         BarPathMetricsEntity::class,
         CoachSummaryEntity::class,
-        VideoAnalysisEntity::class
+        VideoAnalysisEntity::class,
+        BodyProfileEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -235,4 +249,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun barPathMetricsDao(): BarPathMetricsDao
     abstract fun coachSummaryDao(): CoachSummaryDao
     abstract fun videoAnalysisDao(): VideoAnalysisDao
+    abstract fun bodyProfileDao(): BodyProfileDao
 }

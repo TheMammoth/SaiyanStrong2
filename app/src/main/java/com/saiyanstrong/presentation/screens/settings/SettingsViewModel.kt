@@ -77,8 +77,20 @@ class SettingsViewModel @Inject constructor(
     private val backupNowUseCase: BackupNowUseCase,
     private val restoreBackupUseCase: RestoreBackupUseCase,
     private val coachRepository: CoachRepository,
-    private val isCoachUseCase: IsCoachUseCase
+    private val isCoachUseCase: IsCoachUseCase,
+    bodyProfileRepository: com.saiyanstrong.domain.repository.BodyProfileRepository
 ) : ViewModel() {
+
+    /** "Not set", or "180 cm · 12 Dec" for the newest body measurements. */
+    val bodyProfileLabel: StateFlow<String> = bodyProfileRepository.getLatest()
+        .map { profile ->
+            profile?.let {
+                val height = if (it.heightCm % 1.0 == 0.0) it.heightCm.toLong().toString() else "%.1f".format(java.util.Locale.US, it.heightCm)
+                "$height cm · " + java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(it.measuredAtMs))
+            } ?: "Not set"
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "Not set")
+
 
     val authUser: StateFlow<AuthUser?> = authRepository.authState
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

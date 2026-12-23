@@ -263,8 +263,13 @@ fun NavGraph() {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onReplayIntro = { navController.navigate(Screen.Onboarding.createRoute(replay = true)) },
-                    onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) }
+                    onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) },
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) }
                 )
+            }
+
+            composable(Screen.BodyMeasurements.route) {
+                com.saiyanstrong.presentation.screens.body.BodyMeasurementsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.CoachSettings.route) {

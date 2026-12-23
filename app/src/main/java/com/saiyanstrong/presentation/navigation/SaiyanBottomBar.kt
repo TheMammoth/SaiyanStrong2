@@ -62,7 +62,7 @@ internal val TAB_EXERCISES = BottomTab(
     Screen.Exercises.route, "Exercises", Icons.Filled.FormatListBulleted,
     listOf(Screen.Exercises.route, "exercise/", "biomechanics")
 )
-internal val TAB_SETTINGS = BottomTab(Screen.Settings.route, "Settings", Icons.Filled.Settings, listOf(Screen.Settings.route, "coach"))
+internal val TAB_SETTINGS = BottomTab(Screen.Settings.route, "Settings", Icons.Filled.Settings, listOf(Screen.Settings.route, "coach", "body_measurements"))
 
 /** Home · History · (raised Workout) · Exercises · Settings. */
 @Composable

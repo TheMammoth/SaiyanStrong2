@@ -24,7 +24,9 @@ data class BackupPayload(
     val defaultRestSeconds: Int,
     val barPathMetrics: List<BarPathMetricsDto> = emptyList(),
     // v12+: one row per analysed video; absent in older backups.
-    val videoAnalyses: List<VideoAnalysisDto> = emptyList()
+    val videoAnalyses: List<VideoAnalysisDto> = emptyList(),
+    // v16+: body measurements; absent in older backups.
+    val bodyProfiles: List<BodyProfileDto> = emptyList()
 )
 
 @Serializable
@@ -81,6 +83,18 @@ data class BodyWeightDto(
     val id: Long,
     val dateMs: Long,
     val weightKg: Double
+)
+
+@Serializable
+data class BodyProfileDto(
+    val id: Long,
+    val measuredAtMs: Long,
+    val heightCm: Double,
+    val knuckleHeightCm: Double? = null,
+    val shoulderHeightCm: Double? = null,
+    val upperArmCm: Double? = null,
+    val forearmCm: Double? = null,
+    val footLeverCm: Double? = null
 )
 
 @Serializable
