@@ -2,22 +2,32 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import androidx.compose.ui.graphics.toArgb
 import com.saiyanstrong.domain.model.RepMetrics
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SpeedRampFast
-import com.saiyanstrong.presentation.theme.SpeedRampSlow
+import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.GiOrange
+import com.saiyanstrong.presentation.theme.KiGold
+import com.saiyanstrong.presentation.theme.ScouterGreen
 import kotlin.math.abs
 
-private val RAMP_SLOW = SpeedRampSlow.toArgb()
-private val RAMP_MID = PowerAmber.toArgb()
-private val RAMP_FAST = SpeedRampFast.toArgb()
+/** Share of the rep's peak speed → colour. Each step also gets brighter, so it reads without red/green vision. */
+private val RAMP = listOf(
+    0.20 to Danger.toArgb(),
+    0.45 to GiOrange.toArgb(),
+    0.70 to KiGold.toArgb(),
+    0.95 to ScouterGreen.toArgb(),
+)
 
 /**
- * Single-hue sequential speed ramp (ARGB): 0 m/s → pale gold, [peakMs] → deep orange, through
- * PowerAmber halfway. Speeds above the peak clamp to the darkest colour.
+ * Speed ramp (ARGB), blended between the [RAMP] stops: slow / sticking = red, then orange and gold,
+ * near [peakMs] = green. Speeds outside the stops clamp to the end colours.
  */
 internal fun speedColorArgb(speedMs: Double, peakMs: Double): Int {
     val t = if (peakMs <= 0.0) 0.0 else (abs(speedMs) / peakMs).coerceIn(0.0, 1.0)
-    return if (t <= 0.5) lerpArgb(RAMP_SLOW, RAMP_MID, t * 2) else lerpArgb(RAMP_MID, RAMP_FAST, (t - 0.5) * 2)
+    if (t <= RAMP.first().first) return RAMP.first().second
+    val next = RAMP.indexOfFirst { t < it.first }
+    if (next < 0) return RAMP.last().second
+    val (from, fromColor) = RAMP[next - 1]
+    val (to, toColor) = RAMP[next]
+    return lerpArgb(fromColor, toColor, (t - from) / (to - from))
 }
 
 private fun lerpArgb(a: Int, b: Int, t: Double): Int {

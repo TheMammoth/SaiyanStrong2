@@ -167,7 +167,7 @@ fun ResultVideoSurface(
     /** RED hides speed/height in the readout; AMBER marks it "est.". */
     level: ConfidenceLevel,
     showReadout: Boolean,
-    /** Lift coloured by bar speed (single-hue ramp), lowering thin grey. Off on RED (speed unknown). */
+    /** Lift coloured by bar speed (red = slow → green = fast), lowering thin grey. Off on RED (speed unknown). */
     colorBySpeed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {

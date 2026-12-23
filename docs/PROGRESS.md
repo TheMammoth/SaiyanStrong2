@@ -3682,3 +3682,10 @@ _(Claude Code appends here after each completed task)_
   `lottie_asset` column stays). Debug APK 107.8 → 73.6 MB. After H2 Orest saw matching numbers but a slightly different
   path; the tracking code is unchanged since v0.104.0, so the tap spot is the likely cause (not confirmed). Tests not run.
   versionCode 141, versionName 0.104.3.
+
+- [x] Housekeeping H4 — split the files over 500 lines + new path colours (v0.104.4; no Room change). Code moved word for word:
+  `BarPathCaptureViewModel` → + `BarPathCaptureState`, `BarPathSession` (shared data), `BarPathVideoLoader`, `BarPathPlatePicker`,
+  `BarPathResultSaver`, `BarPathResultSharing`; `BarPathCaptureScreen` → + `RecordingStep`, `ScaleStep`, `ResultsStep`;
+  `ActiveWorkoutScreen` → + `ExerciseLogCard`, `RestTimerUi`; `PlateHubTracker` → + `HubTracking`. `speedColorArgb` is now
+  red (slow) → orange → gold → green (near the rep's peak); display only. Tests not run, not tried on a phone.
+  versionCode 142, versionName 0.104.4.

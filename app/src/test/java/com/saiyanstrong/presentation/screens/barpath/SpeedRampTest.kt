@@ -9,13 +9,19 @@ import org.junit.Test
 
 class SpeedRampTest {
     @Test
-    fun `ramp ends are pale gold and deep orange, clamped beyond`() {
-        assertEquals(0xFFFFF0C2.toInt(), speedColorArgb(0.0, 0.4))
-        assertEquals(0xFFD9480F.toInt(), speedColorArgb(0.4, 0.4))
-        assertEquals(0xFFD9480F.toInt(), speedColorArgb(0.9, 0.4))
-        assertEquals(0xFFD9480F.toInt(), speedColorArgb(-0.4, 0.4))
-        assertEquals(0xFFF5A623.toInt(), speedColorArgb(0.2, 0.4))
-        assertEquals(0xFFFFF0C2.toInt(), speedColorArgb(0.3, 0.0))
+    fun `slow is red, fast is green, clamped beyond`() {
+        assertEquals(0xFFFF4D4D.toInt(), speedColorArgb(0.0, 1.0))
+        assertEquals(0xFFFF4D4D.toInt(), speedColorArgb(0.2, 1.0))
+        assertEquals(0xFF5CFF8A.toInt(), speedColorArgb(1.0, 1.0))
+        assertEquals(0xFF5CFF8A.toInt(), speedColorArgb(2.0, 1.0))
+        assertEquals(0xFF5CFF8A.toInt(), speedColorArgb(-1.0, 1.0))
+        assertEquals(0xFFFF4D4D.toInt(), speedColorArgb(0.3, 0.0))
+    }
+
+    @Test
+    fun `orange and gold in between`() {
+        assertEquals(0xFFFF7A1A.toInt(), speedColorArgb(0.45, 1.0))
+        assertEquals(0xFFFFC83D.toInt(), speedColorArgb(0.70, 1.0))
     }
 
     @Test

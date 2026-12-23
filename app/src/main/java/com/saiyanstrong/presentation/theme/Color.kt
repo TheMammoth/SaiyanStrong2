@@ -40,10 +40,6 @@ val SaiyanGray = Armor
 val TelemetryGreen = ScouterGreen
 val DangerRed = Danger
 
-/** Speed-coloured bar path: slow (pale gold) → PowerAmber → fast (deep Saiyan orange). */
-val SpeedRampSlow = Color(0xFFFFF0C2)
-val SpeedRampFast = Color(0xFFD9480F)
-
 // Biomechanics visualizer stickman — light grey body reads clearly against the dark theme;
 // the bar/floor tones are deliberately muted so the (amber-highlighted) active joint pops.
 val StickmanBody = Color(0xFFE0E0E0)
