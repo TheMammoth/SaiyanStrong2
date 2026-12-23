@@ -3711,3 +3711,9 @@ _(Claude Code appends here after each completed task)_
   grow after rejected frames (max 3×) so tracking can't stay stuck. Debug CSV: `model`, `inlierQuarters`. Order of the models and the
   dropped second pass differ from the spec because a simulation said so. Tests written, not run; not tried on a phone. Known gap: a
   phone that slides can't be fully corrected. versionCode 145, versionName 0.107.0.
+
+- [x] Measurement M4 — 1080p / up to 60 fps recording and filming hints (v0.108.0; docs/measurement_accuracy_spec.md; no Room change).
+  `chooseFrameRate` picks 30–60, else 60, else 30; no frame rate if the camera refuses it. `FilmingHints` on the preview: steady
+  (`StabilityMonitor`, back from git) and level (`PhoneTilt`: 10° up/down, 3° sideways). Lost plate now also needs 0.16 s. Report file has
+  `videoFps`. Tests written, not run; not tried on a phone. Known gap: 60 fps analysis takes up to twice as long.
+  versionCode 146, versionName 0.108.0.

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.CoachSummaryRequest
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -65,6 +66,7 @@ internal class BarPathResultSharing(
             put("trimEndMs", kotlinx.serialization.json.JsonPrimitive(st.trimEndMs))
             put("videoWidthPx", kotlinx.serialization.json.JsonPrimitive(st.videoWidthPx))
             put("videoHeightPx", kotlinx.serialization.json.JsonPrimitive(st.videoHeightPx))
+            averageFps(st.trackedSamples)?.let { put("videoFps", kotlinx.serialization.json.JsonPrimitive(it)) }
             st.currentMarks.firstOrNull()?.let { m ->
                 put("tap", kotlinx.serialization.json.buildJsonObject {
                     put("xPx", kotlinx.serialization.json.JsonPrimitive(m.tap.xPx))
@@ -230,4 +232,11 @@ internal class BarPathResultSharing(
         _uiState.update { it.copy(showDuoPicker = false) }
         return true
     }
+}
+
+/** The real frame rate of the analysed part, from the frames' own times; null with under 2 frames. */
+internal fun averageFps(samples: List<BarPathSample>): Double? {
+    val times = samples.map { it.timestampMs }
+    val spanMs = (times.maxOrNull() ?: return null) - times.min()
+    return if (spanMs > 0) Math.round((times.size - 1) * 10_000.0 / spanMs) / 10.0 else null
 }

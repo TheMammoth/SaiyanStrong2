@@ -161,7 +161,7 @@ class BarPathCaptureViewModel @Inject constructor(
             return
         }
         _uiState.update { it.copy(
-            gyroTimeline = gyroTimeline, 
+            isImportedVideo = false, gyroTimeline = gyroTimeline,
             focalMm = focalMm, 
             sensorWidthMm = sensorWidthMm, 
             videoStartUptimeNs = videoStartUptimeNs
@@ -170,7 +170,7 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     fun onGalleryVideoPicked(uri: Uri) {
-        _uiState.update { it.copy(isPreparingVideo = true) }
+        _uiState.update { it.copy(isPreparingVideo = true, isImportedVideo = true) }
         viewModelScope.launch(Dispatchers.Default) {
             val path = barPathVideoImporter.importFromGallery(uri)
             if (path == null) {

@@ -75,7 +75,7 @@ sealed interface HubTrackResult {
  *     peak and its neighbours, separately in x and y, for sub-pixel position.
  *  3. The ORIGINAL template is never updated (no drift). A score below [MIN_CONFIDENCE] marks the
  *     point LOST (held at the last good position) and doubles the search margin for the next frame;
- *     [MAX_LOST_FRAMES] consecutive lost frames stop tracking with a failure.
+ *     [MAX_LOST_FRAMES] consecutive lost frames over at least [MIN_LOST_US] stop tracking with a failure.
  *
  * Both passes start at the reference: forwards to the end, backwards to the start. The backward
  * pass runs as soon as the reference is known (it needs the earlier frames, which are buffered
@@ -264,6 +264,8 @@ class PlateHubTracker @Inject constructor(
     companion object {
         const val MIN_CONFIDENCE = 0.55
         const val MAX_LOST_FRAMES = 5
+        /** … which is 5 frames at 30 fps, and 10 at 60. */
+        const val MIN_LOST_US = 160_000L
         /** Live screen: magnifier updates at most ~15 per second; crop side as a fraction of width. */
         const val MAGNIFIER_INTERVAL_MS = 66L
         const val MAGNIFIER_SIDE_FRACTION = 0.16

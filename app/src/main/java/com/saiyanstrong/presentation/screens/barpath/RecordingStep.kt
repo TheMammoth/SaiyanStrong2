@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,16 +42,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.saiyanstrong.domain.util.CameraStability
 import com.saiyanstrong.domain.util.GyroTimeline
+import com.saiyanstrong.domain.util.PhoneTilt
+import com.saiyanstrong.domain.util.StabilityLevel
 import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.BarPathVideoRecorder
+import com.saiyanstrong.util.barpath.StabilityMonitor
+
+/** How to film, in one line (camera screen, and the confirm screen of an imported video). */
+internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view · no bright window behind"
 
 @Composable
 internal fun RecordingStep(
@@ -96,7 +107,7 @@ internal fun RecordingStep(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                "Point the camera from the side so one whole plate stays in frame for the full lift.",
+                FILMING_LINE,
                 color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -123,18 +134,21 @@ internal fun RecordingStep(
             if (!showCamera) return@Column
 
             if (hasPermission) {
-                AndroidView(
-                    factory = { ctx ->
-                        PreviewView(ctx).also { previewView ->
-                            isCameraBound = false
-                            recorder.bindCamera(
-                                ctx, lifecycleOwner, previewView,
-                                onError = { snackbarMessage = it }, onBound = { isCameraBound = true }
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(360.dp)
-                )
+                Box(Modifier.fillMaxWidth().height(360.dp)) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PreviewView(ctx).also { previewView ->
+                                isCameraBound = false
+                                recorder.bindCamera(
+                                    ctx, lifecycleOwner, previewView,
+                                    onError = { snackbarMessage = it }, onBound = { isCameraBound = true }
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    FilmingHints(Modifier.align(Alignment.TopStart).padding(8.dp))
+                }
             } else {
                 Box(
                     Modifier.fillMaxWidth().height(360.dp).background(SaiyanGray),
@@ -170,6 +184,38 @@ internal fun RecordingStep(
 
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
+}
+
+/** Live "hold still" and "level" hints. They never block RECORD; a phone without the sensor shows no hint. */
+@Composable
+private fun FilmingHints(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var turnSpeed by remember { mutableStateOf<Float?>(null) }
+    var tilt by remember { mutableStateOf<PhoneTilt?>(null) }
+    DisposableEffect(context) {
+        val monitor = StabilityMonitor(
+            // Smoothed, or the hint would flicker between two readings.
+            onMagnitudeChanged = { turnSpeed = turnSpeed?.let { old -> 0.8f * old + 0.2f * it } ?: it },
+            onTiltChanged = { tilt = it }
+        )
+        monitor.start(context)
+        onDispose { monitor.stop() }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        turnSpeed?.let {
+            val steady = CameraStability.classify(it) == StabilityLevel.STABLE
+            FilmingHint(if (steady) "Phone steady" else "Hold the phone still", steady)
+        }
+        tilt?.let { FilmingHint(it.label(), it.isUpDownOk && it.isSidewaysOk) }
+    }
+}
+
+@Composable
+private fun FilmingHint(text: String, isGood: Boolean) {
+    Text(
+        text, color = if (isGood) NeonGreen else PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.background(MatteBlack.copy(alpha = 0.75f), ChipShape).padding(horizontal = 8.dp, vertical = 4.dp)
+    )
 }
 
 @Composable

@@ -156,6 +156,8 @@ data class BarPathCaptureUiState(
     /** True while importing/reading the video before the calibration frame is ready — the
      * recording/picker UI otherwise gives no feedback during this gap. */
     val isPreparingVideo: Boolean = false,
+    /** The video came from the gallery, not from the in-app camera. */
+    val isImportedVideo: Boolean = false,
     /** Analysis progress: frames tracked / frames in the video (0 = unknown). */
     val framesProcessed: Int = 0,
     val framesTotal: Int = 0,

@@ -153,6 +153,15 @@ class PlateHubTrackerTest {
     }
 
     @Test
+    fun `at 60 fps five lost frames are too short to give up, ten are not`() = runBlocking {
+        fun path(lost: IntRange) = liftPath(count = 40, speed = 4.0)
+            .mapIndexed { i, t -> t.copy(timestampUs = i * 16_667L, visible = i !in lost) }
+        suspend fun run(lost: IntRange) = path(lost).let { trackHub(framesOf(it), ReferenceTap(0, it[0].x, it[0].y)) }
+        assertTrue(run(10..14) is HubTrackResult.Success)
+        assertTrue(run(10..19) is HubTrackResult.Failure)
+    }
+
+    @Test
     fun `four lost frames is not a failure`() = runBlocking {
         val path = liftPath().mapIndexed { i, t -> if (i in 10..13) t.copy(visible = false) else t }
         success(trackHub(framesOf(path), ReferenceTap(0, path[0].x, path[0].y)))

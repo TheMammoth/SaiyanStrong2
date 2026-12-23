@@ -102,6 +102,12 @@ internal fun ScaleStep(
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
+        if (uiState.isImportedVideo) {
+            Text(
+                "For your next video: $FILMING_LINE", color = TextMuted, fontSize = 13.sp,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+        }
         if (frame != null) {
             val candidates = uiState.plateCandidates
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

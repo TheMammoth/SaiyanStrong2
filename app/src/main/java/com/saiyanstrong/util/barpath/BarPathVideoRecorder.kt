@@ -2,6 +2,7 @@ package com.saiyanstrong.util.barpath
 
 import android.content.Context
 import android.util.Log
+import android.util.Range
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -25,6 +26,7 @@ import android.os.SystemClock
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraCharacteristics
 import com.saiyanstrong.domain.util.GyroTimeline
+import kotlin.math.abs
 
 /**
  * Thin CameraX wrapper: bind preview + video capture to a [PreviewView], record silently (no
@@ -65,23 +67,39 @@ class BarPathVideoRecorder {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
 
-                // Resolve to whatever this device actually supports rather than demanding HD — a
-                // fixed HD selector that the bound camera can't satisfy is a common cause of an
+                // Resolve to whatever this device actually supports rather than demanding 1080p — a
+                // fixed selector that the bound camera can't satisfy is a common cause of an
                 // immediate "recording failed" at finalize on some devices.
                 val recorder = Recorder.Builder()
                     .setQualitySelector(
                         QualitySelector.fromOrderedList(
-                            listOf(Quality.HD, Quality.SD),
+                            listOf(Quality.FHD, Quality.HD, Quality.SD),
                             FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
                         )
                     )
                     .build()
-                val capture = VideoCapture.withOutput(recorder)
-                videoCapture = capture
-
-                provider.unbindAll()
+                // The default back camera is the main (1x) lens.
+                val selector = CameraSelector.DEFAULT_BACK_CAMERA
+                val frameRate = runCatching {
+                    val ranges = selector.filter(provider.availableCameraInfos).first().supportedFrameRateRanges
+                    chooseFrameRate(ranges.map { it.lower to it.upper })
+                }.getOrNull()
+                fun bind(rate: Pair<Int, Int>?) {
+                    val capture = VideoCapture.Builder(recorder)
+                        .apply { rate?.let { setTargetFrameRate(Range(it.first, it.second)) } }
+                        .build()
+                    provider.unbindAll()
+                    provider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
+                    videoCapture = capture
+                }
                 runCatching {
-                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                    // A phone that can't combine this frame rate with 1080p still gets a camera.
+                    try {
+                        bind(frameRate)
+                    } catch (e: IllegalArgumentException) {
+                        if (frameRate == null) throw e
+                        bind(null)
+                    }
                 }.onSuccess {
                     onBound()
                 }.onFailure { e ->
@@ -217,3 +235,11 @@ class BarPathVideoRecorder {
         gyroListener = null
     }
 }
+
+/**
+ * The frame rate range (lowest to highest fps) to record with: up to 60 fps, preferring one that may slow down
+ * to 30 in a dim gym; else a steady 30. Null = none of [ranges] fits, leave it to the phone.
+ */
+internal fun chooseFrameRate(ranges: List<Pair<Int, Int>>): Pair<Int, Int>? = ranges
+    .filter { (lowest, highest) -> lowest <= highest && highest in 30..60 }
+    .minWithOrNull(compareBy({ -it.second }, { abs(it.first - 30) }))

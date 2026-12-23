@@ -51,10 +51,10 @@ internal suspend fun trackHub(
         onFrame?.invoke(t.point, t.homography?.let { Homography.apply(it, t.point.xImg, t.point.yImg) }, gray, scale)
     }
 
-    // [MAX_LOST_FRAMES] lost in a row: ask for a new tap on this frame and continue, or fail.
+    // Lost for too long ([HubSession.Pass.isLost]): ask for a new tap on this frame and continue, or fail.
     suspend fun handleLost(pass: HubSession.Pass, gray: Mat, timestampUs: Long) {
         if (!pass.isLost) return
-        val failure = HubTrackResult.Failure("lost the plate for ${PlateHubTracker.MAX_LOST_FRAMES} frames", timestampUs)
+        val failure = HubTrackResult.Failure("lost the plate", timestampUs)
         val tap = onLost?.invoke(timestampUs, gray, scale) ?: throw TrackingFailed(failure)
         if (!pass.retemplate(gray, tap.xSrc * scale, tap.ySrc * scale)) throw TrackingFailed(failure)
     }
@@ -165,9 +165,12 @@ private class HubSession(
         private var passOffsetX = offsetX
         private var passOffsetY = offsetY
         private var lostStreak = 0
+        private var lostUs = 0L
 
-        /** True after [PlateHubTracker.MAX_LOST_FRAMES] lost frames in a row, until [retemplate]. */
-        val isLost: Boolean get() = lostStreak >= PlateHubTracker.MAX_LOST_FRAMES
+        /** True after [PlateHubTracker.MAX_LOST_FRAMES] lost frames in a row that took [PlateHubTracker.MIN_LOST_US],
+         * until [retemplate]. */
+        val isLost: Boolean
+            get() = lostStreak >= PlateHubTracker.MAX_LOST_FRAMES && lostUs >= PlateHubTracker.MIN_LOST_US
 
         /** New template cut from [gray] around ([tapX],[tapY]) (working px); continues from there.
          * False when the tap is too close to the frame edge. */
@@ -185,6 +188,7 @@ private class HubSession(
             x = tapX
             y = tapY
             lostStreak = 0
+            lostUs = 0L
             return true
         }
         private var framesInPass = 0
@@ -202,9 +206,11 @@ private class HubSession(
                 x = match.x + passOffsetX
                 y = match.y + passOffsetY
                 lostStreak = 0
+                lostUs = 0L
             } else {
                 // The caller checks [isLost] after recording this frame (re-tap or fail).
                 lostStreak++
+                lostUs += interval
             }
             // Lost frames keep the last good position (also used to centre the background mask).
             val point = TrackPoint(timestampUs, x, y, score)

@@ -1,6 +1,6 @@
 # Measurement accuracy spec: right scale, steadier camera, honest numbers
 
-Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0), M2 (v0.106.0) and M3 (v0.107.0) done, M4–M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
+Status: accepted, all 5 decisions in section 3 as the defaults. M1 (v0.105.0), M2 (v0.106.0), M3 (v0.107.0) and M4 (v0.108.0) done, M5 to do. Written 2026-12-23, after `docs/housekeeping_spec.md` (do housekeeping
 first). Evidence: `docs/vbt_accuracy_research.md` (two independent research passes agreed on every item here).
 
 ## 1. Why
@@ -154,6 +154,11 @@ Phone check:
 - Record in the app: the hints react when you tilt or shake the phone; the saved video is 1080p (and 60 fps
   if the phone allows it: check the report file / CSV).
 - Record → trim → tap → result works as before. If recording fails, the error text says why.
+
+**Built (v0.108.0), different from the text above:** the tilt hint is green under 10° up or down but only under 3° sideways (10°
+sideways reads as ~10 cm of drift on a 58 cm lift). The plate counts as lost after 5 frames AND 0.16 s, or 60 fps would ask for a new
+tap twice as soon. The real fps is in the report file (`videoFps`), not in the CSV. Tracking still works on frames shrunk to 1280 px,
+so 1080p mainly looks better; 60 fps is what helps the timing.
 
 ### M5 — Honest labels
 
