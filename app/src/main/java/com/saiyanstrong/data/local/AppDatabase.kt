@@ -243,6 +243,12 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
     }
 }
 
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `body_profiles` ADD COLUMN `squat_hip_cm` REAL")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -258,7 +264,7 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
         BodyProfileEntity::class,
         ExerciseRomEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -180,6 +180,7 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             MeasurementRow("Height", profile.heightCm)
             MeasurementRow("Knee height", profile.kneeHeightCm)
             MeasurementRow("Hip height", profile.hipHeightCm)
+            MeasurementRow("Hip height in the squat", profile.squatHipCm)
             MeasurementRow("Knuckle height", profile.knuckleHeightCm)
             MeasurementRow("Shoulder height", profile.shoulderHeightCm)
             MeasurementRow("Upper arm", profile.upperArmCm)

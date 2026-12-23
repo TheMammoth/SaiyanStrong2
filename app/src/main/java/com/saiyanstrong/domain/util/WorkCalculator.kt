@@ -58,10 +58,14 @@ object WorkCalculator {
             RomFormula.CURL -> profile.curlRangeCm
             // Thighs level at the bottom: the hips drop one thigh length, plus a little for the shins (about 30°)
             // and the torso (about 35°) leaning forward.
-            RomFormula.SQUAT -> {
+            RomFormula.SQUAT, RomFormula.SQUAT_LEVEL -> {
                 val thigh = profile.thighCm; val torso = profile.torsoCm; val knee = profile.kneeHeightCm
+                val hip = profile.hipHeightCm
+                val bottom = profile.squatHipCm.takeIf { mechanics.romFormula == RomFormula.SQUAT }
                 estimated = true
-                if (thigh != null && torso != null && knee != null) thigh + 0.12 * knee + 0.18 * torso else null
+                // The user's own depth when measured: how far the hips really drop.
+                if (hip != null && bottom != null && torso != null) hip - bottom + 0.18 * torso
+                else if (thigh != null && torso != null && knee != null) thigh + 0.12 * knee + 0.18 * torso else null
             }
             // Front thigh level, shin and torso upright.
             RomFormula.LUNGE -> { estimated = true; profile.thighCm }

@@ -4118,6 +4118,13 @@ _(Claude Code appends here after each completed task)_
   tab screens must NOT add `statusBarsPadding()` (removed from Body, Weekly work, Recaps, Recap); the Workout
   tab label is no longer cut off. Tests written, NOT run. Build only verified. versionCode 131, versionName 0.97.0.
 
+- [x] Squat depth (v0.98.0). Optional body measurement "hip height in the squat" (floor to the bony hip point
+  at the bottom), asked only when hip height is filled in. Room v19 (`MIGRATION_18_19`: body_profiles
+  squat_hip_cm, nullable; in backups). SQUAT formula = hip − squat hip + 0.18 × torso when measured, else the
+  thighs-level formula; sumo and box squat use the new `SQUAT_LEVEL` (never the measured depth). Shoulder and
+  hip steps say "bone, not muscle/glute". Tests written, NOT run. Build only verified. versionCode 132,
+  versionName 0.98.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

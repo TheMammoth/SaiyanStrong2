@@ -18,5 +18,6 @@ data class BodyProfileEntity(
     @ColumnInfo(name = "knee_height_cm") val kneeHeightCm: Double? = null,
     @ColumnInfo(name = "hip_height_cm") val hipHeightCm: Double? = null,
     @ColumnInfo(name = "calf_range_cm") val calfRangeCm: Double? = null,
-    @ColumnInfo(name = "curl_range_cm") val curlRangeCm: Double? = null
+    @ColumnInfo(name = "curl_range_cm") val curlRangeCm: Double? = null,
+    @ColumnInfo(name = "squat_hip_cm") val squatHipCm: Double? = null
 )

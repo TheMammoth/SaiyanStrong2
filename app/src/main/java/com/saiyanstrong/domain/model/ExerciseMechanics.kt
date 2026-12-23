@@ -18,9 +18,9 @@ enum class MechanicsType { DYNAMIC, ISOMETRIC, CARRY }
 @Serializable
 enum class LoadMode { TOTAL, PER_HAND, PER_SIDE, BODYWEIGHT_PLUS }
 
-/** Body-profile formula for ROM, where one is reliable. */
+/** Body-profile formula for ROM, where one is reliable. SQUAT_LEVEL: depth is set by the box or stance, not by [BodyProfile.squatHipCm]. */
 @Serializable
-enum class RomFormula { KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT, LUNGE, HINGE, CALF, CURL }
+enum class RomFormula { KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT, SQUAT_LEVEL, LUNGE, HINGE, CALF, CURL }
 
 /** Finer muscle list for hard sets per muscle. */
 @Serializable
@@ -72,7 +72,9 @@ data class BodyProfile(
     /** Heel height at the top of a calf raise minus the deepest stretch (ankle mobility included). */
     val calfRangeCm: Double? = null,
     /** Knuckle height fully curled minus hanging (arm size included). */
-    val curlRangeCm: Double? = null
+    val curlRangeCm: Double? = null,
+    /** Floor to the hip point at the bottom of the user's squat. */
+    val squatHipCm: Double? = null
 ) {
     val thighCm: Double? get() = if (hipHeightCm != null && kneeHeightCm != null) hipHeightCm - kneeHeightCm else null
     val torsoCm: Double? get() = if (shoulderHeightCm != null && hipHeightCm != null) shoulderHeightCm - hipHeightCm else null

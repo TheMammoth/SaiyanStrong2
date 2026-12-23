@@ -6,6 +6,8 @@ enum class BodyField(val label: String, val unit: String, val min: Double, val m
     BODYWEIGHT("Bodyweight", "kg", 30.0, 250.0, required = true),
     KNEE_HEIGHT("Knee height", "cm", 35.0, 70.0, required = false),
     HIP_HEIGHT("Hip height", "cm", 65.0, 125.0, required = false),
+    /** Only asked when the hip height is filled in. */
+    SQUAT_HIP("Squat depth", "cm", 15.0, 85.0, required = false),
     KNUCKLE_HEIGHT("Knuckle height", "cm", 50.0, 110.0, required = false),
     SHOULDER_HEIGHT("Shoulder height", "cm", 100.0, 200.0, required = false),
     UPPER_ARM("Upper arm", "cm", 20.0, 50.0, required = false),
@@ -23,6 +25,7 @@ object BodyMeasurementValidator {
     private const val SHOULDER_MIN_SHARE = 0.76
     private const val SHOULDER_MAX_SHARE = 0.88
     private const val MIN_THIGH_CM = 20.0
+    private const val MIN_SQUAT_DROP_CM = 20.0
     private const val MIN_TORSO_CM = 25.0
 
     /** Accepts "." or "," as the decimal mark; null when the text is not a number. */
@@ -46,6 +49,11 @@ object BodyMeasurementValidator {
         return when (field) {
             BodyField.HIP_HEIGHT -> when {
                 knee != null && value - knee < MIN_THIGH_CM -> "Hip height should be at least ${fmt(MIN_THIGH_CM)} cm above your knee height."
+                else -> null
+            }
+            BodyField.SQUAT_HIP -> when {
+                hip != null && hip - value < MIN_SQUAT_DROP_CM ->
+                    "This is your hip height at the bottom, so it should be at least ${fmt(MIN_SQUAT_DROP_CM)} cm below your standing hip height."
                 else -> null
             }
             BodyField.KNUCKLE_HEIGHT -> when {

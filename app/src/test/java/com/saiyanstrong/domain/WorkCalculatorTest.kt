@@ -78,6 +78,9 @@ class WorkCalculatorTest {
         assertEquals(39.6, rom(RomFormula.HINGE).romCm, 1e-9)
         assertEquals(7.98, rom(RomFormula.CALF).romCm, 1e-9)
         assertTrue(rom(RomFormula.CALF).estimated)
+        val deep = p.copy(squatHipCm = 40.0)
+        assertEquals(55.0 + 9.9, rom(RomFormula.SQUAT, deep).romCm, 1e-9)
+        assertEquals(60.9, rom(RomFormula.SQUAT_LEVEL, deep).romCm, 1e-9)                     // the box sets the depth
         val measured = p.copy(calfRangeCm = 13.0, curlRangeCm = 50.0)
         assertEquals(RomResult(13.0, RomSource.BODY, false), rom(RomFormula.CALF, measured))
         assertEquals(RomResult(50.0, RomSource.BODY, false), rom(RomFormula.CURL, measured))

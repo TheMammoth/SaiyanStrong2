@@ -276,7 +276,7 @@
  {
   "id": 20,
   "name": "Sumo Squat",
-  "romFormula": "SQUAT",
+  "romFormula": "SQUAT_LEVEL",
   "romFormulaExtraCm": -3,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
@@ -1632,7 +1632,7 @@
  {
   "id": 116,
   "name": "Box Squat",
-  "romFormula": "SQUAT",
+  "romFormula": "SQUAT_LEVEL",
   "romFormulaExtraCm": -3,
   "type": "DYNAMIC",
   "loadMode": "TOTAL",

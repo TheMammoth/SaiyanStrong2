@@ -24,9 +24,10 @@ internal fun BodyField.instruction(): String = when (this) {
     BodyField.HEIGHT -> "Stand barefoot against a wall. Measure from the floor to the top of your head."
     BodyField.BODYWEIGHT -> "Your current bodyweight. It is saved to your bodyweight log."
     BodyField.KNEE_HEIGHT -> "Stand tall. Measure from the floor to the middle of your knee joint, on the outside of the leg."
-    BodyField.HIP_HEIGHT -> "Find the bony point on the side of your hip: it moves when you turn your leg in and out. Measure from the floor to it."
+    BodyField.HIP_HEIGHT -> "Find the bony point on the side of your hip: it moves when you turn your leg in and out. Measure from the floor to it. Bone, not glute."
+    BodyField.SQUAT_HIP -> "Hold the bottom of your squat at your usual depth, with a light bar or none. Have someone measure from the floor to the same bony hip point."
     BodyField.KNUCKLE_HEIGHT -> "Stand tall, arms relaxed at your sides. Measure from the floor to your middle knuckle."
-    BodyField.SHOULDER_HEIGHT -> "Measure from the floor to the bony point on top of your shoulder."
+    BodyField.SHOULDER_HEIGHT -> "Measure from the floor to the hard bony point on top of your shoulder, at the outer edge. Bone, not muscle."
     BodyField.UPPER_ARM -> "Arm hanging. Measure from the shoulder point to the bony point on the outside of the elbow."
     BodyField.FOREARM -> "Measure from the elbow point to the crease of your wrist."
     BodyField.CALF_RANGE -> "Stand with the balls of your feet on a step. Measure floor to heel in your deepest stretch, then again " +
@@ -89,11 +90,12 @@ class BodyMeasurementsViewModel @Inject constructor(
                 p.kneeHeightCm?.let { put(BodyField.KNEE_HEIGHT, fmt(it)) }
                 p.hipHeightCm?.let { put(BodyField.HIP_HEIGHT, fmt(it)) }
                 p.calfRangeCm?.let { put(BodyField.CALF_RANGE, fmt(it)) }
+                p.squatHipCm?.let { put(BodyField.SQUAT_HIP, fmt(it)) }
                 p.curlRangeCm?.let { put(BodyField.CURL_RANGE, fmt(it)) }
             }
         }
         val steps = BodyField.entries.filter {
-            it != BodyField.FOOT_LEVER && (it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null)
+            it != BodyField.FOOT_LEVER && it != BodyField.SQUAT_HIP && (it != BodyField.BODYWEIGHT || state.latestBodyweightKg == null)
         }
         _uiState.update { it.copy(steps = steps, stepIndex = 0, texts = texts, error = null) }
     }
@@ -137,18 +139,21 @@ class BodyMeasurementsViewModel @Inject constructor(
                 return
             }
         }
-        if (field == BodyField.CALF_RANGE) {
-            // The foot lever is only a stand-in for a skipped calf range.
-            steps = steps - BodyField.FOOT_LEVER
-            if (texts[field].isNullOrBlank()) {
-                steps = steps.take(state.stepIndex + 1) + BodyField.FOOT_LEVER + steps.drop(state.stepIndex + 1)
-            }
-        }
+        val isBlank = texts[field].isNullOrBlank()
+        // The foot lever is only a stand-in for a skipped calf range; squat depth needs the hip height.
+        if (field == BodyField.CALF_RANGE) steps = steps.withFollowUp(field, BodyField.FOOT_LEVER, show = isBlank)
+        if (field == BodyField.HIP_HEIGHT) steps = steps.withFollowUp(field, BodyField.SQUAT_HIP, show = !isBlank)
         if (state.stepIndex < steps.lastIndex) {
             _uiState.update { it.copy(steps = steps, texts = texts, stepIndex = it.stepIndex + 1, error = null) }
         } else {
             save(texts)
         }
+    }
+
+    private fun List<BodyField>.withFollowUp(after: BodyField, step: BodyField, show: Boolean): List<BodyField> {
+        val rest = this - step
+        val index = rest.indexOf(after) + 1
+        return if (show) rest.take(index) + step + rest.drop(index) else rest
     }
 
     private fun save(texts: Map<BodyField, String>) {
@@ -165,7 +170,8 @@ class BodyMeasurementsViewModel @Inject constructor(
             kneeHeightCm = values[BodyField.KNEE_HEIGHT],
             hipHeightCm = values[BodyField.HIP_HEIGHT],
             calfRangeCm = values[BodyField.CALF_RANGE],
-            curlRangeCm = values[BodyField.CURL_RANGE]
+            curlRangeCm = values[BodyField.CURL_RANGE],
+            squatHipCm = values[BodyField.SQUAT_HIP]
         )
         viewModelScope.launch {
             values[BodyField.BODYWEIGHT]?.let { userRepository.logBodyWeight(it) }
