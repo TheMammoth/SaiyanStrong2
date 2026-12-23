@@ -79,7 +79,8 @@ internal fun LiftStyleCard(
     ArmorCard {
         Text("Styles", style = SaiyanType.Heading, color = TextHigh)
         Text(
-            "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it.",
+            "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
+                "Pick a style at the top of the screen to measure its range of motion.",
             style = SaiyanType.Small, color = TextMuted
         )
         Spacer(Modifier.height(8.dp))
@@ -191,7 +192,7 @@ private fun StyleEditorSheet(
                 }
             }
             Text(
-                "Everything except the name is optional. These settings don't change your work (kJ) yet.",
+                "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
                 style = SaiyanType.Small, color = TextMuted
             )
             error?.let { Text(it, style = SaiyanType.Small, color = Danger) }

@@ -47,6 +47,24 @@ data class LiftStyle(
             return styles.firstOrNull { it.role == role && !it.archived }
         }
 
+        /** Style choices for a filmed set: picked by rep count, or none. */
+        const val AUTO_ID = -1L
+        const val NONE_ID = 0L
+
+        /**
+         * The styles that share measurements with [styleId]: itself and those with exactly the same settings.
+         * An own style nobody set up yet ("High bar" without a bar position) shares with nothing. Null (no
+         * style) only goes with null.
+         */
+        fun sameSetupIds(styles: List<LiftStyle>, styleId: Long?): Set<Long?> {
+            val style = styles.firstOrNull { it.id == styleId } ?: return setOf(styleId)
+            fun LiftStyle.isSetUp() = role != StyleRole.CUSTOM || settings() != LiftStyle(exerciseId = exerciseId, name = "")
+            if (!style.isSetUp()) return setOf(style.id)
+            return styles.filter { it.isSetUp() && it.settings() == style.settings() }.map { it.id }.toSet()
+        }
+
+        private fun LiftStyle.settings() = copy(id = 0, name = "", role = StyleRole.CUSTOM, archived = false)
+
         /** Why [name] can't be used, or null when it's fine. [others] = the lift's other styles. */
         fun nameError(name: String, others: List<LiftStyle>): String? {
             val clean = name.trim()

@@ -29,13 +29,16 @@ class GetSpeedBasedE1rmUseCase @Inject constructor(
     private val barPathRepository: BarPathRepository,
     private val userRepository: UserRepository,
 ) {
-    suspend fun execute(exerciseId: Int, exerciseName: String, nowMs: Long = System.currentTimeMillis()): SpeedBasedE1rm? {
+    /** [styleIds] = the styles whose sets count (sets done differently aren't comparable); null = all sets. */
+    suspend fun execute(
+        exerciseId: Int, exerciseName: String, styleIds: Set<Long?>?, nowMs: Long = System.currentTimeMillis()
+    ): SpeedBasedE1rm? {
         val lift = MvtLift.of(exerciseName) ?: return null
         val setting = userRepository.getMvtSettings().first()[lift]
-        val learned = if (setting?.learn == true) barPathRepository.getRpe10SingleVelocities(exerciseId) else emptyList()
+        val learned = if (setting?.learn == true) barPathRepository.getRpe10SingleVelocities(exerciseId, styleIds) else emptyList()
         val learnedMvt = LoadVelocityProfile.learnedMvt(learned)
         val mvt = learnedMvt ?: setting?.mvtMs ?: lift.defaultMvtMs
-        val points = barPathRepository.getLoadVelocityPoints(exerciseId, nowMs - WINDOW_MS)
+        val points = barPathRepository.getLoadVelocityPoints(exerciseId, nowMs - WINDOW_MS, styleIds)
         return SpeedBasedE1rm(
             lift = lift, points = points, result = LoadVelocityProfile.estimate(points, mvt), mvtMs = mvt,
             learnedFromSingles = if (learnedMvt != null) learned.size else 0,

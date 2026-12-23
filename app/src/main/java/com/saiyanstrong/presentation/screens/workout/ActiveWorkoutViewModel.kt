@@ -312,7 +312,11 @@ class ActiveWorkoutViewModel @Inject constructor(
         val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
         val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
         val reps = parts.getOrNull(2)?.toIntOrNull()?.takeIf { it > 0 } ?: return
-        updateSet(exerciseId, setIndex) { it.copy(reps = reps, volumeKg = it.weightKg * reps) }
+        val state = _uiState.value
+        updateSet(exerciseId, setIndex) {
+            val automatic = it.styleId == styleFor(state, exerciseId, it.reps)
+            it.copy(reps = reps, volumeKg = it.weightKg * reps, styleId = if (automatic) styleFor(state, exerciseId, reps) else it.styleId)
+        }
     }
 
     private fun updateSet(exerciseId: Int, setIndex: Int, change: (SetLog) -> SetLog) {

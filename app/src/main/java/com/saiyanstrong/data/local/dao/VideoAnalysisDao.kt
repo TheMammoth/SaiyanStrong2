@@ -68,27 +68,20 @@ interface VideoAnalysisDao {
     /** Load-velocity points of [exerciseId] since [sinceMs]: weight + the stored (fastest) rep's mean
      * velocity, Measured/Estimated analyses with a weight only. */
     @Query(
-        "SELECT va.mass_kg AS loadKg, MAX(m.mean_concentric_velocity_ms) AS velocityMs FROM video_analyses va " +
-            "JOIN bar_path_metrics m ON m.analysis_id = va.id WHERE va.exercise_id = :exerciseId " +
+        "SELECT va.mass_kg AS loadKg, MAX(m.mean_concentric_velocity_ms) AS velocityMs, s.style_id AS styleId, " +
+            "(va.set_log_id IS NULL AND va.is_gallery = 0) AS pending FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id LEFT JOIN set_logs s ON s.id = va.set_log_id WHERE va.exercise_id = :exerciseId " +
             "AND va.created_at_ms >= :sinceMs AND va.confidence_level IN ('GREEN', 'AMBER') AND va.mass_kg > 0 " +
             "GROUP BY va.id"
     )
     suspend fun getLoadVelocityRows(exerciseId: Int, sinceMs: Long): List<LoadVelocityRow>
 
-    /** ROM (cm) of the newest [limit] Measured/Estimated analyses of [exerciseId], newest first (workout
+    /** ROM (cm) of every Measured/Estimated analysis with the style of its set, newest first (workout
      * analyses still waiting for their set left out). */
     @Query(
-        "SELECT MAX(m.range_of_motion_cm) FROM video_analyses va JOIN bar_path_metrics m ON m.analysis_id = va.id " +
-            "WHERE va.exercise_id = :exerciseId AND va.confidence_level IN ('GREEN', 'AMBER') " +
-            "AND (va.set_log_id IS NOT NULL OR va.is_gallery = 1) AND m.range_of_motion_cm > 0 " +
-            "GROUP BY va.id ORDER BY va.created_at_ms DESC LIMIT :limit"
-    )
-    fun getRecentRomsCm(exerciseId: Int, limit: Int): Flow<List<Double>>
-
-    /** Same as [getRecentRomsCm] for every exercise, newest first. */
-    @Query(
-        "SELECT va.exercise_id AS exerciseId, MAX(m.range_of_motion_cm) AS romCm FROM video_analyses va " +
-            "JOIN bar_path_metrics m ON m.analysis_id = va.id WHERE va.confidence_level IN ('GREEN', 'AMBER') " +
+        "SELECT va.exercise_id AS exerciseId, s.style_id AS styleId, va.created_at_ms AS createdAtMs, " +
+            "MAX(m.range_of_motion_cm) AS romCm FROM video_analyses va " +
+            "JOIN bar_path_metrics m ON m.analysis_id = va.id LEFT JOIN set_logs s ON s.id = va.set_log_id WHERE va.confidence_level IN ('GREEN', 'AMBER') " +
             "AND (va.set_log_id IS NOT NULL OR va.is_gallery = 1) AND m.range_of_motion_cm > 0 " +
             "GROUP BY va.id ORDER BY va.created_at_ms DESC"
     )
@@ -106,27 +99,34 @@ interface VideoAnalysisDao {
 
     /** Mean velocities of analysed singles of [exerciseId] logged at RPE 10 ("Learn my MVT"). */
     @Query(
-        "SELECT MAX(m.mean_concentric_velocity_ms) FROM video_analyses va " +
+        "SELECT MAX(m.mean_concentric_velocity_ms) AS velocityMs, s.style_id AS styleId FROM video_analyses va " +
             "JOIN bar_path_metrics m ON m.analysis_id = va.id JOIN set_logs s ON s.id = va.set_log_id " +
             "WHERE va.exercise_id = :exerciseId AND s.reps = 1 AND s.rpe >= 10 GROUP BY va.id"
     )
-    suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double>
+    suspend fun getRpe10SingleVelocities(exerciseId: Int): List<SingleVelocityRow>
 
-    /** The newest analysis of [exerciseId] before [beforeMs] with a weight in [minKg]..[maxKg] and a
+    /** Analyses of [exerciseId], newest first, before [beforeMs] with a weight in [minKg]..[maxKg] and a
      * stored rep-1 speed ("vs last time"). */
     @Query(
-        "SELECT * FROM video_analyses WHERE exercise_id = :exerciseId AND id != :excludeId " +
-            "AND rep1_mean_velocity_ms IS NOT NULL AND mass_kg BETWEEN :minKg AND :maxKg " +
-            "AND created_at_ms < :beforeMs ORDER BY created_at_ms DESC LIMIT 1"
+        "SELECT va.rep1_mean_velocity_ms AS rep1MeanVelocityMs, va.created_at_ms AS createdAtMs, s.style_id AS styleId, " +
+            "(va.set_log_id IS NULL AND va.is_gallery = 0) AS pending FROM video_analyses va " +
+            "LEFT JOIN set_logs s ON s.id = va.set_log_id WHERE va.exercise_id = :exerciseId AND va.id != :excludeId " +
+            "AND va.rep1_mean_velocity_ms IS NOT NULL AND va.mass_kg BETWEEN :minKg AND :maxKg " +
+            "AND va.created_at_ms < :beforeMs ORDER BY va.created_at_ms DESC"
     )
-    suspend fun getPreviousSameWeight(exerciseId: Int, minKg: Double, maxKg: Double, excludeId: Long, beforeMs: Long): VideoAnalysisEntity?
+    suspend fun getPreviousSameWeight(exerciseId: Int, minKg: Double, maxKg: Double, excludeId: Long, beforeMs: Long): List<PreviousSpeedRow>
 }
 
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)
 
-data class ExerciseRomRow(val exerciseId: Int, val romCm: Double)
+data class ExerciseRomRow(val exerciseId: Int, val styleId: Long?, val createdAtMs: Long, val romCm: Double)
 
-data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double)
+/** [pending] = recorded in a workout that isn't finished, so its set (and style) isn't known yet. */
+data class LoadVelocityRow(val loadKg: Double, val velocityMs: Double, val styleId: Long?, val pending: Boolean)
+
+data class SingleVelocityRow(val velocityMs: Double, val styleId: Long?)
+
+data class PreviousSpeedRow(val rep1MeanVelocityMs: Double, val createdAtMs: Long, val styleId: Long?, val pending: Boolean)
 
 data class RecapAnalysisRow(
     val createdAtMs: Long, val exerciseId: Int, val massKg: Double?, val velocityLoss: Double?,

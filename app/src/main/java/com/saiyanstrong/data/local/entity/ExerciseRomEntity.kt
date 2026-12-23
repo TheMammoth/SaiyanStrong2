@@ -2,13 +2,14 @@ package com.saiyanstrong.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-/** A range of motion the user measured by hand (DB v17). One row per exercise; measuring again replaces it.
+/** A range of motion the user measured by hand (DB v17). One row per exercise and
+ * style (v21; style 0 = the lift's normal ROM); measuring again replaces it.
  * Video ROMs are not stored here, they come from the saved analyses. */
-@Entity(tableName = "exercise_roms")
+@Entity(tableName = "exercise_roms", primaryKeys = ["exercise_id", "style_id"])
 data class ExerciseRomEntity(
-    @PrimaryKey @ColumnInfo(name = "exercise_id") val exerciseId: Int,
+    @ColumnInfo(name = "exercise_id") val exerciseId: Int,
+    @ColumnInfo(name = "style_id") val styleId: Long,
     @ColumnInfo(name = "rom_cm") val romCm: Double,
     /** [com.saiyanstrong.domain.model.RomSource] name; always TAPE for now. */
     @ColumnInfo(name = "source") val source: String,

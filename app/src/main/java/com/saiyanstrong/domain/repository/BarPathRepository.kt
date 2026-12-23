@@ -22,12 +22,15 @@ interface BarPathRepository {
     fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
     /** Saved, reopenable analyses of [exerciseId] for Duo mode, newest first. */
     fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>>
-    /** The last analysed set of [exerciseId] at [massKg] (±2.5 kg) before [beforeMs], not [excludeId]. */
-    suspend fun getPreviousSameWeight(exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long): com.saiyanstrong.domain.model.PreviousSetSpeed?
+    /** The last analysed set of [exerciseId] at [massKg] (±2.5 kg) before [beforeMs], not [excludeId]. Here and
+     * below, [styleIds] keeps only sets with one of these styles (null in the set = no style); null = all. */
+    suspend fun getPreviousSameWeight(
+        exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long, styleIds: Set<Long?>?
+    ): com.saiyanstrong.domain.model.PreviousSetSpeed?
     /** (weight, fastest rep mean velocity) per Measured/Estimated analysis of [exerciseId] since [sinceMs]. */
-    suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long): List<com.saiyanstrong.domain.util.LoadVelocityPoint>
+    suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long, styleIds: Set<Long?>?): List<com.saiyanstrong.domain.util.LoadVelocityPoint>
     /** Mean velocities of analysed RPE-10 singles of [exerciseId]. */
-    suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double>
+    suspend fun getRpe10SingleVelocities(exerciseId: Int, styleIds: Set<Long?>?): List<Double>
     /** Saved analyses for the recaps (exercise names filled in). */
     suspend fun getRecapAnalyses(): List<com.saiyanstrong.domain.model.RecapAnalysis>
     suspend fun deleteVideoAnalysis(id: Long)

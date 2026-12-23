@@ -88,7 +88,19 @@ data class RomResult(val romCm: Double, val source: RomSource, val estimated: Bo
 data class TapeRom(val romCm: Double, val measuredAtMs: Long)
 
 /** An exercise's current range of motion plus what it was picked from. [result] is null without a height. */
-data class ExerciseRom(val mechanics: ExerciseMechanics, val result: RomResult?, val tape: TapeRom?, val videoCount: Int)
+data class ExerciseRom(
+    val mechanics: ExerciseMechanics,
+    val result: RomResult?,
+    val tape: TapeRom?,
+    val videoCount: Int,
+    /** A style without its own number: this is the lift's normal one. */
+    val fromNormal: Boolean = false,
+    /** Calculated from the style's own hip height at the bottom. */
+    val fromStyleDepth: Boolean = false
+)
+
+/** One measured range of motion (tape or video). [styleId] null = measured without a style. */
+data class MeasuredRom(val exerciseId: Int, val styleId: Long?, val romCm: Double, val atMs: Long)
 
 /** Work of one set. [joules] is null when it can't be computed; [missing] says why. */
 data class WorkResult(val joules: Double?, val estimated: Boolean, val missing: WorkMissing? = null) {

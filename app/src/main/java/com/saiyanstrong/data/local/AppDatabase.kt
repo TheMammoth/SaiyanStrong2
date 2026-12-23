@@ -263,6 +263,23 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
     }
 }
 
+/** Tape measurements per style: the table is rebuilt with a style column (0 = no style), every row copied. */
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `exercise_roms_new` (`exercise_id` INTEGER NOT NULL, `style_id` INTEGER NOT NULL, " +
+                "`rom_cm` REAL NOT NULL, `source` TEXT NOT NULL, `measured_at_ms` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`exercise_id`, `style_id`))"
+        )
+        database.execSQL(
+            "INSERT INTO `exercise_roms_new` (`exercise_id`, `style_id`, `rom_cm`, `source`, `measured_at_ms`) " +
+                "SELECT `exercise_id`, 0, `rom_cm`, `source`, `measured_at_ms` FROM `exercise_roms`"
+        )
+        database.execSQL("DROP TABLE `exercise_roms`")
+        database.execSQL("ALTER TABLE `exercise_roms_new` RENAME TO `exercise_roms`")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -279,7 +296,7 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
         ExerciseRomEntity::class,
         com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

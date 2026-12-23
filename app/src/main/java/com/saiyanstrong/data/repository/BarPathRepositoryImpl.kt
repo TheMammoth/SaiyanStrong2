@@ -86,18 +86,24 @@ class BarPathRepositoryImpl @Inject constructor(
         }
 
     override suspend fun getPreviousSameWeight(
-        exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long,
+        exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long, styleIds: Set<Long?>?,
     ): com.saiyanstrong.domain.model.PreviousSetSpeed? {
         val tol = com.saiyanstrong.domain.util.SAME_WEIGHT_TOLERANCE_KG
-        val e = videoAnalysisDao.getPreviousSameWeight(exerciseId, massKg - tol, massKg + tol, excludeId, beforeMs) ?: return null
-        val v = e.rep1MeanVelocityMs ?: return null
-        return com.saiyanstrong.domain.model.PreviousSetSpeed(v, e.createdAtMs)
+        return videoAnalysisDao.getPreviousSameWeight(exerciseId, massKg - tol, massKg + tol, excludeId, beforeMs)
+            .firstOrNull { styleIds == null || (!it.pending && it.styleId in styleIds) }
+            ?.let { com.saiyanstrong.domain.model.PreviousSetSpeed(it.rep1MeanVelocityMs, it.createdAtMs) }
     }
 
-    override suspend fun getLoadVelocityPoints(exerciseId: Int, sinceMs: Long): List<com.saiyanstrong.domain.util.LoadVelocityPoint> =
-        videoAnalysisDao.getLoadVelocityRows(exerciseId, sinceMs).map { com.saiyanstrong.domain.util.LoadVelocityPoint(it.loadKg, it.velocityMs) }
+    override suspend fun getLoadVelocityPoints(
+        exerciseId: Int, sinceMs: Long, styleIds: Set<Long?>?,
+    ): List<com.saiyanstrong.domain.util.LoadVelocityPoint> =
+        videoAnalysisDao.getLoadVelocityRows(exerciseId, sinceMs)
+            .filter { styleIds == null || (!it.pending && it.styleId in styleIds) }
+            .map { com.saiyanstrong.domain.util.LoadVelocityPoint(it.loadKg, it.velocityMs) }
 
-    override suspend fun getRpe10SingleVelocities(exerciseId: Int): List<Double> = videoAnalysisDao.getRpe10SingleVelocities(exerciseId)
+    override suspend fun getRpe10SingleVelocities(exerciseId: Int, styleIds: Set<Long?>?): List<Double> =
+        videoAnalysisDao.getRpe10SingleVelocities(exerciseId)
+            .filter { styleIds == null || it.styleId in styleIds }.map { it.velocityMs }
 
     override suspend fun getRecapAnalyses(): List<com.saiyanstrong.domain.model.RecapAnalysis> {
         val names = exerciseDao.getAll().first().associate { it.id to it.name }

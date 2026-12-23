@@ -18,11 +18,13 @@ import kotlin.math.abs
 data class WorkContext(
     val mechanics: Map<Int, ExerciseMechanics>,
     val roms: Map<Int, RomResult>,
-    val bodyweights: List<BodyWeightLog>
+    val bodyweights: List<BodyWeightLog>,
+    /** Style id → its ROM. */
+    val styleRoms: Map<Long, RomResult> = emptyMap()
 ) {
     fun workFor(exerciseId: Int, set: SetLog): WorkResult {
         val m = mechanics[exerciseId] ?: return WorkResult(null, estimated = false, missing = WorkMissing.NO_ROM)
-        return WorkCalculator.workForSet(set, m, bodyweightAt(set.timestampMs), roms[exerciseId])
+        return WorkCalculator.workForSet(set, m, bodyweightAt(set.timestampMs), styleRoms[set.styleId] ?: roms[exerciseId])
     }
 
     /** The bodyweight logged closest to [timeMs]. */

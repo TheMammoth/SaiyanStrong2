@@ -21,26 +21,27 @@ sealed class Screen(val route: String) {
     data object Settings  : Screen("settings")
     data object CoachSettings : Screen("coach_settings")
     data object BodyMeasurements : Screen("body_measurements")
+    data object RomList : Screen("rom_list")
     data object CoachDashboard : Screen("coach_dashboard")
     data object AthleteDetail : Screen("athlete/{athleteId}") {
         fun createRoute(athleteId: String) = "athlete/$athleteId"
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}"
     ) {
         /** From a set in the active workout (not saved yet — identified by its index). */
-        fun createWorkoutRoute(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String) =
+        fun createWorkoutRoute(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
-                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1"
+                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}"
 
         /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
         fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =
             "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId&duo=$openDuo"
 
-        /** Standalone, from the Home card — no set, no weight known yet. */
-        fun createStandaloneRoute(exerciseId: Int) =
-            "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=-1"
+        /** Standalone — no set, no weight known yet. [styleId] = a style, 0 = none, -1 = by rep count. */
+        fun createStandaloneRoute(exerciseId: Int, styleId: Long = -1L) =
+            "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=-1&styleId=$styleId"
     }
 
     /** Duo mode: clip A comes from the result screen; [analysisB] -1 = the same clip (rep vs rep),

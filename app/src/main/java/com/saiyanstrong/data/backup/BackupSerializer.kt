@@ -59,7 +59,7 @@ class BackupSerializer @Inject constructor(
         barPathMetrics = barPathMetricsDao.getAll().first().map { it.toDto() },
         videoAnalyses = videoAnalysisDao.getAll().first().map { it.toDto() },
         bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() },
-        exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs) },
+        exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs, it.styleId) },
         liftStyles = liftStyleDao.getAll().first().map {
             LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived)
         }
@@ -100,7 +100,7 @@ class BackupSerializer @Inject constructor(
             )
             exerciseRomDao.insertAll(
                 payload.exerciseRoms.map {
-                    com.saiyanstrong.data.local.entity.ExerciseRomEntity(it.exerciseId, it.romCm, it.source, it.measuredAtMs)
+                    com.saiyanstrong.data.local.entity.ExerciseRomEntity(it.exerciseId, it.styleId, it.romCm, it.source, it.measuredAtMs)
                 }
             )
 

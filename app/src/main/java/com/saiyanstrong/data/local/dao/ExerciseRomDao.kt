@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseRomDao {
-    @Query("SELECT * FROM exercise_roms WHERE exercise_id = :exerciseId")
-    fun getForExercise(exerciseId: Int): Flow<ExerciseRomEntity?>
-
     @Query("SELECT * FROM exercise_roms")
     fun getAll(): Flow<List<ExerciseRomEntity>>
 
@@ -21,8 +18,8 @@ interface ExerciseRomDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(roms: List<ExerciseRomEntity>)
 
-    @Query("DELETE FROM exercise_roms WHERE exercise_id = :exerciseId")
-    suspend fun deleteForExercise(exerciseId: Int)
+    @Query("DELETE FROM exercise_roms WHERE exercise_id = :exerciseId AND style_id IN (:styleIds)")
+    suspend fun delete(exerciseId: Int, styleIds: List<Long>)
 
     @Query("DELETE FROM exercise_roms")
     suspend fun deleteAll()

@@ -16,14 +16,11 @@ class CreateVideoAnalysisSetUseCase @Inject constructor(
     private val exerciseRepository: ExerciseRepository,
     private val sessionRepository: SessionRepository,
     private val completeSessionUseCase: CompleteSessionUseCase,
-    private val liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
 ) {
     /** Returns the new set's id, or null when the exercise doesn't exist. */
-    suspend fun execute(exerciseId: Int, weightKg: Double, reps: Int, setType: SetType, dateMs: Long): Long? {
+    suspend fun execute(exerciseId: Int, weightKg: Double, reps: Int, setType: SetType, styleId: Long?, dateMs: Long): Long? {
         val exercise = exerciseRepository.getExerciseById(exerciseId).first() ?: return null
-        val styles = liftStyleRepository.getAll().first()[exerciseId].orEmpty()
-        val set = SetLog(setNumber = 1, weightKg = weightKg, reps = reps.coerceAtLeast(1), timestampMs = dateMs, setType = setType,
-            styleId = com.saiyanstrong.domain.model.LiftStyle.forReps(styles, reps.coerceAtLeast(1))?.id)
+        val set = SetLog(setNumber = 1, weightKg = weightKg, reps = reps.coerceAtLeast(1), timestampMs = dateMs, setType = setType, styleId = styleId)
         val session = completeSessionUseCase.execute(
             dateMs = dateMs,
             durationMs = 0L,

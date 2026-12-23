@@ -4136,6 +4136,18 @@ _(Claude Code appends here after each completed task)_
   (ROM per style, bar speed per style, ROM list). Tests written, NOT run: LiftStyleTest (2). Build only
   verified. versionCode 133, versionName 0.99.0.
 
+- [x] Lift styles B1b (v0.100.0; SPEC.md): ROM and bar speed per style. Pure `domain/util/RomBook` is the one place
+  that picks a ROM: `romFor(exerciseId, styleId)` = the style's video → its tape → its own squat depth
+  (`WorkCalculator.depthRom`) → the lift's normal ROM ("≈", `fromNormal`). Normal ROM = measurements without a
+  style only. `LiftStyle.sameSetupIds`: styles with identical settings share ROM and speed data; an own style
+  without settings shares with nothing. `GetRomBookUseCase` feeds `GetExerciseRomUseCase`, `GetWorkContextUseCase`
+  (`WorkContext.styleRoms`) and the new `RomListScreen` (Settings → Range of motion, route `rom_list`). An
+  analysis has the style of its linked set (join, no column). Speed-based 1RM and "vs last time" compare only the
+  same setup (under All: sets without a style; unfinished-workout analyses are left out for these lifts). Gallery
+  videos: style chips on the confirm screen (By reps / style / No style), route arg `styleId` (-1 / id / 0).
+  Room v21 (`MIGRATION_20_21`): `exercise_roms` rebuilt with PK (exercise_id, style_id), 0 = no style, rows
+  copied. Tests written, NOT run: RomBookTest (4). Build only verified. versionCode 134, versionName 0.100.0.
+
 ## Next session — VBT open items (as of 2026-12-20)
 
 - Released as v0.74.0 (pushed). Supabase deploy for the Coach summary still owed.

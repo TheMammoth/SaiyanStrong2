@@ -26,6 +26,7 @@ import com.saiyanstrong.domain.util.LoadVelocityPoint
 import com.saiyanstrong.domain.util.ProfileResult
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextMuted
 import kotlin.math.max
 import kotlin.math.min
@@ -66,6 +67,7 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
                 )
             }
         }
+        ui.note?.let { Text(it, style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp)) }
         if (data.points.isNotEmpty()) {
             ProfileChart(data.points, result, data.mvtMs, Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp))
         }

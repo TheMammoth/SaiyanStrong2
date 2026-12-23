@@ -127,7 +127,9 @@ data class ExerciseRomDto(
     val exerciseId: Int,
     val romCm: Double,
     val source: String,
-    val measuredAtMs: Long
+    val measuredAtMs: Long,
+    /** v21+; 0 = no style. */
+    val styleId: Long = 0
 )
 
 @Serializable

@@ -69,6 +69,7 @@ fun SettingsScreen(
     onReplayIntro: () -> Unit = {},
     onManageCoachMode: () -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
+    onOpenRomList: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val checkState by viewModel.checkState.collectAsStateWithLifecycle()
@@ -235,6 +236,9 @@ fun SettingsScreen(
                 SectionHeader("Training")
                 Box(Modifier.clickable { onOpenBodyMeasurements() }) {
                     SettingsRow("Body measurements", bodyProfileLabel, valueColor = NeonGreen)
+                }
+                Box(Modifier.clickable { onOpenRomList() }) {
+                    SettingsRow("Range of motion", "All exercises", valueColor = NeonGreen)
                 }
                 Row(
                     modifier = Modifier

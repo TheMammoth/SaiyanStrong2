@@ -71,6 +71,9 @@ internal fun ExerciseRomCard(
     onRemoveTape: () -> Unit,
     onOpenBodyMeasurements: () -> Unit,
     onOpenCoachUpgrade: () -> Unit,
+    hasStyles: Boolean = false,
+    /** The style this ROM belongs to; null = the lift's normal ROM. */
+    styleName: String? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf<RomSheet?>(null) }
     var showQuotaUpsell by rememberSaveable { mutableStateOf(false) }
@@ -79,15 +82,24 @@ internal fun ExerciseRomCard(
     ArmorCard(onClick = if (result != null) ({ sheet = RomSheet.SOURCE }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Range of motion", style = SaiyanType.Small, color = TextMuted)
+                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Small, color = TextMuted)
                 Text(
-                    result?.let { "${formatCm(it.romCm)} cm" } ?: "—",
+                    result?.let { (if (it.estimated) "≈ " else "") + "${formatCm(it.romCm)} cm" } ?: "—",
                     style = SaiyanType.Number, color = ScouterGreen
                 )
             }
-            if (result != null) SourceBadge(result.source)
+            if (result != null) RomSourceBadge(rom)
         }
         Spacer(Modifier.height(10.dp))
+        val hint = when {
+            rom.fromNormal && result != null -> "$styleName has no measurement yet, so this is the lift's normal number."
+            hasStyles && styleName == null -> "Used for sets without a style. Pick a style at the top to measure it."
+            else -> null
+        }
+        if (hint != null) {
+            Text(hint, style = SaiyanType.Small, color = TextMuted)
+            Spacer(Modifier.height(10.dp))
+        }
         if (result == null) {
             Text(
                 "Add your height to get an estimate, or measure this lift.",
@@ -105,7 +117,7 @@ internal fun ExerciseRomCard(
 
     when (sheet) {
         RomSheet.SOURCE -> RomBottomSheet("Where this comes from", onDismiss = { sheet = null }) {
-            SourceExplanation(rom)
+            SourceExplanation(rom, styleName)
             if (rom.tape != null) {
                 TextButton(onClick = { onRemoveTape(); sheet = null }) {
                     Text("Remove tape measurement", style = SaiyanType.Body, color = Danger)
@@ -147,10 +159,11 @@ internal fun ExerciseRomCard(
 }
 
 @Composable
-private fun SourceBadge(source: RomSource) {
-    val measured = source == RomSource.VIDEO || source == RomSource.TAPE
+internal fun RomSourceBadge(rom: ExerciseRom) {
+    val source = rom.result?.source ?: return
+    val measured = !rom.fromNormal && (source == RomSource.VIDEO || source == RomSource.TAPE)
     Text(
-        source.label,
+        if (rom.fromNormal) "Normal" else source.label,
         style = SaiyanType.Small,
         color = if (measured) LocalSaiyanAccent.current else TextMuted,
         modifier = Modifier.background(ArmorRaised, ChipShape).padding(horizontal = 12.dp, vertical = 6.dp)
@@ -158,11 +171,11 @@ private fun SourceBadge(source: RomSource) {
 }
 
 @Composable
-private fun SourceExplanation(rom: ExerciseRom) {
+private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
     val result = rom.result ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("${formatCm(result.romCm)} cm", style = SaiyanType.Number, color = ScouterGreen)
-        SourceBadge(result.source)
+        Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = SaiyanType.Number, color = ScouterGreen)
+        RomSourceBadge(rom)
     }
     Text(sourceText(rom), style = SaiyanType.Body, color = TextHigh)
     val tape = rom.tape
@@ -173,12 +186,19 @@ private fun SourceExplanation(rom: ExerciseRom) {
         )
     }
     Text(
-        "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise.",
+        if (styleName == null) "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise."
+        else "Order: Video, then Tape, then the style's squat depth, then the lift's normal number. A new number applies to all your past sets with this style.",
         style = SaiyanType.Small, color = TextMuted
     )
 }
 
-private fun sourceText(rom: ExerciseRom): String = when (rom.result?.source) {
+private fun sourceText(rom: ExerciseRom): String = when {
+    rom.fromNormal -> "This style has no measurement of its own, so it uses the lift's normal number. Film or tape it for the real one."
+    rom.fromStyleDepth -> "Calculated from your body lengths and this style's hip height at the bottom."
+    else -> measuredText(rom)
+}
+
+private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
     RomSource.VIDEO ->
         if (rom.videoCount == 1) "Measured in your last filmed set."
         else "The middle value of your last ${rom.videoCount} filmed sets."

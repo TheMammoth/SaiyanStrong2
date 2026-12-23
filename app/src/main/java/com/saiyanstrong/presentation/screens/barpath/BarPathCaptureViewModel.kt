@@ -32,6 +32,7 @@ import com.saiyanstrong.domain.util.ReticleState
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.barpath.BarPathFrameTracker
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
@@ -161,6 +162,10 @@ data class BarPathCaptureUiState(
     val saveFinished: Boolean = false,
     /** Set type chosen on the confirm screen (prefilled from the set). */
     val setType: SetType = SetType.WORK,
+    /** Gallery videos of squat, bench and deadlift: the styles to choose from and the choice (a style id,
+     * [LiftStyle.AUTO_ID] or [LiftStyle.NONE_ID]). */
+    val liftStyles: List<LiftStyle> = emptyList(),
+    val styleChoice: Long = LiftStyle.AUTO_ID,
     /** The set is a weight PR for its rep count or an estimated-1RM PR. */
     val isPr: Boolean = false,
     /** (reps in the video, reps on the logged set) when they differ — asks to update the set. */
@@ -245,6 +250,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private val setAlertFeedback: SetAlertFeedback,
     private val trackingReportBuilder: com.saiyanstrong.util.barpath.TrackingReportBuilder,
     private val isCoachUseCase: com.saiyanstrong.domain.usecase.IsCoachUseCase,
+    private val liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
 ) : ViewModel() {
 
     private var thumbnailJob: Job? = null
@@ -337,6 +343,9 @@ class BarPathCaptureViewModel @Inject constructor(
     private var knownWeightKg: Double = (savedStateHandle.get<Float>("weightKg") ?: -1f).toDouble()
     private var knownReps: Int = savedStateHandle.get<Int>("reps") ?: -1
     private var knownRpe: Float? = savedStateHandle.get<Float>("rpe")?.takeIf { it > 0f }
+    /** Route: a style id, "no style" or "by reps". For a set that exists it's that set's own style. */
+    private val routeStyleId: Long = savedStateHandle.get<Long>("styleId") ?: LiftStyle.AUTO_ID
+    private var knownStyleId: Long? = routeStyleId.takeIf { it > 0L }
     /** Active workout: index of the (not yet saved) set in its exercise. */
     private val workoutSetIndex: Int = savedStateHandle.get<Int>("setIndex") ?: -1
     private val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
@@ -1232,7 +1241,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 isLoggedSet -> setLogId
                 isStandalone -> createVideoAnalysisSetUseCase.execute(
                     exerciseId = exerciseId, weightKg = resultsMassKg, reps = repCount,
-                    setType = state.setType, dateMs = System.currentTimeMillis()
+                    setType = state.setType, styleId = styleIdFor(repCount), dateMs = System.currentTimeMillis()
                 )
                 else -> null
             }
@@ -1264,6 +1273,22 @@ class BarPathCaptureViewModel @Inject constructor(
           } catch (t: Throwable) {
             _uiState.update { it.copy(isSaved = false) } // nothing saved — SAVE can be tapped again
           }
+        }
+    }
+
+    /** CONFIRM — the style of a gallery video. */
+    fun onStyleSelected(choice: Long) {
+        _uiState.update { it.copy(styleChoice = choice) }
+    }
+
+    /** The style of the set on screen; a gallery video follows the choice on the confirm screen. */
+    private fun styleIdFor(reps: Int): Long? {
+        if (!isStandalone) return knownStyleId
+        val state = _uiState.value
+        return when (state.styleChoice) {
+            LiftStyle.AUTO_ID -> LiftStyle.forReps(state.liftStyles, reps)?.id
+            LiftStyle.NONE_ID -> null
+            else -> state.styleChoice
         }
     }
 
@@ -1331,6 +1356,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 sessionRepository.getLoggedSet(id)?.let { logged ->
                     knownWeightKg = logged.set.weightKg
                     knownReps = logged.set.reps
+                    knownStyleId = logged.set.styleId
                     setNumber = logged.set.setNumber
                     setCount = logged.setCount
                     _uiState.update { it.copy(setType = logged.set.setType) }
@@ -1368,10 +1394,15 @@ class BarPathCaptureViewModel @Inject constructor(
         if (mass <= 0.0 || exerciseId <= 0) return
         viewModelScope.launch {
             val reopened = _uiState.value.isReopened
+            val repCount = _uiState.value.repResults.size.coerceAtLeast(1)
             val previous = runCatching {
+                // Only sets done the same way; lifts without styles compare all sets.
+                val styles = liftStyleRepository.getAll().first()[exerciseId].orEmpty()
+                val styleIds = if (styles.isEmpty()) null else LiftStyle.sameSetupIds(styles, styleIdFor(repCount))
                 barPathRepository.getPreviousSameWeight(
                     exerciseId, mass, excludeId = savedAnalysisId,
-                    beforeMs = if (reopened) openedCreatedAtMs else System.currentTimeMillis()
+                    beforeMs = if (reopened) openedCreatedAtMs else System.currentTimeMillis(),
+                    styleIds = styleIds
                 )
             }.getOrNull() ?: return@launch
             val date = SimpleDateFormat("d MMM", Locale.US).format(Date(previous.createdAtMs))
@@ -1446,7 +1477,13 @@ class BarPathCaptureViewModel @Inject constructor(
             val bySpeed = userRepository.getPathColorBySpeed().first()
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
         }
-        _uiState.update { it.copy(setType = initialSetType) }
+        _uiState.update { it.copy(setType = initialSetType, styleChoice = routeStyleId) }
+        if (isStandalone) {
+            viewModelScope.launch {
+                val styles = liftStyleRepository.getAll().first()[exerciseId].orEmpty().filter { !it.archived || it.id == routeStyleId }
+                _uiState.update { it.copy(liftStyles = styles) }
+            }
+        }
         if (isLoggedSet) {
             // Weight, reps, RPE and set type come from the logged set.
             viewModelScope.launch {
@@ -1457,6 +1494,7 @@ class BarPathCaptureViewModel @Inject constructor(
                     knownWeightKg = set.weightKg
                     knownReps = set.reps
                     knownRpe = set.rpe
+                    knownStyleId = set.styleId
                     _uiState.update { it.copy(setType = set.setType) }
                 }
             }

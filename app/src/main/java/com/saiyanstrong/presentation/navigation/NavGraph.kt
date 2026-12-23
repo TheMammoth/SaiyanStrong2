@@ -170,7 +170,7 @@ fun NavGraph() {
                     onViewHistory = { navController.navigate(Screen.History.route) },
                     onRecordBarPath = { exerciseId, setIndex, set ->
                         navController.navigate(
-                            Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name)
+                            Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId)
                         )
                     },
                     onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
@@ -188,7 +188,8 @@ fun NavGraph() {
                     navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
                     navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
                     navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("duo") { type = NavType.BoolType; defaultValue = false }
+                    navArgument("duo") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("styleId") { type = NavType.LongType; defaultValue = -1L }
                 )
             ) {
                 // The active workout (when it opened this) reads these from its own saved state.
@@ -263,8 +264,8 @@ fun NavGraph() {
             ) {
                 ExerciseDetailScreen(
                     onBack = { navController.popBackStack() },
-                    onFilmSet = { exerciseId ->
-                        navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId))
+                    onFilmSet = { exerciseId, styleId ->
+                        navController.navigate(Screen.BarPathCapture.createStandaloneRoute(exerciseId, styleId))
                     },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
                     onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) }
@@ -276,12 +277,20 @@ fun NavGraph() {
                     onBack = { navController.popBackStack() },
                     onReplayIntro = { navController.navigate(Screen.Onboarding.createRoute(replay = true)) },
                     onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) },
-                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) }
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
+                    onOpenRomList = { navController.navigate(Screen.RomList.route) }
                 )
             }
 
             composable(Screen.BodyMeasurements.route) {
                 com.saiyanstrong.presentation.screens.body.BodyMeasurementsScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.RomList.route) {
+                com.saiyanstrong.presentation.screens.exercises.RomListScreen(
+                    onBack = { navController.popBackStack() },
+                    onExerciseClick = { navController.navigate(Screen.ExerciseDetail.createRoute(it)) }
+                )
             }
 
             composable(Screen.CoachSettings.route) {

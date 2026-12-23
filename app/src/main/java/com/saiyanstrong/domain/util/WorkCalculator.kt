@@ -48,6 +48,12 @@ object WorkCalculator {
         return RomResult(mechanics.defaultRomRatio * height, RomSource.DEFAULT, estimated = true)
     }
 
+    /** A squat down to [squatHipCm] (floor to hip point); null when it isn't a squat or lengths are missing. */
+    fun depthRom(mechanics: ExerciseMechanics, bodyProfile: BodyProfile?, squatHipCm: Double): RomResult? {
+        if (mechanics.romFormula != RomFormula.SQUAT || bodyProfile?.hipHeightCm == null || bodyProfile.torsoCm == null) return null
+        return bodyRom(mechanics, bodyProfile.copy(squatHipCm = squatHipCm))
+    }
+
     private fun bodyRom(mechanics: ExerciseMechanics, profile: BodyProfile?): RomResult? {
         profile ?: return null
         // Built on assumed joint angles, so still an estimate.

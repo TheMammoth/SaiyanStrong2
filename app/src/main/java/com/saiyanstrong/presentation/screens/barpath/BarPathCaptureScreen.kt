@@ -89,6 +89,7 @@ import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.presentation.components.PrBadge
 import com.saiyanstrong.presentation.components.SetTypeChips
+import com.saiyanstrong.presentation.components.StyleChoiceRow
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.MeasurementConfidence
@@ -293,6 +294,7 @@ fun BarPathCaptureScreen(
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onRpeChanged = viewModel::onRpeChanged,
                     onSetTypeSelected = viewModel::onSetTypeSelected,
+                    onStyleSelected = viewModel::onStyleSelected,
                     onConfirm = viewModel::onConfirmScale,
                     onBack = viewModel::onBackToPlayer
                 )
@@ -681,6 +683,7 @@ private fun ScaleStep(
     onWeightKgChanged: (String) -> Unit,
     onRpeChanged: (Float?) -> Unit,
     onSetTypeSelected: (SetType) -> Unit,
+    onStyleSelected: (Long) -> Unit,
     onConfirm: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -871,6 +874,13 @@ private fun ScaleStep(
         Text("Set type", style = SaiyanType.Heading, color = TextHigh)
         Spacer(Modifier.height(6.dp))
         SetTypeChips(selected = uiState.setType, onSelect = onSetTypeSelected)
+
+        if (isStandalone && uiState.liftStyles.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text("Style", style = SaiyanType.Heading, color = TextHigh)
+            Spacer(Modifier.height(6.dp))
+            StyleChoiceRow(uiState.liftStyles, uiState.styleChoice, onStyleSelected)
+        }
 
         Spacer(Modifier.height(12.dp))
 

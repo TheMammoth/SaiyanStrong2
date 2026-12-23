@@ -13,6 +13,7 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.StyleFilterRow
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.animation.Crossfade
@@ -80,7 +81,7 @@ private val TAB_TITLES = listOf("ABOUT", "CHARTS", "RECORDS", "HISTORY")
 @Composable
 fun ExerciseDetailScreen(
     onBack: () -> Unit,
-    onFilmSet: (exerciseId: Int) -> Unit,
+    onFilmSet: (exerciseId: Int, styleId: Long) -> Unit,
     onOpenBodyMeasurements: () -> Unit,
     onOpenCoachUpgrade: () -> Unit,
     viewModel: ExerciseDetailViewModel = hiltViewModel()
@@ -102,7 +103,7 @@ fun ExerciseDetailScreen(
                 .padding(padding)
         ) {
             ScreenHeader(title = uiState.exercise?.name ?: "…", onBack = onBack)
-            if (styles.isNotEmpty() && uiState.hasAnyHistory) {
+            if (styles.isNotEmpty()) {
                 StyleFilterRow(
                     styles.filter { !it.archived || it.id == styleFilter }, styleFilter, viewModel::onStyleFilter,
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
@@ -151,7 +152,9 @@ fun ExerciseDetailScreen(
                             exercise = exercise,
                             rom = currentRom,
                             quota = barPathQuota,
-                            onFilmSet = { onFilmSet(exercise.id) },
+                            onFilmSet = { onFilmSet(exercise.id, styleFilter ?: LiftStyle.NONE_ID) },
+                            hasStyles = styles.isNotEmpty(),
+                            styleName = styles.firstOrNull { it.id == styleFilter }?.name,
                             onSaveTape = viewModel::onSaveTapeRom,
                             onRemoveTape = viewModel::onRemoveTapeRom,
                             onOpenBodyMeasurements = onOpenBodyMeasurements,
@@ -159,7 +162,7 @@ fun ExerciseDetailScreen(
                         )
                     }
                 }
-                1 -> ChartsTab(uiState, speedE1rm.takeIf { styleFilter == null })
+                1 -> ChartsTab(uiState, speedE1rm)
                 2 -> RecordsTab(uiState)
                 else -> HistoryTab(uiState, styles.associate { it.id to it.name })
             }

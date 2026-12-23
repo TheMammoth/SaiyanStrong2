@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -67,9 +68,7 @@ data class ExerciseDetailUiState(
     val volumeChart: List<ChartPoint> = emptyList(),
     val velocityChart: List<ChartPoint> = emptyList(),
     val repMaxRecords: List<RepMaxRecord> = emptyList(),
-    val sessionHistory: List<SessionHistoryGroup> = emptyList(),
-    /** Any set was ever logged, whatever the style filter. */
-    val hasAnyHistory: Boolean = false
+    val sessionHistory: List<SessionHistoryGroup> = emptyList()
 )
 
 /**
@@ -93,7 +92,7 @@ internal fun mergeVelocityChart(setLinked: List<ChartPoint>, freestanding: List<
         .sortedBy { it.dateMs }
 
 /** The CHARTS tab's speed-based e1RM card: the estimate plus the singles log's best for comparison. */
-data class SpeedE1rmUi(val data: SpeedBasedE1rm, val singlesMaxKg: Double?)
+data class SpeedE1rmUi(val data: SpeedBasedE1rm, val singlesMaxKg: Double?, val note: String? = null)
 
 @HiltViewModel
 class ExerciseDetailViewModel @Inject constructor(
@@ -119,8 +118,13 @@ class ExerciseDetailViewModel @Inject constructor(
     private val _speedE1rm = MutableStateFlow<SpeedE1rmUi?>(null)
     val speedE1rm: StateFlow<SpeedE1rmUi?> = _speedE1rm.asStateFlow()
 
+    /** Header, charts, records, history and ROM show only this style; null = all (ROM: the normal one). */
+    private val _styleFilter = MutableStateFlow<Long?>(null)
+    val styleFilter: StateFlow<Long?> = _styleFilter.asStateFlow()
+
     /** Current range of motion; null while loading and for holds/carries (no card). */
-    val rom: StateFlow<ExerciseRom?> = getExerciseRomUseCase.execute(exerciseId)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val rom: StateFlow<ExerciseRom?> = _styleFilter.flatMapLatest { getExerciseRomUseCase.execute(exerciseId, it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val barPathQuota: StateFlow<BarPathQuota> = getBarPathQuotaUseCase.execute()
@@ -130,10 +134,6 @@ class ExerciseDetailViewModel @Inject constructor(
     val styles: StateFlow<List<LiftStyle>> = liftStyleRepository.getAll()
         .map { it[exerciseId].orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /** Header, charts, records and history show only this style; null = all. */
-    private val _styleFilter = MutableStateFlow<Long?>(null)
-    val styleFilter: StateFlow<Long?> = _styleFilter.asStateFlow()
 
     fun onStyleFilter(styleId: Long?) { _styleFilter.value = styleId }
 
@@ -148,12 +148,13 @@ class ExerciseDetailViewModel @Inject constructor(
 
     fun onSaveTapeRom(romCm: Double) {
         viewModelScope.launch {
-            exerciseRomRepository.saveTapeRom(exerciseId, TapeRom(romCm, System.currentTimeMillis()))
+            exerciseRomRepository.saveTapeRom(exerciseId, _styleFilter.value, TapeRom(romCm, System.currentTimeMillis()))
         }
     }
 
     fun onRemoveTapeRom() {
-        viewModelScope.launch { exerciseRomRepository.removeTapeRom(exerciseId) }
+        val ids = LiftStyle.sameSetupIds(styles.value, _styleFilter.value)
+        viewModelScope.launch { exerciseRomRepository.removeTapeRoms(exerciseId, ids) }
     }
 
     init {
@@ -163,12 +164,25 @@ class ExerciseDetailViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val exercise = exerciseRepository.getExerciseById(exerciseId).filterNotNull().first()
-            val speed = runCatching { getSpeedBasedE1rmUseCase.execute(exerciseId, exercise.name) }.getOrNull() ?: return@launch
-            // The singles log: the heaviest logged single of this exercise.
-            val singlesMax = runCatching {
-                sessionRepository.getExerciseHistory(exerciseId).first().filter { it.reps == 1 }.maxOfOrNull { it.weightKg }
-            }.getOrNull()
-            _speedE1rm.value = SpeedE1rmUi(speed, singlesMax)
+            combine(_styleFilter, liftStyleRepository.getAll()) { filter, all -> filter to all[exerciseId].orEmpty() }
+                .collectLatest { (filter, styles) ->
+                    // Only sets done the same way are comparable; lifts without styles use all sets.
+                    val ids = if (styles.isEmpty()) null else LiftStyle.sameSetupIds(styles, filter)
+                    val speed = runCatching { getSpeedBasedE1rmUseCase.execute(exerciseId, exercise.name, ids) }.getOrNull()
+                    // The singles log: the heaviest logged single of this exercise.
+                    val singlesMax = runCatching {
+                        sessionRepository.getExerciseHistory(exerciseId).first()
+                            .filter { it.reps == 1 && (ids == null || it.styleId in ids) }.maxOfOrNull { it.weightKg }
+                    }.getOrNull()
+                    val shared = styles.filter { it.id != filter && ids != null && it.id in ids }.map { it.name }
+                    val note = when {
+                        ids == null -> null
+                        filter == null -> "Only sets without a style. Pick a style at the top to see its own."
+                        shared.isEmpty() -> null
+                        else -> "Includes ${shared.joinToString(", ")} (same settings)."
+                    }
+                    _speedE1rm.value = speed?.let { SpeedE1rmUi(it, singlesMax, note) }
+                }
         }
     }
 
@@ -186,7 +200,6 @@ class ExerciseDetailViewModel @Inject constructor(
             ) { barPathBySetId, freestanding ->
                 // Analyses without a set have no style.
                 buildState(exercise, history, barPathBySetId, if (styleId == null) freestanding else emptyList())
-                    .copy(hasAnyHistory = allHistory.isNotEmpty())
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())

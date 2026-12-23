@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -115,6 +117,17 @@ private fun StyleOption(name: String, detail: String?, selected: Boolean, onClic
             color = if (selected) accent else TextHigh
         )
         detail?.let { Text(it, style = SaiyanType.Small, color = TextMuted) }
+    }
+}
+
+/** The style of a filmed set: "By reps" (singles Competition, 2+ Gym), one of the styles, or none. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StyleChoiceRow(styles: List<LiftStyle>, choice: Long, onSelect: (Long) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SaiyanChip("By reps", selected = choice == LiftStyle.AUTO_ID, onClick = { onSelect(LiftStyle.AUTO_ID) })
+        styles.forEach { SaiyanChip(it.name, selected = it.id == choice, onClick = { onSelect(it.id) }) }
+        SaiyanChip("No style", selected = choice == LiftStyle.NONE_ID, onClick = { onSelect(LiftStyle.NONE_ID) })
     }
 }
 
