@@ -13,12 +13,16 @@ def grads(g):
         b=cv2.GaussianBlur(g,(0,0),2.5);X,Y=cv2.Sobel(b,cv2.CV_32F,1,0,scale=.125),cv2.Sobel(b,cv2.CV_32F,0,1,scale=.125)
         k=REF/max(.05,np.percentile(np.hypot(X,Y)[::4,::4],80))
     k=min(max(k,1.0),12.0);return X*k,Y*k
+SIDE_COVERED=False   # set to True when the left or right side of the plate is hidden
 def ringscore(gx,gy,P):  # P: N x (cx,cy,a,b,rot) -> saturated normal gradient mean
     P=np.atleast_2d(P);cx,cy,a,b,ro=[P[:,i:i+1] for i in range(5)];c,s=np.cos(ro),np.sin(ro)
     u=ca*a;v=sa*b;nu=ca/a;nv=sa/b;l=np.hypot(nu,nv);nx=(nu*c-nv*s)/l;ny=(nu*s+nv*c)/l
     x=(cx+u*c-v*s).astype(np.float32);y=(cy+u*s+v*c).astype(np.float32)
     g=abs(cv2.remap(gx,x,y,1)*nx+cv2.remap(gy,x,y,1)*ny)
-    return np.minimum(g,8).mean(1)/8
+    v=np.minimum(g,8)/8
+    if not SIDE_COVERED:return v.mean(1)
+    part=lambda m:(v*m).sum(1)/np.maximum(1,m.sum(1));top,bottom,left,right=part(ny<-.7),part(ny>.7),part(nx<-.7),part(nx>.7)
+    return .35*top+.35*bottom+.22*np.maximum(left,right)+.08*np.minimum(left,right)
 def fitrim(g,p0,free=5):
     gx,gy=grads(g);best=np.array(p0,float);sc=ringscore(gx,gy,best)[0]
     st=np.array([8,8,6,6,.15])[:free]

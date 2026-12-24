@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Three prompts, **T1, T2, T3**. T1 is built (v0.123.0). T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
+Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (camera, small). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)
@@ -69,6 +69,21 @@ Camera movement (`CameraMotionCompensator`), jump gate, interpolation, smoothing
 Limits: three videos, all with 45 cm plates; the limits in step 3 were tuned on the same videos; camera movement was not removed in the test. On the deadlift, step 4 makes the ROM about 5% smaller than following the front plate.
 The app says 56 to 58 cm today. Which one is right can only be checked with a tape.
 
+### What has to work every time (Orest, 2026-12-24)
+
+He films his own sets and sets the phone up well. A slight angle is normal, so the plate is an ellipse, not a circle. **Top, bottom and centre of the plate are visible; a side may be covered** (rack post, arm, leg).
+
+- **Turned to the side** (camera not exactly side-on): the width shrinks, the **height stays the true diameter**. The longest axis sets the scale, as now. Tested by squeezing the bench clip to 10, 20 and 30°: size within 2.5%, up and down within 0.5 cm.
+  The real clip filmed at an angle (22783) also gave the right plate, 6 of 6.
+- **One side covered:** measure mostly from the top and the bottom. Edge score = 0.35 × top + 0.35 × bottom + 0.22 × better side + 0.08 × worse side (each part = the points where the outline's direction is within 45° of it).
+  Tested with a grey post over the left or the right side: height within 2%, up and down within 0.5 cm. With the normal score the right side gave a height 5% too small.
+- **Use this score only when a side really isn't there:** left or right seen in under half of the frames while top and bottom are both seen. On the stack without anything in front it was worse than the normal score (centre up to 5 cm off).
+- One covered side is **not** a warning, and the numbers aren't "est." because of it. Warnings only when the top or the bottom is missing, when both sides are covered (the test then picked the inner ring, 21% too small), or when the plate leaves the picture.
+
+**Tested and not built: the plate's height in every frame as the ruler** (Orest's idea, 2026-12-24). In exact geometry the plate's height is the right ruler for up and down, at every angle. The app already does this with one height for the whole lift:
+the longest axis together with `verticalFactor` gives the plate's height. A new height for every position of the bar didn't help: on the bench clip, leaned by computer by 5 to 15° (true ROM 34.1 cm), one size gave 33.4 to 34.8 cm and the changing height 33.0 to 35.6 cm.
+A lean of 15° changes the ROM by only about 0.5 cm when the size comes from the whole lift, less than the error in measuring the height. So keep one size, taken from frames over the **whole** lift, never from the lowest or highest frame only.
+
 ### Bad conditions
 
 Orest's rule: the gym is never perfect, so it must work there too, or say that it doesn't. The bench and the deadlift were made worse on purpose, 2 random taps each, 2 tries per case.
@@ -88,7 +103,7 @@ Orest's rule: the gym is never perfect, so it must work there too, or say that i
 "Good" = size within 2%, centre within about 1 cm in 95% of the frames. The "seen all round" number doesn't catch a hidden part of the plate, so these are extra checks:
 
 - The outline touches or leaves the edge of the picture → "The whole plate must be in the picture", result "est.".
-- One side of the outline (90° or more) has no edge in most frames → "Something is in front of the plate", not sure, ask for a tap.
+- The top or the bottom, or both sides, have no edge in most frames → "Something is in front of the plate", not sure, ask for a tap. One covered side is fine (see above).
 - The three pictures are always shown, also when the app is sure. They are the last safety net for a wrong size.
 - Two taps that lead to different sizes → not sure.
 - Edge tracker and the old hub tracker both run in T2: if they differ by more than 3 cm after removing the constant difference, mark those frames as lost. (Idea, not tested.)
@@ -126,7 +141,27 @@ Texts must match the colours on the screen (now it says "green outline" and the 
 **Phone check:** the tripod bench: tap off centre, the dot jumps to the middle · outline on the plate's edge in all three pictures · ROM about 32 cm for reps 2 to 4, average of rep 2 about 0.25 m/s ·
 rep 4 goes to the top · 250 kg deadlift, tap on the small grey plate: the line goes to the biggest plate · no circles around lamps or the bench.
 
+### C1: record with the main camera
+
+Orest: a video recorded in the app isn't the same as one from the phone's own camera app. `BarPathVideoRecorder` takes `DEFAULT_BACK_CAMERA` and assumes that this is the main lens. On some Samsung phones CameraX gives the ultra-wide one
+(reports for the S20 and S21 Ultra). Ultra-wide bends the picture, so a round plate changes shape while it moves. That hurts the scale and the bar path.
+
+- Go through all back cameras and their physical cameras, work out the 35 mm focal length of each from focal length and sensor width (`36 × focal / sensorWidth`), and take the main one: between 20 and 35 mm, nearest to 24. Several = the biggest sensor.
+  Pure function with unit tests (S21-like list, one camera only, no values given).
+- A logical camera that holds several lenses: zoom 1.0 and, if the phone allows it, fix the main lens with `Camera2Interop.Extender(...).setPhysicalCameraId` on the preview and the video. CameraX 1.4.0 has reports of this having no effect, so read the lens that is really used
+  (`LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID`, Android 10+) and write it to the log. If it can't be fixed, use zoom 1.0. Any failure = today's camera, recording always works.
+- No zooming between lenses while recording. Video stabilisation off (it moves and crops the picture).
+- Quality: 1080p at 60 fps first (better for speed than 4K at 30), then 1080p at 30.
+- The preview shows the **whole** picture that is recorded (`FIT_CENTER`), now the edges are cut off on the screen.
+- Small line on the camera screen: "Main camera · 24 mm · 1080p · 60 fps", with the real values. When it isn't the main lens: "Wide camera. Better: record with your camera app and import the video."
+- `focalMm` and `sensorWidthMm` come from the camera in use, not from the first back camera in the list.
+
+**Phone check:** same spot, same set: record in the app and with the phone's camera at 1×: the plate has the same size and shape and the same things are in the picture · the line shows about 23 to 26 mm · the preview shows the same as the video ·
+a whole analysis of an app recording.
+
 ### T2: follow the plate's edge
+
+- Section 4, "What has to work every time": the top and bottom score and the new warning rules, in `PlateFinder` as well as in the tracker.
 
 - New `util/barpath/PlateEdgeTracker.kt` behind `BarPathVideoTracker` (steps 2 and 4), several taps, same live events, camera movement in the same frame loop. `PlateHubTracker` stays as the fallback for clips where the edge score is too low (median under 0.5), with the centred template from T1.
 - A frame counts as lost under a score of 0.4 or when the centre jumps (existing `TrackGate`). Same rules as now for asking for a tap.
@@ -134,7 +169,7 @@ rep 4 goes to the top · 250 kg deadlift, tap on the small grey plate: the line 
 - The debug CSV gets the edge score and which method was used.
 - Old saved analyses keep their numbers.
 
-**Phone check:** the same videos again, plus one hand-held clip, one in a dark corner and one where somebody walks past · the dot stays in the plate's centre from start to finish, also at the chest · bar path of a bench press has no extra sideways part ·
+**Phone check:** the tripod bench again, one turned about 20° to the side, one where the rack post covers a side of the plate, then one hand-held clip, one in a dark corner and one where somebody walks past · the dot stays in the plate's centre from start to finish, also at the chest · bar path of a bench press has no extra sideways part ·
 the video export looks the same as the player · time for a 20 s clip compared with before. **If you can: measure the ROM of one deadlift with a tape** and compare.
 
 ### Before T3: the model (Claude in the chat and Orest, not Claude Code)
@@ -151,7 +186,7 @@ examples, then a network that was faster and more accurate. Nothing is copied fr
   If not: more examples, not lower limits.
 - Result: `app/src/main/assets/plate/plate_detector.tflite`, a short note on what it was trained on, and the licences.
 
-### T3: find the plate without a tap
+### T3 (later, optional): find the plate without a tap
 
 Only when the model has passed the check above.
 
