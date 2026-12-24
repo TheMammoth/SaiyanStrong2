@@ -32,10 +32,8 @@ import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.scaleLabel
 
 /**
- * The VBT flow: record (or import) a set → tap the marker → WATCH the marker tracked over playback
- * with its path highlighted (no scale needed) → optionally add a plate-scale + weight for real
- * velocity numbers → save. Watching the tracked playback is the immediate reward for marking the
- * bar and doubles as the tracking-verification tool; see SPEC.md.
+ * The VBT flow: record (or import) a set → trim → tap the plate → the app follows it and finds the biggest plate →
+ * check the three pictures, plate size and weight → results → save.
  */
 @Composable
 fun BarPathCaptureScreen(
@@ -74,13 +72,14 @@ fun BarPathCaptureScreen(
         return
     }
 
-    // Frame scrubber — full-screen: pause on a floor frame and tap the plate hub.
+    // Frame scrubber — full-screen: pause near the start and tap the plate.
     if (uiState.step == CaptureStep.PLAYER && uiState.videoPath != null) {
         BarPathTrackPlaybackContent(
             videoPath = uiState.videoPath!!,
             videoWidthPx = uiState.videoWidthPx,
             videoHeightPx = uiState.videoHeightPx,
             errorMessage = uiState.errorMessage,
+            isFindingPlate = uiState.isFindingPlate,
             onSegmentTap = viewModel::onSegmentTap,
             rangeStartMs = uiState.trimStartMs,
             rangeEndMs = uiState.trimEndMs,
@@ -222,42 +221,27 @@ fun BarPathCaptureScreen(
                     onFinished = viewModel::onRecordingFinished,
                     onGalleryVideoPicked = viewModel::onGalleryVideoPicked
                 )
-                CaptureStep.SCALE -> ScaleStep(
+                CaptureStep.SCALE, CaptureStep.FIX_SCALE -> PlateCheckStep(
                     uiState = uiState,
                     isStandalone = viewModel.isStandalone,
-                    onCircleChanged = viewModel::onScaleCircleChanged,
-                    onRetapPlate = viewModel::onScaleRetap,
-                    onTapAgain = { x, y -> viewModel.onSegmentTap(x, y, uiState.markMs ?: uiState.trimStartMs) },
-                    onResetCircle = viewModel::onResetScaleCircle,
+                    isFix = fixing,
+                    onPictureTap = viewModel::onPictureTap,
+                    onRemoveTap = viewModel::onRemoveTap,
+                    onOutlineByHand = viewModel::onOutlineByHand,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onRpeChanged = viewModel::onRpeChanged,
                     onSetTypeSelected = viewModel::onSetTypeSelected,
                     onStyleSelected = viewModel::onStyleSelected,
-                    onConfirm = viewModel::onConfirmScale,
-                    onBack = viewModel::onBackToPlayer
-                )
-                CaptureStep.FIX_SCALE -> ScaleStep(
-                    uiState = uiState,
-                    isStandalone = false,
-                    onCircleChanged = viewModel::onScaleCircleChanged,
-                    onRetapPlate = viewModel::onScaleRetap,
-                    onTapAgain = { _, _ -> },
-                    onResetCircle = viewModel::onResetScaleCircle,
-                    onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
-                    onWeightKgChanged = {},
-                    onRpeChanged = {},
-                    onSetTypeSelected = {},
-                    onStyleSelected = {},
-                    onConfirm = viewModel::onFixScaleDone,
-                    onBack = viewModel::onFixScaleCancel,
-                    isFix = true
+                    onConfirm = if (fixing) viewModel::onFixScaleDone else viewModel::onConfirmScale,
+                    onBack = if (fixing) viewModel::onFixScaleCancel else viewModel::onBackToPlayer
                 )
                 CaptureStep.PLAYER, CaptureStep.TRIM -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(
                     referenceFrame = uiState.calibrationFrame,
                     videoWidthPx = uiState.videoWidthPx,
                     videoHeightPx = uiState.videoHeightPx,
+                    outline = uiState.followedOutline,
                     livePath = uiState.livePath,
                     currentPoint = uiState.currentPoint,
                     magnifier = uiState.magnifier,
@@ -267,7 +251,7 @@ fun BarPathCaptureScreen(
                     framesTotal = uiState.framesTotal,
                     analysisPhase = uiState.analysisPhase,
                     onRetap = viewModel::onRetapLost,
-                    onCancel = viewModel::onCancelAnalysis
+                    onCancel = viewModel::onBackToPlayer
                 )
                 CaptureStep.RESULTS -> resultsContent(null) {}
                 CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)

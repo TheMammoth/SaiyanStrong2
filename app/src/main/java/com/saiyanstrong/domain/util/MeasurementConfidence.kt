@@ -22,6 +22,8 @@ data class MeasurementConfidence(
     val phoneLean: PhoneTilt? = null,
     /** The ROM is far from what's known for this lift ([RomCheck]), so the numbers are only estimates. */
     val romFarOff: Boolean = false,
+    /** The app wasn't sure about the plate (not completely in the picture, something in front of it), so the scale may be off. */
+    val plateUnsure: Boolean = false,
 ) {
     fun withRomFarOff(): MeasurementConfidence =
         copy(level = if (level == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else level, romFarOff = true)
@@ -66,8 +68,12 @@ object MeasurementConfidenceCalculator {
         val rejectedFrac = window.count { it.homographyAccepted == false || it.interpolated }.toDouble() / window.size
         val medianInliers = median(window.mapNotNull { it.inliers })
         val tiltDeg = samples.firstOrNull()?.plateTilt?.angleDeg
-        val level = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
-        return MeasurementConfidence(level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean)
+        val plateUnsure = samples.firstOrNull()?.plateUnsure == true
+        val measured = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
+        val level = if (plateUnsure && measured == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else measured
+        return MeasurementConfidence(
+            level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean, plateUnsure = plateUnsure
+        )
     }
 
     fun level(camShiftPct: Double, rejectedFrac: Double, medianInliers: Int): ConfidenceLevel = when {

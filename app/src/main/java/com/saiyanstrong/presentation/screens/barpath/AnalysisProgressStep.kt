@@ -51,6 +51,7 @@ import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.util.barpath.LiveTrackEvent
+import com.saiyanstrong.util.barpath.PlateOutline
 import kotlin.math.roundToInt
 
 /** "123 / 450 frames" — or just the count while the total is unknown (container without a frame
@@ -94,8 +95,8 @@ internal fun etaLabel(seconds: Int): String =
     if (seconds < 60) "about $seconds s left" else "about ${seconds / 60} min ${seconds % 60} s left"
 
 /**
- * PROCESSING — the live analysis view: the reference frame (where the plate was tapped) dimmed, the
- * bar path drawn on it live (camera-compensated, so it lines up when the phone moved), a magnifier of
+ * PROCESSING — the live analysis view: the reference frame (where the plate was tapped) dimmed with the
+ * followed plate's outline, the bar path drawn on it live (camera-compensated, so it lines up when the phone moved), a magnifier of
  * the CURRENT frame on the tracked point, a big percentage, the status line, an ETA and Stop. When the
  * plate is lost, the ring turns red and the user re-taps the plate on the paused frame.
  */
@@ -104,6 +105,8 @@ fun AnalysisProgressStep(
     referenceFrame: Bitmap?,
     videoWidthPx: Int,
     videoHeightPx: Int,
+    /** The plate that is followed, on the reference frame (video px). */
+    outline: PlateOutline?,
     livePath: List<LivePathPoint>,
     currentPoint: LivePathPoint?,
     magnifier: LiveTrackEvent.Magnifier?,
@@ -145,7 +148,7 @@ fun AnalysisProgressStep(
         analysisPhase == AnalysisPhase.CALCULATING -> "Calculating…"
         analysisPhase == AnalysisPhase.FINDING_REPS -> "Finding reps…"
         livePath.isEmpty() -> "Finding the plate…"
-        else -> "Tracking the bar…"
+        else -> "Checking the plate and its size…"
     }
     val ringColor = if (currentlyLost || lostFrame != null) VideoColors.Red else VideoColors.Gold
     val referenceImage = remember(referenceFrame) { referenceFrame?.asImageBitmap() }
@@ -173,6 +176,7 @@ fun AnalysisProgressStep(
                     }
                     drawPath(path, VideoColors.Orange, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                 }
+                outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx) }
                 currentPoint?.let { point ->
                     drawMagnifier(toScreen(point), magnifierDiameterPx, magnifierImage, magnifier, ringColor)
                 }
@@ -183,7 +187,7 @@ fun AnalysisProgressStep(
                         .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Lost the plate — tap the middle of the bar end", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Text("Lost the plate. Tap it again, anywhere on it.", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(8.dp))
                     SaiyanButton(onClick = { showRetap = true }) {
                         Text("Tap again", fontWeight = FontWeight.Black)
@@ -213,7 +217,7 @@ fun AnalysisProgressStep(
     }
 }
 
-/** Shown on the confirm and analysis screens. */
+/** Shown on the check and analysis screens. */
 internal const val PRIVACY_NOTE = "Analysis runs on your phone. Your videos stay on your phone."
 
 
@@ -260,7 +264,7 @@ private fun RetapView(
     var boxSize by remember { mutableStateOf(Size.Zero) }
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
         Text(
-            "Tap the middle of the bar end to continue tracking from here", color = PowerAmber, fontSize = 13.sp,
+            "Tap the plate, anywhere on it, to go on from here", color = PowerAmber, fontSize = 13.sp,
             fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(16.dp)
         )
         Box(

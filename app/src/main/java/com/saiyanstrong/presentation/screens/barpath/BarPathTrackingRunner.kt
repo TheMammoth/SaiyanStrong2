@@ -3,6 +3,7 @@ package com.saiyanstrong.presentation.screens.barpath
 import android.graphics.Bitmap
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.util.barpath.LiveTrackEvent
+import com.saiyanstrong.util.barpath.PlateFrame
 import kotlinx.coroutines.CompletableDeferred
 import com.saiyanstrong.util.barpath.BarPathVideoTracker
 import com.saiyanstrong.util.barpath.RepMark
@@ -20,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The video's plate track, built from ONE tap. Survives the capture ViewModel being cleared (the
+ * The video's plate track, started at one tap. Survives the capture ViewModel being cleared (the
  * runner is app-scoped), so leaving/returning keeps it. [videoPath]/dims are kept for the
  * leave-and-return restore.
  */
@@ -28,9 +29,14 @@ data class SetTrackState(
     val videoPath: String? = null,
     val videoWidthPx: Int = 0,
     val videoHeightPx: Int = 0,
-    /** The tap the whole video was tracked from (its frame is the reference frame for the scale). */
+    /** The tap the whole video was tracked from (its frame is the reference frame) and that frame's picture. */
     val mark: PlateMark? = null,
-    /** The trim range (µs) the track was limited to. */
+    val picture: Bitmap? = null,
+    /** The plate that is followed; a tap after the plate was lost is added to it. */
+    val plate: FollowedPlate? = null,
+    /** Frames kept for the size check. */
+    val frames: List<PlateFrame> = emptyList(),
+    /** The trim range (µs) the track is limited to. */
     val trimStartUs: Long = 0L,
     val trimEndUs: Long = Long.MAX_VALUE,
     /** The finished track of the whole video (empty until tracked). */
@@ -59,7 +65,7 @@ data class SetTrackState(
 data class LivePathPoint(val timestampMs: Long, val xPx: Double, val yPx: Double)
 
 /**
- * Tracks the plate through the WHOLE video from one tap on an application-scoped coroutine, so it
+ * Tracks the plate through the WHOLE video on an application-scoped coroutine, so it
  * survives the user leaving the capture screen. Reps are found later from the track
  * ([com.saiyanstrong.domain.util.VideoRepDetector]).
  */
@@ -75,23 +81,28 @@ class BarPathTrackingRunner @Inject constructor(
     private val _state = MutableStateFlow(SetTrackState())
     val state: StateFlow<SetTrackState> = _state.asStateFlow()
 
+    /** Follows [plate] from its [FollowedPlate.start]. [maskRadiusPx] = the biggest plate around it, as far as known. */
     fun startClip(
-        videoPath: String, videoWidthPx: Int, videoHeightPx: Int, mark: PlateMark,
-        trimStartUs: Long = 0L, trimEndUs: Long = Long.MAX_VALUE
+        videoPath: String, videoWidthPx: Int, videoHeightPx: Int, mark: PlateMark, picture: Bitmap?,
+        plate: FollowedPlate, maskRadiusPx: Double?, trimStartUs: Long = 0L, trimEndUs: Long = Long.MAX_VALUE
     ) {
         job?.cancel()
         _state.value = SetTrackState(
             videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
-            mark = mark, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
+            mark = mark, picture = picture, plate = plate, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
         )
         job = scope.launch {
-            val tapMark = RepMark(
-                mark.tap.xPx.toDouble(), mark.tap.yPx.toDouble(), mark.atMs,
-                plateRadiusPx = trackerRadiusPx(mark.tap, mark.selection)
+            // The plate's centre, never the tap: a point beside the middle moves on its own when the plate turns.
+            val outline = plate.start.outline
+            val centre = RepMark(
+                outline.x, outline.y,
+                // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
+                atMs = plate.start.tap.timestampMs + 1,
+                plateRadiusPx = minOf(outline.a, outline.b), maskRadiusPx = maskRadiusPx
             )
             var samples: List<BarPathSample> = emptyList()
             try {
-                videoTracker.trackClipLive(videoPath, tapMark, trimStartUs, trimEndUs).collect { event ->
+                videoTracker.trackClipLive(videoPath, centre, trimStartUs, trimEndUs).collect { event ->
                     when (event) {
                         is LiveTrackEvent.Point -> _state.update { st ->
                             val x = event.refXPx ?: event.xPx
@@ -106,6 +117,7 @@ class BarPathTrackingRunner @Inject constructor(
                             )
                         }
                         is LiveTrackEvent.Magnifier -> _state.update { it.copy(magnifier = event) }
+                        is LiveTrackEvent.SizeFrame -> _state.update { it.copy(frames = it.frames + event.frame) }
                         is LiveTrackEvent.Lost -> {
                             lostReply = event.reply
                             _state.update { it.copy(lostFrame = event.frame, lostAtMs = event.timestampMs, currentlyLost = true) }
@@ -124,20 +136,24 @@ class BarPathTrackingRunner @Inject constructor(
                 } else {
                     it.copy(
                         tracking = false, progress = 0f, lostFrame = null,
-                        failedMessage = "Lost the plate — tap the middle of the bar end on a frame where it's sharp, " +
-                            "or trim the video to the set."
+                        failedMessage = "Lost the plate. Tap it on a frame where it's sharp, or trim the video to the set."
                     )
                 }
             }
         }
     }
 
-    /** The plate was lost: the user tapped it again on the lost frame ([xPx],[yPx] source px). */
-    fun retap(xPx: Double, yPx: Double) {
+    /** The plate was lost and the user tapped it again on the lost frame. [found] = the same plate is there. */
+    fun retap(tapped: TappedPlate, found: Boolean) {
         val reply = lostReply ?: return
         lostReply = null
-        _state.update { it.copy(lostFrame = null, currentlyLost = false) }
-        reply.complete(xPx to yPx)
+        _state.update {
+            it.copy(
+                lostFrame = null, currentlyLost = false,
+                plate = it.plate?.run { copy(tapped = this.tapped + tapped, foundAtEveryTap = foundAtEveryTap && found) }
+            )
+        }
+        reply.complete(tapped.outline.x to tapped.outline.y)
     }
 
     private fun insertSorted(path: List<LivePathPoint>, point: LivePathPoint): List<LivePathPoint> {

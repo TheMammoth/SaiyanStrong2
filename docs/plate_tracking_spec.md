@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: waiting for Orest's OK. Written 2026-12-24 (app at v0.122.0). Two prompts, **T1 then T2**. Branch `tracking`, made from `manga`.
+Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Two prompts, **T1 then T2**. Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)

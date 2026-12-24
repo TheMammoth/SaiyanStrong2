@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- Specs (all built): `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- In progress: `docs/plate_tracking_spec.md` (T1, T2; tested Python in `docs/plate_tracking/`). Specs (all built): `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -78,7 +78,7 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
   `Screen.kt`, `SaiyanBottomBar`), `screens/<feature>/` (home, workout, session_complete, history, exercises,
   week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
 - `util/` — formatters, updater, share saver, sounds, notifications. `util/barpath/` = video analysis
-  (`PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, `PlateCircleDetector`, `PlateEllipseFit`, `BarPathTrackingRunner`, decoder).
+  (`PlateFinder`, `PlateEdges`, `PlateFrame`, `PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, decoder).
 - `assets/` — `exercise_mechanics.json`, `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
 
 ## Database
@@ -97,7 +97,8 @@ user table.
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
-- **Video analysis:** one tap on the plate → `PlateHubTracker` (template match + ORB camera compensation) →
+- **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (template match + ORB camera
+  compensation) → `PlateChecker` (biggest plate = scale and centre, three pictures the user checks) →
   `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
   GREEN / AMBER / RED decides which numbers are shown.
 
@@ -133,12 +134,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-24, v0.122.0)
+## What's next (as of 2026-12-24, v0.123.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
+**Next:** `docs/plate_tracking_spec.md` on branch `tracking` (made from `manga`): T1 is built (v0.123.0). Next: Orest's phone check of T1, then T2
+(follow the plate's edge), plan first. After that back to `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
 are in `main`. Prompts 3 (v0.121.0, theme and parts) and 3b (v0.122.0, hand-cut boxes) are built on branch `manga`. Next: Orest's phone check, then prompt 4 on `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -150,6 +152,9 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Right plate and centre (v0.123.0): tripod bench, tap off centre: the dot jumps to the middle; line on the plate's edge in all three pictures; ROM
+  about 32 cm for reps 2–4, rep 2 average about 0.25 m/s, rep 4 goes to the top. 250 kg deadlift, tap on the small grey plate: the line goes to the
+  biggest plate. Plate cut off or covered: warning and "est.". Dark clip. Tap, remove and drag on a picture. Lost plate. Fix plate size, new and saved.
 - Hand-cut boxes (v0.122.0): same shape after closing and opening a screen; nothing jumps when typing or ticking a set; long workout scrolls smoothly;
   no empty strip on top of Home, workout, Settings, History; last button not behind the bar; keyboard in a workout; text at 150%.
 - Theme (v0.121.0): every screen, dialog and sheet in Day and in Night: all text readable, status bar icons visible; Look changes at once; panels
@@ -179,8 +184,7 @@ short plan and the user's OK first.
   `.\gradlew connectedGithubDebugAndroidTest` (results: `adb logcat -s VideoSetRegression`).
 - Save and post (v0.120.0): 250 kg clip saved and played in the Gallery: same label, box, path and dot as the app, path on the plate from start to
   finish; a new and a saved (History) clip, one rep, hand-held, HDR, 4K; share to WhatsApp and Instagram; Cancel halfway. How long does it take?
-- Right plate (v0.119.0): saved 250 kg clip, Fix plate size, outer plate: about 56–58 cm, 0.27 / 0.39 m/s, still so after reopening; tap on the hole
-  picks the outer plate; one-plate clip and a plate leaning in the background: not a too big circle; the ROM message isn't shown on good videos.
+- ROM message (v0.119.0): not shown on good videos. The wrong bench videos count as "usual" for that style until they are fixed or deleted.
 - Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,
   More, numbers box on the free side; turning the phone keeps the place.
 - Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?

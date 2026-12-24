@@ -74,7 +74,10 @@ internal class BarPathResultSharing(
                     put("atMs", kotlinx.serialization.json.JsonPrimitive(m.atMs))
                 })
             }
-            st.scaleCircle?.let { c ->
+            st.plateCheck?.let { check ->
+                put("plateSeenAllRound", kotlinx.serialization.json.JsonPrimitive(check.plate.seenAllRound))
+                check.warning?.let { put("plateWarning", kotlinx.serialization.json.JsonPrimitive(it.name)) }
+                val c = check.selection
                 put("plateOutline", kotlinx.serialization.json.buildJsonObject {
                     put("centerXPx", kotlinx.serialization.json.JsonPrimitive(c.centerXVideo))
                     put("centerYPx", kotlinx.serialization.json.JsonPrimitive(c.centerYVideo))

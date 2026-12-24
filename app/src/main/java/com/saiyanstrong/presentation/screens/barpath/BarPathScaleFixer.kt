@@ -5,9 +5,8 @@ import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.domain.util.VelocityLoss
-import com.saiyanstrong.util.barpath.PlateCircleDetector
-import com.saiyanstrong.util.barpath.VideoFrames
 import com.saiyanstrong.util.barpath.metersPerPixel
+import com.saiyanstrong.util.barpath.shiftTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,15 +14,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * "Fix plate size" on a new or saved result: the confirm frame with the current outline, then everything worked
- * out again from the track that's already there. A saved analysis is updated in place.
+ * "Fix plate size" on a new or saved result: the pictures with the plate on them, then everything worked out again
+ * from the track that's already there. A saved analysis is updated in place.
  */
 internal class BarPathScaleFixer(
     private val session: BarPathSession,
     private val scope: CoroutineScope,
-    private val videoFrames: VideoFrames,
-    private val plateCircleDetector: PlateCircleDetector,
-    private val trackingRunner: BarPathTrackingRunner,
+    private val platePicker: BarPathPlatePicker,
     private val analyzer: BarPathAnalyzer,
     private val resultStore: BarPathResultStore,
     private val userRepository: UserRepository,
@@ -31,14 +28,13 @@ internal class BarPathScaleFixer(
     private val _uiState = session.uiState
 
     /** What Cancel puts back. */
-    private var before: Pair<PlateSelectionUi?, String>? = null
+    private var before: Pair<PlateCheckUi?, String>? = null
 
     fun onOpen() {
         val state = _uiState.value
-        val videoPath = state.videoPath ?: return
-        if (state.step != CaptureStep.RESULTS || state.isSaved && !state.isReopened) return
-        if (state.calibrationFrame != null && state.scaleCircle != null) {
-            before = state.scaleCircle to state.plateDiameterCm
+        if (state.videoPath == null || state.step != CaptureStep.RESULTS || state.isSaved && !state.isReopened) return
+        if (state.plateCheck != null) {
+            before = state.plateCheck to state.plateDiameterCm
             _uiState.update { it.copy(step = CaptureStep.FIX_SCALE, errorMessage = null) }
             return
         }
@@ -47,45 +43,25 @@ internal class BarPathScaleFixer(
         val plateCm = state.plateCm()
         val mPerPx = session.resultsMetersPerPixel
         if (at == null || plateCm == null || mPerPx <= 0.0) return
-        val outline = PlateSelectionUi(at.xPx.toFloat(), at.yPx.toFloat(), (plateCm / 100.0 / mPerPx).toFloat(), isCircle = true)
         before = null to state.plateDiameterCm
-        _uiState.update {
-            it.copy(
-                step = CaptureStep.FIX_SCALE, scaleCircle = outline, plateCandidates = emptyList(), errorMessage = null,
-                currentMarks = listOf(PlateMark(TapPoint(at.xPx.toFloat(), at.yPx.toFloat()), at.timestampMs, outline))
-            )
-        }
-        scope.launch(Dispatchers.Default) {
-            val frame = runCatching { videoFrames.extractFrameAt(videoPath, (at.timestampMs - state.timeOffsetMs).coerceAtLeast(0L)) }.getOrNull()
-            val candidates = frame?.let { plateCircleDetector.detectAll(it, at.xPx, at.yPx, state.videoWidthPx).map { c -> c.toSelection() } }
-            _uiState.update {
-                when {
-                    it.step != CaptureStep.FIX_SCALE -> it // cancelled meanwhile
-                    frame == null -> it.copy(errorMessage = "Couldn't read a picture from this video.")
-                    else -> it.copy(calibrationFrame = frame, plateCandidates = candidates.orEmpty())
-                }
-            }
-        }
+        _uiState.update { it.copy(step = CaptureStep.FIX_SCALE, errorMessage = null) }
+        platePicker.checkSaved(at, knownRadiusPx = plateCm / 100.0 / mPerPx / 2)
     }
 
     fun onCancel() {
         if (_uiState.value.isFixingScale) return
-        val (circle, plateCm) = before ?: return
-        _uiState.update {
-            it.copy(
-                step = CaptureStep.RESULTS, scaleCircle = circle, plateDiameterCm = plateCm, errorMessage = null,
-                calibrationFrame = if (circle == null) null else it.calibrationFrame
-            )
-        }
+        val (check, plateCm) = before ?: return
+        platePicker.cancel()
+        _uiState.update { it.copy(step = CaptureStep.RESULTS, plateCheck = check, plateDiameterCm = plateCm, errorMessage = null) }
     }
 
     fun onDone() {
         val state = _uiState.value
         if (state.isFixingScale) return
-        val circle = state.scaleCircle
+        val check = state.plateCheck
         val plateCm = state.plateCm()
         val error = state.scaleError()
-        if (error != null || circle == null || plateCm == null) {
+        if (error != null || check == null || plateCm == null) {
             _uiState.update { it.copy(errorMessage = error) }
             return
         }
@@ -94,13 +70,13 @@ internal class BarPathScaleFixer(
             try {
                 // The camera didn't move, so without a new angle the known one still counts.
                 val known = state.trackedSamples.firstOrNull()
+                val outline = check.selection
                 val request = AnalysisRequest(
-                    metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.longestVideo.toDouble()),
-                    session.resultsMassKg, circle.tilt ?: known?.plateTilt, known?.phoneLean
+                    metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = outline.longestVideo.toDouble()),
+                    session.resultsMassKg, outline.tilt ?: known?.plateTilt, known?.phoneLean, plateUnsure = check.warning != null
                 )
                 // A new result still has the track as it was before the jump check at the old scale.
-                val track = trackingRunner.state.value.samples.takeIf { !state.isReopened && it.size >= 2 } ?: state.trackedSamples
-                val outcome = analyzer.compute(request, track)
+                val outcome = analyzer.compute(request, shiftTrack(platePicker.trackedSamples, check.offsetX, check.offsetY))
                 if (outcome == null) {
                     fail("No reps found with this size. Is the line on the right plate?")
                     return@launch
@@ -110,7 +86,8 @@ internal class BarPathScaleFixer(
                     return@launch
                 }
                 userRepository.setPlateDiameterCm(plateCm)
-                _uiState.update { it.copy(isFixingScale = false) }
+                // The saved track sits on the plate's centre now: the next time the pictures are read again.
+                _uiState.update { it.copy(isFixingScale = false, plateCheck = if (it.isReopened) null else it.plateCheck) }
                 analyzer.show(outcome, corrected = true)
             } catch (e: CancellationException) {
                 throw e

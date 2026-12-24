@@ -3813,3 +3813,9 @@ _(Claude Code appends here after each completed task)_
   Fixes: `NavGraph` consumes its insets (no empty strip), workout has `imePadding`, Settings values wrap and the label keeps 40%, set chips have a
   box (48 dp high). Left: the video screens (prompt 8), share cards, `PowerLevelBar`, buttons in `LiftSelectorScreen` and
   `BiomechanicsVisualizerScreen`. Known gaps: compile check only, not seen on a phone; new unit tests not run. versionCode 164, versionName 0.122.0.
+- [x] Plate tracking spec, T1: the right plate, its centre, the whole last rep (v0.123.0; no Room change). `PlateFinder` (`PlateEdges`, `PlateFrame`,
+  light scaling) replaces the Hough circles; `PlateHubTracker` starts at the found centre; `PlateChecker` finds the biggest plate after tracking and
+  `PlateCheckStep` shows it on three pictures (tap, remove a tap, drag). `plateWarning`: cut off, covered or unsure → "est.", kept in the track file
+  (`unsure`). A rep ends under 0.05 m/s only within 2 cm of its top. "Fix plate size" uses the same pictures. Known gaps: compile check only, never
+  run on a phone or a clip; new unit tests and the moved regression test not run; on a stack the movement still comes from the front plate (ROM up to
+  about 5% high until T2); a late first tap needs more memory. versionCode 165, versionName 0.123.0.

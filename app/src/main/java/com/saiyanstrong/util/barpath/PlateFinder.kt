@@ -1,0 +1,307 @@
+package com.saiyanstrong.util.barpath
+
+import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+/** One tap on the plate: the frame's time in the clip and the spot (video px). It only says "this bar". */
+data class PlateTap(val timestampMs: Long, val xPx: Double, val yPx: Double)
+
+/** The clearest plate at the taps, one outline per tap (video px). Often a small one in front of the biggest. */
+data class ClearestPlate(
+    val outlines: List<PlateOutline>,
+    /** The lowest of its edge scores. */
+    val score: Double,
+    /** False when one of the taps fits another size much better: the taps don't agree. */
+    val foundAtEveryTap: Boolean,
+)
+
+/** The biggest plate on the bar, one size for the whole clip (video px). */
+data class BiggestPlate(
+    /** From the followed plate's centre to this one's. */
+    val offsetX: Double,
+    val offsetY: Double,
+    val a: Double,
+    val b: Double,
+    val rotation: Double,
+    /** Share of the outline with an edge in at least half of the frames. */
+    val seenAllRound: Double,
+    /** A quarter of the outline or more has no edge in most frames: something is in front of the plate. */
+    val partHidden: Boolean,
+) {
+    fun outlineAt(followedX: Double, followedY: Double) =
+        PlateOutline(followedX + offsetX, followedY + offsetY, a, b, rotation)
+}
+
+/**
+ * Finds the plate on the bar (docs/plate_tracking_spec.md section 3, tested in docs/plate_tracking/reference.py):
+ * [clearestAt] = step 1, the clearest plate at each tap; [biggestAround] = step 3, the biggest plate that moves
+ * with it. All numbers in [Companion] were tuned on three videos. Pictures in, video px out.
+ */
+class PlateFinder @Inject constructor() {
+
+    /** The outline of one size that fits best at every tap; null when there's no plate at one of them. */
+    fun clearestAt(taps: List<Pair<PlateFrame, PlateTap>>): ClearestPlate? {
+        val scale = taps.firstOrNull()?.first?.scale ?: return null
+        val found = taps.map { (frame, tap) -> platesAt(frame, tap.xPx * scale, tap.yPx * scale) }
+        if (found.any { it.isEmpty() }) return null
+        var best: Pair<List<ScoredOutline>, Double>? = null
+        found.forEachIndexed { own, plates ->
+            for (plate in plates) {
+                val fits = taps.indices.map { at ->
+                    if (at == own) plate
+                    else found[at].take(OTHER_TAP_SPOTS).map { spot ->
+                        findNear(taps[at].first.edges, plate.outline.copy(x = spot.outline.x, y = spot.outline.y), reach = 8.0, step = 4.0)
+                    }.maxBy { it.score }
+                }
+                val lowest = fits.minOf { it.score }
+                if (lowest > (best?.second ?: 0.0)) best = fits to lowest
+            }
+        }
+        val (fits, score) = best ?: return null
+        if (score < MIN_SCORE) return null
+        val agree = fits.indices.all { i -> fits[i].score >= SAME_PLATE_SCORE * found[i].maxOf { it.score } }
+        return ClearestPlate(fits.map { it.outline.scaled(1 / scale) }, score, agree)
+    }
+
+    /** [outline] (video px) looked for again around its centre in [frame], [reach] px each way: only the position. */
+    fun fitPosition(frame: PlateFrame, outline: PlateOutline, reach: Double, within: Double = Double.MAX_VALUE): ScoredOutline {
+        val scale = frame.scale
+        val fit = findNear(frame.edges, outline.scaled(scale), reach * scale, GRID_STEP_PX, within * scale)
+        return ScoredOutline(fit.outline.scaled(1 / scale), fit.score)
+    }
+
+    /**
+     * The biggest plate around the followed one. [centres] = where the followed plate's centre was in each of
+     * [frames] (video px); [taps] = taps in frames that are in the list. Null without frames.
+     */
+    suspend fun biggestAround(
+        followed: PlateOutline, frames: List<PlateFrame>, centres: List<Pair<Double, Double>>, taps: List<PlateTap>,
+    ): BiggestPlate? = coroutineScope {
+        val scale = frames.firstOrNull()?.scale ?: return@coroutineScope null
+        val shorterSide = frames.first().shorterSide
+        val views = frames.indices.map { View(frames[it].edges, centres[it].first * scale, centres[it].second * scale) }
+        val base = followed.scaled(scale).copy(x = 0.0, y = 0.0)
+        val tapped = taps.mapNotNull { tap ->
+            frames.indexOfFirst { it.timestampMs == tap.timestampMs }.takeIf { it >= 0 }
+                ?.let { Triple(views[it], tap.xPx * scale, tap.yPx * scale) }
+        }
+
+        val lookIn = (tapped.map { it.first } + views[views.size / 2]).distinct()
+        val rough = lookIn.map { view -> async(Dispatchers.Default) { biggerAround(view, base, shorterSide) } }.awaitAll().flatten()
+        val different = ArrayList<PlateOutline>()
+        for (outline in listOf(base) + rough) {
+            if (outline != base && outline.shortestToLongest <= MIN_RATIO) continue
+            if (different.none { isSame(it, outline) }) different += outline
+        }
+        val rings = different.map { async(Dispatchers.Default) { Ring(it, seen(views, it)) } }.awaitAll()
+
+        // The two best of every size, each one size for all frames together.
+        val chosen = ArrayList<Ring>()
+        var upTo = rings.maxOf { it.outline.radius }
+        while (upTo > 0.95 * base.radius) {
+            chosen += rings.filter { it.outline.radius > SIZE_BAND * upTo && it.outline.radius <= upTo }
+                .sortedByDescending { it.seen.share }.take(2).filter { it.seen.share > MIN_SEEN_TO_TRY }
+            upTo *= SIZE_BAND
+        }
+        val refined = chosen.map { ring ->
+            async(Dispatchers.Default) {
+                val fit = refineTogether(views, ring.outline)
+                Ring(fit.outline, seen(views, fit.outline), fit.score)
+            }
+        }.awaitAll()
+        val withTaps = refined.filter { ring -> tapped.all { (view, x, y) -> ring.holds(x - view.x, y - view.y) } }.ifEmpty { refined }
+        if (withTaps.isEmpty()) return@coroutineScope Ring(base, seen(views, base)).toPlate(scale)
+
+        val plates = withTaps.filter { it.seen.share >= PLATE_SEEN && it.seen.weakestPart > MIN_PART }
+            .ifEmpty { listOf(withTaps.maxBy { it.seen.share }) }
+        val biggest = plates.maxOf { it.outline.radius }
+        plates.filter { it.outline.radius > SAME_SIZE * biggest }.maxBy { it.score }.toPlate(scale)
+    }
+
+    /** Step 1 in one picture: a coarse grid of circles that hold the tap, the best ones refined to ellipses. */
+    private fun platesAt(frame: PlateFrame, tapX: Double, tapY: Double): List<ScoredOutline> {
+        val edges = frame.edges
+        val side = frame.shorterSide
+        val circles = ArrayList<ScoredOutline>()
+        var radius = MIN_RADIUS * side
+        while (radius < MAX_RADIUS * side) {
+            val shape = OutlineShape(radius, radius, 0.0)
+            forEachStep(TAP_REACH * radius, COARSE_CENTRE_STEP_PX) { dx ->
+                forEachStep(TAP_REACH * radius, COARSE_CENTRE_STEP_PX) { dy ->
+                    if (hypot(dx, dy) < TAP_INSIDE * radius) {
+                        val score = shape.score(edges, tapX + dx, tapY + dy)
+                        circles += ScoredOutline(PlateOutline(tapX + dx, tapY + dy, radius, radius), score)
+                    }
+                }
+            }
+            radius += COARSE_RADIUS_STEP_PX
+        }
+        val best = ArrayList<PlateOutline>()
+        for ((circle, _) in circles.sortedByDescending { it.score }) {
+            if (best.all { hypot(circle.x - it.x, circle.y - it.y) + abs(circle.a - it.a) > DIFFERENT_CIRCLE_PX }) best += circle
+            if (best.size == CIRCLES_TO_REFINE) break
+        }
+        return best.map { refineOutline(edges, it) }.filter { (outline, _) ->
+            outline.shortestToLongest > MIN_RATIO && outline.radius < MAX_REFINED_RADIUS * side &&
+                hypot(outline.x - tapX, outline.y - tapY) < 1.02 * outline.radius
+        }.sortedByDescending { it.score }
+    }
+
+    /** The best outline of every size from 0.9 to 2.4 × [base] in one frame, as offsets from the followed centre. */
+    private fun biggerAround(view: View, base: PlateOutline, shorterSide: Int): List<PlateOutline> {
+        val r0 = base.radius
+        val best = arrayOfNulls<ScoredOutline>(((BIGGEST_FACTOR - SMALLEST_FACTOR) / SIZE_CLASS).toInt() + 1)
+        var radius = SMALLEST_FACTOR * r0
+        while (radius < min(BIGGEST_FACTOR * r0, MAX_BIGGEST_RADIUS * shorterSide)) {
+            val sizeClass = ((radius / r0 - SMALLEST_FACTOR) / SIZE_CLASS).toInt().coerceIn(best.indices)
+            // As flat as the followed plate, and round.
+            val shapes = listOf(PlateOutline(0.0, 0.0, radius, radius, base.rotation), base.scaled(radius / r0)).distinct()
+            for (shape in shapes) {
+                val points = OutlineShape(shape)
+                forEachStep(0.25 * radius, BIGGER_CENTRE_STEP_PX) { dx ->
+                    forEachStep(0.25 * radius, BIGGER_CENTRE_STEP_PX) { dy ->
+                        val score = points.score(view.edges, view.x + dx, view.y + dy)
+                        if (score > (best[sizeClass]?.score ?: 0.0)) {
+                            best[sizeClass] = ScoredOutline(shape.copy(x = view.x + dx, y = view.y + dy), score)
+                        }
+                    }
+                }
+            }
+            radius += BIGGER_RADIUS_STEP_PX
+        }
+        return best.filterNotNull().map { refineOutline(view.edges, it.outline).outline }
+            .map { it.copy(x = it.x - view.x, y = it.y - view.y) }
+    }
+
+    /** How much of [outline] has an edge along it, in at least half of the frames. */
+    private fun seen(views: List<View>, outline: PlateOutline): Seen {
+        val shape = OutlineShape(outline)
+        val perFrame = views.map { view ->
+            val at = bestOnGrid(view.edges, outline.movedBy(view), reach = 6.0, step = 3.0).outline
+            shape.edgePerPoint(view.edges, at.x, at.y)
+        }
+        val usual = FloatArray(OutlineShape.POINTS) { i -> median(perFrame.map { it[i] }) }
+        val parts = List(PARTS) { part -> (0 until PART_POINTS).map { usual[part * PART_POINTS + it] }.average() }
+        return Seen(usual.count { it > EDGE_SEEN }.toDouble() / usual.size, parts)
+    }
+
+    /** The edge score over all frames, each with a few px of play. */
+    private fun scoreTogether(views: List<View>, outline: PlateOutline): Double =
+        views.sumOf { bestOnGrid(it.edges, outline.movedBy(it), reach = 8.0, step = 2.0).score } / views.size
+
+    /** Small steps on the size and centre while the score over all frames rises. */
+    private fun refineTogether(views: List<View>, start: PlateOutline): ScoredOutline {
+        var best = ScoredOutline(start, scoreTogether(views, start))
+        for (step in listOf(4.0, 2.0, 1.0)) {
+            for (round in 0 until 5) {
+                var moved = false
+                for (move in TOGETHER_MOVES) {
+                    val next = move(best.outline, step)
+                    val score = scoreTogether(views, next)
+                    if (score > best.score + 1e-4) {
+                        best = ScoredOutline(next, score)
+                        moved = true
+                    }
+                }
+                if (!moved) break
+            }
+        }
+        return best
+    }
+
+    /** A frame with the followed plate's centre in it (frame px). */
+    private class View(val edges: EdgeMap, val x: Double, val y: Double)
+
+    private fun PlateOutline.movedBy(view: View) = copy(x = x + view.x, y = y + view.y)
+
+    private class Seen(val share: Double, val parts: List<Double>) {
+        val weakestPart: Double get() = parts.min()
+
+        /** Parts of 30° next to each other without an edge, going round. */
+        val longestGap: Int
+            get() {
+                var gap = 0
+                var longest = 0
+                for (i in 0 until 2 * parts.size) {
+                    gap = if (parts[i % parts.size] < MIN_PART) gap + 1 else 0
+                    longest = max(longest, gap)
+                }
+                return min(longest, parts.size)
+            }
+    }
+
+    /** One plate-like outline around the followed plate; its centre is an offset. */
+    private class Ring(val outline: PlateOutline, val seen: Seen, val score: Double = 0.0) {
+        fun holds(tapX: Double, tapY: Double) = hypot(tapX - outline.x, tapY - outline.y) <= 1.04 * outline.radius
+
+        fun toPlate(scale: Double) = outline.scaled(1 / scale).let {
+            BiggestPlate(it.x, it.y, it.a, it.b, it.rotation, seen.share, partHidden = seen.longestGap >= HIDDEN_PARTS)
+        }
+    }
+
+    private fun isSame(p: PlateOutline, q: PlateOutline) = abs(p.x - q.x) + abs(p.y - q.y) + abs(p.a - q.a) + abs(p.b - q.b) <= 5.0
+
+    companion object {
+        /** Sure = this much of the outline is seen, or more. In clear videos every wrong pick was under 0.80. */
+        const val SURE_SEEN = 0.85
+        /** Two sizes or centres closer than this share of the radius belong to the same plate. */
+        const val SAME_SIZE = 0.96
+        /** A tapped plate must reach this edge score, and at every tap most of the best one there. */
+        const val MIN_SCORE = 0.4
+        const val SAME_PLATE_SCORE = 0.8
+
+        // Radii as a share of the picture's shorter side.
+        private const val MIN_RADIUS = 0.08
+        private const val MAX_RADIUS = 0.30
+        private const val MAX_REFINED_RADIUS = 0.32
+        private const val MAX_BIGGEST_RADIUS = 0.31
+
+        // Step 1. The tap is inside the plate, up to 0.9 of its radius from the centre.
+        private const val TAP_INSIDE = 0.9
+        private const val TAP_REACH = 0.85
+        private const val COARSE_RADIUS_STEP_PX = 5.0
+        private const val COARSE_CENTRE_STEP_PX = 8.0
+        private const val DIFFERENT_CIRCLE_PX = 12.0
+        private const val CIRCLES_TO_REFINE = 14
+        private const val OTHER_TAP_SPOTS = 8
+        private const val GRID_STEP_PX = 4.0
+        /** Shortest / longest side of a plate seen at an angle (about 44°). */
+        private const val MIN_RATIO = 0.72
+
+        // Step 3.
+        private const val SMALLEST_FACTOR = 0.9
+        private const val BIGGEST_FACTOR = 2.4
+        private const val SIZE_CLASS = 0.06
+        private const val BIGGER_RADIUS_STEP_PX = 2.5
+        private const val BIGGER_CENTRE_STEP_PX = 5.0
+        private const val SIZE_BAND = 0.93
+        private const val MIN_SEEN_TO_TRY = 0.45
+        private const val PLATE_SEEN = 0.77
+        private const val EDGE_SEEN = 0.35f
+        /** The outline in 12 parts of 30°; a part under [MIN_PART] has no edge, and 3 in a row are 90°. */
+        private const val PARTS = 12
+        private const val PART_POINTS = OutlineShape.POINTS / PARTS
+        private const val MIN_PART = 0.15
+        private const val HIDDEN_PARTS = 3
+
+        private val TOGETHER_MOVES: List<(PlateOutline, Double) -> PlateOutline> = listOf(
+            { o, d -> o.copy(a = o.a + d) }, { o, d -> o.copy(a = o.a - d) },
+            { o, d -> o.copy(b = o.b + d) }, { o, d -> o.copy(b = o.b - d) },
+            { o, d -> o.copy(x = o.x + d) }, { o, d -> o.copy(x = o.x - d) },
+            { o, d -> o.copy(y = o.y + d) }, { o, d -> o.copy(y = o.y - d) },
+        )
+
+        private fun median(values: List<Float>): Float {
+            val sorted = values.sorted()
+            val middle = sorted.size / 2
+            return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
+        }
+    }
+}

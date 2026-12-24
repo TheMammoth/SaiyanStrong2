@@ -50,16 +50,16 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.VideoColors
 import java.io.File
 
 /**
- * The frame scrubber: the video plays and loops; the user scrubs/pauses on a frame where the bar is
- * still on the floor and taps the plate hub ([onSegmentTap], tap already in video-pixel space). The
- * plate circle is then confirmed on the next screen — nothing is tracked here. Reuses
+ * The frame scrubber: the video plays and loops; the user pauses near the start and taps the plate, anywhere on
+ * it ([onSegmentTap], tap already in video-pixel space). The app finds the plate and its centre. Reuses
  * [screenToVideoPx] (RESIZE_MODE_FIT letterbox) for the tap mapping.
  */
 @OptIn(UnstableApi::class)
@@ -69,6 +69,8 @@ fun BarPathTrackPlaybackContent(
     videoWidthPx: Int,
     videoHeightPx: Int,
     errorMessage: String?,
+    /** The plate at the tap is being looked for. */
+    isFindingPlate: Boolean,
     onSegmentTap: (videoX: Float, videoY: Float, atMs: Long) -> Unit,
     /** The trim range (ms): playback and scrubbing stay inside it. End 0 = to the end. */
     rangeStartMs: Long = 0L,
@@ -118,7 +120,7 @@ fun BarPathTrackPlaybackContent(
                 }
             }
             Text(
-                "Pause where the bar is still on the floor, then tap the middle of the bar end",
+                "Pause near the start, then tap the plate, anywhere on it",
                 color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
             )
@@ -150,9 +152,11 @@ fun BarPathTrackPlaybackContent(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-            errorMessage?.let {
+            if (isFindingPlate) CircularProgressIndicator(color = VideoColors.Gold, modifier = Modifier.align(Alignment.Center))
+            val message = if (isFindingPlate) "Finding the plate…" else errorMessage
+            message?.let {
                 Text(
-                    it, color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    it, color = if (isFindingPlate) VideoColors.Light else VideoColors.Red, style = SaiyanType.Body,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(12.dp)

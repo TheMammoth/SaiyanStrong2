@@ -39,6 +39,14 @@ class MeasurementConfidenceTest {
     }
 
     @Test
+    fun unsurePlateIsAmber() {
+        val samples = (0..30).map { sample(it * 100L).copy(plateUnsure = true) }
+        val c = MeasurementConfidenceCalculator.compute(samples, reps, width, height)
+        assertEquals(ConfidenceLevel.AMBER, c.level)
+        assertEquals(true, c.plateUnsure)
+    }
+
+    @Test
     fun smallShakeIsAmber() {
         // 30 px of 1000 = 3% shift.
         val samples = (0..30).map { sample(it * 100L, dx = if (it == 15) 30.0 else 0.0) }

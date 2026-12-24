@@ -80,7 +80,9 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 when (confidence.level) {
                     ConfidenceLevel.GREEN -> "The phone stayed still and the plate was tracked in every frame of the " +
                         "lift. All numbers are measured."
-                    ConfidenceLevel.AMBER -> if (confidence.romFarOff) "The range of motion is far from what's usual for " +
+                    ConfidenceLevel.AMBER -> if (confidence.plateUnsure) "The app wasn't sure about the plate, and the plate " +
+                        "sets the scale. Check that the line is on the biggest plate: More, then Fix plate size."
+                    else if (confidence.romFarOff) "The range of motion is far from what's usual for " +
                         "this lift. Check that the line is on the biggest plate: More, then Fix plate size."
                     else if (onlyOffSquare(confidence)) "The phone was turned or tilted away from the " +
                         "plate. The app corrected for it, so the numbers are good estimates — compare them with care."
@@ -116,7 +118,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 "Fix the phone — a tripod, or leaned against something. Don't hold it.",
                 "Film side-on, at right angles to the bar.",
                 "Phone at hip height.",
-                "Keep the whole plate in the picture for the whole set.",
+                "Keep the whole plate in the picture for the whole set, with nothing in front of it.",
                 "Record at 60 fps if your phone offers it.",
             ).forEach { tip ->
                 Text("• $tip", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))

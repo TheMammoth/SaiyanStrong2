@@ -53,7 +53,7 @@ data class TrackPoint(
     val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
 }
 
-/** The user's tap on the plate centre, in upright SOURCE video pixels, at video time [timestampUs]. */
+/** The plate's centre on the frame of the user's tap, in upright SOURCE video pixels, at video time [timestampUs]. */
 data class ReferenceTap(val timestampUs: Long, val xSrc: Double, val ySrc: Double)
 
 sealed interface HubTrackResult {
@@ -63,11 +63,11 @@ sealed interface HubTrackResult {
 }
 
 /**
- * Markerless plate-hub tracker: one fixed template, cut from the reference frame around the tap,
- * matched in every other frame, with hand-held camera motion removed by [CameraMotionCompensator].
+ * Markerless plate-hub tracker: one fixed template, cut from the reference frame around the found plate's
+ * centre ([PlateFinder], never the tap itself), matched in every other frame, with hand-held camera motion removed by [CameraMotionCompensator].
  *
  *  1. Reference frame = the last frame at or before the tap time (what the paused player shows).
- *     GaussianBlur 5x5, then a (2r+1)² template centred on the tap, r = 0.65 · plateRadiusPx
+ *     GaussianBlur 5x5, then a (2r+1)² template around the centre, r = 0.65 · plateRadiusPx
  *     (default plateRadiusPx = 0.09 · frame width).
  *  2. Each frame is blurred the same way and searched only in a window of half-size
  *     r + searchMargin around the previous point; searchMargin = 0.9 · plateRadiusPx at 30 fps,
@@ -120,6 +120,7 @@ class PlateHubTracker @Inject constructor(
         val range = clipRange(videoPath, startUs, endUs)
         var processed = 0
         var lastMagnifierNanos = 0L
+        val sizeSlots = HashSet<Long>()
         val samples = track(
             frames = frameSource.frames(videoPath, startUs = range.loUs, endUs = range.hiUs),
             tap = tap, spanUs = range.spanUs, onProgress = null, onSample = null, label = "clip",
@@ -134,6 +135,13 @@ class PlateHubTracker @Inject constructor(
                         framesProcessed = processed, framesTotal = maxOf(range.totalFrames, processed),
                     )
                 )
+                // The first good frame of every twelfth of the clip is kept for the size check.
+                if (!p.isLost && range.spanUs > 0) {
+                    val slot = (p.timestampUs - range.loUs) * LiveTrackEvent.SIZE_FRAMES / range.spanUs
+                    if (sizeSlots.add(slot)) {
+                        trySend(LiveTrackEvent.SizeFrame(plateFrame(gray, p.timestampUs / 1000, scale).around(p.xImg, p.yImg)))
+                    }
+                }
                 val now = System.nanoTime()
                 if (now - lastMagnifierNanos >= MAGNIFIER_INTERVAL_MS * 1_000_000) {
                     lastMagnifierNanos = now
@@ -213,6 +221,7 @@ class PlateHubTracker @Inject constructor(
                 frames = frames,
                 reference = ReferenceTap(refUs, tap.xPx, tap.yPx),
                 plateRadiusPx = tap.plateRadiusPx,
+                maskRadiusPx = tap.maskRadiusPx,
                 orbStride = ORB_FRAME_STRIDE,
                 timings = timings,
                 onPoint = { p ->

@@ -2,7 +2,9 @@ package com.saiyanstrong.util.barpath
 
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /** Reads a video's display size and single still frames. */
 class VideoFrames @Inject constructor() {
@@ -23,14 +25,29 @@ class VideoFrames @Inject constructor() {
         }
     }
 
-    /** The frame nearest [ms] — the still for the plate-tap confirm step. Rotation-applied. */
-    fun extractFrameAt(videoPath: String, ms: Long): Bitmap? {
+    /**
+     * The frames nearest [timesMs], at most [maxSide] px on the long side, passed to [read] one by one.
+     * One that can't be read is left out.
+     */
+    fun <T> readFramesAt(videoPath: String, timesMs: List<Long>, maxSide: Int, read: (atMs: Long, picture: Bitmap) -> T): List<T> {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(videoPath)
-            retriever.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+            timesMs.mapNotNull { ms -> retriever.frameUpTo(ms, maxSide)?.let { read(ms, it) } }
         } finally {
             retriever.release()
         }
+    }
+
+    private fun MediaMetadataRetriever.frameUpTo(ms: Long, maxSide: Int): Bitmap? {
+        fun side(key: Int) = extractMetadata(key)?.toIntOrNull() ?: 0
+        val longSide = maxOf(side(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), side(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))
+        if (longSide > maxSide && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            return getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST, maxSide, maxSide)
+        }
+        val full = getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST) ?: return null
+        val scale = maxSide.toDouble() / maxOf(full.width, full.height)
+        return if (scale >= 1.0) full
+        else Bitmap.createScaledBitmap(full, (full.width * scale).roundToInt(), (full.height * scale).roundToInt(), true)
     }
 }

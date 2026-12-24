@@ -51,6 +51,8 @@ data class BarPathSample(
     val plateTilt: PlateTilt? = null,
     /** How the phone was held when the reference frame was filmed, the same for every frame. Null = gallery video or old track. */
     val phoneLean: PhoneTilt? = null,
+    /** The app wasn't sure about the plate the scale comes from, the same for every frame. */
+    val plateUnsure: Boolean = false,
     /** Model of this frame's own camera estimate, and the quarters of the picture its points cover (debug export). */
     val cameraModel: CameraModel? = null,
     val inlierQuarters: Int? = null,

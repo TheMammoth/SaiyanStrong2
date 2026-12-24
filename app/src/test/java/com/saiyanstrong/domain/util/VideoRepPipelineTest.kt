@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.util
 
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.driftDirection
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import org.junit.Assert.assertEquals
@@ -369,5 +370,45 @@ class VideoRepPipelineTest {
             assertEquals(p[i], value[i], 1e-9)
             assertEquals(0.5 + 0.6 * ts, velocity[i], 1e-9)
         }
+    }
+
+    /** Speed of a bench press rep that nearly stops halfway (m/s, every 0.1 s from the chest). */
+    private val grind = doubleArrayOf(
+        0.00, 0.36, 0.43, 0.34, 0.26, 0.20, 0.13, 0.09, 0.07, 0.06, 0.07, 0.07, 0.06, 0.08, 0.09, 0.11, 0.11, 0.09, 0.12, 0.14, 0.14, 0.05
+    )
+
+    /** The grind at [share] of its speed: down, one rep up, held at the top. */
+    private fun grindRep(share: Double): RepMetrics {
+        val heights = grind.indices.map { i -> (1..i).sumOf { (grind[it - 1] + grind[it]) / 2 * 0.1 } * share }
+        fun height(u: Double): Double {
+            val at = u * (heights.size - 1)
+            val before = at.toInt().coerceAtMost(heights.size - 2)
+            return heights[before] + (heights[before + 1] - heights[before]) * (at - before)
+        }
+        val top = heights.last()
+        val s = signal(track(listOf(still(1.0, top), cosine(1.5, top, 0.0), still(0.3, 0.0), Segment(2.1, ::height), still(1.0, top))))
+        return RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+    }
+
+    @Test
+    fun `a grind goes on to the top`() {
+        val rep = grindRep(share = 1.0)
+        assertEquals(31.0, rep.romCm, 2.0)
+        assertEquals(2.1, (rep.concentricEndMs - rep.liftOffMs) / 1000.0, 0.25)
+    }
+
+    @Test
+    fun `a slower grind is still one whole rep`() {
+        val rep = grindRep(share = 0.6)
+        assertEquals(18.5, rep.romCm, 2.0)
+        assertEquals(2.1, (rep.concentricEndMs - rep.liftOffMs) / 1000.0, 0.3)
+    }
+
+    @Test
+    fun `holding a deadlift at the top doesn't make the rep longer`() {
+        // Held for 3 s while the bar creeps up another 5 mm.
+        val s = signal(track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), Segment(3.0, { u -> 0.5 + 0.005 * u }), cosine(0.8, 0.505, 0.0))))
+        val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
+        assertEquals(2000.0, rep.concentricEndMs.toDouble(), 120.0)
     }
 }

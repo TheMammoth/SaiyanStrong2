@@ -16,19 +16,15 @@ import com.saiyanstrong.domain.util.PhoneTilt
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.PlateTiltCalculator
 import com.saiyanstrong.util.barpath.LiveTrackEvent
-import com.saiyanstrong.util.barpath.PlateCircle
-import com.saiyanstrong.util.barpath.PlateEllipse
+import com.saiyanstrong.util.barpath.PlateOutline
+import kotlin.math.cos
 import kotlin.math.roundToInt
-import com.saiyanstrong.util.barpath.scaleLabel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
+import kotlin.math.sin
 
 /**
- * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (video plays immediately; scrub + tap the bar to mark it, marker tracks live
- * from that point as playback loops) → optionally SCALE (tap plate edges + weight) → PROCESSING
- * (analyze the already-tracked samples) → RESULTS. Tracking streams in the background from the mark
- * time; those samples are reused by the analysis, so getting numbers never re-tracks. RESULTS → FIX_SCALE → RESULTS
- * corrects the plate size of a result.
+ * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (pause, tap the plate) → PROCESSING (the plate is
+ * followed through the clip, then its size is checked) → SCALE (the three pictures, plate size, weight) → PROCESSING
+ * (only the numbers) → RESULTS. RESULTS → FIX_SCALE → RESULTS corrects the plate of a result.
  */
 enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, FIX_SCALE, ERROR }
 
@@ -43,20 +39,16 @@ data class WorkoutRepsUpdate(val exerciseId: Int, val setIndex: Int, val reps: I
 /** After tracking: what the live analysis screen says is happening. */
 enum class AnalysisPhase { FINDING_REPS, CALCULATING }
 
-/** A plate outline in video px: [diameterVideo] is the axis nearest to horizontal, [heightVideo] the other one,
- * both turned by [rotationDeg]. A plate seen at an angle is an ellipse whose LONGEST axis is its true size.
- * [isCircle] = no rim was fitted, so resizing keeps it round. [angleTrusted] = enough of the rim was visible to
- * read the camera angle from it. */
+/** A plate outline in video px, as the user drags it: [diameterVideo] is the axis nearest to horizontal, [heightVideo] the
+ * other one, both turned by [rotationDeg]. A plate seen at an angle is an ellipse whose LONGEST axis is its true size.
+ * [angleTrusted] = enough of the edge was visible to read the camera angle from it. */
 data class PlateSelectionUi(
     val centerXVideo: Float,
     val centerYVideo: Float,
     val diameterVideo: Float,
     val heightVideo: Float = diameterVideo,
     val rotationDeg: Float = 0f,
-    val isCircle: Boolean = false,
     val angleTrusted: Boolean = false,
-    /** False = no plate was found here, this is a default-size guess the user hasn't moved yet. */
-    val found: Boolean = true,
 ) {
     /** The true plate diameter in video px: sets the scale. */
     val longestVideo: Float get() = maxOf(diameterVideo, heightVideo)
@@ -64,23 +56,29 @@ data class PlateSelectionUi(
     /** Camera angle to the plate; null = square on, or not known. */
     val tilt: PlateTilt?
         get() = if (angleTrusted) PlateTiltCalculator.compute(diameterVideo.toDouble(), heightVideo.toDouble(), rotationDeg.toDouble()) else null
+
+    fun toOutline() = PlateOutline(
+        centerXVideo.toDouble(), centerYVideo.toDouble(), diameterVideo / 2.0, heightVideo / 2.0, Math.toRadians(rotationDeg.toDouble())
+    )
 }
 
-/** The outline to show for a detected plate: its fitted rim, or the plain circle. */
-internal fun PlateCircle.toSelection(): PlateSelectionUi = ellipse?.let {
-    PlateSelectionUi(
-        it.centerX.toFloat(), it.centerY.toFloat(), it.width.toFloat(), it.height.toFloat(), it.rotationDeg.toFloat(),
-        angleTrusted = it.support >= PlateEllipse.MIN_ANGLE_SUPPORT
+/** The found outline, with the axis nearest to horizontal as its width. */
+internal fun PlateOutline.toSelection(angleTrusted: Boolean = false): PlateSelectionUi {
+    val aIsWidth = cos(rotation) * cos(rotation) >= sin(rotation) * sin(rotation)
+    val widthTurn = Math.toDegrees(if (aIsWidth) rotation else rotation + Math.PI / 2)
+    return PlateSelectionUi(
+        x.toFloat(), y.toFloat(), (2 * if (aIsWidth) a else b).toFloat(), (2 * if (aIsWidth) b else a).toFloat(),
+        // Turned by half a turn an outline is the same one.
+        rotationDeg = (widthTurn - 180.0 * Math.round(widthTurn / 180.0)).toFloat(), angleTrusted = angleTrusted
     )
-} ?: PlateSelectionUi(centerX.toFloat(), centerY.toFloat(), (2 * radiusPx).toFloat(), isCircle = true, found = detected)
+}
 
 /** "Camera ≈ 18° off square" */
 internal fun tiltLabel(angleDeg: Double): String = "Camera ≈ ${angleDeg.roundToInt()}° off square"
 
-/** One of the two plate marks (bottom / top): where it was tapped, at what playback time, and the
- * selection outline it produced. */
+/** Where the plate was tapped and at what playback time. */
 data class PlateMark(
-    val tap: TapPoint, val atMs: Long, val selection: PlateSelectionUi,
+    val tap: TapPoint, val atMs: Long,
     /** How the phone was held on this frame (in-app recordings only). */
     val phoneLean: PhoneTilt? = null,
 )
@@ -104,20 +102,20 @@ data class BarPathCaptureUiState(
     /** TRIM: a note from the AUTO pass (e.g. no clear movement found). */
     val trimMessage: String? = null,
     val calibrationFrame: Bitmap? = null,
-    /** The tap (0 or 1) the video is being / was tracked from — its plate circle is drawn while
-     * tracking. The track itself lives in the app-scoped runner. */
+    /** The tap (0 or 1) the video is being / was tracked from. The track itself lives in the app-scoped runner. */
     val currentMarks: List<PlateMark> = emptyList(),
+    /** PLAYER: the plate at the tap is being looked for. */
+    val isFindingPlate: Boolean = false,
+    /** PROCESSING: the plate that is followed, on [calibrationFrame] (video px). */
+    val followedOutline: PlateOutline? = null,
+    /** The biggest plate is being looked for: after tracking, and after a change on the check screen. */
+    val isCheckingPlate: Boolean = false,
+    /** SCALE and FIX_SCALE: the plate on the pictures. It sets the scale. */
+    val plateCheck: PlateCheckUi? = null,
     /** Which way the lifter faces in the video — turns horizontal drift into towards/away from the body. */
     val lifterFacesRight: Boolean = true,
     /** Bar-path overlay / rep card coloured by speed (true) or one colour. Saved in DataStore. */
     val pathColorBySpeed: Boolean = true,
-    /** Playback time (ms) of the first (bottom) mark — used to extract the scale-step still. */
-    val markMs: Long? = null,
-    /** SCALE step: the plate circle on the reference frame (rep 1's bottom tap), draggable to fix. Its
-     * longest axis is the plate's diameter in video px. */
-    val scaleCircle: PlateSelectionUi? = null,
-    /** Every plate-sized circle found on the confirm frame — tap one to pick it. */
-    val plateCandidates: List<PlateSelectionUi> = emptyList(),
     /** RESULTS — "Deadlift · Set 2/4 · Work · 250 kg × 1" (bottom-left of the video). */
     val resultLabel: String? = null,
     /** Real plate diameter (cm); prefilled from the last saved value. */
@@ -226,11 +224,11 @@ internal fun BarPathCaptureUiState.phoneLeanAt(atMs: Long): PhoneTilt? =
 /** The plate size typed or picked (cm); null when it isn't a number. */
 internal fun BarPathCaptureUiState.plateCm(): Double? = plateDiameterCm.replace(',', '.').toDoubleOrNull()
 
-/** What's missing before the outline can set the scale; null = ready. */
+/** What's missing before the plate can set the scale; null = ready. */
 internal fun BarPathCaptureUiState.scaleError(): String? {
     val cm = plateCm()
     return when {
-        scaleCircle == null || scaleCircle.diameterVideo <= 0f -> "Drag the circle's edge onto the plate's rim to set the scale."
+        plateCheck == null || isCheckingPlate -> "Wait a moment, the plate is still being checked."
         cm == null || cm !in 10.0..60.0 -> "Enter the plate diameter in cm (10–60; 45 for 20/25 kg plates)."
         else -> null
     }

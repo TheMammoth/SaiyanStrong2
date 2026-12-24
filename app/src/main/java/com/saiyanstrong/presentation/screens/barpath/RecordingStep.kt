@@ -61,7 +61,7 @@ import com.saiyanstrong.util.barpath.BarPathVideoRecorder
 import com.saiyanstrong.util.barpath.StabilityMonitor
 
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
-internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view · no bright window behind"
+internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view, nothing in front of it · no bright window behind"
 
 @Composable
 internal fun RecordingStep(

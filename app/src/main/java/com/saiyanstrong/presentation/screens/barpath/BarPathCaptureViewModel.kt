@@ -21,10 +21,12 @@ import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
 import com.saiyanstrong.util.barpath.MotionEnergyScanner
-import com.saiyanstrong.util.barpath.PlateCircleDetector
+import com.saiyanstrong.util.barpath.PlateFinder
+import com.saiyanstrong.util.barpath.PlateFrameReader
 import com.saiyanstrong.util.barpath.VideoFrames
 import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
 import com.saiyanstrong.util.barpath.metersPerPixel
+import com.saiyanstrong.util.barpath.shiftTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -37,9 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Orchestrates the whole record → calibrate → track → analyze → save flow. MVP scope: one rep
- * per recording (the whole clip is treated as a single concentric phase) — automatic multi-rep
- * segmentation is a documented future enhancement, not built here (see SPEC.md §8).
+ * The whole record → trim → tap → track → check the plate → results → save flow. The parts live in their own classes.
  */
 @HiltViewModel
 class BarPathCaptureViewModel @Inject constructor(
@@ -52,7 +52,8 @@ class BarPathCaptureViewModel @Inject constructor(
     exerciseRepository: ExerciseRepository,
     sessionShareImageSaver: SessionShareImageSaver,
     private val trackingRunner: BarPathTrackingRunner,
-    plateCircleDetector: PlateCircleDetector,
+    plateFinder: PlateFinder,
+    plateFrameReader: PlateFrameReader,
     analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
     getRomBookUseCase: GetRomBookUseCase,
     private val sessionRepository: SessionRepository,
@@ -74,7 +75,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private val session = BarPathSession(savedStateHandle)
     private val _uiState = session.uiState
     private val videoLoader = BarPathVideoLoader(session, viewModelScope, videoFrames, timelineThumbnails, motionEnergyScanner, trackingRunner)
-    private val platePicker = BarPathPlatePicker(session, viewModelScope, videoFrames, plateCircleDetector, trackingRunner)
+    private val platePicker = BarPathPlatePicker(session, viewModelScope, plateFinder, plateFrameReader, trackingRunner)
     private val saver = BarPathResultSaver(
         session, viewModelScope, resultStore, trackingRunner, videoFrames, barPathRepository, sessionRepository, userRepository,
         liftStyleRepository, createVideoAnalysisSetUseCase, checkSetPrUseCase, setAlertFeedback
@@ -99,7 +100,7 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     )
     private val scaleFixer = BarPathScaleFixer(
-        session, viewModelScope, videoFrames, plateCircleDetector, trackingRunner, analyzer, resultStore, userRepository
+        session, viewModelScope, platePicker, analyzer, resultStore, userRepository
     )
 
     /** No set yet — a gallery video from the Home card. Saving creates its set. */
@@ -109,6 +110,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private var openDuoOnResult: Boolean = savedStateHandle.get<Boolean>("duo") ?: false
 
     private fun applyTrackState(st: SetTrackState) {
+        if (session.isReopen) return // a saved result is never tracked again
         _uiState.update { base ->
             base.restoredFrom(st).copy(
                 framesProcessed = st.framesProcessed,
@@ -117,28 +119,21 @@ class BarPathCaptureViewModel @Inject constructor(
                 magnifier = st.magnifier,
                 currentlyLost = st.currentlyLost,
                 currentPoint = st.currentPoint,
-                lostFrame = st.lostFrame
+                lostFrame = st.lostFrame,
+                followedOutline = st.plate?.start?.outline ?: base.followedOutline,
+                calibrationFrame = st.picture ?: base.calibrationFrame,
+                currentMarks = st.mark?.let { listOf(it) } ?: base.currentMarks
             )
         }
-        val current = _uiState.value
-        // Fresh ViewModel restored onto a finished track: straight to the confirm screen.
-        if (!st.tracking && st.samples.size >= 2 && current.step == CaptureStep.PLAYER && current.currentMarks.isEmpty()) {
-            platePicker.showConfirm(st.mark)
-            return
-        }
-        if (st.tracking || current.step != CaptureStep.PROCESSING) return
-        val request = pendingAnalysis
-        pendingAnalysis = null
+        if (st.tracking) return
+        // PLAYER = a fresh ViewModel restored onto a finished track.
+        val waiting = _uiState.value.let { it.step == CaptureStep.PLAYER || it.step == CaptureStep.PROCESSING && it.analysisPhase == null }
         when {
-            request != null && st.samples.size >= 2 -> analyzer.runAnalysis(request, st.samples)
-            // Tracking failed: back to the confirm screen with the reason.
-            st.failedMessage != null -> _uiState.update { it.copy(step = CaptureStep.SCALE, errorMessage = st.failedMessage) }
-            // Restored after the ViewModel was recreated mid-analysis: confirm again (no re-track).
-            st.samples.size >= 2 -> platePicker.showConfirm(st.mark)
+            !waiting -> Unit
+            st.samples.size >= 2 -> platePicker.check(st)
+            st.failedMessage != null -> _uiState.update { it.copy(step = CaptureStep.PLAYER, errorMessage = st.failedMessage) }
         }
     }
-
-    private var pendingAnalysis: AnalysisRequest? = null
 
     /** Fill in the player state from the set runner when this ViewModel is fresh (navigated back into
      * a set in progress); keeps the ViewModel's own values when it already has them. */
@@ -154,8 +149,7 @@ class BarPathCaptureViewModel @Inject constructor(
             trimStartMs = if (videoPath != null) trimStartMs else st.trimStartUs / 1000,
             trimEndMs = if (videoPath != null) trimEndMs else if (st.trimEndUs == Long.MAX_VALUE) 0L else st.trimEndUs / 1000,
             videoWidthPx = if (videoWidthPx > 0) videoWidthPx else st.videoWidthPx,
-            videoHeightPx = if (videoHeightPx > 0) videoHeightPx else st.videoHeightPx,
-            markMs = markMs ?: st.mark?.atMs
+            videoHeightPx = if (videoHeightPx > 0) videoHeightPx else st.videoHeightPx
         )
     }
 
@@ -211,30 +205,12 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(rpe = rpe) }
     }
 
-    /** CONFIRM → back to the player to tap again. */
+    /** The check screen, or Stop while tracking → back to the player to tap again. */
     fun onBackToPlayer() {
+        if (_uiState.value.analysisPhase != null) return // only the numbers are left, that takes a moment
         trackingRunner.clear()
-        pendingAnalysis = null
-        _uiState.update {
-            it.copy(
-                step = CaptureStep.PLAYER, calibrationFrame = null, scaleCircle = null, plateCandidates = emptyList(),
-                currentMarks = emptyList(), errorMessage = null
-            )
-        }
-    }
-
-    /** PROCESSING — the plate was lost; the user tapped it again on the lost frame (video px). */
-    fun onRetapLost(videoX: Float, videoY: Float) {
-        trackingRunner.retap(videoX.toDouble(), videoY.toDouble())
-    }
-
-    /** PROCESSING — Cancel: stop tracking, back to the confirm screen. */
-    fun onCancelAnalysis() {
-        pendingAnalysis = null
-        trackingRunner.clear()
-        _uiState.update {
-            it.copy(step = CaptureStep.SCALE, framesProcessed = 0, framesTotal = 0, errorMessage = null, analysisPhase = null)
-        }
+        platePicker.reset()
+        _uiState.update { it.copy(step = CaptureStep.PLAYER, framesProcessed = 0, framesTotal = 0) }
     }
 
     /** RESULTS — path colour: speed ramp ↔ single colour (remembered). */
@@ -258,22 +234,18 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     /**
-     * CONFIRM → analyze. Scale from the plate circle (metersPerPixel = plate diameter / its LONGEST
-     * diameter in px); the (possibly dragged) circle also sizes the tracker's template. Tracks the WHOLE
-     * video from the tap (app-scoped runner, progress + Cancel on PROCESSING), then finds the reps and
-     * computes per-rep metrics ([AnalyzeVideoSetUseCase]). A track already done for this exact mark is
-     * reused.
+     * The check screen → the numbers. Scale from the biggest plate (metersPerPixel = plate diameter / its LONGEST
+     * diameter in px), movement from the track that's already there, moved to that plate's centre. Then finds the
+     * reps and computes per-rep metrics ([AnalyzeVideoSetUseCase]).
      */
     fun onConfirmScale() {
         val state = _uiState.value
-        val circle = state.scaleCircle
+        val check = state.plateCheck
         val plateCm = state.plateCm()
-        val videoPath = state.videoPath
-        val tapMark = state.currentMarks.firstOrNull()
         val massKg = if (session.isStandalone) state.weightKgInput.toDoubleOrNull() else session.knownWeightKg
 
         val scaleError = state.scaleError()
-        if (scaleError != null || circle == null || plateCm == null) {
+        if (scaleError != null || check == null || plateCm == null) {
             _uiState.update { it.copy(errorMessage = scaleError) }
             return
         }
@@ -281,43 +253,26 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update { it.copy(errorMessage = "Enter the weight lifted in this video (kg).") }
             return
         }
-        if (videoPath == null || tapMark == null) return
-
-        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.longestVideo.toDouble())
+        val outline = check.selection
+        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = outline.longestVideo.toDouble())
         viewModelScope.launch { userRepository.setPlateDiameterCm(plateCm) }
 
-        val mark = tapMark.copy(selection = circle)
-        val request = AnalysisRequest(mPerPx, massKg ?: 0.0, circle.tilt, tapMark.phoneLean)
-        val runner = trackingRunner.state.value
-        _uiState.update {
-            it.copy(
-                step = CaptureStep.PROCESSING, errorMessage = null, framesProcessed = 0, framesTotal = 0,
-                analysisPhase = null, livePath = emptyList(), magnifier = null, lostFrame = null, currentPoint = null
-            )
-        }
-        val trimStartUs = state.trimStartUs()
-        val trimEndUs = state.trimEndUs()
-        if (!runner.tracking && runner.mark == mark && runner.samples.size >= 2 &&
-            runner.trimStartUs == trimStartUs && runner.trimEndUs == trimEndUs
-        ) {
-            analyzer.runAnalysis(request, runner.samples)
-        } else {
-            pendingAnalysis = request
-            trackingRunner.startClip(videoPath, state.videoWidthPx, state.videoHeightPx, mark, trimStartUs, trimEndUs)
-        }
+        val request = AnalysisRequest(
+            mPerPx, massKg ?: 0.0, outline.tilt, state.currentMarks.firstOrNull()?.phoneLean, plateUnsure = check.warning != null
+        )
+        _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, analysisPhase = AnalysisPhase.FINDING_REPS) }
+        analyzer.runAnalysis(request, shiftTrack(platePicker.trackedSamples, check.offsetX, check.offsetY))
     }
 
     /** RESULTS — back to the trim step; the plate tap and the analysis are done again for the new range. */
     fun onReTrim() {
         if (_uiState.value.isReopened || _uiState.value.videoDurationMs <= 0) return
-        pendingAnalysis = null
         trackingRunner.clear()
+        platePicker.reset()
         _uiState.update {
             it.copy(
                 step = CaptureStep.TRIM, repResults = emptyList(), analysis = null, trackedFrames = emptyList(),
-                trackedSamples = emptyList(), confidence = null, calibrationFrame = null, scaleCircle = null,
-                plateCandidates = emptyList(), currentMarks = emptyList(), resultLabel = null, repMismatch = null,
-                errorMessage = null
+                trackedSamples = emptyList(), confidence = null, resultLabel = null, repMismatch = null
             )
         }
     }
@@ -362,6 +317,7 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onRetry() {
         videoLoader.cancelJobs()
         trackingRunner.clear()
+        platePicker.reset()
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
@@ -369,11 +325,14 @@ class BarPathCaptureViewModel @Inject constructor(
         )
     }
 
-    // Loading and trimming, the plate circle, saving and sharing live in their own classes.
+    // Loading and trimming, the plate, saving and sharing live in their own classes.
     fun onTrimRangeChanged(startMs: Long, endMs: Long) = videoLoader.onTrimRangeChanged(startMs, endMs)
     fun onAutoTrim() = videoLoader.onAutoTrim()
     fun onConfirmTrim() = videoLoader.onConfirmTrim()
-    fun onBackToTrim() = videoLoader.onBackToTrim()
+    fun onBackToTrim() {
+        platePicker.cancel()
+        videoLoader.onBackToTrim()
+    }
     fun onSave() = saver.onSave()
     fun onDeleteAnalysis() = saver.onDeleteAnalysis(::onRetry)
     fun onDismissVelocityLossAlert() = saver.onDismissVelocityLossAlert()
@@ -386,14 +345,15 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onDismissDuoPicker() = sharing.onDismissDuoPicker()
     fun prepareDuo(): Boolean = sharing.prepareDuo()
     fun onSegmentTap(videoX: Float, videoY: Float, tappedAtMs: Long) = platePicker.onSegmentTap(videoX, videoY, tappedAtMs)
-    fun onScaleCircleChanged(selection: PlateSelectionUi) = platePicker.onScaleCircleChanged(selection)
-    fun onScaleRetap(videoX: Float, videoY: Float) = platePicker.onScaleRetap(videoX, videoY)
-    fun onResetScaleCircle() = platePicker.onResetScaleCircle()
+    fun onRetapLost(videoX: Float, videoY: Float) = platePicker.onRetapLost(videoX, videoY)
+    fun onPictureTap(atMs: Long, videoX: Float, videoY: Float) = platePicker.onPictureTap(atMs, videoX, videoY)
+    fun onRemoveTap(atMs: Long) = platePicker.onRemoveTap(atMs)
+    fun onOutlineByHand(atMs: Long, line: PlateSelectionUi) = platePicker.onOutlineByHand(atMs, line)
     fun onFixPlateSize() = scaleFixer.onOpen()
     fun onFixScaleDone() = scaleFixer.onDone()
     fun onFixScaleCancel() = scaleFixer.onCancel()
 
-    // Declared LAST so every StateFlow it touches (_uiState, pendingAnalysis) is initialised before the
+    // Declared LAST so every StateFlow it touches (_uiState) is initialised before the
     // collector's first (synchronous) emission — otherwise applyTrackState NPEs on a null field.
     init {
         // Mirror/restore the app-scoped tracking pass, so leaving the screen and coming back (or

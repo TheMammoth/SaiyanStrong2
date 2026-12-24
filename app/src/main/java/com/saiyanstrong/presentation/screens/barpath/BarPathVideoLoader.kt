@@ -42,7 +42,6 @@ internal class BarPathVideoLoader(
                         videoWidthPx = vw, videoHeightPx = vh, isPreparingVideo = false,
                         videoDurationMs = durationMs, trimStartMs = 0L, trimEndMs = durationMs,
                         trimThumbnails = emptyList(), isAutoTrimming = false, autoTrimProgress = 0f, trimMessage = null,
-                        markMs = null,
                         currentMarks = emptyList()
                     )
                 } else {

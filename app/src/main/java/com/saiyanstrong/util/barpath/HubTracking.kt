@@ -26,6 +26,7 @@ private class TrackingFailed(val failure: HubTrackResult.Failure) : Exception(fa
  * frames in between get homographies interpolated in time. [motion] = false skips all of it.
  *
  * @param plateRadiusPx plate radius in SOURCE px (like the tap); null → [PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION] · width.
+ * @param maskRadiusPx radius (SOURCE px) that sizes the band left out of the camera correction; null → [plateRadiusPx].
  * @param onPoint called for every point as it's produced (backward-pass points arrive in reverse time
  * order; [TrackPoint.xRef]/[yRef] are only final in the returned result).
  */
@@ -33,6 +34,7 @@ internal suspend fun trackHub(
     frames: Flow<AnalysisFrame>,
     reference: ReferenceTap,
     plateRadiusPx: Double? = null,
+    maskRadiusPx: Double? = null,
     motion: Boolean = true,
     orbStride: Int = 1,
     timings: StageTimings? = null,
@@ -64,7 +66,8 @@ internal suspend fun trackHub(
         val (refTs, refGray) = pending.removeAt(pending.lastIndex)
         try {
             val radius = plateRadiusPx?.times(scale) ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
-            val s = HubSession.create(refGray, refTs, reference, scale, radius, motion, orbStride, timings)
+            val maskRadius = maskRadiusPx?.times(scale) ?: radius
+            val s = HubSession.create(refGray, refTs, reference, scale, radius, maskRadius, motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s
             record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true), Homography.IDENTITY), refGray)
@@ -252,6 +255,7 @@ private class HubSession(
             tap: ReferenceTap,
             scale: Double,
             plateRadiusPx: Double,
+            maskRadiusPx: Double,
             motion: Boolean,
             orbStride: Int,
             timings: StageTimings?,
@@ -267,7 +271,7 @@ private class HubSession(
             val template = roi.clone()
             roi.release()
             refBlurred.release()
-            val compensator = if (motion) CameraMotionCompensator(refGray, tapX, plateRadiusPx, timings) else null
+            val compensator = if (motion) CameraMotionCompensator(refGray, tapX, maskRadiusPx, timings) else null
             return HubSession(
                 template, r, plateRadiusPx, tapX, tapY, refTimestampUs, tapX - cx, tapY - cy,
                 compensator, orbStride.coerceAtLeast(1), timings,

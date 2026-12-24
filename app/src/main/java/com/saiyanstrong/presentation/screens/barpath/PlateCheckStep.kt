@@ -1,0 +1,185 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.theme.AlwaysNight
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.VideoColors
+import com.saiyanstrong.util.barpath.BiggestPlate
+import com.saiyanstrong.util.barpath.PlateOutline
+import com.saiyanstrong.util.barpath.PlateWarning
+
+/**
+ * "Is the line on the biggest plate?": the plate on pictures from the clip, its real size, the weight and the set.
+ * [isFix] = "Fix plate size" on a result: only the pictures and the plate size, then Done or Cancel.
+ */
+@Composable
+internal fun PlateCheckStep(
+    uiState: BarPathCaptureUiState,
+    isStandalone: Boolean,
+    isFix: Boolean,
+    onPictureTap: (atMs: Long, videoX: Float, videoY: Float) -> Unit,
+    onRemoveTap: (atMs: Long) -> Unit,
+    onOutlineByHand: (atMs: Long, PlateSelectionUi) -> Unit,
+    onPlateDiameterChanged: (String) -> Unit,
+    onWeightKgChanged: (String) -> Unit,
+    onRpeChanged: (Float?) -> Unit,
+    onSetTypeSelected: (SetType) -> Unit,
+    onStyleSelected: (Long) -> Unit,
+    onConfirm: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val colors = LocalManga.current
+    val check = uiState.plateCheck
+    var openAtMs by remember { mutableStateOf<Long?>(null) }
+    val open = check?.pictures?.firstOrNull { it.atMs == openAtMs }
+    if (open != null) {
+        PlatePictureEditor(
+            picture = open, videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
+            isChecking = uiState.isCheckingPlate, message = uiState.errorMessage,
+            canRemoveTap = open.tap != null && check.followed.tapped.size > 1,
+            onTap = { x, y -> onPictureTap(open.atMs, x, y) },
+            onRemoveTap = { onRemoveTap(open.atMs); openAtMs = null },
+            onUseLine = { onOutlineByHand(open.atMs, it) },
+            onClose = { openAtMs = null }
+        )
+        return
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Is the line on the biggest plate?", style = SaiyanType.Title, color = colors.ink)
+        if (check != null) {
+            Text("If not, tap that picture.", style = SaiyanType.Body, color = colors.muted)
+            PlatePictures(check, uiState.videoWidthPx, uiState.videoHeightPx, onOpen = { openAtMs = it })
+            check.warning?.let { Text(warningText(it), style = SaiyanType.Body, color = colors.ink) }
+        }
+        if (check == null && uiState.errorMessage == null || uiState.isCheckingPlate) {
+            Text(if (check == null) "Loading the pictures…" else "Checking the size…", style = SaiyanType.Body, color = colors.muted)
+        }
+
+        PlateSizeFields(uiState.plateDiameterCm, uiState.plateCm(), onPlateDiameterChanged)
+        if (!isFix) {
+            if (isStandalone) LiftFields(uiState.weightKgInput, uiState.rpe, onWeightKgChanged, onRpeChanged)
+            SetFields(
+                uiState.setType, if (isStandalone) uiState.liftStyles else emptyList(), uiState.styleChoice, onSetTypeSelected, onStyleSelected
+            )
+        }
+
+        uiState.errorMessage?.let { Text(it, style = SaiyanType.Body, color = colors.redText) }
+        val ready = check != null && !uiState.isCheckingPlate && !uiState.isFixingScale
+        if (isFix) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Cancel", onBack, Modifier.weight(1f), enabled = !uiState.isFixingScale)
+                MangaButton(if (uiState.isFixingScale) "Working…" else "Done", onConfirm, Modifier.weight(1f), enabled = ready)
+            }
+        } else {
+            MangaButton("Analyse", onConfirm, Modifier.fillMaxWidth(), enabled = ready)
+            SecondaryButton("Back to the video", onBack, Modifier.fillMaxWidth())
+            if (uiState.isImportedVideo) Text("For your next video: $FILMING_LINE", style = SaiyanType.Small, color = colors.muted)
+            Text(PRIVACY_NOTE, style = SaiyanType.Small, color = colors.muted)
+        }
+    }
+}
+
+/** Three pictures next to each other; more (every extra tap is one) can be scrolled. */
+@Composable
+private fun PlatePictures(check: PlateCheckUi, videoWidthPx: Int, videoHeightPx: Int, onOpen: (atMs: Long) -> Unit) {
+    val fits = check.pictures.size <= 3
+    Row(
+        Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(rememberScrollState())),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        check.pictures.forEach { picture ->
+            PlatePictureCard(
+                picture, videoWidthPx, videoHeightPx, isWeakest = picture.atMs == check.weakest?.atMs,
+                modifier = if (fits) Modifier.weight(1f) else Modifier.width(120.dp), onClick = { onOpen(picture.atMs) }
+            )
+        }
+    }
+}
+
+/** The part of the picture around the plate. */
+@Composable
+private fun PlatePictureCard(
+    picture: PlatePicture, videoWidthPx: Int, videoHeightPx: Int, isWeakest: Boolean, modifier: Modifier, onClick: () -> Unit,
+) {
+    val colors = LocalManga.current
+    val image = remember(picture.image) { picture.image.asImageBitmap() }
+    Column(modifier.clickable(role = Role.Button, onClickLabel = "Open the picture", onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
+            drawRect(VideoColors.Dark)
+            if (videoWidthPx > 0) {
+                val zoom = size.width / (2 * AROUND_PLATE * picture.outline.radius.toFloat())
+                val whole = FittedRect(
+                    size.width / 2 - picture.outline.x.toFloat() * zoom, size.height / 2 - picture.outline.y.toFloat() * zoom,
+                    videoWidthPx * zoom, videoHeightPx * zoom
+                )
+                drawPicture(image, whole)
+                drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx)
+            }
+            drawRect(if (isWeakest) colors.redText else colors.ink, style = Stroke((if (isWeakest) 8.dp else 4.dp).toPx()))
+        }
+        Text(picture.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        if (isWeakest) Text("I'm not sure here. Tap the plate.", style = SaiyanType.Small, color = colors.redText)
+    }
+}
+
+private fun warningText(warning: PlateWarning): String = when (warning) {
+    PlateWarning.OUT_OF_PICTURE -> "The whole plate must be in the picture."
+    PlateWarning.HIDDEN -> "Something is in front of the plate."
+    PlateWarning.UNSURE -> "The app isn't sure about this plate."
+} + " You can go on, but the numbers are then marked \"est.\"."
+
+/** Half the side of a picture card, in plate radii. */
+private const val AROUND_PLATE = 1.6f
+
+@PreviewLightDark
+@Composable
+private fun PlateCheckStepPreview() {
+    val image = remember { Bitmap.createBitmap(72, 128, Bitmap.Config.ARGB_8888) }
+    val outline = PlateOutline(360.0, 700.0, 180.0, 176.0)
+    val pictures = listOf("Your tap", "Lowest point", "Highest point").mapIndexed { i, label ->
+        PlatePicture(i.toLong(), image, label, outline, score = 1.0 - i / 10.0, tap = null)
+    }
+    val check = PlateCheckUi(
+        pictures, FollowedPlate(emptyList(), foundAtEveryTap = true), BiggestPlate(0.0, 0.0, 180.0, 176.0, 0.0, 0.8, partHidden = true),
+        offsetX = 0.0, offsetY = 0.0, warning = PlateWarning.HIDDEN
+    )
+    AlwaysNight {
+        PlateCheckStep(
+            BarPathCaptureUiState(plateCheck = check, videoWidthPx = 720, videoHeightPx = 1280), isStandalone = true, isFix = false,
+            onPictureTap = { _, _, _ -> }, onRemoveTap = {}, onOutlineByHand = { _, _ -> }, onPlateDiameterChanged = {}, onWeightKgChanged = {},
+            onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {}, onConfirm = {}, onBack = {}
+        )
+    }
+}

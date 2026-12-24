@@ -66,12 +66,13 @@ internal class BarPathSession(savedStateHandle: SavedStateHandle) {
     }
 }
 
-/** ANALYZE parameters, waiting for the tracking pass to finish. ViewModel-only: lost (and asked
- * again on the confirm screen) if the ViewModel is recreated mid-analysis. */
+/** What the numbers are worked out with, next to the track. */
 internal data class AnalysisRequest(
     val metersPerPixel: Double,
     val massKg: Double,
-    /** From the confirmed outline; a reopened track brings its own. */
+    /** From the checked outline; a reopened track brings its own. */
     val tilt: PlateTilt? = null,
     val phoneLean: PhoneTilt? = null,
+    /** The app wasn't sure about the plate; null = what the track says. */
+    val plateUnsure: Boolean? = null,
 )

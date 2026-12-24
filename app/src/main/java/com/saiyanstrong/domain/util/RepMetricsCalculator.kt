@@ -9,8 +9,10 @@ import kotlin.math.roundToInt
 
 /** Per-rep metrics from a [BarSignal] and its [RepDetection]. Pure — unit-tested. */
 object RepMetricsCalculator {
-    /** The concentric ends at the first sample after peak velocity below this (m/s). */
+    /** The concentric ends at the first sample after peak velocity below this (m/s) … */
     const val CONCENTRIC_END_VELOCITY_MS = 0.05
+    /** … that is less than this below the rep's top (m): a grind slows down on the way up and goes on. */
+    const val CONCENTRIC_END_HEIGHT_M = 0.02
     /** The bar is lowering while velocity is below −this (m/s). */
     const val LOWERING_VELOCITY_MS = 0.05
     /** A dip shallower than this fraction of the first peak's velocity is not a sticking point. */
@@ -34,7 +36,9 @@ object RepMetricsCalculator {
 
         val peakVel = (liftOff..rep.peakIndex).maxBy { v[it] }
         // Everything is searched INSIDE the rep's rise (valley → top), never in the rest of the video.
-        val concentricEnd = ((peakVel + 1)..rep.peakIndex).firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS } ?: rep.peakIndex
+        val nearTopM = signal.heightM[rep.peakIndex] - CONCENTRIC_END_HEIGHT_M
+        val concentricEnd = ((peakVel + 1)..rep.peakIndex)
+            .firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS && signal.heightM[it] > nearTopM } ?: rep.peakIndex
         val rom = height(concentricEnd)
         val loweringAfter = ((concentricEnd + 1)..boundEnd).firstOrNull { v[it] < -LOWERING_VELOCITY_MS }
         val lockoutEnd = loweringAfter?.minus(1) ?: boundEnd

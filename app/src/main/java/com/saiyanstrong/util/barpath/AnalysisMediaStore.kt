@@ -119,7 +119,8 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
         val file = TrackFile(
             samples.map { it.toDto() },
             tilt = first?.plateTilt?.let { TiltDto(it.angleDeg, it.verticalFactor) },
-            lean = first?.phoneLean?.let { LeanDto(it.upDownDeg, it.sidewaysDeg) }
+            lean = first?.phoneLean?.let { LeanDto(it.upDownDeg, it.sidewaysDeg) },
+            unsure = first?.plateUnsure == true
         )
         out.writeText(json.encodeToString(TrackFile.serializer(), file))
         out.absolutePath
@@ -129,7 +130,7 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
         val file = json.decodeFromString(TrackFile.serializer(), File(path).readText())
         val tilt = file.tilt?.let { PlateTilt(it.angle, it.vertical) }
         val lean = file.lean?.let { PhoneTilt(it.upDown, it.sideways) }
-        file.samples.map { it.toSample().copy(plateTilt = tilt, phoneLean = lean) }
+        file.samples.map { it.toSample().copy(plateTilt = tilt, phoneLean = lean, plateUnsure = file.unsure) }
     }.onFailure { Log.w(TAG, "reading the track failed", it) }.getOrNull()
 
     fun delete(vararg paths: String?) {
@@ -168,8 +169,11 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
     }
 }
 
+/** [unsure] = the app wasn't sure about the plate; missing in tracks saved before v0.123.0. */
 @Serializable
-private class TrackFile(val samples: List<TrackSampleDto>, val tilt: TiltDto? = null, val lean: LeanDto? = null)
+private class TrackFile(
+    val samples: List<TrackSampleDto>, val tilt: TiltDto? = null, val lean: LeanDto? = null, val unsure: Boolean = false,
+)
 
 /** [PhoneTilt] of the whole track; only in-app recordings from v0.109.0 on have it. */
 @Serializable

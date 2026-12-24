@@ -56,8 +56,7 @@ internal class BarPathAnalyzer(
                 _uiState.update {
                     it.copy(
                         step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
-                        errorMessage = "No reps found — the bar has to rise at least 10 cm. Tap the middle of the bar end on a " +
-                            "frame where the bar is still on the floor, and check the circle sits on the plate."
+                        errorMessage = "No reps found. The bar has to rise at least 10 cm. Is the line on the plate in all three pictures?"
                     )
                 }
                 return@launch
@@ -72,7 +71,12 @@ internal class BarPathAnalyzer(
     suspend fun compute(request: AnalysisRequest, trackedSamples: List<BarPathSample>): Outcome? {
         val mPerPx = request.metersPerPixel
         // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
-        val track = trackedSamples.map { it.copy(plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean) }
+        val track = trackedSamples.map {
+            it.copy(
+                plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean,
+                plateUnsure = request.plateUnsure ?: it.plateUnsure
+            )
+        }
         val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
         // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
         val reps = runCatching {
