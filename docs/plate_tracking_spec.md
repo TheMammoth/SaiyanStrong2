@@ -1,0 +1,112 @@
+# Plate tracking spec: find the right plate, follow its centre
+
+Status: waiting for Orest's OK. Written 2026-12-24 (app at v0.122.0). Two prompts, **T1 then T2**. Branch `tracking`, made from `manga`.
+Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
+
+## 1. What goes wrong today (measured on Orest's videos)
+
+Bench 140 kg × 4, tripod, side-on (23372.mp4). True plate radius 107 px on a 720 px wide picture. True ROM about 32 cm (reps 2 to 4).
+
+| What Orest saw | Why |
+|---|---|
+| The dot is always off centre | `PlateHubTracker` follows a square cut out around the **tap** and keeps the tap's offset. The found circle is only used for the scale. |
+| The outline is bigger than the plate | One frame is searched, and the **largest** outline with enough edge wins (`plateStack`, `RimSearch.run`). Shirt, rack and lamps give edges too. Outline 10% too wide → ROM 29 cm. In the next try 1 px = 0.4 mm instead of 0.7 mm → ROM 18 cm. |
+| Dashed circles that aren't plates | `detectAll` shows every circle in the frame. The dashed one in his screenshot has an edge on 28% of its outline, the plate 84%. |
+| The last rep is cut short (10 cm) | Rep 4 is a grind: the bar slows to 0.06 m/s and goes on. With the wrong scale that became 0.035 m/s, and `concentricEnd` is the **first** moment under 0.05 m/s after the peak. Even with the right scale 0.06 is too close. |
+| Tapping the middle picks the small plate | On a stack, the clearest circle is the small plate in front. So he taps beside it, and then the dot is off centre. |
+
+**A sticker on the bar end is not the answer.** The bar end sticks out towards the camera, so it moves more on the picture than the plate: 13% more height in this video
+(4 to 6 cm in one rep). Don't use the bar end for position or scale.
+
+## 2. Rules
+
+1. **Tap anywhere on the plates.** The tap only says "this bar". It never sets the tracked point.
+2. **The tracked point is the plate's centre**, in every frame.
+3. **The scale comes from the biggest plate on the bar**, also when smaller ones are in front.
+4. A circle is only a plate if it **moves with the bar** in many frames. Nothing else is ever shown.
+5. Not sure = ask for one more tap. Never guess silently.
+6. Fixing by hand stays possible: another tap, dragging the outline, "Fix plate size" on saved results.
+
+## 3. The method
+
+All numbers are for frames at the analysis size (long side ≤ 1280). `W` = the picture's shorter side. Tuned on three videos only, so keep them in one place as named constants.
+
+**Edge score of an outline.** Ellipse (centre, two axes, rotation), 180 points. At each point the brightness change across the outline (Sobel after blur 1.5), capped at 8 of 255 per px.
+Score = the mean, 0 to 1. Black against black counts little, a white shirt can't dominate.
+
+**Step 1, the clearest plate at each tap.** Circles with radius 0.08 to 0.30 × `W` whose centre is within 0.9 × radius of the tap, coarse grid, the best 14 refined to ellipses
+(short side ≥ 0.72 × long side). With 2 or more taps: the outline of the **same size** that fits at **every** tap wins (the lowest of its scores counts). Often this is a small plate in front. That's fine.
+
+**Step 2, follow it.** From each tap forwards and backwards to halfway the next tap. Size and rotation are fixed, only the centre moves: start at last centre + half the last step,
+try ±8 px in finer and finer steps down to 0.1 px. Score per frame is kept.
+
+**Step 3, the biggest plate.** 12 frames spread over the clip plus the tapped ones. Around the followed centre, look for bigger outlines (up to 2.4 ×). Every one is refined on all these frames
+**together** (one size for the whole clip, a few px of play per frame), then:
+- *seen all round* = share of the 180 points with an edge in at least half of the frames (median over the frames).
+- A plate needs ≥ 0.77 and no 30° part under 0.15. Of those the **largest** wins; sizes within 4% are the same plate, then the best score wins.
+- On the 250 kg stack: the true outer plate 0.83 to 0.99, everything larger under 0.67.
+
+**Step 4, put them together.** Movement comes from the clearest plate (steadiest), scale from the biggest. Plates in front are nearer to the camera and move 5 to 6% more, so fit one line
+`biggest = k × clearest + c` for x and for y over the frames where the biggest is seen well (leave out outliers), and use that line for every frame. Only one plate: nothing to do.
+
+**Sure or not.** Sure = seen all round ≥ 0.85 and the outline found at every tap. In the tests every wrong pick with one tap was under 0.80.
+
+Camera movement (`CameraMotionCompensator`), jump gate, interpolation, smoothing, confidence levels, tilt and lean corrections stay as they are and get the new point as input.
+
+## 4. Test results (Python, not on a phone)
+
+| Video | Taps | Right plate |
+|---|---|---|
+| Bench, tripod (23372) | 1, random spot | 4 of 5, the wrong one was marked "not sure" |
+| Bench, tripod | 2 or 3, random spots | 10 of 10, centre within about 1.5 px (3 mm) |
+| Deadlift 250 kg, 5 plates (22778) | 2, random spots | 8 of 8, ROM the same within 1 cm |
+| Bench filmed at an angle (22783) | 2, random spots | 6 of 6 |
+
+Limits: three videos, all with 45 cm plates; the limits in step 3 were tuned on the same videos; camera movement was not removed in the test. On the deadlift, step 4 makes the ROM about 5% smaller than following the front plate.
+The app says 56 to 58 cm today. Which one is right can only be checked with a tape.
+
+## 5. What Orest sees
+
+1. **Trim** as now.
+2. **Tap the plate.** "Tap the plate, anywhere on it." The outline and a dot in its centre appear at once (step 1 only, may still be the small plate; say "Checking the size…").
+3. **Checking the plate**: the clip is followed (progress in %, the live view we have). This is the tracking itself, it isn't done again later.
+4. **Is the line on the biggest plate?** Three pictures: where you tapped, the lowest point, the highest point, each with the outline and the centre dot. Under them plate size, weight, set type and RPE, as on today's confirm screen.
+   - Good: "Analyse" (red). Nothing else to do.
+   - Not good: tap a picture, it opens large, tap the plate there. That tap is added and steps 1 to 4 run again on the frames already kept, or from the video if needed. The first tap can be removed too.
+   - Still wrong: drag the outline (as now). Its size is then fixed and only the position is followed.
+   - Not sure: the picture with the lowest score is marked: "I'm not sure here. Tap the plate." "Analyse" still works, and the result is marked "est.".
+5. If the plate is lost during step 3, the clip stops there and asks for a tap (exists already). That tap counts as one more tap.
+
+Texts must match the colours on the screen (now it says "green outline" and the line is yellow).
+
+## 6. Prompts
+
+### T1: the right plate, the real centre, the whole last rep
+
+- New `util/barpath/PlateFinder.kt` (steps 1 and 3) with the maths in pure functions on `FloatArray` gradients, so it can be unit tested without OpenCV. Replaces `detectPlateCircle` / `detectAll` / `fitPlateEllipse` for new analyses.
+- The tap screen and the "three pictures" screen from section 5. `ScaleStep` is over 400 lines: split it while changing it.
+- For T1 the movement still comes from `PlateHubTracker`, but its template is centred on the **found plate centre**, not on the tap.
+- "Fix plate size" for saved results uses the same finder on the saved clip.
+- **End of a rep** (`RepMetricsCalculator`): the concentric ends at the top. The first moment under 0.05 m/s after the peak only counts as the end if the bar gains less than 2 cm between there and the rep's top.
+  Same rule wherever this limit is used. A deadlift that is held at the top must not get a longer time: the end is the last moment the bar was faster than 0.05 m/s before the top.
+  Unit test with rep 4 (m/s, every 0.1 s from the chest): 0.00 0.36 0.43 0.34 0.26 0.20 0.13 0.09 0.07 0.06 0.07 0.07 0.06 0.08 0.09 0.11 0.11 0.09 0.12 0.14 0.14 0.05 → one rep of about 32 cm in about 2.1 s;
+  and the same numbers × 0.6 → still one whole rep.
+- Find out why the ROM check from prompt 2a showed nothing for an 18 cm bench press. If nothing was known about this lift, leave it.
+
+**Phone check:** the tripod bench: tap off centre, the dot jumps to the middle · outline on the plate's edge in all three pictures · ROM about 32 cm for reps 2 to 4, average of rep 2 about 0.25 m/s ·
+rep 4 goes to the top · 250 kg deadlift, tap on the small grey plate: the line goes to the biggest plate · no circles around lamps or the bench.
+
+### T2: follow the plate's edge
+
+- New `util/barpath/PlateEdgeTracker.kt` behind `BarPathVideoTracker` (steps 2 and 4), several taps, same live events, camera movement in the same frame loop. `PlateHubTracker` stays as the fallback for clips where the edge score is too low (median under 0.5), with the centred template from T1.
+- A frame counts as lost under a score of 0.4 or when the centre jumps (existing `TrackGate`). Same rules as now for asking for a tap.
+- Gradients are only needed in a square of about 2.6 × the radius around the last centre. Aim: not slower than today. Log the time per frame.
+- The debug CSV gets the edge score and which method was used.
+- Old saved analyses keep their numbers.
+
+**Phone check:** the same videos again, plus one hand-held clip · the dot stays in the plate's centre from start to finish, also at the chest · bar path of a bench press has no extra sideways part ·
+the video export looks the same as the player · time for a 20 s clip compared with before. **If you can: measure the ROM of one deadlift with a tape** and compare.
+
+## 7. Not in this spec
+
+Stickers or markers, a neural network, tracking without any tap, several bars in one video, a change of the speed or smoothing formulas.
