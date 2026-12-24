@@ -10,6 +10,7 @@ import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.PhoneTilt
@@ -186,8 +187,8 @@ data class BarPathCaptureUiState(
     val analysisPhase: AnalysisPhase? = null,
     val gyroTimeline: GyroTimeline? = null,
     val gravityTimeline: GravityTimeline? = null,
-    val focalMm: Double = 0.0,
-    val sensorWidthMm: Double = 0.0,
+    /** Lens, size and frame rate of an in-app recording; null for a gallery video or a saved result. */
+    val recordedWith: CameraInUse? = null,
     val videoStartUptimeNs: Long = 0L,
     /** Coach-tier rep summaries by rep index. A rep missing here shows no card — the summary is
      * optional and nothing else on the results screen depends on it. */

@@ -66,6 +66,7 @@ internal class BarPathResultSharing(
             put("trimEndMs", kotlinx.serialization.json.JsonPrimitive(st.trimEndMs))
             put("videoWidthPx", kotlinx.serialization.json.JsonPrimitive(st.videoWidthPx))
             put("videoHeightPx", kotlinx.serialization.json.JsonPrimitive(st.videoHeightPx))
+            st.recordedWith?.let { put("camera", kotlinx.serialization.json.JsonPrimitive(it.details())) }
             averageFps(st.trackedSamples)?.let { put("videoFps", kotlinx.serialization.json.JsonPrimitive(it)) }
             st.currentMarks.firstOrNull()?.let { m ->
                 put("tap", kotlinx.serialization.json.buildJsonObject {

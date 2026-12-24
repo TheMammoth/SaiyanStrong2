@@ -2,14 +2,8 @@ package com.saiyanstrong.util.barpath
 
 import android.content.Context
 import android.util.Log
-import android.util.Range
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
-import androidx.camera.video.Quality
-import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
@@ -23,8 +17,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
-import android.hardware.camera2.CameraManager
-import android.hardware.camera2.CameraCharacteristics
+import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import kotlin.math.abs
@@ -39,6 +32,11 @@ class BarPathVideoRecorder {
 
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: Recording? = null
+    private var starter: CameraStarter? = null
+    private var isReleased = false
+
+    /** The lens, size and frame rate the camera last reported; null before the first picture. */
+    private var cameraInUse: CameraInUse? = null
 
     private var sensorManager: SensorManager? = null
     private var gyroSensor: Sensor? = null
@@ -55,63 +53,29 @@ class BarPathVideoRecorder {
     private var lastGyroTimestampNs = 0L
 
     /**
-     * Binds preview + video capture. Async: [onBound] fires once [videoCapture] is usable, so the UI
-     * can keep RECORD disabled until then (recording earlier fails with "camera not ready").
+     * Binds preview + video capture on the main lens ([CameraStarter]). Async: [onBound] fires once [videoCapture] is
+     * usable, so the UI can keep RECORD disabled until then (recording earlier fails with "camera not ready").
      */
     fun bindCamera(
         context: Context,
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
         onError: (String) -> Unit = {},
+        onCameraInUse: (CameraInUse) -> Unit = {},
         onBound: () -> Unit = {}
     ) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
+            if (isReleased) return@addListener
             try {
-                val provider = providerFuture.get()
-                val preview = Preview.Builder().build().also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
-
-                // Resolve to whatever this device actually supports rather than demanding 1080p — a
-                // fixed selector that the bound camera can't satisfy is a common cause of an
-                // immediate "recording failed" at finalize on some devices.
-                val recorder = Recorder.Builder()
-                    .setQualitySelector(
-                        QualitySelector.fromOrderedList(
-                            listOf(Quality.FHD, Quality.HD, Quality.SD),
-                            FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
-                        )
-                    )
-                    .build()
-                // The default back camera is the main (1x) lens.
-                val selector = CameraSelector.DEFAULT_BACK_CAMERA
-                val frameRate = runCatching {
-                    val ranges = selector.filter(provider.availableCameraInfos).first().supportedFrameRateRanges
-                    chooseFrameRate(ranges.map { it.lower to it.upper })
-                }.getOrNull()
-                fun bind(rate: Pair<Int, Int>?) {
-                    val capture = VideoCapture.Builder(recorder)
-                        .apply { rate?.let { setTargetFrameRate(Range(it.first, it.second)) } }
-                        .build()
-                    provider.unbindAll()
-                    provider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
-                    videoCapture = capture
-                }
-                runCatching {
-                    // A phone that can't combine this frame rate with 1080p still gets a camera.
-                    try {
-                        bind(frameRate)
-                    } catch (e: IllegalArgumentException) {
-                        if (frameRate == null) throw e
-                        bind(null)
-                    }
-                }.onSuccess {
-                    onBound()
-                }.onFailure { e ->
-                    Log.e("BarPathVideoRecorder", "Camera bind failed", e)
-                    onError("Camera unavailable on this device")
-                }
+                starter?.stop()
+                cameraInUse = null
+                starter = CameraStarter(
+                    context, providerFuture.get(), lifecycleOwner, previewView,
+                    onReady = { videoCapture = it; onBound() },
+                    onCameraInUse = { cameraInUse = it; onCameraInUse(it) },
+                    onFailed = { onError("Camera unavailable on this device") }
+                ).also { it.start() }
             } catch (t: Throwable) {
                 // Last-resort guard: nothing on the camera provider callback may crash the app.
                 Log.e("BarPathVideoRecorder", "Camera setup failed", t)
@@ -120,9 +84,15 @@ class BarPathVideoRecorder {
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun startRecording(context: Context, onFinalized: (path: String?, gyroTimeline: GyroTimeline?, focalMm: Double, sensorWidthMm: Double, videoStartUptimeNs: Long, errorDetail: String?) -> Unit) {
+    /** The camera screen is gone: stop looking for a better camera. */
+    fun release() {
+        isReleased = true
+        starter?.stop()
+    }
+
+    fun startRecording(context: Context, onFinalized: (path: String?, gyroTimeline: GyroTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long, errorDetail: String?) -> Unit) {
       try {
-        val capture = videoCapture ?: run { onFinalized(null, null, 0.0, 0.0, 0L, "camera not ready (bind incomplete)"); return }
+        val capture = videoCapture ?: run { onFinalized(null, null, null, 0L, "camera not ready (bind incomplete)"); return }
         val outputDir = File(context.cacheDir, "bar_path").apply { mkdirs() }
         val outputFile = File(outputDir, "recording_${System.currentTimeMillis()}.mp4")
 
@@ -165,26 +135,6 @@ class BarPathVideoRecorder {
 
         var videoStartUptimeNs = 0L
 
-        var focalMm = 0.0
-        var sensorWidthMm = 0.0
-        try {
-            val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            for (cameraId in cameraManager.cameraIdList) {
-                val characteristics = cameraManager.getCameraCharacteristics(cameraId)
-                if (characteristics.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK) {
-                    val focalLengths = characteristics.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
-                    val sensorSize = characteristics.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-                    if (focalLengths != null && focalLengths.isNotEmpty() && sensorSize != null) {
-                        focalMm = focalLengths[0].toDouble()
-                        sensorWidthMm = sensorSize.width.toDouble()
-                        break
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e("BarPathVideoRecorder", "Failed to get camera characteristics", e)
-        }
-
         activeRecording = capture.output
             .prepareRecording(context, FileOutputOptions.Builder(outputFile).build())
             .start(ContextCompat.getMainExecutor(context)) { event ->
@@ -201,9 +151,9 @@ class BarPathVideoRecorder {
                     if (event.hasError()) {
                         val detail = describeRecordError(event.error, event.cause)
                         Log.e("BarPathVideoRecorder", "Recording error: $detail", event.cause)
-                        onFinalized(null, null, 0.0, 0.0, 0L, detail)
+                        onFinalized(null, null, null, 0L, detail)
                     } else {
-                        onFinalized(outputFile.absolutePath, timeline, focalMm, sensorWidthMm, videoStartUptimeNs, null)
+                        onFinalized(outputFile.absolutePath, timeline, cameraInUse, videoStartUptimeNs, null)
                     }
                 }
             }
@@ -214,7 +164,7 @@ class BarPathVideoRecorder {
         gyroListener?.let { sensorManager?.unregisterListener(it) }
         gyroListener = null
         currentGyroTimeline = null
-        onFinalized(null, null, 0.0, 0.0, 0L, "start failed: ${t.javaClass.simpleName} ${t.message ?: ""}".trim())
+        onFinalized(null, null, null, 0L, "start failed: ${t.javaClass.simpleName} ${t.message ?: ""}".trim())
       }
     }
 

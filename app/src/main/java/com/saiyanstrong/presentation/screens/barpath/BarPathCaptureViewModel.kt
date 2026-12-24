@@ -15,6 +15,7 @@ import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
 import com.saiyanstrong.domain.usecase.GetRomBookUseCase
+import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.util.SessionShareImageSaver
@@ -163,7 +164,7 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setBarPathTipsDismissed(true) }
     }
 
-    fun onRecordingFinished(path: String?, gyroTimeline: GyroTimeline?, gravityTimeline: GravityTimeline?, focalMm: Double, sensorWidthMm: Double, videoStartUptimeNs: Long, errorDetail: String? = null) {
+    fun onRecordingFinished(path: String?, gyroTimeline: GyroTimeline?, gravityTimeline: GravityTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long, errorDetail: String? = null) {
         if (path == null) {
             val detail = errorDetail?.let { "\n($it)" } ?: ""
             _uiState.update {
@@ -176,15 +177,14 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         _uiState.update { it.copy(
             isImportedVideo = false, gyroTimeline = gyroTimeline, gravityTimeline = gravityTimeline,
-            focalMm = focalMm, 
-            sensorWidthMm = sensorWidthMm, 
+            recordedWith = camera,
             videoStartUptimeNs = videoStartUptimeNs
         ) }
         videoLoader.loadVideo(path, failureMessage = "Couldn't read the recorded video.")
     }
 
     fun onGalleryVideoPicked(uri: Uri) {
-        _uiState.update { it.copy(isPreparingVideo = true, isImportedVideo = true) }
+        _uiState.update { it.copy(isPreparingVideo = true, isImportedVideo = true, recordedWith = null) }
         viewModelScope.launch(Dispatchers.Default) {
             val path = barPathVideoImporter.importFromGallery(uri)
             if (path == null) {

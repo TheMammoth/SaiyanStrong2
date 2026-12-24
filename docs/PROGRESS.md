@@ -3824,3 +3824,8 @@ _(Claude Code appends here after each completed task)_
   restart both. `PlateFinder.lineTo` + `PlateLine`: movement from the clearest plate, scale and centre from the biggest. One covered side is fine (`Quarters`); top, bottom or
   both sides missing = warning. The two ways over 3 cm apart in a lift = "est.". Report: ms per frame, edge score, method. Known gaps: compile check only, never run on a phone
   or clip, new tests not run; a covered side is decided on the first tapped frame while tracking; no going backwards from a later tap. versionCode 166, versionName 0.124.0.
+- [x] Record with the main camera (`docs/plate_tracking_spec.md` C1, v0.125.0, branch `tracking`, no database change). `mainLenses` (`domain/util/MainLens.kt`, tests written) picks
+  the lens; `CameraStarter` tries it fixed, then not fixed, then the default camera, each 1080p up to 60 then 30 fps; 3 s without a picture = next one. Zoom 1.0, stabilisation off.
+  Camera screen: whole 16:9 picture, line with the real lens, size and fps, RECORD always on the screen (`RecordingLayout`). Report: `camera` in `analysis.json`; `CameraInUse` replaces
+  `focalMm`/`sensorWidthMm`. Extra rule: a lens with a sensor under half as wide as the widest one is no main lens (close-up cameras). Known gaps: compile check only, never run on a
+  phone, tests not run; some phones may report the wrong lens. versionCode 167, versionName 0.125.0.

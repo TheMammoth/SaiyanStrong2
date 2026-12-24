@@ -10,16 +10,20 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -38,10 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.CameraStability
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
@@ -50,6 +56,7 @@ import com.saiyanstrong.domain.util.StabilityLevel
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.DangerRed
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -68,12 +75,13 @@ internal fun RecordingStep(
     isStandalone: Boolean,
     tipsDismissed: Boolean,
     onDismissTips: () -> Unit,
-    onFinished: (String?, GyroTimeline?, GravityTimeline?, Double, Double, Long, String?) -> Unit,
+    onFinished: (String?, GyroTimeline?, GravityTimeline?, CameraInUse?, Long, String?) -> Unit,
     onGalleryVideoPicked: (Uri) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val recorder = remember { BarPathVideoRecorder() }
+    DisposableEffect(recorder) { onDispose { recorder.release() } }
 
     var hasPermission by remember {
         mutableStateOf(
@@ -89,6 +97,7 @@ internal fun RecordingStep(
     // bindCamera() is async — gate RECORD on real bind completion, not permission alone, so a fast
     // tap can't fire startRecording() before videoCapture is set and hit a spurious "failed".
     var isCameraBound by remember { mutableStateOf(false) }
+    var cameraInUse by remember { mutableStateOf<CameraInUse?>(null) }
     var showCamera by remember { mutableStateOf(!isStandalone) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -105,84 +114,121 @@ internal fun RecordingStep(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                FILMING_LINE,
-                color = TextMuted, fontSize = 13.sp,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-            if (!tipsDismissed) {
-                BarPathTipsCard(onDismiss = onDismissTips, modifier = Modifier.padding(bottom = 12.dp))
-            }
-            if (isStandalone) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { showCamera = true },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else TextMuted)
-                    ) { Text("Record", fontSize = 13.sp, fontWeight = FontWeight.Black) }
-                    OutlinedButton(
-                        onClick = {
-                            showCamera = false
-                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else TextMuted)
-                    ) { Text("Import from gallery", fontSize = 13.sp, fontWeight = FontWeight.Black) }
-                }
-            }
-            if (!showCamera) return@Column
-
-            if (hasPermission) {
-                Box(Modifier.fillMaxWidth().height(360.dp)) {
-                    AndroidView(
-                        factory = { ctx ->
-                            PreviewView(ctx).also { previewView ->
-                                isCameraBound = false
-                                recorder.bindCamera(
-                                    ctx, lifecycleOwner, previewView,
-                                    onError = { snackbarMessage = it }, onBound = { isCameraBound = true }
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    FilmingHints(Modifier.align(Alignment.TopStart).padding(8.dp))
-                }
-            } else {
-                Box(
-                    Modifier.fillMaxWidth().height(360.dp).background(SaiyanGray),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            OutlinedButton(
-                onClick = {
-                    if (!isRecording) {
-                        isRecording = true
-                        recorder.startRecording(context) { path, timeline, focal, sensor, startUptime, errorDetail ->
-                            onFinished(path, timeline, recorder.gravity, focal, sensor, startUptime, errorDetail)
-                            isRecording = false
-                        }
-                    } else {
-                        recorder.stopRecording()
-                    }
-                },
-                enabled = hasPermission && (isRecording || isCameraBound),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
-            ) {
+        RecordingLayout(
+            info = {
                 Text(
-                    if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
-                    fontWeight = FontWeight.Black
+                    FILMING_LINE,
+                    color = TextMuted, fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
+                if (!tipsDismissed) {
+                    BarPathTipsCard(onDismiss = onDismissTips, modifier = Modifier.padding(bottom = 12.dp))
+                }
+                if (isStandalone) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { showCamera = true },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else TextMuted)
+                        ) { Text("Record", fontSize = 13.sp, fontWeight = FontWeight.Black) }
+                        OutlinedButton(
+                            onClick = {
+                                showCamera = false
+                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else TextMuted)
+                        ) { Text("Import from gallery", fontSize = 13.sp, fontWeight = FontWeight.Black) }
+                    }
+                }
+            },
+            picture = if (!showCamera) null else { modifier ->
+                if (hasPermission) {
+                    Box(modifier) {
+                        AndroidView(
+                            factory = { ctx ->
+                                PreviewView(ctx).also { previewView ->
+                                    // The whole recorded picture, nothing cut off.
+                                    previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
+                                    isCameraBound = false
+                                    cameraInUse = null
+                                    recorder.bindCamera(
+                                        ctx, lifecycleOwner, previewView,
+                                        onError = { snackbarMessage = it },
+                                        onCameraInUse = { cameraInUse = it },
+                                        onBound = { isCameraBound = true }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        FilmingHints(Modifier.align(Alignment.TopStart).padding(8.dp))
+                    }
+                } else {
+                    Box(modifier.background(SaiyanGray), contentAlignment = Alignment.Center) {
+                        Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
+                    }
+                }
+            },
+            controls = {
+                Text(
+                    // A blank line keeps the place, so the picture doesn't jump when the camera starts.
+                    cameraInUse?.line() ?: " ",
+                    style = SaiyanType.Small, textAlign = TextAlign.Center,
+                    color = if (cameraInUse?.isMainLens == false) LocalManga.current.redText else LocalManga.current.muted,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+                OutlinedButton(
+                    onClick = {
+                        if (!isRecording) {
+                            isRecording = true
+                            recorder.startRecording(context) { path, timeline, camera, startUptime, errorDetail ->
+                                onFinished(path, timeline, recorder.gravity, camera, startUptime, errorDetail)
+                                isRecording = false
+                            }
+                        } else {
+                            recorder.stopRecording()
+                        }
+                    },
+                    enabled = hasPermission && (isRecording || isCameraBound),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
+                ) {
+                    Text(
+                        if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        )
+
+        // On top: at the bottom it would cover RECORD.
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/**
+ * Keeps [controls] (RECORD) on the screen whatever the phone, the text size or the tips: [info] scrolls when it's long and
+ * the [picture] gets the space that is left. Side by side when the phone lies on its side. No picture = only [info].
+ */
+@Composable
+private fun RecordingLayout(info: @Composable () -> Unit, picture: (@Composable (Modifier) -> Unit)?, controls: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+        val infoMaxHeight = maxHeight * 0.4f
+        when {
+            picture == null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { info() }
+            maxWidth > maxHeight -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                picture(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.width(240.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { info() }
+                    controls()
+                }
+            }
+            else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.heightIn(max = infoMaxHeight).verticalScroll(rememberScrollState())) { info() }
+                picture(Modifier.fillMaxWidth().weight(1f))
+                controls()
             }
         }
-
-        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
