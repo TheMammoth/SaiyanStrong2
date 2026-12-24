@@ -1,6 +1,6 @@
 # Manga UI spec: post videos with the bar path, then a new look for the whole app
 
-Status: proposed, waiting for Orest's OK on section 3. Written 2026-12-24, against v0.117.3 (Room v25).
+Status: accepted, all 6 defaults in section 3. Written 2026-12-24, against v0.117.3 (Room v25).
 
 ## 1. Why
 
