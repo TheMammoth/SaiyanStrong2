@@ -30,7 +30,7 @@ import kotlin.math.abs
 @Composable
 internal fun ProgramResultCard(result: ProgramResult, onRunAgain: () -> Unit, onClose: () -> Unit) {
     val program = result.run.program
-    ArmorCard(modifier = Modifier.padding(bottom = SaiyanSpacing.Gap), highlight = LocalSaiyanAccent.current) {
+    ArmorCard("program finished", modifier = Modifier.padding(bottom = SaiyanSpacing.Gap), highlight = LocalSaiyanAccent.current) {
         Text("Program finished", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
         Text(program.name, style = SaiyanType.Heading, color = TextHigh, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("${result.daysDone} of ${program.weeks * program.daysPerWeek} workouts done", style = SaiyanType.Small, color = TextMuted)

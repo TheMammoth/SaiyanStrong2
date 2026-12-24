@@ -1,8 +1,11 @@
 package com.saiyanstrong.presentation.screens.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,20 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.components.panelEnter
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.ButtonShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -44,15 +41,20 @@ internal fun SettingsRow(label: String, value: String, valueColor: Color = TextH
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(ArmorShapeSmall)
-            .background(Armor)
-            .border(1.dp, Hairline, ArmorShapeSmall)
+            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 14.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.weight(1f, fill = false))
-        Text(value, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = valueColor)
+        Text(label, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.weight(1f))
+        // At most 60% of the row: a long value wraps, the label keeps the rest.
+        Text(
+            value, style = SaiyanType.Body, color = valueColor, textAlign = TextAlign.End,
+            modifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth * 6 / 10))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+        )
     }
 }
 
@@ -61,23 +63,16 @@ internal fun ActionButton(
     text: String,
     color: Color,
     enabled: Boolean = true,
+    seed: String = text,
     onClick: () -> Unit
 ) {
     // Red text only for something that takes away; the rest is ink.
     val colors = LocalManga.current
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.panel,
-            contentColor = color,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = colors.muted
-        ),
-        border = BorderStroke(3.dp, if (enabled) colors.ink else colors.muted),
-        shape = ButtonShape,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    ) {
-        Text(text, style = SaiyanType.Heading)
-    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .cutBox(seed, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, clip = true)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, style = SaiyanType.Heading, color = if (enabled) color else colors.muted, textAlign = TextAlign.Center) }
 }

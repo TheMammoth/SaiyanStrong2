@@ -1,8 +1,9 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.SoundWordFlash
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,11 +53,7 @@ import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SupersetLabel
 import com.saiyanstrong.presentation.components.supersetBar
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -118,10 +114,8 @@ internal fun ExerciseLogCard(
     val accent = LocalSaiyanAccent.current
     Column(
         Modifier.fillMaxWidth()
-            .clip(ArmorShape)
-            .background(Armor)
+            .cutBox("exercise ${exerciseLog.exercise.id}", LocalManga.current.panel, LocalManga.current.ink)
             .supersetBar(isInSuperset)
-            .border(3.dp, Hairline)
     ) {
         // Exercise header
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
@@ -139,7 +133,10 @@ internal fun ExerciseLogCard(
                 IconButton(onClick = { showMenu = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = TextMuted)
                 }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = ArmorRaised) {
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false },
+            containerColor = Color.Transparent, shadowElevation = 0.dp,
+            modifier = Modifier.cutBox("exercise menu", LocalManga.current.panel, LocalManga.current.ink)
+        ) {
                     DropdownMenuItem(
                         text = { Text("Rest timer ($restLabel)", style = SaiyanType.Body) },
                         leadingIcon = { Icon(Icons.Default.Timer, null, tint = TextHigh, modifier = Modifier.size(20.dp)) },
@@ -208,6 +205,7 @@ internal fun ExerciseLogCard(
             key(set.timestampMs) {
                 Box {
                     CompletedSetRow(
+                        seed = "exercise ${exerciseLog.exercise.id} set ${idx + 1}",
                         set = set, setIndex = idx,
                         previousSet = previousSets.getOrNull(idx),
                         stepKg = stepKg,
@@ -245,6 +243,7 @@ internal fun ExerciseLogCard(
             // A planned row keeps its own numbers when the rows above it are logged.
             key(planned?.key ?: "row ${pendingIdx - plannedSets.size}") {
                 PendingSetRow(
+                    seed = "exercise ${exerciseLog.exercise.id} set ${exerciseLog.sets.size + pendingIdx + 1}",
                     setNumber = exerciseLog.sets.size + pendingIdx + 1,
                     previousSet = previousSets.getOrNull(exerciseLog.sets.size + pendingIdx),
                     // Start from the plan, else last time's numbers for this set, else the set above.

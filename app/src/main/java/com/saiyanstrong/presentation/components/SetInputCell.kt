@@ -1,6 +1,5 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +41,8 @@ fun SetCell(
     imeAction: ImeAction,
     onImeAction: () -> Unit,
     focusRequester: FocusRequester,
+    /** Decides the shape of the box, see [cutBox]: the row and "kg" or "reps". */
+    seed: String,
     onFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -66,8 +67,7 @@ fun SetCell(
         onValueChange = onValueChange,
         modifier = modifier
             .focusRequester(focusRequester)
-            .background(colors.panel)
-            .border(if (focused) 3.dp else 2.dp, if (focused) colors.redText else colors.ink)
+            .cutBox(seed, colors.panel, if (focused) colors.redText else colors.ink, if (focused) 3.dp else 2.dp)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         textStyle = SaiyanType.MovingNumber.copy(color = colors.ink, fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center),
         singleLine = true,
@@ -98,8 +98,7 @@ fun StepperRow(stepLabel: String, onStep: (Int) -> Unit) {
                 color = colors.ink,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .background(colors.panel)
-                    .border(2.dp, colors.ink)
+                    .cutBox("step $direction", colors.panel, colors.ink, 2.dp)
                     .clickable { onStep(direction) }
                     .padding(horizontal = 18.dp, vertical = 13.dp)
             )

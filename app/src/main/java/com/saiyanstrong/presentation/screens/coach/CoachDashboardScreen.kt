@@ -1,13 +1,12 @@
 package com.saiyanstrong.presentation.screens.coach
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import androidx.compose.foundation.layout.PaddingValues
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -96,8 +94,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
-            .border(1.dp, if (athlete.isStale) DangerRed else NeonGreen, RoundedCornerShape(8.dp))
+            .cutBox("athlete ${athlete.athleteId}", LocalManga.current.panel, if (athlete.isStale) DangerRed else NeonGreen, 2.dp)
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {

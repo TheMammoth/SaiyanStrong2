@@ -1,11 +1,12 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -87,17 +87,25 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
 /** The card: a [MangaPanel]. [highlight] colours the line of the one card that matters. */
 @Composable
 fun ArmorCard(
+    seed: String,
     modifier: Modifier = Modifier,
     highlight: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = MangaPanel(modifier, line = highlight ?: LocalManga.current.ink, onClick = onClick, content = content)
+) = MangaPanel(seed, modifier, line = highlight ?: LocalManga.current.ink, onClick = onClick, content = content)
 
 /** The second action. (The main action is [SaiyanButton].) */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Give one if the text can change, or the box changes its shape with it. */
+    seed: String = text,
+) {
     val colors = LocalManga.current
-    ShadowButton(onClick, fill = colors.panel, onFill = colors.ink, minHeight = 48.dp, modifier = modifier, enabled = enabled) {
+    ShadowButton(onClick, fill = colors.panel, onFill = colors.ink, minHeight = 48.dp, seed = seed, modifier = modifier, enabled = enabled) {
         Text(text, textAlign = TextAlign.Center)
     }
 }
@@ -115,8 +123,7 @@ fun StatTile(
     Column(
         modifier
             .fillMaxHeight()
-            .background(ArmorRaised)
-            .border(2.dp, LocalManga.current.ink)
+            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -141,10 +148,23 @@ fun SaiyanChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
         style = SaiyanType.Small,
         color = if (selected) colors.onInk else colors.ink,
         modifier = modifier
-            .background(if (selected) colors.ink else colors.panel)
-            .border(2.dp, colors.ink)
+            .cutBox(text, if (selected) colors.ink else colors.panel, colors.ink, 2.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp)
+    )
+}
+
+/** The small chip on a set row ("+ RPE", the style, "Top"). It takes 48 dp of height, so it's easy to hit. */
+@Composable
+fun SetChip(text: String, isSet: Boolean, seed: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalManga.current
+    Text(
+        text, style = SaiyanType.Small, color = if (isSet) colors.ink else colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .cutBox(seed, colors.panel, colors.ink, 2.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     )
 }
 

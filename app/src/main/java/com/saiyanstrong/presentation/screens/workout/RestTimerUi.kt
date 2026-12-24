@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.dialogBox
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.background
@@ -27,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ButtonShape
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -91,7 +92,7 @@ internal fun RestTimerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Armor,
+        modifier = Modifier.dialogBox("rest timer"), containerColor = Color.Transparent,
         titleContentColor = TextHigh,
         title = { Text("REST TIMER", style = SaiyanType.Title) },
         text = {

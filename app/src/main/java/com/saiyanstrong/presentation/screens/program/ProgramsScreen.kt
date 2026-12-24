@@ -123,7 +123,7 @@ private fun ProgramsContent(
             ) {
                 item { programCard() }
                 if (uiState.programs.isEmpty() && !uiState.isLoading) item {
-                    ArmorCard {
+                    ArmorCard("no programs") {
                         Text("No programs yet", style = SaiyanType.Heading, color = TextHigh)
                         Text(
                             "A program is a plan of weeks and days. The app shows you the next workout and moves on when you finish it.",
@@ -132,7 +132,7 @@ private fun ProgramsContent(
                     }
                 }
                 items(uiState.programs, key = { it.id }) { program ->
-                    ArmorCard(onClick = { onOpenProgram(program.id) }) {
+                    ArmorCard("program ${program.id}", onClick = { onOpenProgram(program.id) }) {
                         Text(program.name, style = SaiyanType.Heading, color = TextHigh)
                         Text(program.sizeLabel(), style = SaiyanType.Small, color = TextMuted)
                         if (program.id == uiState.activeProgramId) {
@@ -142,7 +142,7 @@ private fun ProgramsContent(
                 }
                 if (uiState.builtIns.isNotEmpty()) item { SectionTitle("Built-in programs", Modifier.padding(top = 8.dp)) }
                 items(uiState.builtIns, key = { it.key }) { program ->
-                    ArmorCard(onClick = { onOpenBuiltIn(program.key) }) {
+                    ArmorCard("built-in ${program.key}", onClick = { onOpenBuiltIn(program.key) }) {
                         Text(program.name, style = SaiyanType.Heading, color = TextHigh)
                         Text(
                             "${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}",

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.MangaNight
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.components.ScreenHeader
@@ -49,7 +50,6 @@ import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.TextMuted
 import java.text.DateFormat
 import java.util.Date
@@ -154,7 +154,7 @@ fun SettingsScreen(
                             color = TextMuted, fontSize = 13.sp
                         )
                         ActionButton(
-                            text = if (isSigningIn) "Signing in…" else "Sign in with Google",
+                            seed = "sign in", text = if (isSigningIn) "Signing in…" else "Sign in with Google",
                             color = NeonGreen,
                             enabled = !isSigningIn
                         ) {
@@ -172,14 +172,14 @@ fun SettingsScreen(
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
                                 ActionButton(
-                                    text = if (isBackingUp) "Backing up…" else "Back up now",
+                                    seed = "back up", text = if (isBackingUp) "Backing up…" else "Back up now",
                                     color = NeonGreen,
                                     enabled = !isBackingUp
                                 ) { viewModel.onBackupNow() }
                             }
                             Box(modifier = Modifier.weight(1f)) {
                                 ActionButton(
-                                    text = if (isRestoring) "Restoring…" else "Restore from backup",
+                                    seed = "restore", text = if (isRestoring) "Restoring…" else "Restore from backup",
                                     color = PowerAmber,
                                     enabled = !isRestoring && backupInfo != null
                                 ) { showRestoreConfirm = true }
@@ -239,7 +239,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SaiyanGray, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .cutBox("Default rest timer", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -270,7 +270,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SaiyanGray, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .cutBox("DOTS formula", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                             .clickable { viewModel.onToggleDotsFormula(!useFemaleDots) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -289,7 +289,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SaiyanGray, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .cutBox("Rest timer sounds", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                             .clickable { viewModel.onToggleRestTimerSounds(!restTimerSoundsEnabled) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -331,7 +331,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SaiyanGray, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .cutBox("Replay intro", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                             .clickable { onReplayIntro() }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,

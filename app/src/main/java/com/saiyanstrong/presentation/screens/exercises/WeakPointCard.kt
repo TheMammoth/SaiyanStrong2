@@ -33,7 +33,7 @@ data class WeakPointUi(val data: WeakPoint, val note: String?)
 @Composable
 internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
     val data = ui.data
-    ArmorCard {
+    ArmorCard("weak point") {
         Text("Where it slows", style = SaiyanType.Heading, color = TextHigh)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val pattern = data.pattern) {

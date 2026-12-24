@@ -223,7 +223,7 @@ private fun FilmingHint(text: String, isGood: Boolean) {
 
 @Composable
 private fun BarPathTipsCard(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    ArmorCard(modifier = modifier.fillMaxWidth()) {
+    ArmorCard("filming tips", modifier = modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Before you film", style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
             TextButton(onClick = onDismiss) { Text("Got it", style = SaiyanType.Body, color = LocalSaiyanAccent.current) }

@@ -1,14 +1,11 @@
 package com.saiyanstrong.presentation.screens.onboarding
 
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -169,8 +165,7 @@ private fun LogSetsPage() {
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Armor, ArmorShapeSmall)
-                .border(1.dp, Hairline, ArmorShapeSmall)
+                .cutBox("log your sets", LocalManga.current.panel, LocalManga.current.ink)
                 .padding(16.dp)
         ) {
             Text(
@@ -210,7 +205,7 @@ private fun MockSetRow(set: String, prev: String, kg: String, reps: String, done
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (done) TextHigh else Color.Transparent, RoundedCornerShape(4.dp))
+            .cutBox("mock set $set", if (done) LocalManga.current.ink else Color.Transparent, if (done) LocalManga.current.ink else Color.Transparent)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -273,7 +268,7 @@ private fun EvolvePage() {
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
-                        .background(Armor, ArmorShapeSmall)
+                        .cutBox(stage.name, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically

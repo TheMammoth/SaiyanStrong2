@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.dialogBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +23,6 @@ import com.saiyanstrong.presentation.components.ArmorTextField
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.presentation.screens.workout.fmtKg
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -34,7 +35,7 @@ private const val MAX_KG = 1000.0
 @Composable
 internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
-    ArmorCard {
+    ArmorCard("max") {
         Text("Max for %", style = SaiyanType.Heading, color = TextHigh)
         Text(max.kg?.let(WeightFormatter::format) ?: "No max yet", style = SaiyanType.Number, color = LocalSaiyanAccent.current)
         Text(
@@ -55,7 +56,7 @@ internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit)
         val typedKg = text.toNumberOrNull()?.takeIf { it > 0 && it <= MAX_KG }
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            containerColor = Armor,
+            modifier = Modifier.dialogBox("fixed max"), containerColor = Color.Transparent,
             title = { Text("Fixed max", style = SaiyanType.Title, color = TextHigh) },
             text = { ArmorTextField(text, { text = it }, "kg", Modifier.fillMaxWidth(), KeyboardType.Decimal) },
             confirmButton = {

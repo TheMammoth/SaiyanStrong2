@@ -1,7 +1,8 @@
 package com.saiyanstrong.presentation.screens.template
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -61,8 +61,6 @@ import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.screens.workout.SwipeToDeleteRow
 import com.saiyanstrong.presentation.screens.workout.formatRestLabel
 import com.saiyanstrong.presentation.screens.workout.summary
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
@@ -184,7 +182,7 @@ private fun ExerciseCard(
     onDeleteSet: (Int) -> Unit
 ) {
     val weights = TargetWeightCalculator.weightsKg(row.sets.map { it.target }, row.maxKg, row.exercise.weightStepKg)
-    ArmorCard(Modifier.supersetBar(options.isLinked)) {
+    ArmorCard(row.exercise.name, Modifier.supersetBar(options.isLinked)) {
         if (options.isLinked) SupersetLabel()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(row.exercise.name, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
@@ -251,7 +249,7 @@ private fun SetRow(number: Int, target: TemplateSet, weightKg: Double?, onClick:
     }
     val details = listOfNotNull(target.setType.label, kg, target.restSec?.let { "rest ${formatRestLabel(it)}" })
     Row(
-        Modifier.fillMaxWidth().clip(ChipShape).background(ArmorRaised).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().cutBox("set $number", LocalManga.current.panel, LocalManga.current.ink, 2.dp).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("$number", style = SaiyanType.Body, color = TextMuted, modifier = Modifier.width(28.dp))

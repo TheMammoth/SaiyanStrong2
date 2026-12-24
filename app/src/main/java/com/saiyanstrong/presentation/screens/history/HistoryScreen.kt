@@ -1,12 +1,11 @@
 package com.saiyanstrong.presentation.screens.history
 
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.LocalManga
 import java.util.Calendar
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.filled.Videocam
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.KiGold
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,7 +108,7 @@ internal fun HistoryContent(
             })
 
             if (items.isEmpty()) {
-                ArmorCard(modifier = Modifier.padding(SaiyanSpacing.Screen)) {
+                ArmorCard("history", modifier = Modifier.padding(SaiyanSpacing.Screen)) {
                     Text("No workouts yet", style = SaiyanType.Heading, color = TextHigh)
                     Text("Finish your first workout and it shows up here.", style = SaiyanType.Small, color = TextMuted)
                 }
@@ -196,8 +193,7 @@ internal fun SwipeableSessionRow(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(ArmorShape)
-                    .background(LocalManga.current.ink)
+                    .cutBox("session ${session.id}", LocalManga.current.ink, LocalManga.current.ink)
                     .padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -215,9 +211,7 @@ internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Bo
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(ArmorShape)
-            .background(Armor)
-            .border(1.dp, Hairline, ArmorShape)
+            .cutBox("session ${session.id}", LocalManga.current.panel, LocalManga.current.ink, clip = true)
             .clickable(onClick = onClick)
             .padding(16.dp)
     ) {

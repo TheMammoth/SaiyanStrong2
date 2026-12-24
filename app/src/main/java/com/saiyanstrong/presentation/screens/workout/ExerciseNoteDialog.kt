@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.dialogBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.components.ArmorTextField
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -25,7 +26,7 @@ internal fun ExerciseNoteDialog(exerciseName: String, note: String, onSave: (Str
     var text by remember { mutableStateOf(note) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Armor,
+        modifier = Modifier.dialogBox("exercise note"), containerColor = Color.Transparent,
         title = { Text(exerciseName, style = SaiyanType.Title, color = TextHigh) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

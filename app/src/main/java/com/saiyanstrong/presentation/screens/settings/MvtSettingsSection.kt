@@ -1,10 +1,9 @@
 package com.saiyanstrong.presentation.screens.settings
 
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,7 @@ internal fun MvtSettingsSection(
 ) {
     val muted = TextMuted
     Column(
-        Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(horizontal = 14.dp, vertical = 8.dp)
+        Modifier.fillMaxWidth().cutBox("minimum velocity", LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text("Minimum velocity (speed-based e1RM)", color = muted, fontSize = 13.sp)
         MvtLift.entries.forEach { lift ->
@@ -66,7 +65,7 @@ internal fun RecapNotificationsRow(on: Boolean, onToggle: (Boolean) -> Unit) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { }
     Row(
-        Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall)
+        Modifier.fillMaxWidth().cutBox("recap notifications", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .clickable {
                 val next = !on
                 onToggle(next)

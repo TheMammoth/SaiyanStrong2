@@ -1,15 +1,13 @@
 package com.saiyanstrong.presentation.screens.recaps
 
-import com.saiyanstrong.presentation.theme.ArmorShape
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.presentation.components.ScreenHeader
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import android.Manifest
@@ -118,7 +116,7 @@ fun RecapsScreen(
 @Composable
 private fun SummaryRow(summary: RecapSummary, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(ArmorShape).background(Armor).border(1.dp, Hairline, ArmorShape).clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().cutBox(periodLabel(summary.period), LocalManga.current.panel, LocalManga.current.ink, clip = true).clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -140,7 +138,7 @@ private fun MilestoneList(state: RecapsUiState) {
         items(state.milestones, key = { it.def.id }) { m ->
             val done = m.firstReachedMs != null
             Row(
-                Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(12.dp),
+                Modifier.fillMaxWidth().cutBox(m.def.id, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (done) "★" else "☆", color = if (done) PowerAmber else TextMuted, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))

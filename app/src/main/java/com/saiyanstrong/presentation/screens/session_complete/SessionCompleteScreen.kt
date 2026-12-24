@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -16,7 +17,6 @@ import com.saiyanstrong.presentation.components.StatTile
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -36,8 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -195,7 +193,7 @@ internal fun SessionCompleteContent(
             Spacer(Modifier.height(SaiyanSpacing.Section))
 
             // ── Work + power ──────────────────────────────────────
-            ArmorCard(highlight = accent) {
+            ArmorCard("result", highlight = accent) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
                         Text("Work", style = SaiyanType.Small, color = TextMuted)
@@ -239,7 +237,7 @@ internal fun SessionCompleteContent(
 
             if (showMeasureBodyCard) {
                 Spacer(Modifier.height(SaiyanSpacing.Gap))
-                ArmorCard {
+                ArmorCard("measure body") {
                     Text("Measure your body once to see real work instead of tonnage.", style = SaiyanType.Body, color = TextHigh)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,30 +279,15 @@ internal fun SessionCompleteContent(
             SectionGap()
 
             // ── Title + template ────────────────────────────────────
-            OutlinedTextField(
-                value = titleInput,
-                onValueChange = onTitleChange,
-                label = { Text("Session name (optional)", style = SaiyanType.Small) },
-                singleLine = true,
-                textStyle = SaiyanType.Body,
-                shape = ChipShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accent,
-                    unfocusedBorderColor = Hairline,
-                    focusedTextColor = TextHigh,
-                    unfocusedTextColor = TextHigh,
-                    cursorColor = accent,
-                    focusedLabelColor = accent,
-                    unfocusedLabelColor = TextMuted
-                ),
-                modifier = Modifier.fillMaxWidth()
+            MangaTextField(
+                value = titleInput, onValueChange = onTitleChange, label = "Session name (optional)", modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(SaiyanSpacing.Gap))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(
                     if (isTemplateSaved) "Template saved" else "Save as template",
                     onClick = onSaveAsTemplate,
-                    enabled = !isTemplateSaved,
+                    enabled = !isTemplateSaved, seed = "template",
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryButton("Share card", onClick = onShare, modifier = Modifier.weight(1f))

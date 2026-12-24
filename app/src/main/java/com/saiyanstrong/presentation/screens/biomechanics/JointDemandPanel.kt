@@ -98,7 +98,7 @@ internal fun demandNotes(me: MyStickman, other: MyStickman?, shares: List<Demand
 
 @Composable
 internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, onCompare: (Long?) -> Unit, modifier: Modifier = Modifier) {
-    ArmorCard(modifier) {
+    ArmorCard("joint demand", modifier) {
         Text("Joint demand, estimate", style = SaiyanType.Heading, color = TextHigh)
         val shares = demand.shares
         if (shares == null) {

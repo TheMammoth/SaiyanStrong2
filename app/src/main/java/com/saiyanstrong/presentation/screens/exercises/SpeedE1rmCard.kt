@@ -1,13 +1,9 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,8 +37,7 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
     val muted = TextMuted
     Column(
         Modifier.fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
-            .border(1.dp, Hairline, ArmorShapeSmall)
+            .cutBox("speed based 1RM", LocalManga.current.panel, LocalManga.current.ink)
             .padding(12.dp)
     ) {
         Text(

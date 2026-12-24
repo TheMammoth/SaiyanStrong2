@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.template
 
+import com.saiyanstrong.presentation.components.MangaSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,7 +34,6 @@ import com.saiyanstrong.presentation.components.SetTypeChips
 import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.presentation.screens.workout.fmtKg
 import com.saiyanstrong.presentation.screens.workout.formatRestLabel
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -86,9 +85,7 @@ internal fun SetTargetSheet(
 ) {
     var input by remember { mutableStateOf(SetTargetInput.of(initial)) }
     val target = input.toTarget()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Armor
-    ) {
+    MangaSheet("set target", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)

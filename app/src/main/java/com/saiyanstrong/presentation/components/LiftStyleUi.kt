@@ -1,6 +1,5 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,17 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.RepStop
 import com.saiyanstrong.domain.model.StyledLift
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -62,22 +54,11 @@ private fun cm(value: Double) = if (value % 1.0 == 0.0) value.toLong().toString(
 /** A set's style ("Competition", "+ Style"); tap to change. [styles] = all styles of the lift; nothing is
  * drawn for lifts without styles. */
 @Composable
-fun SetStyleChip(styleId: Long?, styles: List<LiftStyle>, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+fun SetStyleChip(styleId: Long?, styles: List<LiftStyle>, seed: String, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
     if (styles.isEmpty()) return
     var showSheet by remember { mutableStateOf(false) }
     val current = styles.firstOrNull { it.id == styleId }
-    Text(
-        current?.name ?: "+ Style",
-        style = SaiyanType.Small,
-        color = if (current != null) TextHigh else TextMuted,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .clip(ChipShape)
-            .then(if (current != null) Modifier.background(ArmorRaised) else Modifier)
-            .clickable { showSheet = true }
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    )
+    SetChip(current?.name ?: "+ Style", isSet = current != null, seed = seed, onClick = { showSheet = true }, modifier = modifier)
     if (showSheet) {
         StylePickerSheet(styleId, styles, onSelect = { onSelect(it); showSheet = false }, onDismiss = { showSheet = false })
     }
@@ -86,7 +67,7 @@ fun SetStyleChip(styleId: Long?, styles: List<LiftStyle>, onSelect: (Long?) -> U
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StylePickerSheet(currentId: Long?, styles: List<LiftStyle>, onSelect: (Long?) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Armor) {
+    MangaSheet("pick a style", onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp)
@@ -108,8 +89,8 @@ private fun StylePickerSheet(currentId: Long?, styles: List<LiftStyle>, onSelect
 private fun StyleOption(name: String, detail: String?, selected: Boolean, onClick: () -> Unit) {
     val colors = LocalManga.current
     Column(
-        Modifier.fillMaxWidth().clip(ChipShape)
-            .background(if (selected) colors.ink else Color.Transparent)
+        Modifier.fillMaxWidth()
+            .then(if (selected) Modifier.cutBox(name, colors.ink, colors.ink) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {

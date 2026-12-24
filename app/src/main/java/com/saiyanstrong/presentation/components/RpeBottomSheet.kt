@@ -1,12 +1,9 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.border
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -41,11 +37,7 @@ fun RpeBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Armor
-    ) {
+    MangaSheet("RPE sheet", onDismiss, sheetState) {
         val colors = LocalManga.current
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("RPE", style = SaiyanType.Title, color = TextHigh)
@@ -65,8 +57,7 @@ fun RpeBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(if (selected) colors.ink else colors.panel)
-                            .border(3.dp, colors.ink)
+                            .cutBox("RPE $value", if (selected) colors.ink else colors.panel, colors.ink)
                             .clickable { onSelect(value) }
                             .padding(vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

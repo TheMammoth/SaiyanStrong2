@@ -1,9 +1,10 @@
 package com.saiyanstrong.presentation.screens.home
 
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.MangaSheet
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +44,6 @@ import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
@@ -59,7 +57,7 @@ import com.saiyanstrong.util.WeightFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Armor) {
+    MangaSheet("power level", onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text("WHAT IS POWER LEVEL?", style = SaiyanType.Title, color = TextHigh)
             Spacer(Modifier.height(8.dp))
@@ -117,7 +115,7 @@ internal fun BodyWeightSheet(logs: List<BodyWeightLog>, onLog: (Double) -> Unit,
             onDismiss()
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Armor) {
+    MangaSheet("bodyweight", onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text("BODYWEIGHT", style = SaiyanType.Title, color = TextHigh)
             Spacer(Modifier.height(8.dp))
@@ -149,9 +147,7 @@ internal fun BodyWeightSheet(logs: List<BodyWeightLog>, onLog: (Double) -> Unit,
                     cursorBrush = SolidColor(accent),
                     modifier = Modifier
                         .weight(1f)
-                        .clip(ChipShape)
-                        .background(ArmorRaised)
-                        .border(1.dp, accent.copy(alpha = 0.5f), ChipShape)
+                        .cutBox("bodyweight field", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 )
                 Text("kg", style = SaiyanType.Body, color = TextMuted, modifier = Modifier.padding(horizontal = 12.dp))
@@ -177,8 +173,7 @@ internal fun UpdateBanner(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
-            .clip(ChipShape)
-            .background(GiOrange.copy(alpha = 0.14f))
+            .cutBox("update", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)

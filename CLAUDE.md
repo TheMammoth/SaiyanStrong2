@@ -113,6 +113,9 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
   bottom bar, rest bar, share cards.
 - Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `SaiyanType.BigNumber/Display/Title/Heading/Body/
   Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp in new code. Labels in sentence case.
+- Boxes are hand-cut: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. The seed is a fixed label or key, never a value
+  that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes.
+- Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - Parts in `components/`: `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero`.
 
@@ -130,13 +133,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-24, v0.121.0)
+## What's next (as of 2026-12-24, v0.122.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
-are in `main`. Prompt 3 (v0.121.0, theme and parts) is built on branch `manga`. Next: Orest's phone check, then prompt 4 on `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
+are in `main`. Prompts 3 (v0.121.0, theme and parts) and 3b (v0.122.0, hand-cut boxes) are built on branch `manga`. Next: Orest's phone check, then prompt 4 on `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
 P4 is done (v0.116.0: library in `assets/programs/library.json`). P5 is done (v0.117.0: Settings → Export my data). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
@@ -147,6 +150,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Hand-cut boxes (v0.122.0): same shape after closing and opening a screen; nothing jumps when typing or ticking a set; long workout scrolls smoothly;
+  no empty strip on top of Home, workout, Settings, History; last button not behind the bar; keyboard in a workout; text at 150%.
 - Theme (v0.121.0): every screen, dialog and sheet in Day and in Night: all text readable, status bar icons visible; Look changes at once; panels
   slide in on Settings; ドン on a logged set, bigger when heavier; both switches off; big phone font; a saved video looks the same as in v0.120.0.
 - H1 (v0.104.1): does Record work without a marker, all the way to a result?

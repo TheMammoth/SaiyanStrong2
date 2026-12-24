@@ -104,7 +104,7 @@ private fun BuiltInProgramContent(
 
 @Composable
 private fun StartKgCard(program: BuiltInProgram, uiState: BuiltInProgramUiState, onChange: (Int, String) -> Unit) {
-    ArmorCard {
+    ArmorCard("first kg") {
         Text("Your first kg", style = SaiyanType.Heading, color = TextHigh)
         Text("Start with a weight you can lift easily for all reps.", style = SaiyanType.Small, color = TextMuted)
         program.startKg.forEach { (id, _) ->
@@ -121,7 +121,7 @@ private fun StartKgCard(program: BuiltInProgram, uiState: BuiltInProgramUiState,
 
 @Composable
 private fun MaxCard(uiState: BuiltInProgramUiState) {
-    ArmorCard {
+    ArmorCard("maxes") {
         Text("Your max", style = SaiyanType.Heading, color = TextHigh)
         Text("The kg of the main lifts comes from these.", style = SaiyanType.Small, color = TextMuted)
         uiState.maxes.forEach { (id, max) ->
@@ -145,7 +145,7 @@ private fun ExerciseMax.label(): String {
 
 @Composable
 private fun DayPlanCard(day: PlannedDay) {
-    ArmorCard {
+    ArmorCard("day ${day.position.week} ${day.position.day}") {
         Text("Day ${day.position.day}", style = SaiyanType.Small, color = TextMuted)
         Text(day.name, style = SaiyanType.Heading, color = TextHigh)
         day.exercises.forEach { exercise ->

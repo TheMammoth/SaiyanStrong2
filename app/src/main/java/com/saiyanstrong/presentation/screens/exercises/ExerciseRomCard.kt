@@ -1,6 +1,9 @@
 package com.saiyanstrong.presentation.screens.exercises
 
-import androidx.compose.foundation.background
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.MangaTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -44,11 +44,7 @@ import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.screens.body.formatCm
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -72,7 +68,7 @@ internal fun ExerciseRomCard(
 ) {
     val result = rom.result
 
-    ArmorCard(onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
+    ArmorCard("range of motion", onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Small, color = TextMuted)
@@ -176,7 +172,7 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
         if (rom.fromNormal) "Normal" else source.label,
         style = SaiyanType.Small,
         color = if (measured) LocalSaiyanAccent.current else TextMuted,
-        modifier = Modifier.background(ArmorRaised, ChipShape).padding(horizontal = 12.dp, vertical = 6.dp)
+        modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
 
@@ -232,7 +228,7 @@ private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
 
 @Composable
 private fun MeasureOption(title: String, text: String, onClick: () -> Unit) {
-    ArmorCard(onClick = onClick) {
+    ArmorCard(title, onClick = onClick) {
         Text(title, style = SaiyanType.Heading, color = TextHigh)
         Text(text, style = SaiyanType.Body, color = TextMuted)
     }
@@ -298,37 +294,16 @@ private fun tapeSteps(category: ExerciseCategory, mechanics: ExerciseMechanics):
 
 @Composable
 private fun HeightField(label: String, value: String, imeAction: ImeAction, modifier: Modifier, onChange: (String) -> Unit) {
-    val accent = LocalSaiyanAccent.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = modifier,
-        singleLine = true,
-        label = { Text(label, style = SaiyanType.Small) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
-        textStyle = SaiyanType.MovingNumber,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = accent,
-            unfocusedBorderColor = Hairline,
-            focusedTextColor = TextHigh,
-            unfocusedTextColor = TextHigh,
-            focusedContainerColor = ArmorRaised,
-            unfocusedContainerColor = ArmorRaised,
-            focusedLabelColor = accent,
-            unfocusedLabelColor = TextMuted,
-            cursorColor = accent
-        )
+    MangaTextField(
+        value = value, onValueChange = onChange, modifier = modifier, label = label, textStyle = SaiyanType.MovingNumber,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RomBottomSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Armor
-    ) {
+    MangaSheet(title, onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .fillMaxWidth()

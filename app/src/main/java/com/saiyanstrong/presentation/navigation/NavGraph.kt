@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.saiyanstrong.presentation.theme.SystemBars
 import com.saiyanstrong.presentation.theme.MangaNight
 import com.saiyanstrong.presentation.theme.LocalManga
@@ -97,7 +98,8 @@ fun NavGraph() {
         NavHost(
             navController = navController,
             startDestination = Screen.Onboarding.route,
-            modifier = Modifier.padding(innerPadding)
+            // Consumed, or a screen with its own Scaffold would add the same space again.
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
         ) {
             composable(
                 route = Screen.Onboarding.route,

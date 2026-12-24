@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.program
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.dialogBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -28,7 +30,6 @@ import com.saiyanstrong.domain.model.WeekChange
 import com.saiyanstrong.presentation.components.ArmorTextField
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.screens.workout.fmtKg
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -46,7 +47,7 @@ internal fun ProgramSettingsDialog(program: Program?, onSave: (String, Int, Int)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Armor,
+        modifier = Modifier.dialogBox("program dialog"), containerColor = Color.Transparent,
         title = { Text(if (program == null) "NEW PROGRAM" else "EDIT PROGRAM", style = SaiyanType.Title, color = TextHigh) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -91,7 +92,7 @@ internal fun CopyWeekDialog(week: Int, replacesExercises: Boolean, onCopy: (Week
     var change by remember { mutableStateOf(WeekChange()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Armor,
+        modifier = Modifier.dialogBox("program dialog"), containerColor = Color.Transparent,
         title = { Text("COPY TO WEEK ${week + 1}", style = SaiyanType.Title, color = TextHigh) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

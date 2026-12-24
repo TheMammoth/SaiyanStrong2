@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.MangaSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,9 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -52,12 +51,8 @@ import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.label
 import com.saiyanstrong.presentation.components.summary
 import com.saiyanstrong.presentation.screens.body.formatCm
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -78,7 +73,7 @@ internal fun LiftStyleCard(
     var editing by remember { mutableStateOf<LiftStyle?>(null) }
     val active = styles.filter { !it.archived }
 
-    ArmorCard {
+    ArmorCard("styles") {
         Text("Styles", style = SaiyanType.Heading, color = TextHigh)
         Text(
             "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
@@ -163,11 +158,7 @@ private fun StyleEditorSheet(
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Armor
-    ) {
+    MangaSheet("style sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
@@ -250,20 +241,8 @@ private fun <T> Choices(title: String, options: List<T>, selected: T?, label: (T
 
 @Composable
 private fun StyleField(label: String, value: String, keyboardType: KeyboardType, onChange: (String) -> Unit) {
-    val accent = LocalSaiyanAccent.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        label = { Text(label, style = SaiyanType.Small) },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        textStyle = SaiyanType.Body,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = accent, unfocusedBorderColor = Hairline,
-            focusedTextColor = TextHigh, unfocusedTextColor = TextHigh,
-            focusedContainerColor = ArmorRaised, unfocusedContainerColor = ArmorRaised,
-            focusedLabelColor = accent, unfocusedLabelColor = TextMuted, cursorColor = accent
-        )
+    MangaTextField(
+        value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = label,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType)
     )
 }

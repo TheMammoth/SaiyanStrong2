@@ -1,10 +1,13 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.dialogBox
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -39,7 +39,6 @@ import com.saiyanstrong.domain.model.ArchetypeInfo
 import com.saiyanstrong.domain.model.NodePosition
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 
 @Composable
@@ -79,6 +78,7 @@ fun ArchetypeSelectionContent(
     if (uiState.showDisclaimer) {
         AlertDialog(
             onDismissRequest = onDisclaimerDismissed,
+            modifier = Modifier.dialogBox("about this tool"), containerColor = Color.Transparent,
             title = { Text("About this tool") },
             text = {
                 Text(
@@ -156,13 +156,7 @@ private fun ArchetypeCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(SaiyanGray)
-            .border(
-                width = if (selected) 2.dp else 0.dp,
-                color = if (selected) NeonGreen else Color.Transparent,
-                shape = RoundedCornerShape(10.dp)
-            )
+            .cutBox(info.name, LocalManga.current.panel, if (selected) LocalManga.current.redText else LocalManga.current.ink, if (selected) 4.dp else 2.dp)
             .clickable(onClick = onClick)
             .padding(8.dp)
     ) {

@@ -1,6 +1,6 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -21,12 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.WorkMissing
 import com.saiyanstrong.domain.model.WorkResult
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -45,14 +41,11 @@ fun SetWorkLabel(work: WorkResult, modifier: Modifier = Modifier) {
         return
     }
     var showHint by remember { mutableStateOf(false) }
-    Text(
-        "— kJ", style = SaiyanType.Small, color = TextMuted, maxLines = 1,
-        modifier = modifier.clip(ChipShape).clickable { showHint = true }.padding(horizontal = 8.dp, vertical = 4.dp)
-    )
+    SetChip("— kJ", isSet = false, seed = "no kJ", onClick = { showHint = true }, modifier = modifier)
     if (showHint) {
         AlertDialog(
             onDismissRequest = { showHint = false },
-            containerColor = Armor,
+            modifier = Modifier.dialogBox("no work value"), containerColor = Color.Transparent,
             titleContentColor = TextHigh,
             textContentColor = TextMuted,
             title = { Text("NO WORK VALUE", style = SaiyanType.Title) },
@@ -85,11 +78,7 @@ fun missingSetsNote(missingSets: Int): String? = when (missingSets) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhyKjSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Armor
-    ) {
+    MangaSheet("why kJ", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),

@@ -1,6 +1,6 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.background
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,14 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.util.ExerciseRanker
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -84,7 +81,7 @@ private fun ExerciseListRow(exercise: Exercise, usage: ExerciseUsage?, nowMs: Lo
                 Text(
                     "${usage.count}× · ${lastUsedLabel(usage.lastUsedMs, nowMs)}",
                     style = SaiyanType.Small, color = TextMuted,
-                    modifier = Modifier.clip(ChipShape).background(ArmorRaised).padding(horizontal = 8.dp, vertical = 4.dp)
+                    modifier = Modifier.cutBox(exercise.name, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         }

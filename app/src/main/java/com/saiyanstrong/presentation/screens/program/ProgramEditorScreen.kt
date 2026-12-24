@@ -1,7 +1,7 @@
 package com.saiyanstrong.presentation.screens.program
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,9 +49,6 @@ import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SectionTitle
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -217,8 +214,7 @@ private fun ProgramEditorContent(
 private fun DayCard(day: ProgramDay, isToday: Boolean, onClick: () -> Unit) {
     val accent = LocalSaiyanAccent.current
     Column(
-        Modifier.fillMaxWidth().height(112.dp).clip(ArmorShape).background(Armor)
-            .border(1.dp, if (isToday) accent else Hairline, ArmorShape)
+        Modifier.fillMaxWidth().height(112.dp).cutBox("day ${day.position.week} ${day.position.day}", LocalManga.current.panel, if (isToday) LocalManga.current.redText else LocalManga.current.ink, clip = true)
             .clickable(onClick = onClick).padding(12.dp)
     ) {
         Row {

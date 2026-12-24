@@ -1,11 +1,11 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
@@ -106,7 +106,7 @@ private fun CompareCell(archetype: Archetype, nodes: List<NodePosition>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(4.dp)
-            .background(Armor, ArmorShapeSmall)
+            .cutBox(archetype.name, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(6.dp)
     ) {
         Text(

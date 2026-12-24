@@ -1,7 +1,7 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +46,7 @@ internal fun LookSection(appearance: Appearance, onChange: (Appearance) -> Unit)
             LookTile(look, selected = look == appearance.look, onSelect = { onChange(appearance.copy(look = look)) }, Modifier.weight(1f))
         }
     }
-    Column(Modifier.fillMaxWidth().background(colors.panel).border(3.dp, colors.ink)) {
+    Column(Modifier.fillMaxWidth().cutBox("look switches", LocalManga.current.panel, LocalManga.current.ink)) {
         SwitchRow(
             "Moving panels", appearance.movingPanels, { onChange(appearance.copy(movingPanels = it)) },
             hint = "Off when your phone reduces motion"
@@ -63,8 +63,7 @@ internal fun LookSection(appearance: Appearance, onChange: (Appearance) -> Unit)
 private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     Column(
-        modifier.fillMaxHeight().background(if (selected) colors.ink else colors.panel)
-            .border(3.dp, colors.ink)
+        modifier.fillMaxHeight().cutBox("look ${look.name}", if (selected) LocalManga.current.ink else LocalManga.current.panel, LocalManga.current.ink, clip = true)
             .selectable(selected, role = Role.RadioButton, onClick = onSelect)
             .padding(3.dp)
     ) {

@@ -1,17 +1,15 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -21,7 +19,6 @@ import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -83,9 +80,7 @@ internal fun ExerciseResultCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ArmorShape)
-            .background(Armor)
-            .border(1.dp, Hairline, ArmorShape)
+            .cutBox(row.name, LocalManga.current.panel, LocalManga.current.ink)
             .padding(vertical = 12.dp, horizontal = 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -168,8 +163,7 @@ private fun EditableResultSetRow(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .clip(ChipShape)
-                .background(ArmorRaised)
+                .cutBox("set ${set.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
                 .padding(vertical = 6.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -184,6 +178,7 @@ private fun EditableResultSetRow(
                 }
             )
             SetCell(
+                seed = "set ${set.id} kg",
                 value = kgTfv, onValueChange = { kgTfv = it },
                 keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
                 onImeAction = { repsFocus.requestFocus() },
@@ -192,6 +187,7 @@ private fun EditableResultSetRow(
                 modifier = Modifier.weight(1f)
             )
             SetCell(
+                seed = "set ${set.id} reps",
                 value = repsTfv, onValueChange = { repsTfv = it },
                 keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                 onImeAction = { confirm() },
@@ -211,7 +207,7 @@ private fun EditableResultSetRow(
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).padding(start = 32.dp, top = 3.dp, bottom = 3.dp)) {
-                SetStyleChip(set.styleId, styles, onSelect = onSetStyle)
+                SetStyleChip(set.styleId, styles, seed = "set ${set.id} style", onSelect = onSetStyle)
             }
             work?.let { SetWorkLabel(it) }
         }

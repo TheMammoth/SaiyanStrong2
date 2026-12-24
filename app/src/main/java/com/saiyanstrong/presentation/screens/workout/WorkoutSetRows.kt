@@ -1,10 +1,12 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.components.SetChip
+import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +59,6 @@ import com.saiyanstrong.presentation.components.SetTypeChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.Hairline
@@ -70,6 +71,8 @@ import com.saiyanstrong.presentation.theme.TextMuted
 
 @Composable
 internal fun CompletedSetRow(
+    /** "exercise 3 set 1": the same for a set before and after it is logged, so its box keeps its shape. */
+    seed: String,
     set: SetLog,
     setIndex: Int,
     previousSet: SetLog?,
@@ -116,8 +119,7 @@ internal fun CompletedSetRow(
         Column(Modifier.fillMaxWidth().background(Armor)) {
             Row(
                 modifier = Modifier.fillMaxWidth()
-                    .clip(ChipShape)
-                    .background(accent.copy(alpha = 0.10f))
+                    .cutBox(seed, accent.copy(alpha = 0.10f), LocalManga.current.ink, 2.dp)
                     .padding(vertical = 6.dp, horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -133,6 +135,7 @@ internal fun CompletedSetRow(
                     onEdit(prev.weightKg, prev.reps, editRpe, editFail)
                 }
                 SetCell(
+                    seed = "$seed kg",
                     value = kgTfv, onValueChange = { kgTfv = it },
                     keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
                     onImeAction = { repsFocus.requestFocus() },
@@ -141,6 +144,7 @@ internal fun CompletedSetRow(
                     modifier = Modifier.weight(1f)
                 )
                 SetCell(
+                    seed = "$seed reps",
                     value = repsTfv, onValueChange = { repsTfv = it },
                     keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                     onImeAction = { confirm() },
@@ -149,18 +153,18 @@ internal fun CompletedSetRow(
                     modifier = Modifier.weight(0.8f)
                 )
                 Box(
-                    Modifier.width(44.dp).height(36.dp).clip(ChipShape).background(LocalManga.current.red),
+                    Modifier.width(44.dp).height(36.dp).cutBox("$seed tick", LocalManga.current.red, LocalManga.current.ink, 2.dp),
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Default.Check, contentDescription = "Logged", tint = LocalManga.current.onRed, modifier = Modifier.size(20.dp)) }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RpeChip(rpe = editRpe, onClick = { showRpeSheet = true })
+                RpeChip(rpe = editRpe, seed = "$seed RPE", onClick = { showRpeSheet = true })
                 if (set.setType != SetType.WORK) {
-                    SetTypeChip(set.setType, onClick = { showMenu = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                    SetTypeChip(set.setType, seed = "$seed type", onClick = { showMenu = true }, modifier = Modifier.padding(start = 6.dp))
                 }
                 Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    SetStyleChip(set.styleId, styles, onSelect = onSetStyle)
+                    SetStyleChip(set.styleId, styles, seed = "$seed style", onSelect = onSetStyle)
                 }
                 work?.let { SetWorkLabel(it) }
                 analysis?.let {
@@ -188,6 +192,7 @@ internal fun CompletedSetRow(
 
 @Composable
 internal fun PendingSetRow(
+    seed: String,
     setNumber: Int,
     previousSet: SetLog?,
     /** null = the cell starts empty. */
@@ -243,9 +248,7 @@ internal fun PendingSetRow(
         Column(Modifier.fillMaxWidth().background(Armor)) {
             Row(
                 modifier = Modifier.fillMaxWidth()
-                    .clip(ChipShape)
-                    .background(ArmorRaised)
-                    .border(1.dp, Hairline, ChipShape)
+                    .cutBox(seed, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                     .padding(vertical = 6.dp, horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -260,6 +263,7 @@ internal fun PendingSetRow(
                     kgTfv = TextFieldValue(prev.weightKg.fmtKg()); repsTfv = TextFieldValue("${prev.reps}")
                 }
                 SetCell(
+                    seed = "$seed kg",
                     value = kgTfv, onValueChange = { kgTfv = it },
                     keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
                     onImeAction = { repsFocus.requestFocus() },
@@ -268,6 +272,7 @@ internal fun PendingSetRow(
                     modifier = Modifier.weight(1f)
                 )
                 SetCell(
+                    seed = "$seed reps",
                     value = repsTfv, onValueChange = { repsTfv = it },
                     keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                     onImeAction = { logSet() },
@@ -277,17 +282,16 @@ internal fun PendingSetRow(
                 )
                 Box(
                     Modifier.width(44.dp).height(36.dp)
-                        .clip(ChipShape)
-                        .border(1.5.dp, accent, ChipShape)
+                        .cutBox("$seed tick", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                         .clickable { logSet() },
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Default.Check, contentDescription = "Log set", tint = accent, modifier = Modifier.size(20.dp)) }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RpeChip(rpe = rpe, onClick = { showRpeSheet = true })
+                RpeChip(rpe = rpe, seed = "$seed RPE", onClick = { showRpeSheet = true })
                 if (setType != SetType.WORK) {
-                    SetTypeChip(setType, onClick = { showMenu = true }, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                    SetTypeChip(setType, seed = "$seed type", onClick = { showMenu = true }, modifier = Modifier.padding(start = 6.dp))
                 }
                 targetLabel?.let {
                     Text(it, style = SaiyanType.Small, color = TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
@@ -327,7 +331,7 @@ internal fun SwipeToDeleteRow(onDelete: () -> Unit, modifier: Modifier = Modifie
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             Box(
-                Modifier.fillMaxSize().clip(ChipShape).background(LocalManga.current.ink).padding(end = 16.dp),
+                Modifier.fillMaxSize().background(LocalManga.current.ink).padding(end = 16.dp),
                 contentAlignment = Alignment.CenterEnd
             ) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = LocalManga.current.onInk) }
         }
@@ -364,7 +368,10 @@ private fun SetNumberCell(
             color = color,
             modifier = Modifier.clip(ChipShape).clickable { onExpand(true) }.padding(horizontal = 4.dp, vertical = 6.dp)
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpand(false) }, containerColor = ArmorRaised) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { onExpand(false) },
+            containerColor = Color.Transparent, shadowElevation = 0.dp,
+            modifier = Modifier.cutBox("set menu", LocalManga.current.panel, LocalManga.current.ink)
+        ) {
             SetType.entries.forEach { type ->
                 DropdownMenuItem(
                     text = { Text(type.label, style = SaiyanType.Body) },
@@ -406,12 +413,7 @@ private fun PreviousCell(previousSet: SetLog?, suggestion: String?, modifier: Mo
 }
 
 @Composable
-private fun RpeChip(rpe: Float?, onClick: () -> Unit) {
+private fun RpeChip(rpe: Float?, seed: String, onClick: () -> Unit) {
     val label = rpe?.let { if (it == it.toInt().toFloat()) "RPE ${it.toInt()}" else "RPE $it" } ?: "+ RPE"
-    Text(
-        label,
-        style = SaiyanType.Small,
-        color = if (rpe != null) LocalSaiyanAccent.current else TextMuted,
-        modifier = Modifier.padding(start = 32.dp).clip(ChipShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp)
-    )
+    SetChip(label, isSet = rpe != null, seed = seed, onClick = onClick, modifier = Modifier.padding(start = 4.dp))
 }

@@ -109,7 +109,7 @@ private fun WeekPicker(state: WeekUiState, onEarlier: () -> Unit, onLater: () ->
 @Composable
 private fun WeekContent(state: WeekUiState) {
     val summary = state.summary
-    ArmorCard(highlight = LocalSaiyanAccent.current) {
+    ArmorCard("week", highlight = LocalSaiyanAccent.current) {
         Text("Work", style = SaiyanType.Small, color = TextMuted)
         Text(
             summary.kilojoules?.let { WorkFormatter.format(it, summary.estimated) } ?: "—",
@@ -147,7 +147,7 @@ private fun WeekContent(state: WeekUiState) {
             "Main muscles count 1 per hard set, helpers 0.5.", style = SaiyanType.Small, color = TextMuted,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        ArmorCard {
+        ArmorCard("week list") {
             summary.hardSetsByMuscle.forEach { (muscle, sets) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Text(muscle.label, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.weight(1f))

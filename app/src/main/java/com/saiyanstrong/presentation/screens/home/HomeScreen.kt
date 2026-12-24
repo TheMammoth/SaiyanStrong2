@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.home
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -74,11 +76,7 @@ import com.saiyanstrong.presentation.components.SectionTitle
 import com.saiyanstrong.presentation.components.StatRow
 import com.saiyanstrong.presentation.components.StatTile
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -299,6 +297,7 @@ internal fun HomeContent(
                 Spacer(Modifier.height(SaiyanSpacing.Gap))
                 // Video analysis is the signature feature: its own card, not hidden in a tile.
                 ArmorCard(
+                    "analyse a video",
                     highlight = LocalSaiyanAccent.current,
                     onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true }
                 ) {
@@ -387,9 +386,7 @@ private fun ToolTile(icon: ImageVector, title: String, caption: String, onClick:
     Column(
         modifier
             .heightIn(min = 108.dp)
-            .clip(ArmorShapeSmall)
-            .background(Armor)
-            .border(1.dp, Hairline, ArmorShapeSmall)
+            .cutBox(title, LocalManga.current.panel, LocalManga.current.ink, clip = true)
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
@@ -405,8 +402,7 @@ private fun LiftTile(lift: LiftStat, modifier: Modifier = Modifier) {
     val accent = LocalSaiyanAccent.current
     Column(
         modifier
-            .clip(ArmorShapeSmall)
-            .background(ArmorRaised)
+            .cutBox(lift.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

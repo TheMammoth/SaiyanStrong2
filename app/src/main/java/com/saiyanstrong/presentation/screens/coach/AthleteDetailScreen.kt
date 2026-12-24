@@ -1,8 +1,9 @@
 package com.saiyanstrong.presentation.screens.coach
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.MangaSheet
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -130,7 +130,7 @@ private fun TemplatePickerSheet(
     onPick: (WorkoutTemplate) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SaiyanGray) {
+    MangaSheet("push a template", onDismiss) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 "Push a template", color = TextHigh, fontSize = 16.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)
@@ -167,7 +167,7 @@ private fun ReadOnlySessionCard(session: WorkoutSession) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
+            .cutBox("session ${session.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(14.dp)
     ) {
         Text(

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.presentation.components.rankedExerciseItems
 import com.saiyanstrong.domain.util.ExerciseRanker
@@ -11,12 +12,8 @@ import androidx.compose.ui.draw.clip
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.Void
 import androidx.compose.foundation.background
@@ -33,8 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,26 +85,10 @@ fun ExercisePickerSheet(
 
                 // ── Search ────────────────────────────────────────────
                 val accent = LocalSaiyanAccent.current
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search exercises", style = SaiyanType.Body, color = TextMuted) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
-                    singleLine = true,
-                    textStyle = SaiyanType.Body,
-                    shape = ChipShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accent,
-                        unfocusedBorderColor = Hairline,
-                        focusedTextColor = TextHigh,
-                        unfocusedTextColor = TextHigh,
-                        focusedContainerColor = ArmorRaised,
-                        unfocusedContainerColor = ArmorRaised,
-                        cursorColor = accent
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
+                MangaTextField(
+                    value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
                 )
 
                 // ── Filter chips ──────────────────────────────────────

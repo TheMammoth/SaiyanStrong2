@@ -1,7 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -53,11 +53,8 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SectionTitle
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -117,7 +114,7 @@ fun WorkoutLandingScreen(
 
             lastSession?.let { last ->
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    ArmorCard(onClick = onRepeatLast) {
+                    ArmorCard("repeat last", onClick = onRepeatLast) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Refresh, null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(12.dp))
@@ -135,7 +132,7 @@ fun WorkoutLandingScreen(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                ArmorCard(onClick = onOpenPrograms) {
+                ArmorCard("programs", onClick = onOpenPrograms) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.DateRange, null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(12.dp))
@@ -170,7 +167,7 @@ fun WorkoutLandingScreen(
 
             if (templates.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    ArmorCard {
+                    ArmorCard("no templates") {
                         Text("No templates yet", style = SaiyanType.Heading, color = TextHigh)
                         Text(
                             "Tap New template to plan one, or finish a workout and tap Save as template.",
@@ -201,7 +198,7 @@ private fun PendingPushedTemplateCard(
     isAccepting: Boolean,
     onAccept: () -> Unit
 ) {
-    ArmorCard(highlight = TextHigh) {
+    ArmorCard("from coach", highlight = TextHigh) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Groups, null, tint = TextHigh, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
@@ -239,9 +236,7 @@ private fun TemplateCard(
         Modifier
             .fillMaxWidth()
             .height(132.dp)
-            .clip(ArmorShape)
-            .background(Armor)
-            .border(1.dp, Hairline, ArmorShape)
+            .cutBox("template ${template.id}", LocalManga.current.panel, LocalManga.current.ink)
             .pointerInput(template.id) {
                 detectTapGestures(onTap = { onStart() }, onLongPress = { showConfirm = true })
             }

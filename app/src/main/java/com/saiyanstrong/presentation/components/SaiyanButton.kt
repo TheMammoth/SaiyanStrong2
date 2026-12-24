@@ -12,8 +12,9 @@ fun SaiyanButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    seed: String = "main button",
     content: @Composable RowScope.() -> Unit
 ) {
     val colors = LocalManga.current
-    ShadowButton(onClick, fill = colors.red, onFill = colors.onRed, minHeight = 52.dp, modifier = modifier, enabled = enabled, content = content)
+    ShadowButton(onClick, fill = colors.red, onFill = colors.onRed, minHeight = 52.dp, seed = seed, modifier = modifier, enabled = enabled, content = content)
 }

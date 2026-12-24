@@ -105,7 +105,7 @@ private fun TodayProgramContent(active: ActiveProgram, onStart: (ProgramDay) -> 
             confirmLabel = "Finish", onConfirm = onSkip, onDismiss = { confirmSkipLast = false }
         )
     }
-    ArmorCard(modifier = Modifier.padding(bottom = SaiyanSpacing.Gap), highlight = LocalSaiyanAccent.current) {
+    ArmorCard("program today", modifier = Modifier.padding(bottom = SaiyanSpacing.Gap), highlight = LocalSaiyanAccent.current) {
         Text("Today: ${active.position.label}", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
         Text(
             today?.template?.name ?: program.name, style = SaiyanType.Heading, color = TextHigh,

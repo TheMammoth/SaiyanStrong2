@@ -3808,3 +3808,8 @@ _(Claude Code appends here after each completed task)_
   Settings → Look (`LookSection`, `Appearance` in DataStore): day / night / like phone, moving panels (Settings screen only so far), ドン on a
   logged set. Stage names: Sketch, Ink, Tone, Impact, Red print, Full colour. Known gaps: compile check only, not seen on a phone; new unit tests
   not run; many hand-set 9–13 sp texts stay until prompts 4–9. versionCode 163, versionName 0.121.0.
+- [x] Manga UI spec, prompt 3b: hand-cut boxes and three fixes (v0.122.0; no Room change). `cutBox()` in `CutShape.kt` (pure, unit-tested) gives the
+  corners, `Modifier.cutBox(seed, …)` draws shadow, line and fill; `SlantShape` is gone. New `MangaTextField`, `MangaSheet`, `dialogBox`, `SetChip`.
+  Fixes: `NavGraph` consumes its insets (no empty strip), workout has `imePadding`, Settings values wrap and the label keeps 40%, set chips have a
+  box (48 dp high). Left: the video screens (prompt 8), share cards, `PowerLevelBar`, buttons in `LiftSelectorScreen` and
+  `BiomechanicsVisualizerScreen`. Known gaps: compile check only, not seen on a phone; new unit tests not run. versionCode 164, versionName 0.122.0.

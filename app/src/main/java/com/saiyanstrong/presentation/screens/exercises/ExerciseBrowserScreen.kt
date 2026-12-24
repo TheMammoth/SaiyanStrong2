@@ -1,11 +1,9 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.presentation.components.rankedExerciseItems
 import com.saiyanstrong.domain.util.ExerciseRanker
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Void
@@ -37,8 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +88,7 @@ fun ExerciseBrowserScreen(
             ScreenHeader(title = "Exercises")
 
             // ── Body mechanics (was its own tab) ──────────────────────
-            ArmorCard(onClick = onOpenBody, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen)) {
+            ArmorCard("body mechanics", onClick = onOpenBody, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Accessibility, contentDescription = null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
@@ -105,26 +101,10 @@ fun ExerciseBrowserScreen(
 
             // ── Search ────────────────────────────────────────────────
             val accent = LocalSaiyanAccent.current
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search exercises", style = SaiyanType.Body, color = TextMuted) },
+            MangaTextField(
+                value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
-                singleLine = true,
-                textStyle = SaiyanType.Body,
-                shape = ChipShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accent,
-                    unfocusedBorderColor = Hairline,
-                    focusedTextColor = TextHigh,
-                    unfocusedTextColor = TextHigh,
-                    focusedContainerColor = ArmorRaised,
-                    unfocusedContainerColor = ArmorRaised,
-                    cursorColor = accent
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = SaiyanSpacing.Screen, vertical = 12.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 12.dp)
             )
 
             // ── Filter chips ──────────────────────────────────────────

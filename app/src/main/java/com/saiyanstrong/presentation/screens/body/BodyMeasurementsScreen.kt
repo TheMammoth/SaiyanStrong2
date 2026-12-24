@@ -1,8 +1,10 @@
 package com.saiyanstrong.presentation.screens.body
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.MangaTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,10 +43,7 @@ import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -109,8 +106,7 @@ private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewMode
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .background(ArmorRaised, ArmorShapeSmall)
-                .border(1.dp, Hairline, ArmorShapeSmall),
+                .cutBox("measuring video", LocalManga.current.panel, LocalManga.current.ink, 2.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -119,32 +115,18 @@ private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewMode
                 Text("Video guide coming soon", style = SaiyanType.Small, color = TextMuted)
             }
         }
-        OutlinedTextField(
+        MangaTextField(
             value = state.texts[field].orEmpty(),
             onValueChange = viewModel::onTextChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            singleLine = true,
-            label = { Text("${field.label} (${field.unit})") },
+            label = "${field.label} (${field.unit})",
             isError = state.error != null,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Decimal,
                 imeAction = if (isLast) ImeAction.Done else ImeAction.Next
             ),
             keyboardActions = KeyboardActions(onAny = { viewModel.onNext() }),
-            textStyle = SaiyanType.MovingNumber,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = LocalSaiyanAccent.current,
-                unfocusedBorderColor = Hairline,
-                focusedTextColor = TextHigh,
-                unfocusedTextColor = TextHigh,
-                focusedContainerColor = ArmorRaised,
-                unfocusedContainerColor = ArmorRaised,
-                focusedLabelColor = LocalSaiyanAccent.current,
-                unfocusedLabelColor = TextMuted,
-                cursorColor = LocalSaiyanAccent.current,
-                errorBorderColor = Danger,
-                errorLabelColor = Danger
-            )
+            textStyle = SaiyanType.MovingNumber
         )
         state.error?.let { Text(it, style = SaiyanType.Small, color = Danger) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +158,7 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Measured $date", style = SaiyanType.Small, color = TextMuted)
-        ArmorCard {
+        ArmorCard("body summary") {
             MeasurementRow("Height", profile.heightCm)
             MeasurementRow("Knee height", profile.kneeHeightCm)
             MeasurementRow("Hip height", profile.hipHeightCm)

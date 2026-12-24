@@ -42,6 +42,8 @@ private fun ButtonsPreview() = PreviewPage {
     DeleteButton("Delete workout", {}, Modifier.fillMaxWidth())
     MangaIconButton(Icons.Default.Settings, "Settings", {})
     SegmentedChoice(listOf(1 to "Week", 2 to "Month", 3 to "All time"), 2, {})
+    ArmorTextField("82.5", {}, "kg", Modifier.fillMaxWidth())
+    Row { SetChip("+ RPE", false, "1", {}); SetChip("Competition", true, "2", {}, Modifier.padding(start = 6.dp)) }
     SwitchRow("Moving panels", true, {}, hint = "Off when your phone reduces motion")
     SwitchRow("Sound words on screen", false, {})
 }
@@ -51,11 +53,11 @@ private fun ButtonsPreview() = PreviewPage {
 @Composable
 private fun PanelsPreview() = PreviewPage {
     val ink = LocalManga.current.ink
-    MangaPanel(halftone = true) {
+    MangaPanel("a", halftone = true) {
         FitText("Close-grip bench press with a three second pause on the chest", SaiyanType.Title, ink, maxLines = 5)
     }
-    MangaPanel(slant = Slant.LEFT) { FitText("1,234,567.5 kg", SaiyanType.BigNumber, ink) }
-    MangaPanel(slant = Slant.NONE) { Text("No sets yet", style = SaiyanType.Body, color = LocalManga.current.muted) }
+    MangaPanel("b", slant = Slant.LEFT) { FitText("1,234,567.5 kg", SaiyanType.BigNumber, ink) }
+    MangaPanel("c", slant = Slant.NONE) { Text("No sets yet", style = SaiyanType.Body, color = LocalManga.current.muted) }
     StatRow {
         StatTile("Volume", "1,234,567 kg", Modifier.weight(1f))
         StatTile("Speed-based one-rep max", "—", Modifier.weight(1f))

@@ -1,7 +1,6 @@
 package com.saiyanstrong.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -35,12 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -49,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Slant
-import com.saiyanstrong.presentation.theme.SlantDrop
-import com.saiyanstrong.presentation.theme.SlantShape
 
 private val PanelLine = 3.dp
 private val ButtonLine = 3.dp
@@ -60,6 +52,8 @@ private val TouchSize = 48.dp
 /** The panel: ink line, slanted top edge, as high as its content. [halftone] adds a strip of dots at the bottom. */
 @Composable
 fun MangaPanel(
+    /** Decides the shape, see [cutBox]: the title or the key of the item. */
+    seed: String,
     modifier: Modifier = Modifier,
     slant: Slant = Slant.RIGHT,
     line: Color = LocalManga.current.ink,
@@ -67,20 +61,17 @@ fun MangaPanel(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = remember(slant) { SlantShape(slant) }
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(LocalManga.current.panel)
-            .border(PanelLine, line, shape)
+            .cutBox(seed, LocalManga.current.panel, line, PanelLine, slant, clip = halftone || onClick != null)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(16.dp).padding(top = if (slant == Slant.NONE) 0.dp else SlantDrop),
+            Modifier.fillMaxWidth().padding(16.dp).padding(top = if (slant == Slant.NONE) 0.dp else SLANT_DROP_DP.dp),
             content = content
         )
-        if (halftone) Halftone(Modifier.fillMaxWidth().height(20.dp).padding(horizontal = PanelLine))
+        if (halftone) Halftone(Modifier.fillMaxWidth().height(20.dp))
     }
 }
 
@@ -91,6 +82,7 @@ internal fun ShadowButton(
     fill: Color,
     onFill: Color,
     minHeight: Dp,
+    seed: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
@@ -103,14 +95,12 @@ internal fun ShadowButton(
         modifier
             .heightIn(min = minHeight + ButtonShadow)
             .clickable(touches, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .drawBehind {
-                val shadow = ButtonShadow.toPx()
-                if (enabled) drawRect(colors.ink, Offset(shadow, shadow), Size(size.width - shadow, size.height - shadow))
-            }
             .padding(end = ButtonShadow, bottom = ButtonShadow)
             .offset(shift, shift)
-            .background(if (enabled) fill else Color.Transparent)
-            .border(ButtonLine, if (enabled) colors.ink else colors.muted)
+            .cutBox(
+                seed, if (enabled) fill else Color.Transparent, if (enabled) colors.ink else colors.muted, ButtonLine,
+                shadow = if (enabled) ButtonShadow - shift else 0.dp, shadowColor = colors.ink
+            )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -124,15 +114,9 @@ internal fun ShadowButton(
 /** The one main action on a screen. */
 @Composable
 fun MangaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    SaiyanButton(onClick, modifier, enabled) {
+    SaiyanButton(onClick, modifier, enabled, seed = text) {
         Text(text.uppercase(), style = SaiyanType.Title.copy(fontSize = SaiyanType.Heading.fontSize), textAlign = TextAlign.Center)
     }
-
-private fun Modifier.dashedBorder(color: Color) = drawBehind {
-    val line = 2.5.dp.toPx()
-    val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-    drawRect(color, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), style = Stroke(line, pathEffect = dash))
-}
 
 /** "+ Add …" */
 @Composable
@@ -147,7 +131,7 @@ fun DeleteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     Row(
-        modifier.heightIn(min = TouchSize).dashedBorder(colors.ink).clickable(role = Role.Button, onClick = onClick)
+        modifier.heightIn(min = TouchSize).cutBox(text, Color.Transparent, colors.ink, 2.5.dp, dashed = true).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
@@ -161,8 +145,8 @@ private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, 
 fun MangaIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = LocalManga.current
     Box(
-        modifier.size(TouchSize).background(if (enabled) colors.panel else Color.Transparent)
-            .border(PanelLine, if (enabled) colors.ink else colors.muted)
+        modifier.size(TouchSize)
+            .cutBox(description, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, PanelLine)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = description, tint = if (enabled) colors.ink else colors.muted) }
@@ -172,7 +156,7 @@ fun MangaIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
 @Composable
 fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).background(colors.panel).border(PanelLine, colors.ink)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(options.joinToString { it.second }, colors.panel, colors.ink, PanelLine, clip = true)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
@@ -199,15 +183,15 @@ fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier:
             Text(label, style = SaiyanType.Body, color = colors.ink)
             hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
         }
-        MangaSwitch(on)
+        MangaSwitch(on, seed = label)
     }
 }
 
 @Composable
-private fun MangaSwitch(on: Boolean) {
+private fun MangaSwitch(on: Boolean, seed: String) {
     val colors = LocalManga.current
     Box(
-        Modifier.width(60.dp).height(34.dp).background(if (on) colors.ink else colors.panel).border(PanelLine, colors.ink).padding(6.dp),
+        Modifier.width(60.dp).height(34.dp).cutBox("$seed switch", if (on) colors.ink else colors.panel, colors.ink, PanelLine).padding(6.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
     ) { Box(Modifier.size(22.dp).background(if (on) colors.onInk else colors.ink)) }
 }

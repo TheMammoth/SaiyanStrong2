@@ -72,7 +72,7 @@ private fun DataExportContent(state: DataExportState, onExport: () -> Unit) {
     val isWorking = state == DataExportState.WORKING
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SecondaryButton(
-            if (isWorking) "Making the file…" else "Export my data", onClick = onExport, enabled = !isWorking, modifier = Modifier.fillMaxWidth()
+            if (isWorking) "Making the file…" else "Export my data", onClick = onExport, enabled = !isWorking, seed = "export", modifier = Modifier.fillMaxWidth()
         )
         Text(
             "A zip with your sets, bodyweight, video speeds and programs, to open in a spreadsheet. It only goes where you share it. " +

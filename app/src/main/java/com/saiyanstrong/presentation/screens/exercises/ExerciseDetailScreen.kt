@@ -1,13 +1,12 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.MangaDay
 import androidx.compose.foundation.layout.width
 import com.saiyanstrong.presentation.components.lastUsedLabel
 import com.saiyanstrong.presentation.theme.ScouterGreen
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.ArmorShape
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -20,8 +19,6 @@ import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -281,9 +278,7 @@ private fun FlipBookImage(imageUrls: List<String>) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(1.5f)
-            .clip(ArmorShapeSmall)
-            .background(MangaDay.panel) // the pictures are dark on light, in both editions
-            .border(1.dp, Hairline, ArmorShapeSmall)
+            .cutBox("exercise pictures", MangaDay.panel, LocalManga.current.ink, clip = true) // the pictures are dark on light, in both editions
     ) {
         Crossfade(targetState = frame, animationSpec = tween(350), label = "flipbook") { index ->
             AsyncImage(
@@ -330,7 +325,7 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
         items(uiState.repMaxRecords, key = { it.reps }) { record ->
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Armor, ArmorShapeSmall)
+                    .cutBox("max ${record.reps}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -355,7 +350,7 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
 private fun RecordRow(label: String, value: String) {
     Row(
         Modifier.fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
+            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -383,9 +378,7 @@ private fun HistoryTab(uiState: ExerciseDetailUiState, styleNames: Map<Long, Str
             val best = group.sets.maxByOrNull { epley(it.weightKg, it.reps) }
             Column(
                 Modifier.fillMaxWidth()
-                    .clip(ArmorShape)
-                    .background(Armor)
-                    .border(1.dp, Hairline, ArmorShape)
+                    .cutBox("history ${group.dateMs}", LocalManga.current.panel, LocalManga.current.ink)
                     .padding(14.dp)
             ) {
                 Text(formatFullDate(group.dateMs), style = SaiyanType.Heading, color = TextHigh)
@@ -452,8 +445,7 @@ private fun DetailSection(title: String, content: @Composable () -> Unit) {
 private fun DetailStatChip(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(Armor, ArmorShapeSmall)
-            .border(1.dp, Hairline, ArmorShapeSmall)
+            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(label, color = TextMuted, fontSize = 13.sp)

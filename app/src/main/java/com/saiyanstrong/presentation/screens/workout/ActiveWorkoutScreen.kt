@@ -1,6 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.imePadding
+import com.saiyanstrong.presentation.components.ShadowButton
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,15 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -35,7 +33,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,8 +52,6 @@ import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.missingSetsNote
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ButtonShape
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -191,7 +186,7 @@ internal fun ActiveWorkoutContent(
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
 
             // ── Top bar: collapse · timer · finish ──────────────
             Row(
@@ -204,14 +199,10 @@ internal fun ActiveWorkoutContent(
                 Spacer(Modifier.weight(1f))
                 Text(elapsed, style = SaiyanType.MovingNumber, color = TextHigh)
                 Spacer(Modifier.weight(1f))
-                Button(
-                    onClick = onFinishWorkout,
-                    shape = ButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = GiOrange, contentColor = LocalManga.current.onRed),
-                    border = BorderStroke(3.dp, TextHigh),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.padding(end = 8.dp).height(48.dp)
-                ) { Text("Finish", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold)) }
+                ShadowButton(
+                    onFinishWorkout, fill = LocalManga.current.red, onFill = LocalManga.current.onRed, minHeight = 43.dp, seed = "finish",
+                    modifier = Modifier.padding(end = 8.dp)
+                ) { Text("Finish") }
             }
 
             // ── Workout header ───────────────────────────────────

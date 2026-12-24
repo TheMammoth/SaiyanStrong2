@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.components.MangaTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,8 +32,6 @@ import com.saiyanstrong.domain.util.ExerciseRanker
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.screens.body.formatCm
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -60,21 +57,11 @@ fun RomListScreen(
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(title = "Range of motion", onBack = onBack)
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Search exercises", style = SaiyanType.Body, color = TextMuted) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
-            singleLine = true,
-            textStyle = SaiyanType.Body,
-            shape = ChipShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accent, unfocusedBorderColor = Hairline,
-                focusedTextColor = TextHigh, unfocusedTextColor = TextHigh,
-                focusedContainerColor = ArmorRaised, unfocusedContainerColor = ArmorRaised, cursorColor = accent
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
-        )
+        MangaTextField(
+                value = query, onValueChange = { query = it }, placeholder = "Search exercises",
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
+            )
         Text(
             "Your recent lifts come first. ≈ means an estimate. Tap an exercise to measure it.",
             style = SaiyanType.Small, color = TextMuted,

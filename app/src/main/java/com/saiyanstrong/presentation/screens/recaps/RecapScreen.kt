@@ -1,12 +1,11 @@
 package com.saiyanstrong.presentation.screens.recaps
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.components.HiddenShareCard
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.ShareCardCapture
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.components.StatTile
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
@@ -127,7 +126,7 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier) {
-    Column(modifier.background(Armor, ArmorShapeSmall).padding(8.dp)) {
+    Column(modifier.cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(8.dp)) {
         Text(label, color = TextMuted, fontSize = 13.sp)
         Text(value, color = NeonGreen, fontSize = 16.sp, fontWeight = FontWeight.Black)
     }
@@ -137,8 +136,7 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
 private fun Section(title: String, content: @Composable () -> Unit) {
     Spacer(Modifier.height(14.dp))
     Column(
-        Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall)
-            .border(1.dp, Hairline, ArmorShapeSmall).padding(12.dp)
+        Modifier.fillMaxWidth().cutBox(title, LocalManga.current.panel, LocalManga.current.ink).padding(12.dp)
     ) {
         Text(title, color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))

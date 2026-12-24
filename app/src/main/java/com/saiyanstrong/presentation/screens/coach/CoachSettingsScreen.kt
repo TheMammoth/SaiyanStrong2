@@ -1,14 +1,13 @@
 package com.saiyanstrong.presentation.screens.coach
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.dialogBox
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -134,8 +132,7 @@ fun CoachSettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Armor, ArmorShapeSmall)
-                                .border(1.dp, Hairline, ArmorShapeSmall)
+                                .cutBox("invite code", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -215,8 +212,7 @@ fun CoachSettingsScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .background(Armor, ArmorShapeSmall)
-                            .border(1.dp, TextHigh.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                            .cutBox("redeem code", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         BasicTextField(
@@ -262,7 +258,7 @@ private fun LinkedCoachRow(link: CoachLink, onRevoke: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Armor, ArmorShapeSmall)
+            .cutBox("coach ${link.coachEmail}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -293,7 +289,7 @@ private fun CoachSectionHeader(title: String) {
 private fun ConsentDialog(code: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SaiyanGray,
+        modifier = Modifier.dialogBox("share data"), containerColor = Color.Transparent,
         titleContentColor = TextHigh,
         textContentColor = TextMuted,
         title = { Text("Share your training data?", fontWeight = FontWeight.Black, fontSize = 16.sp) },
