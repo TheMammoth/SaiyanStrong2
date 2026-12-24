@@ -18,6 +18,8 @@ Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`.
 - Prompts 1–2 on branch `video-post`, merged to `main` before prompt 3. Prompts 3–9 on branch `manga`, both from `main`.
   Plan first and wait for Orest's OK. One prompt per session, `/clear` between.
 - **No Room change** in this spec. New settings go in `UserPreferencesDataStore`.
+- **The app's functions win over the boards.** Text and numbers on the boards are examples. If a board shows something the app
+  doesn't have, leave it out and say so. Titles and short texts may be taken from the boards when they mean the same thing.
 - **The boards show style, not positions.** Never copy x/y positions, fixed heights or example numbers from a picture.
   Lay everything out with Column / Row / FlowRow / LazyColumn from the real state.
 - **Nothing gets lost.** The boards leave things out. Every button, number, label, dialog and state a screen has today
@@ -39,7 +41,7 @@ Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`.
 
 ## 4. Everything is dynamic (the most important section)
 
-Every screen is drawn from its `UiState`. When the state changes, only the parts that show it redraw. Tested on 6 boards
+Every screen is drawn from its `UiState`. When the state changes, only the parts that show it redraw. Tested on 5 boards
 with the same components and different data: `data_*.png`.
 
 ### 4.1 Layout rules
@@ -48,13 +50,13 @@ with the same components and different data: `data_*.png`.
 |---|---|
 | Panel height | Always from its content. Never a fixed height for a panel with text. |
 | Slanted edge | A fixed 10 dp drop on the top edge, whatever the height. The content starts below the slant. Sides, inputs and text stay straight. |
-| Long names | Wrap, up to 3 lines, then "…". Exercise names, templates, programs, notes, own style names. |
+| Long names | Wrap between words, up to 5 lines on the exercise you're doing and 2 lines in lists, then "…". Never break a word: shrink the title until its longest word fits. |
 | Big numbers | One line, never "…". Shrink in 1 sp steps until it fits, minimum 14 sp. Unit in a smaller size next to it. |
-| Numbers that change | Dela Gothic One with `fontFeatureSettings = "tnum"`, so timers and inputs don't jump. Measure with tnum on. |
+| Numbers that change while you look | Timers, inputs, live percent: Dela Gothic One with `fontFeatureSettings = "tnum"`, so they don't jump. All other numbers without tnum: it leaves gaps around the 1 ("1 2,480"). |
 | Several tiles in a row | Same height (`IntrinsicSize.Min` + `fillMaxHeight`), as tall as the tallest. |
 | Chips | `FlowRow`, they wrap to a new line. |
 | Many items | `LazyColumn`, with stable keys. 1 set or 30 sets, 1 exercise or 15. |
-| Narrow phone (< 340 dp) or font scale > 1.3 | Set row: "last time" moves under the inputs. Rest bar: buttons under the time. Tiles: 1 per row at > 1.6. |
+| Narrow phone (< 340 dp) or font scale > 1.3 | Set row: "last time" moves under the inputs. Rest bar: buttons under the time. Tiles: 1 per row at > 1.6. Exercise panel: title box over the full width, no drawing. |
 | No data | Every panel has an empty state: "—" for a number, one sentence that says what to do for a list. |
 | Loading | Panel outline with "…". Never a 0 that later jumps. |
 | Text on art | Only on a flat ink, white or red box. Never straight on dots, lines or a photo. |
@@ -122,6 +124,16 @@ Titles of screens and main buttons in capitals, everything else in sentence case
 closes when pressed), second button, dashed "add" button, delete button, icon button (48 dp), chip, segmented choice, switch, input,
 stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLines`, `Hero`.
 
+- **Selected** is always solid ink (tab, chip, segment, row). **Focus** is a red outline (the cell you type in). Red fill is only for the main button,
+  a logged tick, today's day and a PR.
+- **Back** is an arrow to the left. The chevron down is only for minimising a running workout and for opening a closed row.
+- **Bottom bar:** black in both editions. The open tab has white bold text and a red line on top. Labels 14 sp.
+- **Always dark, in both editions:** bottom bar, rest bar, small drawing tiles, the "Scan a lift" drawing. In the night edition nothing big and bright
+  may appear except logged sets.
+- **Can't use it yet:** muted line and text, no fill, no shadow.
+- **Exercise panel** (`lift_panels_*.png`): drawing band on top with a flat title box on the left, 3-dot button on the right, ink line, then the sets.
+- **Closed row:** small drawing tile, name, one line of facts, chevron. Used for the exercises you're not doing, sets after a workout, repeat last workout.
+- **Sheets, menus, questions, undo, errors, empty lists:** `sheets_day.png`, `sheets_night.png`. An error says what happened and gives the next step as a button.
 - **Burst** only for a PR, the Power Level and the rest timer's end. **Bubble** only for a tip or good news.
 - `Hero(pose, stage)`: 5 poses (4.3). Draw the strokes of the SVGs in Canvas, first wide in the outline colour, then normal in the fill colour.
 - Art is drawn with `drawWithCache` and a fixed seed, so it isn't recalculated and doesn't flicker. Art has no content description.
@@ -206,7 +218,7 @@ whole set · a saved analysis opened from History · a hand-held clip · share t
 
 ### Prompt 3: theme and parts
 
-Sections 5 and 6. Boards: `parts_*.png`, `settings.png`.
+Sections 5 and 6. Boards: `parts_*.png`, `sheets_*.png`, `lift_panels_*.png`, `settings.png` (only the Look part now, the rest in prompt 9).
 
 - `Color.kt`, `Type.kt`, `Shapes.kt`, `SaiyanTheme.kt`: day and night, `LocalManga`, old names redirected (5.4), fonts in `res/font`.
 - Rebuild the inside of `SaiyanKit` (`ScreenHeader`, `SectionTitle`, `ArmorCard`, `SecondaryButton`, `StatTile`, `SaiyanChip`), `SaiyanButton`,
@@ -221,13 +233,16 @@ Sections 5 and 6. Boards: `parts_*.png`, `settings.png`.
 
 ### Prompt 4: Home, first day, new stage
 
-Boards: `home_*.png`, `data_home_*.png`, `new_stage.png`, `stages.png`.
+Boards: `home_day.png`, `home_night.png` (the whole screen, top to bottom), `data_home_*.png`, `new_stage.png`, `stages.png`.
 
 - Power Level panel: hero + burst + number, stage name, progress bar, "x to Ink". Tap still opens the Power Level sheet.
 - The hero's drawing changes with the stage: grey construction lines → ink outline → dots → speed lines → red background → full red and ink with burst.
 - Keep: update banner with progress, today's program card, streak / week / DOTS, bodyweight, recaps, best estimated 1RMs, 12 weeks, version line, video quota.
-- First day (no workouts): "The first lift", with start, built-in programs, or build your own.
-- New stage: shown once, after the workout that reached it, never in the middle of a workout. Remember the last stage shown; on the first start of this
+- With an active program the red button is the program's day, and "Start another workout" is a second button. Without one, red = "Start workout".
+- The last 12 weeks are boxes with the number of workouts in them, not only a colour. This week has a red line under it.
+- The bubble's text comes from the data: power left to the next stage, or the top stage. If there's nothing to say, no bubble.
+- First day (no workouts): "The first lift" on the sketch, start, two built-in programs and "See all programs". No power number yet.
+- New stage: one page with the old and the new drawing and "Continue". Only the hero's drawing changes with the stage, not the rest of the app. Shown once, after the workout that reached it, never in the middle of a workout. Remember the last stage shown; on the first start of this
   version store the current stage without showing anything.
 - Onboarding in the same style.
 
@@ -235,13 +250,16 @@ Boards: `home_*.png`, `data_home_*.png`, `new_stage.png`, `stages.png`.
 
 ### Prompt 5: the workout
 
-Boards: `workout_*.png`, `lift_panels_*.png`, `data_normal.png`, `data_difficult.png`, `data_empty.png`, `data_small_phone_text_150.png`.
+Boards: `workout_tab.png`, `workout_day.png`, `workout_night.png`, `lift_panels_*.png`, `sheets_*.png`, `data_difficult.png`, `data_empty.png`, `data_small_phone_text_150.png`.
 
 - Workout tab, active workout, set rows, exercise picker, rest bar, RPE sheet, set type menu, note, superset, undo bar.
 - Exercise panel: the lift's drawing on the right, never behind text; name, target and last time in a flat box on the left that grows with the text.
-  With 4 or more exercises, only the one you're doing shows its drawing, so the page stays short.
+  With 4 or more exercises, only the one you're doing is open; the others are closed rows. Tap a row to open it; more than one may be open.
+  An exercise with a set being typed never closes by itself. With 1 to 3 exercises all are open.
+- Superset: a thick ink line on the left joins its exercises, with "Superset" and "Rest after both" on top.
 - Set row: number, last time, kg, reps, tick (48 dp). Chips and kJ under it. Kept: tap last time to copy, swipe to delete + Undo, − / + buttons, suggestion,
   target, thumbnail, lift style, failure.
+- Second values stay visible: a grey "kg" in an empty cell, the suggestion under "last time".
 - Rest bar at the bottom, over the keyboard only when nothing is being typed.
 - Bug to fix: the header still says "Add an exercise to begin" after an exercise is added.
 - Typing must stay as fast as now: one row redraws, not the whole list.
@@ -250,27 +268,35 @@ Boards: `workout_*.png`, `lift_panels_*.png`, `data_normal.png`, `data_difficult
 
 ### Prompt 6: templates and programs
 
-Boards: `template_editor.png`, `program.png`. Template editor, set target sheet, programs, program editor, built-in library, today card, finished card.
-A program looks like a contents page: weeks are chapters, days are boxes (done = ink, today = red, later = empty). 1 to 7 days a week and 1 to 52 weeks must fit.
+Boards: `template_editor.png`, `program.png`, `workout_tab.png`, `data_home_first_day.png`. Template editor, set target sheet, programs, program editor, built-in library, today card, finished card.
+A program looks like a contents page: weeks are chapters, days are boxes (done = ink, today = red, later = empty). "Start", "Back" and "Skip" on the today panel; edit and delete behind the 3 dots. 1 to 7 days a week and 1 to 52 weeks must fit.
 
 ### Prompt 7: finished workout, PR, history, exercises
 
-Boards: `session_complete.png`, `pr_splash.png` (deadlift), `pr_squat.png`, `pr_bench.png`, `pr_overhead_press.png`, `history.png`, `exercise_detail.png`.
+Boards: `session_complete.png`, `pr_splash.png` (deadlift), `pr_squat.png`, `pr_bench.png`, `pr_overhead_press.png`, `history.png`, `exercises.png`, `exercise_detail.png`.
 
-- Finished workout: one panel per exercise, any number, in 1 or 2 columns; every set can still be edited. PR panels are red.
+- Finished workout: one panel per exercise, any number, in 1 or 2 columns; every set can still be edited
+  (closed rows under the art). PR panels are red. "Next chapter" only shows when a program is active. Kept: name, save as template, share, delete, work, hard sets,
+  power, the body measurements card.
 - PR page: only after finishing (never during a workout), once per workout. With several PRs: the biggest first, the others listed under it.
-- History: months are volumes, workouts are chapters. Swipe to delete, video icons and PR counts stay. Chapter number = position in time, so it's right after a delete.
-- Exercise list, detail (4 tabs), charts in ink with one red line, ROM and style cards, speed-based 1RM, weak point.
+- History: months are volumes, workouts are chapters. The Recaps button, swipe to delete, video icons and PR counts stay. Chapter number = position in time, so it's right after a delete.
+- Exercise list: small drawing, name, muscles, times done and last time; sections, search, A–Z and filters stay.
+- Exercise detail (4 tabs, style filter, 3 months / 1 year / all), charts in ink with one red line, ROM and style cards, speed-based 1RM, weak point.
 - Share card and share recap in the new look, always the day edition, any number of exercises.
 
 ### Prompt 8: video flow in the new look
 
-Boards: `video_result.png`, `video_details.png`, `post_video.png`. Record, trim, plate picker, analysis, result, post sheet, details, Duo, rep card. Always night.
+Boards, in order: `video_trim.png`, `video_plate.png`, `video_analysing.png`, `video_result.png`, `video_details.png`, `post_video.png`. Record, trim, plate check, analysis, result, details, post sheet, Duo, rep card. Always night.
 Colours of the exported video stay as in prompt 2.
+
+- Trim: the kept part is bright with red handles (at least 44 dp to grab), the rest is dimmed.
+- Plate check: the outline is red with white dots and a dark edge, so it's visible on any plate. Other plates found stay dashed. The filming tip for imported videos stays.
+- Details: the speed colours stay on the video; the charts are ink with a red star at the sticking point, always with the words next to it. Confidence chip with
+  its sheet, tilt and lean lines, coach summary, drift direction, speed loss limit and path colour all stay. Confidence is a word and an icon, never only a colour.
 
 ### Prompt 9: the rest, and cleaning up
 
-Settings, body measurements, ROM list, week, recaps, body mechanics, coach screens, crash screen, notifications' icon colour.
+Boards: `settings.png`, `recap.png`. Settings, body measurements, ROM list, week, recaps, body mechanics, coach screens, crash screen, notifications' icon colour.
 Then: remove the old colour names, Bangers and Chakra Petch, unused parts; update the Theme section and rule 3 in `CLAUDE.md`; go through every screen with font scale 1.5
 in both editions. App icon: only if Orest asks.
 
