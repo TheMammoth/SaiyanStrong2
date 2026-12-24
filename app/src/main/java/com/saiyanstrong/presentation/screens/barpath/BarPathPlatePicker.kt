@@ -37,10 +37,10 @@ internal class BarPathPlatePicker(
             // the tracker's samples, so the label and the metres maths use one metersPerPixel.
             val circle = frame?.let { plateCircleDetector.detect(it, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx) }
             val sel = circle?.toSelection() ?: PlateSelectionUi(
-                videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat(), isCircle = true
+                videoX, videoY, (2 * PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * state.videoWidthPx).toFloat(), isCircle = true, found = false
             )
             val candidates = frame?.let { f ->
-                plateCircleDetector.detectAll(f, state.videoWidthPx).map { it.toSelection() }
+                plateCircleDetector.detectAll(f, videoX.toDouble(), videoY.toDouble(), state.videoWidthPx).map { it.toSelection() }
             }.orEmpty()
             val mark = PlateMark(TapPoint(videoX, videoY), atMs, sel, _uiState.value.phoneLeanAt(atMs))
             trackingRunner.clear()
@@ -94,10 +94,9 @@ internal class BarPathPlatePicker(
         }
     }
 
-    /** SCALE step — restore the circle found at rep 1's bottom tap. */
+    /** SCALE step — restore the outline found at the tap. */
     fun onResetScaleCircle() {
-        val detected = trackingRunner.state.value.mark?.selection ?: return
-        _uiState.update { it.copy(scaleCircle = detected) }
+        _uiState.update { st -> st.currentMarks.firstOrNull()?.let { st.copy(scaleCircle = it.selection) } ?: st }
     }
 
     private companion object {

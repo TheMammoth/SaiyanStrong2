@@ -79,7 +79,9 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 when (confidence.level) {
                     ConfidenceLevel.GREEN -> "The phone stayed still and the plate was tracked in every frame of the " +
                         "lift. All numbers are measured."
-                    ConfidenceLevel.AMBER -> if (onlyOffSquare(confidence)) "The phone was turned or tilted away from the " +
+                    ConfidenceLevel.AMBER -> if (confidence.romFarOff) "The range of motion is far from what's usual for " +
+                        "this lift. Check that the line is on the biggest plate: More, then Fix plate size."
+                    else if (onlyOffSquare(confidence)) "The phone was turned or tilted away from the " +
                         "plate. The app corrected for it, so the numbers are good estimates — compare them with care."
                     else "The phone moved a little or a few frames couldn't be used. The app " +
                         "corrected for it, so the numbers are good estimates — compare them with care."

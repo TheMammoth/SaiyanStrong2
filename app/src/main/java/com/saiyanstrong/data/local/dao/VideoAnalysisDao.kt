@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -11,6 +12,9 @@ import kotlinx.coroutines.flow.Flow
 interface VideoAnalysisDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(analysis: VideoAnalysisEntity): Long
+
+    @Update
+    suspend fun update(analysis: VideoAnalysisEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(analyses: List<VideoAnalysisEntity>)

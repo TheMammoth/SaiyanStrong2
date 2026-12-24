@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,6 +159,7 @@ fun BarPathCaptureScreen(
             onDismissAlert = viewModel::onDismissVelocityLossAlert,
             onTogglePathColor = viewModel::onTogglePathColor,
             onReport = viewModel::onReportProblem,
+            onFixPlateSize = viewModel::onFixPlateSize,
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )
         if (uiState.showDuoPicker) {
@@ -197,7 +199,9 @@ fun BarPathCaptureScreen(
 
     Box(Modifier.fillMaxSize().background(MatteBlack)) {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(title = "Analyse a lift", onBack = onDone)
+            val fixing = uiState.step == CaptureStep.FIX_SCALE
+            BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
+            ScreenHeader(title = if (fixing) "Fix plate size" else "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onDone)
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,
@@ -210,7 +214,8 @@ fun BarPathCaptureScreen(
                     uiState = uiState,
                     isStandalone = viewModel.isStandalone,
                     onCircleChanged = viewModel::onScaleCircleChanged,
-                onRetapPlate = viewModel::onScaleRetap,
+                    onRetapPlate = viewModel::onScaleRetap,
+                    onTapAgain = { x, y -> viewModel.onSegmentTap(x, y, uiState.markMs ?: uiState.trimStartMs) },
                     onResetCircle = viewModel::onResetScaleCircle,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
@@ -219,6 +224,22 @@ fun BarPathCaptureScreen(
                     onStyleSelected = viewModel::onStyleSelected,
                     onConfirm = viewModel::onConfirmScale,
                     onBack = viewModel::onBackToPlayer
+                )
+                CaptureStep.FIX_SCALE -> ScaleStep(
+                    uiState = uiState,
+                    isStandalone = false,
+                    onCircleChanged = viewModel::onScaleCircleChanged,
+                    onRetapPlate = viewModel::onScaleRetap,
+                    onTapAgain = { _, _ -> },
+                    onResetCircle = viewModel::onResetScaleCircle,
+                    onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
+                    onWeightKgChanged = {},
+                    onRpeChanged = {},
+                    onSetTypeSelected = {},
+                    onStyleSelected = {},
+                    onConfirm = viewModel::onFixScaleDone,
+                    onBack = viewModel::onFixScaleCancel,
+                    isFix = true
                 )
                 CaptureStep.PLAYER, CaptureStep.TRIM -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(

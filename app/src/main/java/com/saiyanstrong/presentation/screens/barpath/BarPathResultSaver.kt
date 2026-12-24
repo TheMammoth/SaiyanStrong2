@@ -167,13 +167,13 @@ internal class BarPathResultSaver(
     }
 
     /** Speed loss for the set; the first time a fresh result passes the lift's target: vibrate, tone,
-     * banner. A reopened result shows the number without alerting again. */
-    suspend fun applyVelocityLoss(means: List<Double>) {
+     * banner. A reopened or corrected ([quiet]) result shows the number without alerting again. */
+    suspend fun applyVelocityLoss(means: List<Double>, quiet: Boolean) {
         val loss = VelocityLoss.of(means)
         val target = runCatching { userRepository.getVelocityLossTargetPct(session.exerciseId).first() }
             .getOrDefault(DEFAULT_VELOCITY_LOSS_TARGET_PCT)
         val red = _uiState.value.confidence?.level == ConfidenceLevel.RED
-        val alert = !red && !_uiState.value.isReopened && VelocityLoss.passedTarget(loss, target)
+        val alert = !red && !quiet && !_uiState.value.isReopened && VelocityLoss.passedTarget(loss, target)
         _uiState.update { it.copy(velocityLoss = loss, velocityLossTargetPct = target, velocityLossAlert = alert) }
         if (alert) setAlertFeedback.alert()
     }

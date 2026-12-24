@@ -1,0 +1,141 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
+import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
+import com.saiyanstrong.domain.usecase.GetRomBookUseCase
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.MeasurementConfidence
+import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
+import com.saiyanstrong.domain.util.RomCheck
+import com.saiyanstrong.domain.util.RomWarning
+import com.saiyanstrong.util.barpath.scaleLabel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Turns a finished track into the numbers on the result screen. */
+internal class BarPathAnalyzer(
+    private val session: BarPathSession,
+    private val scope: CoroutineScope,
+    private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
+    private val analyzeBarPathUseCase: AnalyzeBarPathUseCase,
+    private val getRomBookUseCase: GetRomBookUseCase,
+    private val exerciseRepository: ExerciseRepository,
+    private val saver: BarPathResultSaver,
+    /** The result of a new or reopened analysis is on screen. */
+    private val onShown: () -> Unit,
+) {
+    private val _uiState = session.uiState
+
+    /** Everything worked out from one track at one scale. */
+    class Outcome(
+        val request: AnalysisRequest,
+        val samples: List<BarPathSample>,
+        val reps: List<RepResult>,
+        val confidence: MeasurementConfidence,
+        val romWarning: RomWarning?,
+    ) {
+        /** The best rep (highest mean velocity) drives the velocity replay + share card, and is the one saved. */
+        val best: RepResult = reps.maxBy { it.analysis.meanConcentricVelocityMs }
+        val repMeans: List<Double> = reps.map { it.analysis.meanConcentricVelocityMs }
+    }
+
+    /** Track → metres → reps → per-rep metrics (+ power), then RESULTS. */
+    fun runAnalysis(request: AnalysisRequest, trackedSamples: List<BarPathSample>) {
+        _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
+        scope.launch(Dispatchers.Default) {
+            val outcome = compute(request, trackedSamples)
+            if (outcome == null) {
+                session.resultsMassKg = request.massKg
+                session.resultsMetersPerPixel = request.metersPerPixel
+                _uiState.update {
+                    it.copy(
+                        step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
+                        errorMessage = "No reps found — the bar has to rise at least 10 cm. Tap the middle of the bar end on a " +
+                            "frame where the bar is still on the floor, and check the circle sits on the plate."
+                    )
+                }
+                return@launch
+            }
+            show(outcome, corrected = false)
+            onShown()
+        }
+    }
+
+    /** The numbers for [trackedSamples] at the request's scale; null when no reps are found. Changes nothing on screen
+     * but the progress. */
+    suspend fun compute(request: AnalysisRequest, trackedSamples: List<BarPathSample>): Outcome? {
+        val mPerPx = request.metersPerPixel
+        // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
+        val track = trackedSamples.map { it.copy(plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean) }
+        val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
+        // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
+        val reps = runCatching {
+            analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = request.massKg).also {
+                _uiState.update { st -> st.copy(analysisPhase = AnalysisPhase.CALCULATING) }
+            }.map { rep ->
+                val m = rep.analysis.metrics!!
+                val frames = analyzeBarPathUseCase.trackFrames(samples, 1.0 / mPerPx, m.liftOffMs, m.concentricEndMs)
+                RepResult(rep.index, rep.analysis, frames)
+            }
+        }.getOrNull()
+        if (reps.isNullOrEmpty()) return null
+        val metrics = reps.mapNotNull { it.analysis.metrics }
+        val state = _uiState.value
+        val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx)
+        // A "Path only" result shows no ROM, so there's nothing to compare.
+        val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(reps.size))
+        return Outcome(request, samples, reps, if (warning != null) measured.withRomFarOff() else measured, warning)
+    }
+
+    /** Puts [outcome] on the result screen. [corrected] = the plate size of the result on screen was fixed. */
+    suspend fun show(outcome: Outcome, corrected: Boolean) {
+        val reps = outcome.reps
+        val best = outcome.best
+        session.resultsMassKg = outcome.request.massKg
+        session.resultsMetersPerPixel = outcome.request.metersPerPixel
+        session.coachSummaryRequested.clear()
+        _uiState.update {
+            // Asks once whether the logged set should take the video's rep count.
+            val askReps = !it.isReopened && (session.isWorkoutSet || session.isLoggedSet) && session.knownReps > 0 &&
+                reps.size != session.knownReps && !(corrected && reps.size == it.repResults.size)
+            it.copy(
+                step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null, errorMessage = null,
+                confidence = outcome.confidence, romWarning = outcome.romWarning,
+                hasWeight = outcome.request.massKg > 0.0,
+                scaleLabel = scaleLabel(outcome.request.metersPerPixel),
+                analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = outcome.samples,
+                coachSummaries = emptyMap(), changeVsLastTime = null,
+                repMismatch = if (askReps) reps.size to session.knownReps else null
+            )
+        }
+        if (!_uiState.value.isReopened) saver.refreshPr()
+        refreshResultLabel()
+        saver.applyVelocityLoss(outcome.repMeans, quiet = corrected)
+        saver.refreshChangeVsLastTime(outcome.repMeans.first())
+    }
+
+    private suspend fun usualRomCm(reps: Int): Double? = runCatching {
+        getRomBookUseCase.execute().first().usualRomCm(
+            session.exerciseId, session.styleIdFor(reps),
+            beforeMs = if (_uiState.value.isReopened) session.openedCreatedAtMs else Long.MAX_VALUE
+        )
+    }.getOrNull()
+
+    /** The label of the result video. */
+    fun refreshResultLabel() {
+        scope.launch {
+            val lift = runCatching { exerciseRepository.getExerciseById(session.exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
+            val state = _uiState.value
+            val reps = if (session.knownReps > 0) session.knownReps else state.repResults.size
+            _uiState.update {
+                it.copy(resultLabel = resultLabel(lift, session.setNumber, session.setCount, state.setType, session.resultsMassKg, reps))
+            }
+        }
+    }
+}

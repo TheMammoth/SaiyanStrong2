@@ -36,35 +36,33 @@ class PlateCircleDetector @Inject constructor() {
      * [frame] may be smaller than the video (some decoders scale large 4K frames down), so the tap is
      * mapped into frame px and the circle back out. Never throws.
      */
-    fun detect(frame: Bitmap, tapX: Double, tapY: Double, videoWidthPx: Int = frame.width): PlateCircle {
-        val toFrame = if (videoWidthPx > 0) frame.width.toDouble() / videoWidthPx else 1.0
-        val fallback = PlateCircle(tapX, tapY, DEFAULT_RADIUS_WIDTH_FRACTION * frame.width / toFrame, detected = false)
-        if (!OpenCvInitializer.ensureInitialized()) return fallback
-        return runCatching {
-            val rgba = Mat()
-            val gray = Mat()
-            try {
-                val bitmap = if (frame.config == Bitmap.Config.ARGB_8888) frame else frame.copy(Bitmap.Config.ARGB_8888, false)
-                Utils.bitmapToMat(bitmap, rgba)
-                Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-                val c = detectPlateCircle(gray, tapX * toFrame, tapY * toFrame)
-                PlateCircle(c.centerX / toFrame, c.centerY / toFrame, c.radiusPx / toFrame, c.detected, c.ellipse?.scaled(1 / toFrame))
-            } finally {
-                rgba.release()
-                gray.release()
-            }
-        }.getOrNull() ?: fallback
-    }
+    fun detect(frame: Bitmap, tapX: Double, tapY: Double, videoWidthPx: Int = frame.width): PlateCircle =
+        withGray(frame, videoWidthPx) { gray, toFrame -> detectPlateCircle(gray, tapX * toFrame, tapY * toFrame).toVideo(toFrame) }
+            ?: PlateCircle(tapX, tapY, DEFAULT_RADIUS_WIDTH_FRACTION * (if (videoWidthPx > 0) videoWidthPx else frame.width), detected = false)
 
     /**
-     * Every plate-sized circle in the whole frame (VIDEO px), shown on the confirm screen so the user
-     * can pick the right plate with one tap — the way the outer 45 cm rim is chosen when a smaller
-     * plate sits in front of it. Near-duplicates are merged; at most [MAX_CANDIDATES], biggest first.
-     * Never throws (empty on failure).
+     * The other plates of the stack the tap is in and every other plate-sized circle in the frame (VIDEO px),
+     * shown dashed on the confirm screen so the user can pick another one with one tap. The stack comes first
+     * (looked for around the tap, where small plates are sharper), then the rest; at most [MAX_CANDIDATES] of
+     * each. Near-duplicates are merged. Never throws (empty on failure).
      */
-    fun detectAll(frame: Bitmap, videoWidthPx: Int = frame.width): List<PlateCircle> {
+    fun detectAll(frame: Bitmap, tapX: Double, tapY: Double, videoWidthPx: Int = frame.width): List<PlateCircle> =
+        withGray(frame, videoWidthPx) { gray, toFrame ->
+            val w = gray.cols()
+            val stack = plateStack(circlesAround(gray, tapX * toFrame, tapY * toFrame), tapX * toFrame, tapY * toFrame)
+            val frameWide = mergeCandidates(
+                houghCandidates(gray, 0, 0, w, gray.rows(), MIN_RADIUS_WIDTH_FRACTION * w, MAX_RADIUS_WIDTH_FRACTION * w)
+            )
+            val others = frameWide.filter { c -> stack.none { sameCircle(it, c) } }
+            (stack.take(MAX_CANDIDATES) + others.take(MAX_CANDIDATES)).map {
+                PlateCircle(it.x, it.y, it.radius, detected = true, ellipse = fitOrNull(gray, it)).toVideo(toFrame)
+            }
+        } ?: emptyList()
+
+    /** Runs [block] on the gray frame with the frame / video px ratio; null when OpenCV or the block fails. */
+    private fun <T> withGray(frame: Bitmap, videoWidthPx: Int, block: (Mat, Double) -> T): T? {
+        if (!OpenCvInitializer.ensureInitialized()) return null
         val toFrame = if (videoWidthPx > 0) frame.width.toDouble() / videoWidthPx else 1.0
-        if (!OpenCvInitializer.ensureInitialized()) return emptyList()
         return runCatching {
             val rgba = Mat()
             val gray = Mat()
@@ -72,20 +70,16 @@ class PlateCircleDetector @Inject constructor() {
                 val bitmap = if (frame.config == Bitmap.Config.ARGB_8888) frame else frame.copy(Bitmap.Config.ARGB_8888, false)
                 Utils.bitmapToMat(bitmap, rgba)
                 Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-                val w = gray.cols()
-                val found = houghCandidates(gray, 0, 0, w, gray.rows(), MIN_RADIUS_WIDTH_FRACTION * w, MAX_RADIUS_WIDTH_FRACTION * w)
-                mergeCandidates(found).take(MAX_CANDIDATES).map {
-                    PlateCircle(
-                        it.x / toFrame, it.y / toFrame, it.radius / toFrame, detected = true,
-                        ellipse = fitOrNull(gray, it)?.scaled(1 / toFrame),
-                    )
-                }
+                block(gray, toFrame)
             } finally {
                 rgba.release()
                 gray.release()
             }
-        }.getOrDefault(emptyList())
+        }.getOrNull()
     }
+
+    private fun PlateCircle.toVideo(toFrame: Double) =
+        PlateCircle(centerX / toFrame, centerY / toFrame, radiusPx / toFrame, detected, ellipse?.scaled(1 / toFrame))
 
     companion object {
         const val MAX_CANDIDATES = 8
@@ -101,24 +95,15 @@ class PlateCircleDetector @Inject constructor() {
  * radius range 0.08–0.30 of the frame width, run in overlapping radius bands: HOUGH_GRADIENT gives
  * each centre ONE radius (its strongest), so a single pass over the whole range returns only the
  * inner plate of a stack (e.g. a bright 10 kg plate in front of a 45 cm bumper) and never the outer
- * one. Picks the LARGEST circle centred near the tap ([largestConcentricCircle]) — the outer plate,
+ * one. Picks the LARGEST circle of the stack the tap is in ([plateStack]) — the outer plate,
  * whose 45 cm diameter is the scale — then measures its horizontal radius. Returns the default-size
  * fallback when nothing qualifies.
  */
 internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCircle {
     val width = gray.cols()
     val height = gray.rows()
-    val minR = PlateCircleDetector.MIN_RADIUS_WIDTH_FRACTION * width
-    val maxR = PlateCircleDetector.MAX_RADIUS_WIDTH_FRACTION * width
     val fallback = PlateCircle(tapX, tapY, PlateCircleDetector.DEFAULT_RADIUS_WIDTH_FRACTION * width, detected = false)
-
-    val half = (maxR * 1.15).roundToInt()
-    val x0 = (tapX.roundToInt() - half).coerceIn(0, width - 1)
-    val y0 = (tapY.roundToInt() - half).coerceIn(0, height - 1)
-    val x1 = (tapX.roundToInt() + half).coerceIn(x0 + 1, width)
-    val y1 = (tapY.roundToInt() + half).coerceIn(y0 + 1, height)
-    val candidates = houghCandidates(gray, x0, y0, x1, y1, minR, maxR)
-    val best = largestConcentricCircle(candidates, tapX, tapY) ?: return fallback
+    val best = plateStack(circlesAround(gray, tapX, tapY), tapX, tapY).firstOrNull() ?: return fallback
 
     // Horizontal radius from the edge strength along the rows through the centre.
     val cy = best.y.roundToInt().coerceIn(0, height - 1)
@@ -134,6 +119,19 @@ internal fun detectPlateCircle(gray: Mat, tapX: Double, tapY: Double): PlateCirc
     val pixels = IntArray(rows.size) { rows[it].toInt() and 0xFF }
     val radius = horizontalRadius(pixels, width, r1 - r0 + 1, best.x, best.radius) ?: best.radius
     return PlateCircle(best.x, best.y, radius, detected = true, ellipse = fitOrNull(gray, best))
+}
+
+/** Every raw circle in the square region around the tap, big enough to hold the largest allowed plate. */
+private fun circlesAround(gray: Mat, tapX: Double, tapY: Double): List<CircleCandidate> {
+    val width = gray.cols()
+    val height = gray.rows()
+    val maxR = PlateCircleDetector.MAX_RADIUS_WIDTH_FRACTION * width
+    val half = (maxR * 1.15).roundToInt()
+    val x0 = (tapX.roundToInt() - half).coerceIn(0, width - 1)
+    val y0 = (tapY.roundToInt() - half).coerceIn(0, height - 1)
+    val x1 = (tapX.roundToInt() + half).coerceIn(x0 + 1, width)
+    val y1 = (tapY.roundToInt() + half).coerceIn(y0 + 1, height)
+    return houghCandidates(gray, x0, y0, x1, y1, PlateCircleDetector.MIN_RADIUS_WIDTH_FRACTION * width, maxR)
 }
 
 /** A failed fit never costs the circle that was found. */
@@ -170,12 +168,14 @@ internal fun houghCandidates(gray: Mat, x0: Int, y0: Int, x1: Int, y1: Int, minR
 internal fun mergeCandidates(candidates: List<CircleCandidate>): List<CircleCandidate> {
     val kept = ArrayList<CircleCandidate>()
     for (c in candidates.sortedByDescending { it.radius }) {
-        val duplicate = kept.any { k ->
-            hypot(k.x - c.x, k.y - c.y) <= 0.15 * k.radius && abs(k.radius - c.radius) <= 0.15 * k.radius
-        }
-        if (!duplicate) kept += c
+        if (kept.none { sameCircle(it, c) }) kept += c
     }
     return kept
+}
+
+private fun sameCircle(a: CircleCandidate, b: CircleCandidate): Boolean {
+    val radius = max(a.radius, b.radius)
+    return hypot(a.x - b.x, a.y - b.y) <= 0.15 * radius && abs(a.radius - b.radius) <= 0.15 * radius
 }
 
 private const val PROFILE_HALF_ROWS = 2
@@ -183,17 +183,18 @@ private const val PROFILE_HALF_ROWS = 2
 /** Hough runs on the region around the tap scaled so its side is at most this. */
 private const val MAX_HOUGH_SIDE = 480.0
 
-/** A circle's centre must be within this fraction of its radius from the tap (the tap is the hub). */
-const val MAX_CENTRE_OFFSET_FRACTION = 0.15
+/**
+ * The tap belongs to a plate when the plate's centre is within this fraction of its radius. Loose, because the
+ * plates of a stack seen a little from above or the side don't line up, and taps land beside the hub.
+ */
+const val MAX_CENTRE_OFFSET_FRACTION = 0.45
 
 /**
- * The LARGEST candidate centred on the tap (centre within 15% of its radius) — not the strongest:
- * plates stack concentrically on the sleeve, and the scale comes from the biggest (45 cm) one.
+ * The plates the tap is in, LARGEST first — not the strongest: smaller plates in front are often clearer, but
+ * the scale comes from the biggest one. A plate standing next to the tapped one doesn't contain the tap.
  */
-internal fun largestConcentricCircle(candidates: List<CircleCandidate>, tapX: Double, tapY: Double): CircleCandidate? =
-    candidates
-        .filter { hypot(it.x - tapX, it.y - tapY) <= MAX_CENTRE_OFFSET_FRACTION * it.radius }
-        .maxByOrNull { it.radius }
+internal fun plateStack(candidates: List<CircleCandidate>, tapX: Double, tapY: Double): List<CircleCandidate> =
+    mergeCandidates(candidates.filter { hypot(it.x - tapX, it.y - tapY) <= MAX_CENTRE_OFFSET_FRACTION * it.radius })
 
 /** Overlapping radius bands (each ×1.4 wide, starting ×1.3 apart) covering [minR]..[maxR]. */
 internal fun houghRadiusBands(minR: Double, maxR: Double): List<Pair<Double, Double>> {

@@ -55,6 +55,17 @@ data class NewVideoAnalysis(
     val rep1MeanVelocityMs: Double? = null,
 )
 
+/** A saved analysis worked out again with another scale; everything else about it stays. */
+data class VideoAnalysisUpdate(
+    val id: Long,
+    val reps: List<BarPathAnalysis>,
+    val confidence: com.saiyanstrong.domain.util.MeasurementConfidence?,
+    val trackPath: String,
+    val metersPerPixel: Double,
+    val velocityLoss: Double?,
+    val rep1MeanVelocityMs: Double?,
+)
+
 /** Rep 1's mean velocity of an earlier set ("+0.03 m/s vs 14 Dec"). */
 data class PreviousSetSpeed(val rep1MeanVelocityMs: Double, val createdAtMs: Long)
 

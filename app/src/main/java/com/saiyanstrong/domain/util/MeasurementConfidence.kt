@@ -20,7 +20,12 @@ data class MeasurementConfidence(
     val tiltDeg: Double? = null,
     /** How the phone was held, measured while recording in the app (already corrected for); null = not known. */
     val phoneLean: PhoneTilt? = null,
-)
+    /** The ROM is far from what's known for this lift ([RomCheck]), so the numbers are only estimates. */
+    val romFarOff: Boolean = false,
+) {
+    fun withRomFarOff(): MeasurementConfidence =
+        copy(level = if (level == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else level, romFarOff = true)
+}
 
 /** What kind of number a metric is — decides how the confidence level treats it. */
 enum class MetricKind { PATH, HEIGHT, VELOCITY, POWER }

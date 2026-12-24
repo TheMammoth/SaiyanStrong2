@@ -89,12 +89,26 @@ class PlateCircleDetectorTest {
     }
 
     @Test
-    fun `largest circle centred on the tap wins, off-centre circles are ignored`() {
+    fun `tap beside the hub still finds the outer plate of a stack`() {
+        val m = scene()
+        Imgproc.circle(m, Point(320.0, 240.0), 110, Scalar(30.0), -1, Imgproc.LINE_AA)
+        Imgproc.circle(m, Point(320.0, 240.0), 68, Scalar(225.0), -1, Imgproc.LINE_AA)
+        val c = detectPlateCircle(m, 320.0, 208.0) // 0.29 of the outer radius off
+        m.release()
+        assertTrue(c.detected)
+        assertEquals(110.0, c.radiusPx, 3.0)
+    }
+
+    @Test
+    fun `stack is largest first and leaves out plates the tap is not in`() {
         val inner = CircleCandidate(100.0, 100.0, 40.0)
-        val outer = CircleCandidate(103.0, 98.0, 65.0)       // centre 3.6 px off: within 15% of 65
-        val offCentre = CircleCandidate(130.0, 100.0, 90.0)  // contains the tap, but centre 30 px off
-        assertEquals(outer, largestConcentricCircle(listOf(inner, offCentre, outer), 100.0, 100.0))
-        assertNull(largestConcentricCircle(listOf(offCentre), 100.0, 100.0))
+        val outer = CircleCandidate(103.0, 98.0, 65.0)
+        val outerAgain = CircleCandidate(102.0, 99.0, 63.0)
+        val neighbour = CircleCandidate(190.0, 100.0, 90.0) // its edge reaches the tap, its middle is far away
+        assertEquals(listOf(outer, inner), plateStack(listOf(inner, neighbour, outerAgain, outer), 100.0, 100.0))
+        assertTrue(plateStack(listOf(neighbour), 100.0, 100.0).isEmpty())
+        // Off centre by 0.29 of the radius: still the outer plate.
+        assertEquals(outer, plateStack(listOf(inner, outer), 103.0, 79.0).first())
     }
 
     @Test

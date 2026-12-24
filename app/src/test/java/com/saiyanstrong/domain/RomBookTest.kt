@@ -1,5 +1,6 @@
 package com.saiyanstrong.domain
 
+import org.junit.Assert.assertNull
 import com.saiyanstrong.domain.model.BarPosition
 import com.saiyanstrong.domain.model.BenchArch
 import com.saiyanstrong.domain.model.BodyProfile
@@ -62,5 +63,15 @@ class RomBookTest {
         assertEquals(95.0 - 35.0 + 0.18 * 55.0, rom.result!!.romCm, 1e-9)
         assertEquals(RomSource.BODY, rom.result!!.source)
         assertTrue(rom.fromStyleDepth)
+    }
+
+    @Test fun `usual rom is tape, then body, then three earlier videos, never the default`() {
+        val videos = listOf(MeasuredRom(3, null, 90.0, 9), MeasuredRom(3, null, 38.0, 3), MeasuredRom(3, null, 36.0, 2), MeasuredRom(3, null, 37.0, 1))
+        assertEquals(37.0, book(videos = videos).usualRomCm(3, null, beforeMs = 9)!!, 1e-9)
+        assertNull(book(videos = videos).usualRomCm(3, null, beforeMs = 3))
+        assertNull(book().usualRomCm(3, null, beforeMs = 9))
+        assertEquals(40.0, book(tapes = listOf(MeasuredRom(3, null, 40.0, 1)), videos = videos).usualRomCm(3, null, beforeMs = 9)!!, 1e-9)
+        val high = LiftStyle(50, 1, "High bar", barPosition = BarPosition.HIGH_BAR, squatHipCm = 35.0)
+        assertEquals(95.0 - 35.0 + 0.18 * 55.0, book(styles = arrayOf(high)).usualRomCm(1, 50, beforeMs = 9)!!, 1e-9)
     }
 }

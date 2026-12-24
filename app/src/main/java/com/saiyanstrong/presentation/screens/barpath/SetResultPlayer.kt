@@ -7,13 +7,17 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -209,7 +213,8 @@ fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long
  * The analysed video with the bar path drawn in the CURRENT frame's coordinates (reference points
  * through that frame's inverse homography — see [overlaySegments]): concentric in the theme's
  * primary colour (3 dp), eccentric in the secondary (2 dp), a small dot on the bar, and the live
- * readout box when [showReadout], at the top on the side given by [readoutOnLeft].
+ * readout box when [showReadout], at the top on the side given by [readoutOnLeft]. [label] and the box stay
+ * inside the picture, clear of the close button in the corner of the screen.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -226,11 +231,12 @@ fun ResultVideoSurface(
     /** Lift coloured by bar speed (red = slow → green = fast), lowering thin grey. Off on RED (speed unknown). */
     colorBySpeed: Boolean = false,
     modifier: Modifier = Modifier,
+    label: @Composable () -> Unit = {},
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
     val playbackMs = playback.positionMs
-    Box(modifier.background(MatteBlack)) {
+    BoxWithConstraints(modifier.background(MatteBlack)) {
         AndroidView(
             factory = {
                 PlayerView(it).apply {
@@ -275,8 +281,18 @@ fun ResultVideoSurface(
                 }
             }
         }
-        if (showReadout) {
-            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(if (readoutOnLeft) Alignment.TopStart else Alignment.TopEnd).padding(horizontal = 8.dp).padding(top = 60.dp))
+        val place = pictureOverlayPlace(computeFittedVideoRect(maxWidth.value, maxHeight.value, videoWidthPx, videoHeightPx))
+        Column(
+            Modifier.padding(start = place.left.dp, top = place.top.dp).width(place.width.dp),
+            verticalArrangement = Arrangement.spacedBy(OVERLAY_INSET_DP.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = place.labelIndent.dp).heightIn(min = place.labelMinHeight.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) { label() }
+            if (showReadout) {
+                LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(if (readoutOnLeft) Alignment.Start else Alignment.End))
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import kotlinx.coroutines.flow.Flow
 
 interface BarPathRepository {
@@ -16,6 +17,8 @@ interface BarPathRepository {
     /** Saves one analysed video and its reps; returns the analysis id. A set keeps at most one
      * analysis (an older one for the same set is replaced). */
     suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long
+    /** Replaces the numbers, reps, scale and track of a saved analysis; false when it no longer exists. */
+    suspend fun updateVideoAnalysis(update: VideoAnalysisUpdate): Boolean
     suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord?
     /** Set id → its analysis, for set rows (thumbnail + PR badge). */
     fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>

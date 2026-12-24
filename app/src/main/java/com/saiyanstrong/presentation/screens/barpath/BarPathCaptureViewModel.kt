@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -15,9 +14,9 @@ import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
+import com.saiyanstrong.domain.usecase.GetRomBookUseCase
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
-import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
@@ -26,7 +25,6 @@ import com.saiyanstrong.util.barpath.PlateCircleDetector
 import com.saiyanstrong.util.barpath.VideoFrames
 import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
 import com.saiyanstrong.util.barpath.metersPerPixel
-import com.saiyanstrong.util.barpath.scaleLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +32,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,14 +46,15 @@ class BarPathCaptureViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     videoFrames: VideoFrames,
     private val barPathVideoImporter: BarPathVideoImporter,
-    private val analyzeBarPathUseCase: AnalyzeBarPathUseCase,
+    analyzeBarPathUseCase: AnalyzeBarPathUseCase,
     barPathRepository: BarPathRepository,
     private val userRepository: UserRepository,
-    private val exerciseRepository: ExerciseRepository,
+    exerciseRepository: ExerciseRepository,
     sessionShareImageSaver: SessionShareImageSaver,
     private val trackingRunner: BarPathTrackingRunner,
     plateCircleDetector: PlateCircleDetector,
-    private val analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
+    analyzeVideoSetUseCase: AnalyzeVideoSetUseCase,
+    getRomBookUseCase: GetRomBookUseCase,
     private val sessionRepository: SessionRepository,
     getCoachSummaryUseCase: GetCoachSummaryUseCase,
     motionEnergyScanner: MotionEnergyScanner,
@@ -82,6 +80,19 @@ class BarPathCaptureViewModel @Inject constructor(
     private val sharing = BarPathResultSharing(
         session, viewModelScope, analyzeVideoSetUseCase, trackingReportBuilder, sessionShareImageSaver, exerciseRepository,
         barPathRepository, getCoachSummaryUseCase, duoSource
+    )
+
+    private val analyzer = BarPathAnalyzer(
+        session, viewModelScope, analyzeVideoSetUseCase, analyzeBarPathUseCase, getRomBookUseCase, exerciseRepository, saver,
+        onShown = {
+            if (openDuoOnResult) {
+                openDuoOnResult = false
+                onOpenDuoPicker()
+            }
+        }
+    )
+    private val scaleFixer = BarPathScaleFixer(
+        session, viewModelScope, videoFrames, plateCircleDetector, trackingRunner, analyzer, resultStore, userRepository
     )
 
     /** No set yet — a gallery video from the Home card. Saving creates its set. */
@@ -112,7 +123,7 @@ class BarPathCaptureViewModel @Inject constructor(
         val request = pendingAnalysis
         pendingAnalysis = null
         when {
-            request != null && st.samples.size >= 2 -> runAnalysis(request, st.samples)
+            request != null && st.samples.size >= 2 -> analyzer.runAnalysis(request, st.samples)
             // Tracking failed: back to the confirm screen with the reason.
             st.failedMessage != null -> _uiState.update { it.copy(step = CaptureStep.SCALE, errorMessage = st.failedMessage) }
             // Restored after the ViewModel was recreated mid-analysis: confirm again (no re-track).
@@ -249,17 +260,14 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onConfirmScale() {
         val state = _uiState.value
         val circle = state.scaleCircle
-        val plateCm = state.plateDiameterCm.replace(',', '.').toDoubleOrNull()
+        val plateCm = state.plateCm()
         val videoPath = state.videoPath
         val tapMark = state.currentMarks.firstOrNull()
         val massKg = if (session.isStandalone) state.weightKgInput.toDoubleOrNull() else session.knownWeightKg
 
-        if (circle == null || circle.diameterVideo <= 0f) {
-            _uiState.update { it.copy(errorMessage = "Drag the circle's edge onto the plate's rim to set the scale.") }
-            return
-        }
-        if (plateCm == null || plateCm !in 10.0..60.0) {
-            _uiState.update { it.copy(errorMessage = "Enter the plate diameter in cm (10–60; 45 for 20/25 kg plates).") }
+        val scaleError = state.scaleError()
+        if (scaleError != null || circle == null || plateCm == null) {
+            _uiState.update { it.copy(errorMessage = scaleError) }
             return
         }
         if (session.isStandalone && (massKg == null || massKg <= 0.0)) {
@@ -285,85 +293,10 @@ class BarPathCaptureViewModel @Inject constructor(
         if (!runner.tracking && runner.mark == mark && runner.samples.size >= 2 &&
             runner.trimStartUs == trimStartUs && runner.trimEndUs == trimEndUs
         ) {
-            runAnalysis(request, runner.samples)
+            analyzer.runAnalysis(request, runner.samples)
         } else {
             pendingAnalysis = request
             trackingRunner.startClip(videoPath, state.videoWidthPx, state.videoHeightPx, mark, trimStartUs, trimEndUs)
-        }
-    }
-
-    /** Track → metres → reps → per-rep metrics (+ power), then RESULTS. */
-    private fun runAnalysis(request: AnalysisRequest, trackedSamples: List<BarPathSample>) {
-        val mPerPx = request.metersPerPixel
-        val pixelsPerMeter = 1.0 / mPerPx
-        val massKg = request.massKg
-        session.resultsMassKg = massKg
-        session.resultsMetersPerPixel = mPerPx
-        session.coachSummaryRequested.clear()
-        _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
-        viewModelScope.launch(Dispatchers.Default) {
-            // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
-            val track = trackedSamples.map { it.copy(plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean) }
-            val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
-            // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
-            val reps = runCatching {
-                analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = massKg).also {
-                    _uiState.update { st -> st.copy(analysisPhase = AnalysisPhase.CALCULATING) }
-                }.map { rep ->
-                    val m = rep.analysis.metrics!!
-                    val frames = analyzeBarPathUseCase.trackFrames(samples, pixelsPerMeter, m.liftOffMs, m.concentricEndMs)
-                    RepResult(rep.index, rep.analysis, frames)
-                }
-            }.getOrNull()
-
-            if (reps.isNullOrEmpty()) {
-                _uiState.update {
-                    it.copy(
-                        step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
-                        errorMessage = "No reps found — the bar has to rise at least 10 cm. Tap the plate hub on a frame " +
-                            "where the bar is still on the floor, and check the circle sits on the plate."
-                    )
-                }
-                return@launch
-            }
-
-            // The best rep (highest mean velocity) drives the velocity replay + share card.
-            val best = reps.maxBy { it.analysis.meanConcentricVelocityMs }
-            _uiState.update {
-                it.copy(
-                    step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null,
-                    confidence = MeasurementConfidenceCalculator.compute(
-                        samples, reps.mapNotNull { r -> r.analysis.metrics }, it.videoWidthPx, it.videoHeightPx
-                    ),
-                    hasWeight = massKg > 0.0,
-                    scaleLabel = scaleLabel(mPerPx),
-                    analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = samples,
-                    coachSummaries = emptyMap(),
-                    // Asks once whether the logged set should take the video's rep count.
-                    repMismatch = if (!it.isReopened && (session.isWorkoutSet || session.isLoggedSet) && session.knownReps > 0 && reps.size != session.knownReps)
-                        reps.size to session.knownReps else null
-                )
-            }
-            if (!_uiState.value.isReopened) saver.refreshPr()
-            refreshResultLabel()
-            saver.applyVelocityLoss(reps.map { r -> r.analysis.meanConcentricVelocityMs })
-            saver.refreshChangeVsLastTime(reps.first().analysis.meanConcentricVelocityMs)
-            if (openDuoOnResult) {
-                openDuoOnResult = false
-                onOpenDuoPicker()
-            }
-        }
-    }
-
-    /** The bottom-left label of the result video. */
-    private fun refreshResultLabel() {
-        viewModelScope.launch {
-            val lift = runCatching { exerciseRepository.getExerciseById(session.exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
-            val state = _uiState.value
-            val reps = if (session.knownReps > 0) session.knownReps else state.repResults.size
-            _uiState.update {
-                it.copy(resultLabel = resultLabel(lift, session.setNumber, session.setCount, state.setType, session.resultsMassKg, reps))
-            }
         }
     }
 
@@ -407,7 +340,7 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         if (session.isLoggedSet) viewModelScope.launch { sessionRepository.updateSetReps(session.setLogId, videoReps) }
         saver.refreshPr()
-        refreshResultLabel()
+        analyzer.refreshResultLabel()
     }
 
     fun onDismissRepMismatch() {
@@ -449,6 +382,9 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onScaleCircleChanged(selection: PlateSelectionUi) = platePicker.onScaleCircleChanged(selection)
     fun onScaleRetap(videoX: Float, videoY: Float) = platePicker.onScaleRetap(videoX, videoY)
     fun onResetScaleCircle() = platePicker.onResetScaleCircle()
+    fun onFixPlateSize() = scaleFixer.onOpen()
+    fun onFixScaleDone() = scaleFixer.onDone()
+    fun onFixScaleCancel() = scaleFixer.onCancel()
 
     // Declared LAST so every StateFlow it touches (_uiState, pendingAnalysis) is initialised before the
     // collector's first (synchronous) emission — otherwise applyTrackState NPEs on a null field.
@@ -484,7 +420,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 }
             }
         }
-        if (session.isReopen) saver.openSavedAnalysis(::runAnalysis)
+        if (session.isReopen) saver.openSavedAnalysis(analyzer::runAnalysis)
         viewModelScope.launch {
             val coach = runCatching { isCoachUseCase.execute() }.getOrDefault(false)
             _uiState.update { it.copy(isCoach = coach) }

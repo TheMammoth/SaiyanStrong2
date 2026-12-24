@@ -78,6 +78,7 @@ fun VideoResultScreen(
     onDismissAlert: () -> Unit,
     onTogglePathColor: () -> Unit,
     onReport: (includeClip: Boolean) -> Unit,
+    onFixPlateSize: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
@@ -111,13 +112,17 @@ fun VideoResultScreen(
                 showReadout = showReadout,
                 readoutOnLeft = numbersOnLeft,
                 colorBySpeed = uiState.pathColorBySpeed,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                label = { ResultLabel(uiState.resultLabel, uiState.isPr) }
             )
-            ResultTopBar(uiState.resultLabel, uiState.isPr, onClose)
+            IconButton(onClick = onClose, modifier = Modifier.padding(4.dp).background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
+                Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
+            }
         }
     }
     val controls: @Composable () -> Unit = {
         if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
+        uiState.romWarning?.let { RomWarningLine(it, onFixPlateSize) }
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PlaybackRow(playback, reps, frameMs)
             ResultActionRow(
@@ -155,6 +160,8 @@ fun VideoResultScreen(
             canReport = !uiState.isBuildingReport,
             onRepCard = onShare,
             onTrim = onTrim,
+            canFixPlate = uiState.isReopened || !uiState.isSaved,
+            onFixPlateSize = onFixPlateSize,
             onToggleNumbers = { showReadout = !showReadout },
             onTogglePathColor = onTogglePathColor,
             onReport = { showReport = true },
@@ -185,17 +192,10 @@ fun VideoResultScreen(
     }
 }
 
-/** Over the top of the video: close, the set label on one line (in full in Details) and PR. */
+/** Over the top of the video: the set label on one line (in full in Details) and PR. */
 @Composable
-private fun ResultTopBar(label: String?, isPr: Boolean, onClose: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        IconButton(onClick = onClose, modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
-            Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
-        }
+private fun ResultLabel(label: String?, isPr: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         label?.let {
             Text(
                 it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,

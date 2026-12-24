@@ -118,7 +118,7 @@ fun BarPathTrackPlaybackContent(
                 }
             }
             Text(
-                "Pause where the bar is still on the floor, then tap the plate hub",
+                "Pause where the bar is still on the floor, then tap the middle of the bar end",
                 color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
             )

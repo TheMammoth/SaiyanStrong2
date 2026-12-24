@@ -8,6 +8,7 @@ import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.PlateTilt
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
+import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
@@ -26,9 +27,10 @@ import kotlinx.coroutines.flow.update
  * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (video plays immediately; scrub + tap the bar to mark it, marker tracks live
  * from that point as playback loops) → optionally SCALE (tap plate edges + weight) → PROCESSING
  * (analyze the already-tracked samples) → RESULTS. Tracking streams in the background from the mark
- * time; those samples are reused by the analysis, so getting numbers never re-tracks.
+ * time; those samples are reused by the analysis, so getting numbers never re-tracks. RESULTS → FIX_SCALE → RESULTS
+ * corrects the plate size of a result.
  */
-enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, ERROR }
+enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, FIX_SCALE, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
 
@@ -53,6 +55,8 @@ data class PlateSelectionUi(
     val rotationDeg: Float = 0f,
     val isCircle: Boolean = false,
     val angleTrusted: Boolean = false,
+    /** False = no plate was found here, this is a default-size guess the user hasn't moved yet. */
+    val found: Boolean = true,
 ) {
     /** The true plate diameter in video px: sets the scale. */
     val longestVideo: Float get() = maxOf(diameterVideo, heightVideo)
@@ -68,7 +72,7 @@ internal fun PlateCircle.toSelection(): PlateSelectionUi = ellipse?.let {
         it.centerX.toFloat(), it.centerY.toFloat(), it.width.toFloat(), it.height.toFloat(), it.rotationDeg.toFloat(),
         angleTrusted = it.support >= PlateEllipse.MIN_ANGLE_SUPPORT
     )
-} ?: PlateSelectionUi(centerX.toFloat(), centerY.toFloat(), (2 * radiusPx).toFloat(), isCircle = true)
+} ?: PlateSelectionUi(centerX.toFloat(), centerY.toFloat(), (2 * radiusPx).toFloat(), isCircle = true, found = detected)
 
 /** "Camera ≈ 18° off square" */
 internal fun tiltLabel(angleDeg: Double): String = "Camera ≈ ${angleDeg.roundToInt()}° off square"
@@ -130,6 +134,10 @@ data class BarPathCaptureUiState(
     val repResults: List<RepResult> = emptyList(),
     /** How far the numbers can be trusted (camera shift, rejected frames, inliers in the lift window). */
     val confidence: MeasurementConfidence? = null,
+    /** The ROM is far from what's known for this lift (the outline may be on the wrong plate). */
+    val romWarning: RomWarning? = null,
+    /** FIX_SCALE: the numbers are being worked out again. */
+    val isFixingScale: Boolean = false,
     /** A weight is known for this analysis (power needs it). */
     val hasWeight: Boolean = false,
     val trackedSamples: List<BarPathSample> = emptyList(),
@@ -212,3 +220,16 @@ internal fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEn
 /** How the phone was held at [atMs] of an in-app recording; null for a gallery video or without the sensor. */
 internal fun BarPathCaptureUiState.phoneLeanAt(atMs: Long): PhoneTilt? =
     if (isImportedVideo || videoStartUptimeNs == 0L) null else gravityTimeline?.tiltAt(videoStartUptimeNs + atMs * 1_000_000)
+
+/** The plate size typed or picked (cm); null when it isn't a number. */
+internal fun BarPathCaptureUiState.plateCm(): Double? = plateDiameterCm.replace(',', '.').toDoubleOrNull()
+
+/** What's missing before the outline can set the scale; null = ready. */
+internal fun BarPathCaptureUiState.scaleError(): String? {
+    val cm = plateCm()
+    return when {
+        scaleCircle == null || scaleCircle.diameterVideo <= 0f -> "Drag the circle's edge onto the plate's rim to set the scale."
+        cm == null || cm !in 10.0..60.0 -> "Enter the plate diameter in cm (10–60; 45 for 20/25 kg plates)."
+        else -> null
+    }
+}

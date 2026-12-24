@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -65,14 +66,16 @@ import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.metersPerPixel
 import com.saiyanstrong.util.barpath.scaleLabel
 
-/** Optional scale step (reached from playback via GET VELOCITY NUMBERS): tap two plate edges +
- * reference length + weight, then ANALYZE the already-tracked samples. */
+/** The confirm screen: the plate outline and size, the weight and the set, then Analyze. [isFix] = "Fix plate size"
+ * on a result: only the outline and the plate size, then Done or Cancel. */
 @Composable
 internal fun ScaleStep(
     uiState: BarPathCaptureUiState,
     isStandalone: Boolean,
     onCircleChanged: (PlateSelectionUi) -> Unit,
     onRetapPlate: (Float, Float) -> Unit,
+    /** A new tracked point on the same picture. */
+    onTapAgain: (Float, Float) -> Unit,
     onResetCircle: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
@@ -80,15 +83,19 @@ internal fun ScaleStep(
     onSetTypeSelected: (SetType) -> Unit,
     onStyleSelected: (Long) -> Unit,
     onConfirm: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    isFix: Boolean = false,
 ) {
+    var tapAgain by remember { mutableStateOf(false) }
     var showRpeSheet by remember { mutableStateOf(false) }
     val frame = uiState.calibrationFrame
     val circle = uiState.scaleCircle
     val latestCircle by rememberUpdatedState(circle)
     var boxWidthPx by remember { mutableStateOf(1f) }
     var boxHeightPx by remember { mutableStateOf(1f) }
-    val plateCm = uiState.plateDiameterCm.replace(',', '.').toDoubleOrNull()
+    val plateCm = uiState.plateCm()
+    val biggerPlate = remember(uiState.plateCandidates, circle) { circle?.let { biggerPlateBehind(uiState.plateCandidates, it) } }
+    val trackedPoint = if (isFix) null else uiState.currentMarks.firstOrNull()?.tap
     val liveScale = if (circle != null && circle.longestVideo > 0f && plateCm != null && plateCm > 0.0) {
         scaleLabel(metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = circle.longestVideo.toDouble())) +
             (circle.tilt?.let { "\n" + tiltLabel(it.angleDeg) } ?: "")
@@ -96,19 +103,23 @@ internal fun ScaleStep(
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(
-            "Confirm the plate: the green outline must sit on its OUTER rim (the biggest plate). " +
+            if (tapAgain) "Tap the middle of the bar end on the picture."
+            else "Confirm the plate: the green outline must sit on its OUTER rim (the biggest plate). " +
                 "Tap a dashed circle to pick it, or tap the plate to find it again. " +
                 "Drag the dots until it fits all the way round, or drag inside to move it. The longest side sets the scale.",
             color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(bottom = 10.dp)
         )
-        if (uiState.isImportedVideo) {
+        if (uiState.isImportedVideo && !isFix) {
             Text(
                 "For your next video: $FILMING_LINE", color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 10.dp)
             )
         }
         if (frame != null) {
+            // Everything is in video px; the picture can be smaller (some phones scale 4K frames down).
+            val videoWidth = if (uiState.videoWidthPx > 0) uiState.videoWidthPx else frame.width
+            val videoHeight = if (uiState.videoHeightPx > 0) uiState.videoHeightPx else frame.height
             val candidates = uiState.plateCandidates
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
@@ -119,25 +130,30 @@ internal fun ScaleStep(
                         .aspectRatio(frame.width.toFloat() / frame.height.toFloat(), matchHeightConstraintsFirst = true)
                         .clipToBounds()
                         .onSizeChanged { size -> boxWidthPx = size.width.toFloat(); boxHeightPx = size.height.toFloat() }
-                        .pointerInput(frame, candidates) {
+                        .pointerInput(frame, candidates, videoWidth, videoHeight) {
                             detectTapGestures { tap ->
-                                val toVideo = frame.width / boxWidthPx
+                                val toVideo = videoWidth / boxWidthPx
                                 val vx = tap.x * toVideo
-                                val vy = tap.y * frame.height / boxHeightPx
+                                val vy = tap.y * videoHeight / boxHeightPx
+                                if (tapAgain) {
+                                    tapAgain = false
+                                    onTapAgain(vx, vy)
+                                    return@detectTapGestures
+                                }
                                 val grab = EDGE_GRAB_DP.dp.toPx() * toVideo
                                 val picked = candidateRimAt(candidates, vx, vy, grab)
                                 if (picked != null) onCircleChanged(candidates[picked]) else onRetapPlate(vx, vy)
                             }
                         }
-                        .pointerInput(frame) {
+                        .pointerInput(frame, videoWidth, videoHeight) {
                             var grab: OutlineGrab? = null
                             detectDragGestures(
                                 onDragStart = { start ->
                                     val c = latestCircle
-                                    val toVideo = frame.width / boxWidthPx
+                                    val toVideo = videoWidth / boxWidthPx
                                     grab = c?.let {
                                         outlineGrabAt(
-                                            it, start.x * toVideo, start.y * frame.height / boxHeightPx,
+                                            it, start.x * toVideo, start.y * videoHeight / boxHeightPx,
                                             EDGE_GRAB_DP.dp.toPx() * toVideo
                                         )
                                     }
@@ -149,8 +165,8 @@ internal fun ScaleStep(
                                     val g = grab
                                     if (c != null && g != null) {
                                         change.consume()
-                                        val sx = frame.width / boxWidthPx
-                                        val sy = frame.height / boxHeightPx
+                                        val sx = videoWidth / boxWidthPx
+                                        val sy = videoHeight / boxHeightPx
                                         onCircleChanged(
                                             dragOutline(c, g, change.position.x * sx, change.position.y * sy, delta.x * sx, delta.y * sy)
                                         )
@@ -161,8 +177,8 @@ internal fun ScaleStep(
                 ) {
                     Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
                     Canvas(Modifier.fillMaxSize()) {
-                        val sx = size.width / frame.width
-                        val sy = size.height / frame.height
+                        val sx = size.width / videoWidth
+                        val sy = size.height / videoHeight
                         val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
                         candidates.forEach { cand ->
                             val at = Offset(cand.centerXVideo * sx, cand.centerYVideo * sy)
@@ -173,6 +189,12 @@ internal fun ScaleStep(
                                     style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
                                 )
                             }
+                        }
+                        trackedPoint?.let {
+                            val at = Offset(it.xPx * sx, it.yPx * sy)
+                            val arm = 7.dp.toPx()
+                            drawLine(DangerRed, at - Offset(arm, 0f), at + Offset(arm, 0f), strokeWidth = 2.dp.toPx())
+                            drawLine(DangerRed, at - Offset(0f, arm), at + Offset(0f, arm), strokeWidth = 2.dp.toPx())
                         }
                         if (circle != null) {
                             val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
@@ -197,6 +219,13 @@ internal fun ScaleStep(
                             }
                         }
                     }
+                    if (circle != null) {
+                        PlateSizeTag(
+                            plateCm?.let { "${uiState.plateDiameterCm.trim()} cm" } ?: "Size?",
+                            Offset(circle.centerXVideo * boxWidthPx / videoWidth, circle.centerYVideo * boxHeightPx / videoHeight),
+                            circle.longestVideo / 2f * boxHeightPx / videoHeight
+                        )
+                    }
                     liveScale?.let {
                         Text(
                             it, color = TextMuted, fontSize = 13.sp,
@@ -209,9 +238,16 @@ internal fun ScaleStep(
                     }
                 }
             }
+            if (circle != null && !circle.found) PlateNote("I couldn't find the plate. Drag the line onto the outside edge.")
+            if (biggerPlate != null) {
+                PlateNote("There's a bigger plate behind this one.", "Use the bigger one") { onCircleChanged(biggerPlate) }
+            }
+            if (trackedPoint != null && circle != null && !tapAgain && isTapOffCentre(trackedPoint, circle)) {
+                PlateNote("Tap closer to the middle of the bar end, the plate can turn during the lift.", "Tap again") { tapAgain = true }
+            }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                if (!isFix) OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                     Text("◀ Other frame", fontSize = 13.sp)
                 }
                 OutlinedButton(onClick = onResetCircle, modifier = Modifier.weight(1f)) {
@@ -219,6 +255,8 @@ internal fun ScaleStep(
                 }
             }
         }
+
+        if (isFix && frame == null && uiState.errorMessage == null) PlateNote("Loading the picture…")
 
         Spacer(Modifier.height(12.dp))
 
@@ -232,7 +270,7 @@ internal fun ScaleStep(
             PLATE_PRESETS_CM.forEach { cm ->
                 SaiyanChip(
                     text = "$cm cm",
-                    selected = uiState.plateDiameterCm.replace(',', '.').toDoubleOrNull() == cm.toDouble(),
+                    selected = plateCm == cm.toDouble(),
                     onClick = { onPlateDiameterChanged(cm) }
                 )
             }
@@ -248,6 +286,20 @@ internal fun ScaleStep(
             colors = saiyanFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (isFix) {
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onBack, enabled = !uiState.isFixingScale, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                SaiyanButton(onClick = onConfirm, enabled = !uiState.isFixingScale && frame != null, modifier = Modifier.weight(1f)) {
+                    Text(if (uiState.isFixingScale) "Working…" else "Done", fontWeight = FontWeight.Black)
+                }
+            }
+            uiState.errorMessage?.let {
+                Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+            return@Column
+        }
 
         if (isStandalone) {
             Spacer(Modifier.height(12.dp))
@@ -303,6 +355,39 @@ internal fun ScaleStep(
             Text(it, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         }
     }
+}
+
+/** A note about the outline, with what to do about it. */
+@Composable
+private fun PlateNote(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(text, style = SaiyanType.Small, color = PowerAmber)
+        if (action != null) OutlinedButton(onClick = onAction) { Text(action, fontSize = 13.sp) }
+    }
+}
+
+/** The plate size on top of the outline (below it when there's no room), kept inside the picture. All in box px. */
+@Composable
+private fun PlateSizeTag(text: String, center: Offset, radius: Float) {
+    Text(
+        text, color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                val tag = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                val gap = 12.dp.roundToPx()
+                val above = (center.y - radius).toInt() - gap - tag.height
+                val y = if (above >= 0) above else (center.y + radius).toInt() + gap
+                val x = center.x.toInt() - tag.width / 2
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    tag.place(
+                        x.coerceIn(0, (constraints.maxWidth - tag.width).coerceAtLeast(0)),
+                        y.coerceIn(0, (constraints.maxHeight - tag.height).coerceAtLeast(0))
+                    )
+                }
+            }
+            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    )
 }
 
 /** Common plate diameters (cm): bumpers and 20/25 kg plates, then steel 15 / 10 / 5 kg. */

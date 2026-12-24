@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.util.barpath.MAX_CENTRE_OFFSET_FRACTION
+import com.saiyanstrong.util.barpath.PlateHubTracker
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -47,7 +49,37 @@ internal fun dragOutline(sel: PlateSelectionUi, grab: OutlineGrab, x: Float, y: 
             sel.copy(heightVideo = it, diameterVideo = if (sel.isCircle) it else sel.diameterVideo)
         }
         OutlineGrab.MOVE -> sel.copy(centerXVideo = sel.centerXVideo + dx, centerYVideo = sel.centerYVideo + dy)
-    }
+    }.copy(found = true)
+
+/** The biggest of [candidates] that has the [chosen] plate inside it (a bigger plate of the same stack); null when there's none. */
+internal fun biggerPlateBehind(candidates: List<PlateSelectionUi>, chosen: PlateSelectionUi): PlateSelectionUi? =
+    candidates.filter {
+        val apart = hypot(it.centerXVideo - chosen.centerXVideo, it.centerYVideo - chosen.centerYVideo)
+        val radius = it.longestVideo / 2f
+        it.longestVideo > BIGGER_PLATE_FACTOR * chosen.longestVideo &&
+            apart <= MAX_CENTRE_OFFSET_FRACTION * radius && apart + chosen.longestVideo / 2f <= CONTAINS_SLACK * radius
+    }.maxByOrNull { it.longestVideo }
+
+/** The tap is so far from the plate's middle that the tracked point moves on its own when the plate turns. */
+internal fun isTapOffCentre(tap: TapPoint, plate: PlateSelectionUi): Boolean =
+    tapOffset(tap, plate) > OFF_CENTRE_TAP_FRACTION * plate.longestVideo / 2f
+
+/**
+ * The plate radius for the tracker, whose template is a square around the TAP: smaller for a tap beside the
+ * middle, so the template stays on the plate and doesn't hold on to the background.
+ */
+internal fun trackerRadiusPx(tap: TapPoint, plate: PlateSelectionUi): Double {
+    val radius = plate.diameterVideo / 2.0
+    val room = (radius - tapOffset(tap, plate)) / PlateHubTracker.TEMPLATE_RADIUS_FACTOR
+    return room.coerceIn(radius / 2, radius)
+}
+
+private fun tapOffset(tap: TapPoint, plate: PlateSelectionUi): Float = hypot(tap.xPx - plate.centerXVideo, tap.yPx - plate.centerYVideo)
+
+/** Smaller differences are the same rim found twice. */
+private const val BIGGER_PLATE_FACTOR = 1.1f
+private const val CONTAINS_SLACK = 1.05f
+private const val OFF_CENTRE_TAP_FRACTION = 0.2f
 
 /**
  * Index of the detected plate whose RIM is closest to a tap at ([x],[y]) (video px), if within

@@ -3790,3 +3790,9 @@ _(Claude Code appends here after each completed task)_
   video only close, label, PR and the numbers box, on the side away from the path (`readoutOnLeft`). Legend, full label and "vs last time"
   are in Details. Turning the phone keeps the place in the video. Known gap: compile check only, not seen on a phone; new unit tests not
   run. versionCode 160, versionName 0.118.0.
+
+- [x] Manga UI spec, prompt 2a: the right plate (v0.119.0; no Room change). The biggest plate the tap is in wins (`plateStack`, centre within 0.45
+  of the radius); the confirm screen shows size, tapped point and notes (not found, bigger plate, tap off centre + "Tap again"). `RomCheck`: ROM
+  over 25% off = message + "est.". "Fix plate size" (`BarPathScaleFixer`) recalculates from the track and updates a saved analysis in place.
+  `runAnalysis` moved to `BarPathAnalyzer`. Outline maths now in video px (4K). Known gaps: not seen on a phone, new unit tests not run; plates
+  under 8% of the picture's width (radius) aren't found; plate size isn't saved per analysis. versionCode 161, versionName 0.119.0.

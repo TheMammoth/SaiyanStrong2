@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -47,5 +49,31 @@ class PlateEllipseGeometryTest {
         assertEquals(1, candidateRimAt(listOf(small, big), 698f, 500f, 30f))
         assertEquals(0, candidateRimAt(listOf(small, big), 598f, 500f, 30f))
         assertNull(candidateRimAt(listOf(small, big), 650f, 500f, 30f))
+    }
+
+    @Test
+    fun `warns only about a bigger plate that has the chosen one inside`() {
+        val chosen = PlateSelectionUi(500f, 500f, 200f)
+        val outer = PlateSelectionUi(510f, 490f, 340f)
+        val nextToIt = PlateSelectionUi(800f, 500f, 400f)
+        val sameRim = PlateSelectionUi(500f, 500f, 210f)
+        assertEquals(outer, biggerPlateBehind(listOf(outer, nextToIt, sameRim, chosen), chosen))
+        assertNull(biggerPlateBehind(listOf(outer, nextToIt, sameRim, chosen), outer))
+    }
+
+    @Test
+    fun `tap far from the middle is noticed and shrinks the tracked patch`() {
+        val plate = PlateSelectionUi(500f, 500f, 400f) // radius 200
+        assertFalse(isTapOffCentre(TapPoint(530f, 500f), plate))
+        assertTrue(isTapOffCentre(TapPoint(500f, 442f), plate))
+        assertEquals(200.0, trackerRadiusPx(TapPoint(500f, 442f), plate), 1e-6)
+        assertEquals(110.0 / 0.65, trackerRadiusPx(TapPoint(500f, 410f), plate), 1e-3)
+        assertEquals(100.0, trackerRadiusPx(TapPoint(500f, 100f), plate), 1e-6)
+    }
+
+    @Test
+    fun `moving a guessed outline makes it the user's own`() {
+        val guess = sel.copy(found = false)
+        assertTrue(dragOutline(guess, OutlineGrab.MOVE, 0f, 0f, 5f, 0f).found)
     }
 }

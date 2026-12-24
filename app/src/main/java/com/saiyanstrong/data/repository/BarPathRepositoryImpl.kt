@@ -16,6 +16,7 @@ import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -59,6 +60,22 @@ class BarPathRepositoryImpl @Inject constructor(
             barPathMetricsDao.insertAll(analysis.reps.map { it.toEntity(setLogId, analysis.exerciseId, now, analysisId) })
             analysisId
         }
+    }
+
+    override suspend fun updateVideoAnalysis(update: VideoAnalysisUpdate): Boolean = appDatabase.withTransaction {
+        val saved = videoAnalysisDao.getById(update.id) ?: return@withTransaction false
+        val confidence = update.confidence
+        videoAnalysisDao.update(
+            saved.copy(
+                confidenceLevel = confidence?.level?.name, camShiftPct = confidence?.camShiftPct,
+                rejectedFrac = confidence?.rejectedFrac, medianInliers = confidence?.medianInliers,
+                trackPath = update.trackPath, metersPerPixel = update.metersPerPixel,
+                velocityLoss = update.velocityLoss, rep1MeanVelocityMs = update.rep1MeanVelocityMs
+            )
+        )
+        barPathMetricsDao.deleteForAnalysis(saved.id)
+        barPathMetricsDao.insertAll(update.reps.map { it.toEntity(saved.setLogId, saved.exerciseId, saved.createdAtMs, saved.id) })
+        true
     }
 
     override suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord? =

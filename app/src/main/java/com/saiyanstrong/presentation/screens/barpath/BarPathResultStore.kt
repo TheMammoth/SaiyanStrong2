@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
+import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.util.barpath.AnalysisMediaStore
@@ -58,6 +59,19 @@ class BarPathResultStore @Inject constructor(
         )
         cleanUp()
         id
+    }
+
+    /** Saves the corrected numbers of analysis [id] in place, with its track (which holds the camera angle). */
+    suspend fun update(
+        id: Long, samples: List<BarPathSample>, reps: List<BarPathAnalysis>, confidence: MeasurementConfidence?,
+        metersPerPixel: Double, velocityLoss: Double?, rep1MeanVelocityMs: Double?,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val track = mediaStore.saveTrack(samples) ?: return@withContext false
+        val updated = barPathRepository.updateVideoAnalysis(
+            VideoAnalysisUpdate(id, reps, confidence, track, metersPerPixel, velocityLoss, rep1MeanVelocityMs)
+        )
+        cleanUp() // the old track, or the new one when there was nothing to update
+        updated
     }
 
     class Loaded(val record: VideoAnalysisRecord, val samples: List<BarPathSample>)

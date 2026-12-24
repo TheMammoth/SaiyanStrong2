@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCut
@@ -72,12 +73,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ButtonShape
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.Void
@@ -210,6 +213,18 @@ internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) {
     }
 }
 
+/** The ROM doesn't fit this lift: probably the wrong plate. */
+@Composable
+internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(ArmorRaised).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "%.0f cm is far from your usual %.0f cm. Is the line on the biggest plate?".format(warning.measuredCm, warning.usualCm),
+            color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(vertical = 6.dp)
+        )
+        TextButton(onClick = onFix) { Text("Fix plate size", color = TextHigh, fontWeight = FontWeight.Black) }
+    }
+}
+
 /** Everything that isn't needed all the time. The two switches keep the sheet open. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -221,6 +236,8 @@ internal fun ResultMoreSheet(
     canReport: Boolean,
     onRepCard: () -> Unit,
     onTrim: () -> Unit,
+    canFixPlate: Boolean,
+    onFixPlateSize: () -> Unit,
     onToggleNumbers: () -> Unit,
     onTogglePathColor: () -> Unit,
     onReport: () -> Unit,
@@ -240,6 +257,7 @@ internal fun ResultMoreSheet(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
             MoreItem(Icons.Filled.Image, "Rep card", enabled = canShareCard) { closeThen(onRepCard) }
             MoreItem(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim) { closeThen(onTrim) }
+            MoreItem(Icons.Filled.Adjust, "Fix plate size", enabled = canFixPlate) { closeThen(onFixPlateSize) }
             MoreItem(Icons.Filled.Straighten, "Numbers on the video", value = if (showNumbers) "On" else "Off", onClick = onToggleNumbers)
             MoreItem(Icons.Filled.Palette, "Path colour", value = if (colorBySpeed) "Speed" else "Single colour", onClick = onTogglePathColor)
             MoreItem(Icons.Filled.Flag, "Report a tracking problem", enabled = canReport) { closeThen(onReport) }

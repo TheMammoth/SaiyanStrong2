@@ -40,4 +40,14 @@ class ResultVideoSupportTest {
         assertEquals(34L, frameIntervalMs(samples))
         assertEquals(33L, frameIntervalMs(emptyList()))
     }
+
+    @Test
+    fun `label and numbers stay inside the picture and clear of the close button`() {
+        val narrow = pictureOverlayPlace(FittedRect(80f, 0f, 240f, 600f))
+        assertEquals(OverlayPlace(88f, 8f, 224f, 0f, 0f), narrow)
+        val full = pictureOverlayPlace(FittedRect(0f, 0f, 400f, 700f))
+        assertEquals(OverlayPlace(8f, 8f, 384f, 48f, 40f), full)
+        val letterboxed = pictureOverlayPlace(FittedRect(0f, 200f, 400f, 225f))
+        assertEquals(OverlayPlace(8f, 208f, 384f, 0f, 0f), letterboxed)
+    }
 }

@@ -87,7 +87,7 @@ class BarPathTrackingRunner @Inject constructor(
         job = scope.launch {
             val tapMark = RepMark(
                 mark.tap.xPx.toDouble(), mark.tap.yPx.toDouble(), mark.atMs,
-                plateRadiusPx = mark.selection.diameterVideo / 2.0
+                plateRadiusPx = trackerRadiusPx(mark.tap, mark.selection)
             )
             var samples: List<BarPathSample> = emptyList()
             try {
@@ -124,7 +124,7 @@ class BarPathTrackingRunner @Inject constructor(
                 } else {
                     it.copy(
                         tracking = false, progress = 0f, lostFrame = null,
-                        failedMessage = "Lost the plate — tap the plate hub on a frame where it's sharp, " +
+                        failedMessage = "Lost the plate — tap the middle of the bar end on a frame where it's sharp, " +
                             "or trim the video to the set."
                     )
                 }

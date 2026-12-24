@@ -182,10 +182,10 @@ fun AnalysisProgressStep(
                         .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Lost the plate — tap it again", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Text("Lost the plate — tap the middle of the bar end", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(8.dp))
                     SaiyanButton(onClick = { showRetap = true }) {
-                        Text("Tap the plate", fontWeight = FontWeight.Black)
+                        Text("Tap again", fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -259,7 +259,7 @@ private fun RetapView(
     var boxSize by remember { mutableStateOf(Size.Zero) }
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
         Text(
-            "Tap the plate hub to continue tracking from here", color = PowerAmber, fontSize = 13.sp,
+            "Tap the middle of the bar end to continue tracking from here", color = PowerAmber, fontSize = 13.sp,
             fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(16.dp)
         )
         Box(
