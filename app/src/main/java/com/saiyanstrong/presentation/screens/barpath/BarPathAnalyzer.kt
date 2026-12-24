@@ -91,7 +91,7 @@ internal class BarPathAnalyzer(
         if (reps.isNullOrEmpty()) return null
         val metrics = reps.mapNotNull { it.analysis.metrics }
         val state = _uiState.value
-        val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx)
+        val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx, mPerPx)
         // A "Path only" result shows no ROM, so there's nothing to compare.
         val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(reps.size))
         return Outcome(request, samples, reps, if (warning != null) measured.withRomFarOff() else measured, warning)

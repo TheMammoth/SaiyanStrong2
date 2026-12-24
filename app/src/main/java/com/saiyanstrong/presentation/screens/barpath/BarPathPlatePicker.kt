@@ -35,7 +35,7 @@ internal class BarPathPlatePicker(
     /** The clip behind the check on screen. */
     private var clip: PlateChecker.Clip? = null
 
-    /** The track the plate was checked on, still at the followed point (see [PlateCheckUi.offsetX]). */
+    /** The track the plate was checked on, still at the followed point (see [PlateCheckUi.line]). */
     val trackedSamples: List<BarPathSample> get() = clip?.samples.orEmpty()
 
     /** PLAYER: the user paused and tapped the plate at ([videoX],[videoY]) (video px). Finds it and starts following it. */

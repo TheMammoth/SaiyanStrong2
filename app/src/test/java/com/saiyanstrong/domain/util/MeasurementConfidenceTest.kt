@@ -47,6 +47,17 @@ class MeasurementConfidenceTest {
     }
 
     @Test
+    fun twoWaysThatDifferAreAmber() {
+        // 1 px = 1 mm. The other way is always 8 px beside this one; in the lift it goes 40 px further for [frames] frames.
+        fun level(frames: Int) = (0..30).map { i ->
+            sample(i * 100L).copy(otherXPx = 8.0, otherYPx = if (i in 12 until 12 + frames) 40.0 else 0.0)
+        }.let { MeasurementConfidenceCalculator.compute(it, reps, width, height, metersPerPixel = 0.001) }
+        assertEquals(ConfidenceLevel.GREEN, level(frames = 0).level)
+        assertEquals(ConfidenceLevel.AMBER, level(frames = 3).level)
+        assertEquals(true, level(frames = 3).waysDiffer)
+    }
+
+    @Test
     fun smallShakeIsAmber() {
         // 30 px of 1000 = 3% shift.
         val samples = (0..30).map { sample(it * 100L, dx = if (it == 15) 30.0 else 0.0) }

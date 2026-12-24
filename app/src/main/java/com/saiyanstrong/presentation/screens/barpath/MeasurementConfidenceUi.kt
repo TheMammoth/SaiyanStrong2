@@ -84,6 +84,8 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                         "sets the scale. Check that the line is on the biggest plate: More, then Fix plate size."
                     else if (confidence.romFarOff) "The range of motion is far from what's usual for " +
                         "this lift. Check that the line is on the biggest plate: More, then Fix plate size."
+                    else if (confidence.waysDiffer) "The app follows the plate in two ways, and they didn't agree in " +
+                        "part of the lift. Something may have been in front of the plate."
                     else if (onlyOffSquare(confidence)) "The phone was turned or tilted away from the " +
                         "plate. The app corrected for it, so the numbers are good estimates — compare them with care."
                     else "The phone moved a little or a few frames couldn't be used. The app " +

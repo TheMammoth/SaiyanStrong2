@@ -54,7 +54,7 @@ class DuoClipLoader @Inject constructor(
         DuoClip(
             label = label, videoPath = path, timeOffsetMs = record.videoStartUs / 1000, widthPx = w, heightPx = h,
             samples = samples, reps = reps, metersPerPixel = mPerPx,
-            level = MeasurementConfidenceCalculator.compute(samples, reps, w, h).level
+            level = MeasurementConfidenceCalculator.compute(samples, reps, w, h, mPerPx).level
         )
     }
 }

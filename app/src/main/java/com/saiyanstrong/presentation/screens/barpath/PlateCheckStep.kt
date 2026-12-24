@@ -36,6 +36,7 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.util.barpath.BiggestPlate
+import com.saiyanstrong.util.barpath.PlateLine
 import com.saiyanstrong.util.barpath.PlateOutline
 import com.saiyanstrong.util.barpath.PlateWarning
 
@@ -173,7 +174,7 @@ private fun PlateCheckStepPreview() {
     }
     val check = PlateCheckUi(
         pictures, FollowedPlate(emptyList(), foundAtEveryTap = true), BiggestPlate(0.0, 0.0, 180.0, 176.0, 0.0, 0.8, partHidden = true),
-        offsetX = 0.0, offsetY = 0.0, warning = PlateWarning.HIDDEN
+        line = PlateLine(1.0, 0.0, 0.0), warning = PlateWarning.HIDDEN
     )
     AlwaysNight {
         PlateCheckStep(

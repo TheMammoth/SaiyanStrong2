@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.util.barpath.LiveTrackEvent
 import com.saiyanstrong.util.barpath.PlateFrame
+import com.saiyanstrong.util.barpath.PlateTap
 import kotlinx.coroutines.CompletableDeferred
 import com.saiyanstrong.util.barpath.BarPathVideoTracker
 import com.saiyanstrong.util.barpath.RepMark
@@ -41,6 +42,8 @@ data class SetTrackState(
     val trimEndUs: Long = Long.MAX_VALUE,
     /** The finished track of the whole video (empty until tracked). */
     val samples: List<BarPathSample> = emptyList(),
+    /** What a frame took, by stage (for the tracking report). */
+    val msPerFrame: Map<String, Double> = emptyMap(),
     val tracking: Boolean = false,
     val progress: Float = 0f,
     /** Frames tracked so far / frames in the video (0 = unknown). */
@@ -98,9 +101,12 @@ class BarPathTrackingRunner @Inject constructor(
                 outline.x, outline.y,
                 // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
                 atMs = plate.start.tap.timestampMs + 1,
-                plateRadiusPx = minOf(outline.a, outline.b), maskRadiusPx = maskRadiusPx
+                plateRadiusPx = minOf(outline.a, outline.b), maskRadiusPx = maskRadiusPx, outline = outline,
+                laterTaps = plate.tapped.filter { it.tap.timestampMs > plate.start.tap.timestampMs }
+                    .map { PlateTap(it.tap.timestampMs, it.outline.x, it.outline.y) }
             )
             var samples: List<BarPathSample> = emptyList()
+            var msPerFrame: Map<String, Double> = emptyMap()
             try {
                 videoTracker.trackClipLive(videoPath, centre, trimStartUs, trimEndUs).collect { event ->
                     when (event) {
@@ -122,7 +128,10 @@ class BarPathTrackingRunner @Inject constructor(
                             lostReply = event.reply
                             _state.update { it.copy(lostFrame = event.frame, lostAtMs = event.timestampMs, currentlyLost = true) }
                         }
-                        is LiveTrackEvent.Done -> samples = event.samples
+                        is LiveTrackEvent.Done -> {
+                            samples = event.samples
+                            msPerFrame = event.msPerFrame
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -132,7 +141,7 @@ class BarPathTrackingRunner @Inject constructor(
             }
             _state.update {
                 if (samples.size >= 2) {
-                    it.copy(samples = samples, tracking = false, progress = 1f, lostFrame = null)
+                    it.copy(samples = samples, msPerFrame = msPerFrame, tracking = false, progress = 1f, lostFrame = null)
                 } else {
                     it.copy(
                         tracking = false, progress = 0f, lostFrame = null,

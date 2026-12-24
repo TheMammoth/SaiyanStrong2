@@ -24,6 +24,8 @@ data class MeasurementConfidence(
     val romFarOff: Boolean = false,
     /** The app wasn't sure about the plate (not completely in the picture, something in front of it), so the scale may be off. */
     val plateUnsure: Boolean = false,
+    /** The plate's edge and the pattern around its centre gave different movements, so one of them was on something else. */
+    val waysDiffer: Boolean = false,
 ) {
     fun withRomFarOff(): MeasurementConfidence =
         copy(level = if (level == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else level, romFarOff = true)
@@ -49,12 +51,16 @@ object MeasurementConfidenceCalculator {
     const val AMBER_MAX_SHIFT_PCT = 8.0
     const val AMBER_MAX_REJECTED = 0.10
     const val AMBER_MIN_INLIERS = 60
+    /** The two ways to follow the plate differ when they are this far apart in more than this share of the lift. */
+    const val WAYS_APART_M = 0.03
+    const val WAYS_APART_FRAMES = 0.05
 
     fun compute(
         samples: List<BarPathSample>,
         reps: List<RepMetrics>,
         frameWidthPx: Int,
         frameHeightPx: Int,
+        metersPerPixel: Double? = null,
     ): MeasurementConfidence {
         val window = if (reps.isEmpty()) samples else samples.filter { s -> liftWindows(reps).any { s.timestampMs in it } }
         if (window.isEmpty() || frameWidthPx <= 0) return MeasurementConfidence(ConfidenceLevel.RED, 0.0, 1.0, 0)
@@ -70,10 +76,27 @@ object MeasurementConfidenceCalculator {
         val tiltDeg = samples.firstOrNull()?.plateTilt?.angleDeg
         val plateUnsure = samples.firstOrNull()?.plateUnsure == true
         val measured = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
-        val level = if (plateUnsure && measured == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else measured
+        val waysDiffer = metersPerPixel != null && waysDiffer(samples, window, metersPerPixel)
+        val level = if ((plateUnsure || waysDiffer) && measured == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else measured
         return MeasurementConfidence(
-            level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean, plateUnsure = plateUnsure
+            level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean, plateUnsure = plateUnsure,
+            waysDiffer = waysDiffer
         )
+    }
+
+    /** Their usual distance over all [samples] doesn't count: the two needn't follow exactly the same point. */
+    private fun waysDiffer(samples: List<BarPathSample>, window: List<BarPathSample>, metersPerPixel: Double): Boolean {
+        fun distances(from: List<BarPathSample>) = from.filter { !it.interpolated }.mapNotNull { s ->
+            val otherX = s.otherXPx
+            val otherY = s.otherYPx
+            if (otherX == null || otherY == null) null else otherX - s.xPx to otherY - s.yPx
+        }
+        val lift = distances(window).ifEmpty { return false }
+        val all = distances(samples)
+        val usualX = all.map { it.first }.sorted()[all.size / 2]
+        val usualY = all.map { it.second }.sorted()[all.size / 2]
+        val apart = lift.count { (x, y) -> hypot(x - usualX, y - usualY) * metersPerPixel > WAYS_APART_M }
+        return apart > WAYS_APART_FRAMES * lift.size
     }
 
     fun level(camShiftPct: Double, rejectedFrac: Double, medianInliers: Int): ConfidenceLevel = when {

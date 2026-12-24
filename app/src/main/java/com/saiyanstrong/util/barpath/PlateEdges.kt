@@ -82,14 +82,40 @@ class EdgeMap(
     }
 }
 
-/** The 180 points of an outline around its centre, with the direction across the line at each of them. */
-internal class OutlineShape(a: Double, b: Double, rotation: Double) {
+/**
+ * How clear the edge is (0..1) at the top, the bottom, the left and the right of an outline: a quarter of it each. A
+ * quarter without an edge is behind something, or black on black.
+ */
+internal class Quarters(val top: Double, val bottom: Double, val left: Double, val right: Double) {
+    private val isLeftThere: Boolean get() = left >= MIN_EDGE
+    private val isRightThere: Boolean get() = right >= MIN_EDGE
+
+    /** Top and bottom are there, so the height and the centre can be measured. */
+    private val isHeightThere: Boolean get() = top >= MIN_EDGE && bottom >= MIN_EDGE
+
+    /** The left or the right side is covered (rack post, arm, leg) and the rest is there: fine, but see [OutlineShape.score]. */
+    val oneSideCovered: Boolean get() = isHeightThere && isLeftThere != isRightThere
+    val isLeftCovered: Boolean get() = oneSideCovered && !isLeftThere
+
+    /** Too much is missing to measure the plate. */
+    val hidden: Boolean get() = !isHeightThere || !isLeftThere && !isRightThere
+
+    companion object {
+        const val MIN_EDGE = 0.15
+    }
+}
+
+/**
+ * The 180 points of an outline around its centre, with the direction across the line at each of them.
+ * [sideCovered] = one side of the plate can't be seen: the score then comes mostly from the top and the bottom.
+ */
+internal class OutlineShape(a: Double, b: Double, rotation: Double, private val sideCovered: Boolean = false) {
     private val dx = FloatArray(POINTS)
     private val dy = FloatArray(POINTS)
     private val nx = FloatArray(POINTS)
     private val ny = FloatArray(POINTS)
 
-    constructor(outline: PlateOutline) : this(outline.a, outline.b, outline.rotation)
+    constructor(outline: PlateOutline, sideCovered: Boolean = false) : this(outline.a, outline.b, outline.rotation, sideCovered)
 
     init {
         val c = cos(rotation)
@@ -112,6 +138,7 @@ internal class OutlineShape(a: Double, b: Double, rotation: Double) {
      * white shirt can't outweigh a dark plate in front of a dark wall.
      */
     fun score(edges: EdgeMap, x: Double, y: Double): Double {
+        if (sideCovered) return scoreBySide(edges, x, y)
         val cx = x.toFloat()
         val cy = y.toFloat()
         var sum = 0f
@@ -121,6 +148,50 @@ internal class OutlineShape(a: Double, b: Double, rotation: Double) {
         }
         return (sum / (POINTS * EDGE_CAP)).toDouble()
     }
+
+    /**
+     * [score] with a small extra for the sharpest edge. The cap makes the score of a very clear edge the same for a few px
+     * around the right place; this finds the middle of them.
+     */
+    fun fineScore(edges: EdgeMap, x: Double, y: Double): Double {
+        var sum = 0f
+        for (i in 0 until POINTS) {
+            val across = edges.at(x.toFloat() + dx[i], y.toFloat() + dy[i]) { gx, gy -> gx * nx[i] + gy * ny[i] }
+            sum += min(abs(across), SHARPEST_EDGE)
+        }
+        return score(edges, x, y) + FINE_WEIGHT * sum / (POINTS * SHARPEST_EDGE)
+    }
+
+    /** With the normal score a covered side pulls the outline to something else, and the height comes out up to 5% too small. */
+    private fun scoreBySide(edges: EdgeMap, x: Double, y: Double): Double {
+        val q = quarters(
+            FloatArray(POINTS) { i ->
+                val across = edges.at(x.toFloat() + dx[i], y.toFloat() + dy[i]) { gx, gy -> gx * nx[i] + gy * ny[i] }
+                min(abs(across), EDGE_CAP) / EDGE_CAP
+            }
+        )
+        return TOP_WEIGHT * q.top + BOTTOM_WEIGHT * q.bottom +
+            BETTER_SIDE_WEIGHT * max(q.left, q.right) + WORSE_SIDE_WEIGHT * min(q.left, q.right)
+    }
+
+    /** The mean of [perPoint] over each quarter: the points where the line's direction is within 45° of it. */
+    fun quarters(perPoint: FloatArray): Quarters {
+        val sums = FloatArray(4)
+        val counts = IntArray(4)
+        fun add(quarter: Int, point: Int) {
+            sums[quarter] += perPoint[point]
+            counts[quarter]++
+        }
+        for (i in 0 until POINTS) {
+            if (ny[i] < -QUARTER) add(0, i) else if (ny[i] > QUARTER) add(1, i)
+            if (isLeft(i)) add(2, i) else if (isRight(i)) add(3, i)
+        }
+        fun mean(quarter: Int) = (sums[quarter] / max(1, counts[quarter])).toDouble()
+        return Quarters(top = mean(0), bottom = mean(1), left = mean(2), right = mean(3))
+    }
+
+    fun isLeft(point: Int): Boolean = nx[point] < -QUARTER
+    fun isRight(point: Int): Boolean = nx[point] > QUARTER
 
     /** Per point 0..1: how clear the edge is that runs along the line there (within 1.5 px). */
     fun edgePerPoint(edges: EdgeMap, x: Double, y: Double): FloatArray = FloatArray(POINTS) { i ->
@@ -140,20 +211,28 @@ internal class OutlineShape(a: Double, b: Double, rotation: Double) {
     companion object {
         const val POINTS = 180
         private const val EDGE_CAP = 8f
+        private const val SHARPEST_EDGE = 60f
+        private const val FINE_WEIGHT = 0.02
         private const val CLEAR_EDGE = 6f
         private const val ALONG_LINE = 0.9f
+        private const val QUARTER = 0.7f
+        private const val TOP_WEIGHT = 0.35
+        private const val BOTTOM_WEIGHT = 0.35
+        private const val BETTER_SIDE_WEIGHT = 0.22
+        private const val WORSE_SIDE_WEIGHT = 0.08
         private val OFFSETS = floatArrayOf(-1.5f, 0f, 1.5f)
         private val COS = DoubleArray(POINTS) { cos(2 * PI * it / POINTS) }
         private val SIN = DoubleArray(POINTS) { sin(2 * PI * it / POINTS) }
     }
 }
 
-/** Moves the centre in finer and finer steps while the score rises. The size stays. */
-internal fun refinePosition(edges: EdgeMap, start: PlateOutline): ScoredOutline {
-    val shape = OutlineShape(start)
+/** Moves the centre in finer and finer steps while the score rises. The size stays. [fine] = by [OutlineShape.fineScore]. */
+internal fun refinePosition(edges: EdgeMap, start: PlateOutline, sideCovered: Boolean = false, fine: Boolean = false): ScoredOutline {
+    val shape = OutlineShape(start, sideCovered)
+    fun scoreAt(x: Double, y: Double) = if (fine) shape.fineScore(edges, x, y) else shape.score(edges, x, y)
     var x = start.x
     var y = start.y
-    var score = shape.score(edges, x, y)
+    var score = scoreAt(x, y)
     var step = FIRST_STEP_PX
     var rounds = 0
     while (step > LAST_STEP_PX && rounds++ < MAX_ROUNDS) {
@@ -161,7 +240,7 @@ internal fun refinePosition(edges: EdgeMap, start: PlateOutline): ScoredOutline 
         var bestY = y
         var bestScore = score
         for ((mx, my) in POSITION_MOVES) {
-            val value = shape.score(edges, x + mx * step, y + my * step)
+            val value = scoreAt(x + mx * step, y + my * step)
             if (value > bestScore) {
                 bestScore = value
                 bestX = x + mx * step
@@ -176,12 +255,12 @@ internal fun refinePosition(edges: EdgeMap, start: PlateOutline): ScoredOutline 
             step /= 2
         }
     }
-    return ScoredOutline(start.copy(x = x, y = y), score)
+    return ScoredOutline(start.copy(x = x, y = y), if (fine) shape.score(edges, x, y) else score)
 }
 
 /** Moves the centre, both axes and the rotation in finer and finer steps while the score rises. */
-internal fun refineOutline(edges: EdgeMap, start: PlateOutline): ScoredOutline {
-    var best = ScoredOutline(start, OutlineShape(start).score(edges, start.x, start.y))
+internal fun refineOutline(edges: EdgeMap, start: PlateOutline, sideCovered: Boolean = false): ScoredOutline {
+    var best = ScoredOutline(start, OutlineShape(start, sideCovered).score(edges, start.x, start.y))
     var step = FIRST_STEP_PX
     var rounds = 0
     while (step > LAST_STEP_PX && rounds++ < MAX_ROUNDS) {
@@ -192,7 +271,7 @@ internal fun refineOutline(edges: EdgeMap, start: PlateOutline): ScoredOutline {
             STEPS.flatMap { q ->
                 listOf(from.copy(a = from.a + q * axis), from.copy(b = from.b + q * axis), from.copy(rotation = from.rotation + q * turn))
             }.filter { it.a > MIN_AXIS_PX && it.b > MIN_AXIS_PX }
-        val next = moves.map { ScoredOutline(it, OutlineShape(it).score(edges, it.x, it.y)) }.maxBy { it.score }
+        val next = moves.map { ScoredOutline(it, OutlineShape(it, sideCovered).score(edges, it.x, it.y)) }.maxBy { it.score }
         if (next.score > best.score) best = next else step /= 2
     }
     return best
@@ -204,13 +283,15 @@ internal fun refineOutline(edges: EdgeMap, start: PlateOutline): ScoredOutline {
  */
 internal fun findNear(
     edges: EdgeMap, outline: PlateOutline, reach: Double = 10.0, step: Double = 5.0, within: Double = Double.MAX_VALUE,
-): ScoredOutline = refinePosition(edges, bestOnGrid(edges, outline, reach, step, within).outline)
+    sideCovered: Boolean = false, fine: Boolean = false,
+): ScoredOutline = refinePosition(edges, bestOnGrid(edges, outline, reach, step, within, sideCovered).outline, sideCovered, fine)
 
 /** The best spot of a grid around [outline]'s centre, not refined. */
 internal fun bestOnGrid(
     edges: EdgeMap, outline: PlateOutline, reach: Double, step: Double, within: Double = Double.MAX_VALUE,
+    sideCovered: Boolean = false,
 ): ScoredOutline {
-    val shape = OutlineShape(outline)
+    val shape = OutlineShape(outline, sideCovered)
     var best = ScoredOutline(outline, shape.score(edges, outline.x, outline.y))
     forEachStep(reach, step) { dx ->
         forEachStep(reach, step) { dy ->

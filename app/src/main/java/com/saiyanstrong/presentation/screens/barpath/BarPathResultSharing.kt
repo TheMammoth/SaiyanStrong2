@@ -76,6 +76,8 @@ internal class BarPathResultSharing(
             }
             st.plateCheck?.let { check ->
                 put("plateSeenAllRound", kotlinx.serialization.json.JsonPrimitive(check.plate.seenAllRound))
+                put("plateSideCovered", kotlinx.serialization.json.JsonPrimitive(check.plate.sideCovered))
+                put("biggestPlateMoves", kotlinx.serialization.json.JsonPrimitive(check.line.slope))
                 check.warning?.let { put("plateWarning", kotlinx.serialization.json.JsonPrimitive(it.name)) }
                 val c = check.selection
                 put("plateOutline", kotlinx.serialization.json.buildJsonObject {
@@ -84,6 +86,15 @@ internal class BarPathResultSharing(
                     put("widthPx", kotlinx.serialization.json.JsonPrimitive(c.diameterVideo))
                     put("heightPx", kotlinx.serialization.json.JsonPrimitive(c.heightVideo))
                     put("rotationDeg", kotlinx.serialization.json.JsonPrimitive(c.rotationDeg))
+                })
+            }
+            st.trackedSamples.mapNotNull { it.edgeScore }.sorted().takeIf { it.isNotEmpty() }?.let { scores ->
+                put("followedBy", kotlinx.serialization.json.JsonPrimitive(if (st.trackedSamples.any { it.byEdge }) "edge" else "pattern"))
+                put("usualEdgeScore", kotlinx.serialization.json.JsonPrimitive(scores[scores.size / 2]))
+            }
+            if (st.msPerFrame.isNotEmpty()) {
+                put("msPerFrame", kotlinx.serialization.json.buildJsonObject {
+                    st.msPerFrame.forEach { (stage, ms) -> put(stage, kotlinx.serialization.json.JsonPrimitive(ms)) }
                 })
             }
             put("metersPerPixel", kotlinx.serialization.json.JsonPrimitive(mPerPx))
@@ -101,6 +112,7 @@ internal class BarPathResultSharing(
                     put("camShiftPct", kotlinx.serialization.json.JsonPrimitive(c.camShiftPct))
                     put("rejectedFrac", kotlinx.serialization.json.JsonPrimitive(c.rejectedFrac))
                     put("medianInliers", kotlinx.serialization.json.JsonPrimitive(c.medianInliers))
+                    put("waysDiffer", kotlinx.serialization.json.JsonPrimitive(c.waysDiffer))
                 })
             }
             put("reps", kotlinx.serialization.json.buildJsonArray {

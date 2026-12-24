@@ -3819,3 +3819,8 @@ _(Claude Code appends here after each completed task)_
   (`unsure`). A rep ends under 0.05 m/s only within 2 cm of its top. "Fix plate size" uses the same pictures. Known gaps: compile check only, never
   run on a phone or a clip; new unit tests and the moved regression test not run; on a stack the movement still comes from the front plate (ROM up to
   about 5% high until T2); a late first tap needs more memory. versionCode 165, versionName 0.123.0.
+- [x] Follow the plate's edge (`docs/plate_tracking_spec.md` T2, v0.124.0, branch `tracking`, no database change). `PlateEdgeTracker` + `EdgeFollower` run next to the
+  template match in `trackHub`; the whole clip uses the template when the median edge score is under 0.5. Covered plate: waits, asks for a tap after 1.5 s. Later taps
+  restart both. `PlateFinder.lineTo` + `PlateLine`: movement from the clearest plate, scale and centre from the biggest. One covered side is fine (`Quarters`); top, bottom or
+  both sides missing = warning. The two ways over 3 cm apart in a lift = "est.". Report: ms per frame, edge score, method. Known gaps: compile check only, never run on a phone
+  or clip, new tests not run; a covered side is decided on the first tapped frame while tracking; no going backwards from a later tap. versionCode 166, versionName 0.124.0.

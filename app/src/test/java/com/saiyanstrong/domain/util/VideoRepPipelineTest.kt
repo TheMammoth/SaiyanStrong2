@@ -293,7 +293,7 @@ class VideoRepPipelineTest {
     fun `debug CSV has a header and one row per frame`() {
         val samples = track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5)))
         val csv = AnalyzeVideoSetUseCase().frameCsv(samples, 0.001).trim().lines()
-        assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters", csv.first())
+        assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters,edgeScore,method,xOther,yOther", csv.first())
         assertEquals(samples.size + 1, csv.size)
         val last = csv.last().split(',')
         assertEquals(13, last.size)

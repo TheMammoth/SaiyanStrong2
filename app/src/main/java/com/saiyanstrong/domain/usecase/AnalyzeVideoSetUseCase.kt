@@ -36,7 +36,8 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
      * Debug export, one row per tracked frame: t (ms), raw image position, camera-compensated
      * position (source px), match confidence, homography inliers / accepted, height above the first
      * rep's floor (cm) and velocity (m/s) from the smoothed signal at that time, and whether the frame
-     * was LOST (interpolated), camera model and picture quarters its points cover. Pass [cleanTrack]'s output.
+     * was LOST (interpolated), camera model and picture quarters its points cover, edge score, what the position comes
+     * from (edge or pattern) and where the other one of those had the plate. Pass [cleanTrack]'s output.
      */
     fun frameCsv(samples: List<BarPathSample>, metersPerPixel: Double): String {
         val sorted = samples.sortedBy { it.timestampMs }
@@ -47,7 +48,7 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
         val correction = PathCorrection.of(sorted)
         fun num(v: Double?, digits: Int) = v?.let { "%.${digits}f".format(java.util.Locale.US, it) } ?: ""
         return buildString {
-            append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters\n")
+            append("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters,edgeScore,method,xOther,yOther\n")
             sorted.forEach { s ->
                 val yRef = s.stableYPx ?: s.yPx
                 val heightCm = origin?.let {
@@ -63,7 +64,9 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
                 append(s.homographyAccepted?.toString() ?: "").append(',')
                 append(num(heightCm, 2)).append(',').append(num(v, 3)).append(',')
                 append(s.interpolated).append(',')
-                append(s.cameraModel?.name?.lowercase() ?: "").append(',').append(s.inlierQuarters?.toString() ?: "").append('\n')
+                append(s.cameraModel?.name?.lowercase() ?: "").append(',').append(s.inlierQuarters?.toString() ?: "").append(',')
+                append(num(s.edgeScore, 3)).append(',').append(if (s.byEdge) "edge" else "pattern").append(',')
+                append(num(s.otherXPx, 2)).append(',').append(num(s.otherYPx, 2)).append('\n')
             }
         }
     }

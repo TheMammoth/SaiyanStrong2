@@ -76,7 +76,7 @@ internal class BarPathScaleFixer(
                     session.resultsMassKg, outline.tilt ?: known?.plateTilt, known?.phoneLean, plateUnsure = check.warning != null
                 )
                 // A new result still has the track as it was before the jump check at the old scale.
-                val outcome = analyzer.compute(request, shiftTrack(platePicker.trackedSamples, check.offsetX, check.offsetY))
+                val outcome = analyzer.compute(request, shiftTrack(platePicker.trackedSamples, check.line))
                 if (outcome == null) {
                     fail("No reps found with this size. Is the line on the right plate?")
                     return@launch

@@ -49,8 +49,21 @@ data class TrackPoint(
     /** The estimate's model and the picture quarters its inliers cover; null = not measured or no trusted fit. */
     val cameraModel: CameraModel? = null,
     val inlierQuarters: Int? = null,
+    /** The plate's edge on the same frame ([PlateEdgeTracker]); null = no outline to follow. */
+    val edge: EdgePoint? = null,
+    /** [xImg]/[yImg] are the edge's place and not the template's. */
+    val byEdge: Boolean = false,
+    /** Where the way that isn't used had the plate; null = it didn't see it. */
+    val other: Pair<Double, Double>? = null,
 ) {
-    val isLost: Boolean get() = confidence < PlateHubTracker.MIN_CONFIDENCE
+    val isLost: Boolean get() = if (byEdge && edge != null) edge.lost else confidence < PlateHubTracker.MIN_CONFIDENCE
+
+    /** This template-match point as a result: at the plate's edge, or where it is, with the other place beside it. */
+    fun chosen(atEdge: Boolean): TrackPoint = when {
+        edge == null -> this
+        atEdge -> copy(xImg = edge.x, yImg = edge.y, byEdge = true, other = if (isLost) null else xImg to yImg)
+        else -> copy(other = if (edge.lost) null else edge.x to edge.y)
+    }
 }
 
 /** The plate's centre on the frame of the user's tap, in upright SOURCE video pixels, at video time [timestampUs]. */
@@ -76,6 +89,8 @@ sealed interface HubTrackResult {
  *  3. The ORIGINAL template is never updated (no drift). A score below [MIN_CONFIDENCE] marks the
  *     point LOST (held at the last good position) and doubles the search margin for the next frame;
  *     [MAX_LOST_FRAMES] consecutive lost frames over at least [MIN_LOST_US] stop tracking with a failure.
+ *  4. With the plate's outline known, [PlateEdgeTracker] follows its edge in the same frames, and that is the result.
+ *     The template match is then the reserve: the whole clip uses it when the edge isn't clear enough.
  *
  * Both passes start at the reference: forwards to the end, backwards to the start. The backward
  * pass runs as soon as the reference is known (it needs the earlier frames, which are buffered
@@ -121,9 +136,10 @@ class PlateHubTracker @Inject constructor(
         var processed = 0
         var lastMagnifierNanos = 0L
         val sizeSlots = HashSet<Long>()
+        val timings = StageTimings()
         val samples = track(
             frames = frameSource.frames(videoPath, startUs = range.loUs, endUs = range.hiUs),
-            tap = tap, spanUs = range.spanUs, onProgress = null, onSample = null, label = "clip",
+            tap = tap, spanUs = range.spanUs, onProgress = null, onSample = null, label = "clip", timings = timings,
             onFrame = { p, ref, gray, scale ->
                 processed++
                 trySend(
@@ -155,7 +171,7 @@ class PlateHubTracker @Inject constructor(
                 reply.await()?.let { (x, y) -> ReferenceTap(ts, x, y) }
             },
         )
-        send(LiveTrackEvent.Done(samples))
+        send(LiveTrackEvent.Done(samples, timings.perFrame()))
     }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.Default)
 
     /** The trim window clamped to the video, its length, and its estimated frame count (0 = unknown). */
@@ -206,6 +222,7 @@ class PlateHubTracker @Inject constructor(
         onProgress: ((Float) -> Unit)?,
         onSample: ((BarPathSample) -> Unit)?,
         label: String,
+        timings: StageTimings = StageTimings(),
         onPoint: (() -> Unit)? = null,
         onFrame: ((point: TrackPoint, refPoint: Pair<Double, Double>?, gray: Mat, scale: Double) -> Unit)? = null,
         onLost: (suspend (timestampUs: Long, gray: Mat, scale: Double) -> ReferenceTap?)? = null,
@@ -214,7 +231,6 @@ class PlateHubTracker @Inject constructor(
         val span = spanUs.coerceAtLeast(1).toFloat()
         var earliest = refUs
         var latest = refUs
-        val timings = StageTimings()
         val startNanos = System.nanoTime()
         val result = try {
             trackHub(
@@ -222,6 +238,8 @@ class PlateHubTracker @Inject constructor(
                 reference = ReferenceTap(refUs, tap.xPx, tap.yPx),
                 plateRadiusPx = tap.plateRadiusPx,
                 maskRadiusPx = tap.maskRadiusPx,
+                outline = tap.outline,
+                laterTaps = tap.laterTaps.map { ReferenceTap(it.timestampMs * 1000, it.xPx, it.yPx) }.sortedBy { it.timestampUs },
                 orbStride = ORB_FRAME_STRIDE,
                 timings = timings,
                 onPoint = { p ->
@@ -318,6 +336,10 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             homographyAccepted = p.homographyAccepted,
             cameraModel = p.cameraModel,
             inlierQuarters = p.inlierQuarters,
+            edgeScore = p.edge?.score,
+            byEdge = p.byEdge,
+            otherXPx = p.other?.first?.div(result.scale),
+            otherYPx = p.other?.second?.div(result.scale),
         )
     }
 }

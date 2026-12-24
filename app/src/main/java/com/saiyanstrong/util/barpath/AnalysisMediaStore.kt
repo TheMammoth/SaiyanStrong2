@@ -200,16 +200,22 @@ private class TrackSampleDto(
     val ok: Boolean? = null,
     val m: CameraModel? = null,
     val q: Int? = null,
+    val e: Double? = null,
+    val edge: Boolean = false,
+    val ox: Double? = null,
+    val oy: Double? = null,
 )
 
 private fun BarPathSample.toDto() = TrackSampleDto(
     t = timestampMs, x = xPx, y = yPx, sx = stableXPx, sy = stableYPx, d = apparentDiameterPx,
     lost = interpolated, low = lowStability, h = homography?.toList(), c = confidence, n = inliers,
-    ok = homographyAccepted, m = cameraModel, q = inlierQuarters
+    ok = homographyAccepted, m = cameraModel, q = inlierQuarters,
+    e = edgeScore, edge = byEdge, ox = otherXPx, oy = otherYPx
 )
 
 private fun TrackSampleDto.toSample() = BarPathSample(
     timestampMs = t, xPx = x, yPx = y, apparentDiameterPx = d, stableXPx = sx, stableYPx = sy,
     interpolated = lost, lowStability = low, homography = h?.toDoubleArray(), confidence = c, inliers = n,
-    homographyAccepted = ok, cameraModel = m, inlierQuarters = q
+    homographyAccepted = ok, cameraModel = m, inlierQuarters = q,
+    edgeScore = e, byEdge = edge, otherXPx = ox, otherYPx = oy
 )

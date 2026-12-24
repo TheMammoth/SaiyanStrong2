@@ -85,6 +85,30 @@ class PlateFinderTest {
         assertNull(plateWarning(biggest, listOf(followed), listOf(followed), W, H, foundAtEveryTap = true))
     }
 
+    /** A bar that goes up, with a plate of 100 px behind one or two grey posts. */
+    private fun behindPosts(vararg postsX: Double): Pair<BiggestPlate, List<PlateFrame>> = runBlocking {
+        val heights = listOf(300.0, 260.0, 220.0, 190.0)
+        val frames = heights.mapIndexed { i, y ->
+            val m = scene()
+            drawPlate(m, 320.0, y, 100.0)
+            postsX.forEach { x -> Imgproc.rectangle(m, Point(x - 28, 0.0), Point(x + 28, H.toDouble()), Scalar(150.0), -1) }
+            frameOf(m, timestampMs = i.toLong()).also { m.release() }
+        }
+        finder.biggestAround(PlateOutline(320.0, 300.0, 100.0, 100.0), frames, heights.map { 320.0 to it }, emptyList())!! to frames
+    }
+
+    @Test
+    fun `one side behind a post is fine, both sides are not`() {
+        val (oneSide, _) = behindPosts(236.0)
+        assertTrue("side covered", oneSide.sideCovered)
+        assertEquals("height", 100.0, oneSide.b, 3.0)
+        val outline = oneSide.outlineAt(320.0, 250.0)
+        assertNull(plateWarning(oneSide, listOf(outline), listOf(outline), W, H, foundAtEveryTap = true))
+
+        val (bothSides, _) = behindPosts(236.0, 404.0)
+        assertEquals(PlateWarning.HIDDEN, plateWarning(bothSides, listOf(outline), listOf(outline), W, H, foundAtEveryTap = true))
+    }
+
     @Test
     fun `a plate a third outside the picture gives the warning`() {
         val m = scene()

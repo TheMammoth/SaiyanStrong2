@@ -6,6 +6,7 @@ import com.saiyanstrong.util.barpath.BiggestPlate
 import com.saiyanstrong.util.barpath.PlateFinder
 import com.saiyanstrong.util.barpath.PlateFrame
 import com.saiyanstrong.util.barpath.PlateFrameReader
+import com.saiyanstrong.util.barpath.PlateLine
 import com.saiyanstrong.util.barpath.PlateOutline
 import com.saiyanstrong.util.barpath.PlateTap
 import com.saiyanstrong.util.barpath.PlateWarning
@@ -36,9 +37,8 @@ data class PlateCheckUi(
     val pictures: List<PlatePicture>,
     val followed: FollowedPlate,
     val plate: BiggestPlate,
-    /** From the point that was tracked to the middle of the biggest plate. */
-    val offsetX: Double,
-    val offsetY: Double,
+    /** From the point that was tracked to the middle of the biggest plate, on every frame. */
+    val line: PlateLine,
     /** Null = the app is sure. */
     val warning: PlateWarning?,
 ) {
@@ -78,12 +78,12 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
     }
 
     /** An outline drawn by hand on the picture at [atMs]. */
-    private class HandLine(val plate: BiggestPlate, val atMs: Long)
+    private class HandOutline(val plate: BiggestPlate, val atMs: Long)
 
     /** Null when no picture can be read or nothing was tracked. */
     suspend fun check(clip: Clip, followed: FollowedPlate): PlateCheckUi? {
         val start = followed.start
-        val hand = if (!followed.sizeByHand) null else HandLine(
+        val hand = if (!followed.sizeByHand) null else HandOutline(
             BiggestPlate(0.0, 0.0, start.outline.a, start.outline.b, start.outline.rotation, seenAllRound = 1.0, partHidden = false),
             start.tap.timestampMs
         )
@@ -102,7 +102,11 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
         val elsewhere = tapped.indexOfFirst { t ->
             clip.trackedAt(t.tap.timestampMs)?.let { t.outline.isApartFrom(it.xPx, it.yPx, SAME_POINT) } == true
         }
-        val plate = FollowedPlate(tapped, foundAtEveryTap = together != null && found.foundAtEveryTap, startAt = elsewhere.coerceAtLeast(0))
+        val plate = FollowedPlate(
+            tapped, foundAtEveryTap = together != null && found.foundAtEveryTap,
+            // Tracking goes on from every tap, so it starts at the first one in the clip.
+            startAt = tapped.indices.minBy { tapped[it].tap.timestampMs }
+        )
         if (mayTrackAgain && elsewhere >= 0) return Change.FollowedElsewhere(plate)
         return check(clip, plate, null, check.pictures)?.let { Change.Checked(it) } ?: Change.NothingThere
     }
@@ -117,34 +121,38 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
         }
         val (x, y) = Centres(clip, check.followed).at(atMs) ?: return Change.NothingThere
         val plate = check.plate.copy(offsetX = line.x - x, offsetY = line.y - y, a = line.a, b = line.b, rotation = line.rotation)
-        return check(clip, check.followed, HandLine(plate, atMs), check.pictures)?.let { Change.Checked(it) } ?: Change.NothingThere
+        return check(clip, check.followed, HandOutline(plate, atMs), check.pictures)?.let { Change.Checked(it) } ?: Change.NothingThere
     }
 
-    private suspend fun check(clip: Clip, followed: FollowedPlate, hand: HandLine?, known: List<PlatePicture>): PlateCheckUi? {
+    private suspend fun check(clip: Clip, followed: FollowedPlate, hand: HandOutline?, known: List<PlatePicture>): PlateCheckUi? {
         if (clip.good.isEmpty()) return null
         val centres = Centres(clip, followed)
-        val plate = hand?.plate ?: run {
-            val frames = (followed.tapped.map { it.frame } + clip.frames).distinctBy { it.timestampMs }
-                .mapNotNull { frame -> centres.at(frame.timestampMs)?.let { frame to it } }
-            finder.biggestAround(followed.start.outline, frames.map { it.first }, frames.map { it.second }, followed.tapped.map { it.tap })
-        } ?: return null
+        val (frames, places) = (followed.tapped.map { it.frame } + clip.frames).distinctBy { it.timestampMs }
+            .mapNotNull { frame -> centres.at(frame.timestampMs)?.let { frame to it } }.unzip()
+        val outline = followed.start.outline
+        val plate = hand?.plate ?: finder.biggestAround(outline, frames, places, followed.tapped.map { it.tap }) ?: return null
+        val measured = finder.lineTo(plate, outline, frames, places)
+        // An outline drawn by hand is right on its own picture.
+        val fromFollowed = hand?.let { centres.at(it.atMs) }?.let { at -> measured.through(at, at.first + plate.offsetX to at.second + plate.offsetY) }
+            ?: measured
 
         val pictures = readPictures(clip, followed, known).map { (atMs, label, image) ->
             val (x, y) = centres.at(atMs) ?: return null
-            val expected = plate.outlineAt(x, y)
-            val fit = finder.fitPosition(plateFrame(image, atMs, clip.widthPx), expected, reach = PICTURE_PLAY * expected.radius)
+            val expected = plate.centredAt(fromFollowed.at(x, y))
+            val fit = finder.fitPosition(
+                plateFrame(image, atMs, clip.widthPx), expected, reach = PICTURE_PLAY * expected.radius, sideCovered = plate.sideCovered
+            )
             PlatePicture(
                 atMs, image, label, if (atMs == hand?.atMs) expected else fit.outline, fit.score,
                 followed.tapped.firstOrNull { it.tap.timestampMs == atMs }?.tap
             )
         }.ifEmpty { return null }
-        val offsetX = centres.moveX + plate.offsetX
-        val offsetY = centres.moveY + plate.offsetY
+        val line = fromFollowed.afterMove(centres.moveX, centres.moveY)
         val warning = plateWarning(
-            plate, clip.good.map { PlateOutline(it.xPx + offsetX, it.yPx + offsetY, plate.a, plate.b, plate.rotation) },
+            plate, clip.good.map { plate.centredAt(line.at(it.xPx, it.yPx)) },
             pictures.map { it.outline }, clip.widthPx, clip.heightPx, followed.foundAtEveryTap, byHand = hand != null
         )
-        return PlateCheckUi(pictures, followed, plate, offsetX, offsetY, warning)
+        return PlateCheckUi(pictures, followed, plate, line, warning)
     }
 
     /** Every tap, the lowest and the highest point of the clip: time, label and picture. */

@@ -102,7 +102,7 @@ class VideoSetRegressionTest {
         // 2. Whole-video track of its centre, as in the app.
         val frames = arrayListOf(frame)
         var tracked: List<BarPathSample> = emptyList()
-        val mark = RepMark(followed!!.x, followed.y, frame.timestampMs + 1, plateRadiusPx = minOf(followed.a, followed.b))
+        val mark = RepMark(followed!!.x, followed.y, frame.timestampMs + 1, plateRadiusPx = minOf(followed.a, followed.b), outline = followed)
         PlateHubTracker(VideoFrameSource()).trackClipLive(path, mark).collect { event ->
             when (event) {
                 is LiveTrackEvent.SizeFrame -> frames += event.frame
@@ -117,8 +117,11 @@ class VideoSetRegressionTest {
         // The biggest plate sets the scale and is where the path goes through.
         val byTime = tracked.associateBy { it.timestampMs }
         val seen = frames.distinctBy { it.timestampMs }.filter { it.timestampMs in byTime }
-        val plate = finder.biggestAround(followed, seen, seen.map { byTime.getValue(it.timestampMs).run { xPx to yPx } }, listOf(tap))!!
-        val samples = shiftTrack(tracked, plate.offsetX, plate.offsetY)
+        val centres = seen.map { byTime.getValue(it.timestampMs).run { xPx to yPx } }
+        val plate = finder.biggestAround(followed, seen, centres, listOf(tap))!!
+        val line = finder.lineTo(plate, followed, seen, centres)
+        val samples = shiftTrack(tracked, line)
+        Log.i(TAG, "$asset followed by edge: ${tracked.any { it.byEdge }}, biggest plate moves ${"%.3f".format(line.slope)} × the followed one")
         val diameterPx = 2 * plate.outlineAt(0.0, 0.0).radius
         val metersPerPixel = metersPerPixel(PLATE_DIAMETER_M, diameterPx)
         Log.i(TAG, "$asset plate: diameter ${"%.0f".format(diameterPx)} px = ${"%.1f".format(100 * diameterPx / videoWidth)}% of width ($videoWidth px), ${scaleLabel(metersPerPixel)}")
@@ -128,7 +131,7 @@ class VideoSetRegressionTest {
         val cleaned = useCase.cleanTrack(samples, metersPerPixel)
         val reps = useCase.execute(cleaned, metersPerPixel = metersPerPixel, massKg = 100.0)
         val confidence = MeasurementConfidenceCalculator.compute(
-            cleaned, reps.mapNotNull { it.analysis.metrics }, videoWidth, videoHeight
+            cleaned, reps.mapNotNull { it.analysis.metrics }, videoWidth, videoHeight, metersPerPixel
         )
         val endNanos = System.nanoTime()
 

@@ -115,6 +115,7 @@ class BarPathCaptureViewModel @Inject constructor(
             base.restoredFrom(st).copy(
                 framesProcessed = st.framesProcessed,
                 framesTotal = st.framesTotal,
+                msPerFrame = st.msPerFrame.ifEmpty { base.msPerFrame },
                 livePath = st.livePath,
                 magnifier = st.magnifier,
                 currentlyLost = st.currentlyLost,
@@ -261,7 +262,7 @@ class BarPathCaptureViewModel @Inject constructor(
             mPerPx, massKg ?: 0.0, outline.tilt, state.currentMarks.firstOrNull()?.phoneLean, plateUnsure = check.warning != null
         )
         _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, analysisPhase = AnalysisPhase.FINDING_REPS) }
-        analyzer.runAnalysis(request, shiftTrack(platePicker.trackedSamples, check.offsetX, check.offsetY))
+        analyzer.runAnalysis(request, shiftTrack(platePicker.trackedSamples, check.line))
     }
 
     /** RESULTS — back to the trim step; the plate tap and the analysis are done again for the new range. */

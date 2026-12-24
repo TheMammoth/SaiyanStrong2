@@ -173,6 +173,8 @@ data class BarPathCaptureUiState(
     /** Analysis progress: frames tracked / frames in the video (0 = unknown). */
     val framesProcessed: Int = 0,
     val framesTotal: Int = 0,
+    /** What a frame took, by stage (for the tracking report); empty for a saved result. */
+    val msPerFrame: Map<String, Double> = emptyMap(),
     /** Live analysis screen (mirrored from the tracking runner). */
     val livePath: List<LivePathPoint> = emptyList(),
     val magnifier: LiveTrackEvent.Magnifier? = null,

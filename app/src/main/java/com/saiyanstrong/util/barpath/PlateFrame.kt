@@ -3,6 +3,7 @@ package com.saiyanstrong.util.barpath
 import android.graphics.Bitmap
 import com.saiyanstrong.data.video.VideoFrameSource
 import javax.inject.Inject
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.map
 import org.opencv.android.Utils
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 
@@ -29,24 +31,61 @@ class PlateFrame(val timestampMs: Long, val edges: EdgeMap, val widthPx: Int, va
     }
 }
 
+/** How a picture's edges are read: the [blur] before it, and what their strengths are multiplied with ([lift]). */
+internal class PictureLight(val blur: Double, val lift: Float)
+
 /** The picture's edges, lifted so that a dark clip gives the same strengths as a normally lit one. */
 fun plateFrame(gray: Mat, timestampMs: Long, scale: Double): PlateFrame {
     val size = gray.cols() * gray.rows()
     val gx = FloatArray(size)
     val gy = FloatArray(size)
-    readSlopes(gray, NORMAL_BLUR, gx, gy)
+    lift(gx, gy, readWithLight(gray, gx, gy))
+    return PlateFrame(timestampMs, EdgeMap(gx, gy, gray.cols(), gray.rows()), gray.cols(), gray.rows(), scale)
+}
+
+internal fun pictureLight(gray: Mat): PictureLight {
+    val size = gray.cols() * gray.rows()
+    return readWithLight(gray, FloatArray(size), FloatArray(size))
+}
+
+/** Only the square of [half] px each way around ([x],[y]), in the [light] of the whole picture. */
+internal fun edgesAround(gray: Mat, light: PictureLight, x: Double, y: Double, half: Double): EdgeMap {
+    val x0 = floor(x - half).toInt().coerceIn(0, gray.cols() - 2)
+    val y0 = floor(y - half).toInt().coerceIn(0, gray.rows() - 2)
+    val width = floor(x + half).toInt().coerceIn(x0 + 2, gray.cols()) - x0
+    val height = floor(y + half).toInt().coerceIn(y0 + 2, gray.rows()) - y0
+    val gx = FloatArray(width * height)
+    val gy = FloatArray(width * height)
+    val square = gray.submat(Rect(x0, y0, width, height))
+    try {
+        readSlopes(square, light.blur, gx, gy)
+    } finally {
+        square.release()
+    }
+    lift(gx, gy, light)
+    return EdgeMap(gx, gy, width, height, x0, y0)
+}
+
+/** Fills [gx] and [gy] with the slopes of the whole picture, not lifted yet. */
+private fun readWithLight(gray: Mat, gx: FloatArray, gy: FloatArray): PictureLight {
+    var blur = NORMAL_BLUR
+    readSlopes(gray, blur, gx, gy)
     var factor = lightFactor(gx, gy, gray.cols())
     if (factor > DARK_FACTOR) {
         // Dark or flat: smooth more first, or the noise is lifted with the edges.
-        readSlopes(gray, DARK_BLUR, gx, gy)
+        blur = DARK_BLUR
+        readSlopes(gray, blur, gx, gy)
         factor = lightFactor(gx, gy, gray.cols())
     }
-    val lift = factor.coerceIn(1.0, MAX_LIFT).toFloat()
-    if (lift != 1f) for (i in 0 until size) {
-        gx[i] *= lift
-        gy[i] *= lift
+    return PictureLight(blur, factor.coerceIn(1.0, MAX_LIFT).toFloat())
+}
+
+private fun lift(gx: FloatArray, gy: FloatArray, light: PictureLight) {
+    if (light.lift == 1f) return
+    for (i in gx.indices) {
+        gx[i] *= light.lift
+        gy[i] *= light.lift
     }
-    return PlateFrame(timestampMs, EdgeMap(gx, gy, gray.cols(), gray.rows()), gray.cols(), gray.rows(), scale)
 }
 
 fun plateFrame(picture: Bitmap, timestampMs: Long, videoWidthPx: Int): PlateFrame {

@@ -40,7 +40,7 @@ data class BarPathSample(
     /** Camera homography of this frame, current → reference frame, row-major 3×3 in source px.
      * Its inverse maps reference-frame points (the stable path) onto this frame. Null = no motion data. */
     val homography: DoubleArray? = null,
-    /** Template-match score of this frame (debug export, jump-gate anchor). Null = not from the hub tracker. */
+    /** Template-match score of this frame, 1 on the tapped one (debug export, jump-gate anchor). Null = not from the hub tracker. */
     val confidence: Double? = null,
     /** RANSAC inliers of this frame's camera homography (debug export). Null = not measured. */
     val inliers: Int? = null,
@@ -56,4 +56,11 @@ data class BarPathSample(
     /** Model of this frame's own camera estimate, and the quarters of the picture its points cover (debug export). */
     val cameraModel: CameraModel? = null,
     val inlierQuarters: Int? = null,
+    /** How clear the followed plate's edge is on this frame (0..1). Null = the edge wasn't followed (tracks before v0.124.0). */
+    val edgeScore: Double? = null,
+    /** The position comes from the plate's edge; false = from the pattern around its centre. */
+    val byEdge: Boolean = false,
+    /** Where the other of those two had the plate, video px. Null = it didn't see it. */
+    val otherXPx: Double? = null,
+    val otherYPx: Double? = null,
 )

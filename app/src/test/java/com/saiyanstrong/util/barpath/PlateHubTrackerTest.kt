@@ -175,6 +175,40 @@ class PlateHubTrackerTest {
         assertTrue(result is HubTrackResult.Failure)
     }
 
+    /** The drawn plate has a radius of 40 px. */
+    private suspend fun byEdge(path: List<Truth>, laterTaps: List<ReferenceTap> = emptyList()) = trackHub(
+        framesOf(path), ReferenceTap(0, path[0].x, path[0].y), plateRadiusPx = 40.0,
+        outline = PlateOutline(path[0].x, path[0].y, 40.0, 40.0), laterTaps = laterTaps,
+    )
+
+    @Test
+    fun `with an outline the plate's edge gives the position and the pattern stands beside it`() = runBlocking {
+        val path = liftPath()
+        success(byEdge(path)).points.zip(path).forEach { (p, t) ->
+            assertTrue("by edge at ${t.timestampUs}", p.byEdge)
+            assertFalse("lost at ${t.timestampUs}", p.isLost)
+            assertTrue("error at ${t.timestampUs}", hypot(p.xImg - t.x, p.yImg - t.y) < 1.0)
+            assertTrue("other at ${t.timestampUs}", p.other?.let { (x, y) -> hypot(x - t.x, y - t.y) < 1.0 } == true)
+        }
+    }
+
+    @Test
+    fun `covered for a second is no reason to ask, two seconds are`() = runBlocking {
+        fun path(lost: IntRange) = List(120) { i -> Truth(i * 33_333L, 320.0, 240.0 + 20 * sin(i / 9.0), visible = i !in lost) }
+        val short = success(byEdge(path(30..59))).points
+        assertTrue(short.subList(32, 58).all { it.isLost })
+        assertTrue(short.takeLast(30).none { it.isLost })
+        assertTrue(byEdge(path(30..90)) is HubTrackResult.Failure)
+    }
+
+    @Test
+    fun `goes on from a later tap`() = runBlocking {
+        // The plate jumps out of reach at frame 20, as when the clip was cut.
+        val path = List(40) { i -> Truth(i * 33_333L, if (i < 20) 200.0 else 450.0, 240.0) }
+        val points = success(byEdge(path, listOf(ReferenceTap(path[20].timestampUs, 450.0, 240.0)))).points
+        assertTrue(points.zip(path).all { (p, t) -> !p.isLost && hypot(p.xImg - t.x, p.yImg - t.y) < 1.0 })
+    }
+
     @Test
     fun `lost points are interpolated and flagged`() {
         val points = listOf(

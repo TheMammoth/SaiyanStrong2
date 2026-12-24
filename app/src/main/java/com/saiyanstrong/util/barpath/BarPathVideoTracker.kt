@@ -8,9 +8,12 @@ import kotlinx.coroutines.flow.flow
 
 /** The point to follow, the centre of the found plate: full-res, rotation-applied video pixels + its video time.
  * [plateRadiusPx] = that plate's radius in the same px (null → tracker default). [maskRadiusPx] = the biggest plate
- * around it, which the camera correction must not take for background (null → the same plate). */
+ * around it, which the camera correction must not take for background (null → the same plate).
+ * [outline] = the found plate: its edge is followed (null → only the pattern around the point). [laterTaps] = the
+ * centres found at later taps; tracking goes on from each of them. */
 data class RepMark(
     val xPx: Double, val yPx: Double, val atMs: Long, val plateRadiusPx: Double? = null, val maskRadiusPx: Double? = null,
+    val outline: PlateOutline? = null, val laterTaps: List<PlateTap> = emptyList(),
 )
 
 /**
@@ -69,8 +72,8 @@ sealed interface LiveTrackEvent {
      * from here, or null to stop. [frame] is the (grayscale, upright, possibly downscaled) frame. */
     class Lost(val timestampMs: Long, val frame: Bitmap, val reply: CompletableDeferred<Pair<Double, Double>?>) : LiveTrackEvent
 
-    /** Tracking finished; empty = failed. */
-    class Done(val samples: List<BarPathSample>) : LiveTrackEvent
+    /** Tracking finished; empty = failed. [msPerFrame] = what a frame took, by stage. */
+    class Done(val samples: List<BarPathSample>, val msPerFrame: Map<String, Double> = emptyMap()) : LiveTrackEvent
 
     companion object {
         const val SIZE_FRAMES = 12

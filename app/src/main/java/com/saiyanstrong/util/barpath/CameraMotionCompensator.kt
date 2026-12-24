@@ -294,7 +294,7 @@ internal fun interpolateHomographies(timestamps: List<Long>, homographies: List<
     }
 }
 
-enum class Stage { DECODE_WAIT, BLUR, TEMPLATE, ORB, MATCH, HOMOGRAPHY }
+enum class Stage { DECODE_WAIT, BLUR, TEMPLATE, EDGE, ORB, MATCH, HOMOGRAPHY }
 
 /** Accumulated wall time per pipeline stage, for the on-device timing log. Not thread-safe. */
 class StageTimings {
@@ -314,6 +314,13 @@ class StageTimings {
     }
 
     fun millis(stage: Stage): Double = nanos[stage.ordinal] / 1e6
+
+    /** Milliseconds per frame of every stage and their "total", for the tracking report. */
+    fun perFrame(): Map<String, Double> {
+        if (frames == 0) return emptyMap()
+        val stages = Stage.entries.associate { it.name.lowercase() to millis(it) / frames }
+        return stages + ("total" to stages.values.sum())
+    }
 
     fun summary(totalMillis: Long): String = buildString {
         append("frames=$frames orbFrames=$orbFrames total=${totalMillis}ms")

@@ -27,6 +27,9 @@ private class TrackingFailed(val failure: HubTrackResult.Failure) : Exception(fa
  *
  * @param plateRadiusPx plate radius in SOURCE px (like the tap); null → [PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION] · width.
  * @param maskRadiusPx radius (SOURCE px) that sizes the band left out of the camera correction; null → [plateRadiusPx].
+ * @param outline the plate at [reference] (SOURCE px): its edge is followed too ([PlateEdgeTracker]). The result comes
+ * from one of the two for the whole clip, never from a mix.
+ * @param laterTaps the same plate's centre at later taps, sorted by time: both go on from there.
  * @param onPoint called for every point as it's produced (backward-pass points arrive in reverse time
  * order; [TrackPoint.xRef]/[yRef] are only final in the returned result).
  */
@@ -35,6 +38,8 @@ internal suspend fun trackHub(
     reference: ReferenceTap,
     plateRadiusPx: Double? = null,
     maskRadiusPx: Double? = null,
+    outline: PlateOutline? = null,
+    laterTaps: List<ReferenceTap> = emptyList(),
     motion: Boolean = true,
     orbStride: Int = 1,
     timings: StageTimings? = null,
@@ -49,8 +54,9 @@ internal suspend fun trackHub(
     fun record(t: Tracked, gray: Mat) {
         tracked += t
         timings?.frameDone()
-        onPoint?.invoke(t.point)
-        onFrame?.invoke(t.point, t.homography?.let { Homography.apply(it, t.point.xImg, t.point.yImg) }, gray, scale)
+        val point = t.point.chosen(atEdge = session?.edgeLeads == true)
+        onPoint?.invoke(point)
+        onFrame?.invoke(point, t.homography?.let { Homography.apply(it, point.xImg, point.yImg) }, gray, scale)
     }
 
     // Lost for too long ([HubSession.Pass.isLost]): ask for a new tap on this frame and continue, or fail.
@@ -58,7 +64,7 @@ internal suspend fun trackHub(
         if (!pass.isLost) return
         val failure = HubTrackResult.Failure("lost the plate", timestampUs)
         val tap = onLost?.invoke(timestampUs, gray, scale) ?: throw TrackingFailed(failure)
-        if (!pass.retemplate(gray, tap.xSrc * scale, tap.ySrc * scale)) throw TrackingFailed(failure)
+        if (!pass.goOnFrom(gray, tap.xSrc * scale, tap.ySrc * scale)) throw TrackingFailed(failure)
     }
 
     // Starts tracking from the last buffered frame, then runs the backward pass over the rest.
@@ -67,10 +73,11 @@ internal suspend fun trackHub(
         try {
             val radius = plateRadiusPx?.times(scale) ?: (PlateHubTracker.DEFAULT_PLATE_RADIUS_WIDTH_FRACTION * frameWidth)
             val maskRadius = maskRadiusPx?.times(scale) ?: radius
-            val s = HubSession.create(refGray, refTs, reference, scale, radius, maskRadius, motion, orbStride, timings)
+            val s = HubSession.create(refGray, refTs, reference, scale, radius, maskRadius, outline?.scaled(scale), motion, orbStride, timings)
                 ?: throw TrackingFailed(HubTrackResult.Failure("tap too close to the frame edge for the template", refTs))
             session = s
-            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true), Homography.IDENTITY), refGray)
+            val edge = s.edgeTracker?.start(refGray, refTs)
+            record(Tracked(TrackPoint(refTs, s.refX, s.refY, 1.0, homographyAccepted = true, edge = edge), Homography.IDENTITY), refGray)
             val back = s.newPass(refTs)
             for (i in pending.indices.reversed()) {
                 val (ts, gray) = pending[i]
@@ -85,6 +92,7 @@ internal suspend fun trackHub(
     }
 
     var forward: HubSession.Pass? = null
+    var nextTap = 0
     var waitStart = System.nanoTime()
     return try {
         frames.collect { frame ->
@@ -102,6 +110,10 @@ internal suspend fun trackHub(
             }
             val s = session!!
             val pass = forward ?: s.newPass(s.refTimestampUs).also { forward = it }
+            while (nextTap < laterTaps.size && frame.timestampUs >= laterTaps[nextTap].timestampUs) {
+                val tap = laterTaps[nextTap++]
+                pass.goOnFrom(frame.gray, tap.xSrc * scale, tap.ySrc * scale)
+            }
             record(pass.step(frame.gray, frame.timestampUs), frame.gray)
             handleLost(pass, frame.gray, frame.timestampUs)
             waitStart = System.nanoTime()
@@ -110,7 +122,8 @@ internal suspend fun trackHub(
             if (pending.isEmpty()) return HubTrackResult.Failure("no frames decoded", null)
             startFromPending(pending.last().second.cols())
         }
-        HubTrackResult.Success(compensated(tracked), scale)
+        val atEdge = session?.edgeLeads == true
+        HubTrackResult.Success(compensated(tracked.map { Tracked(it.point.chosen(atEdge), it.homography) }), scale)
     } catch (e: TrackingFailed) {
         e.failure
     } finally {
@@ -144,9 +157,13 @@ private class HubSession(
     val offsetX: Double,
     val offsetY: Double,
     val compensator: CameraMotionCompensator?,
+    val edgeTracker: PlateEdgeTracker?,
     val orbStride: Int,
     val timings: StageTimings?,
 ) {
+    /** The result comes from the plate's edge, as far as the clip has been tracked. */
+    val edgeLeads: Boolean get() = edgeTracker?.leads == true
+
     private val blurScratch = Mat()
     /** Templates cut from re-taps (released with the session). */
     private val extraTemplates = ArrayList<Mat>()
@@ -169,15 +186,25 @@ private class HubSession(
         private var passOffsetY = offsetY
         private var lostStreak = 0
         private var lostUs = 0L
+        private val edge = edgeTracker?.newPass()
 
-        /** True after [PlateHubTracker.MAX_LOST_FRAMES] lost frames in a row that took [PlateHubTracker.MIN_LOST_US],
-         * until [retemplate]. */
-        val isLost: Boolean
+        /** The template is gone after [PlateHubTracker.MAX_LOST_FRAMES] lost frames in a row that took
+         * [PlateHubTracker.MIN_LOST_US], until [retemplate] or until the edge shows where the plate is. */
+        private val isTemplateLost: Boolean
             get() = lostStreak >= PlateHubTracker.MAX_LOST_FRAMES && lostUs >= PlateHubTracker.MIN_LOST_US
+
+        /** The user has to tap the plate again. */
+        val isLost: Boolean get() = if (edge != null && edgeLeads) edge.isLost else isTemplateLost
+
+        /** Goes on from the plate's centre at ([tapX],[tapY]) (working px). False when that can't work. */
+        fun goOnFrom(gray: Mat, tapX: Double, tapY: Double): Boolean {
+            edge?.moveTo(tapX, tapY)
+            return retemplate(gray, tapX, tapY) || edge != null && edgeLeads
+        }
 
         /** New template cut from [gray] around ([tapX],[tapY]) (working px); continues from there.
          * False when the tap is too close to the frame edge. */
-        fun retemplate(gray: Mat, tapX: Double, tapY: Double): Boolean {
+        private fun retemplate(gray: Mat, tapX: Double, tapY: Double): Boolean {
             val cx = tapX.roundToInt()
             val cy = tapY.roundToInt()
             if (cx - r < 0 || cy - r < 0 || cx + r >= gray.cols() || cy + r >= gray.rows()) return false
@@ -201,6 +228,24 @@ private class HubSession(
         fun step(gray: Mat, timestampUs: Long): Tracked {
             val interval = abs(timestampUs - lastTimestampUs)
             lastTimestampUs = timestampUs
+            val score = if (isTemplateLost) -1.0 else matchTemplate(gray, interval)
+            val seesPlate = score >= PlateHubTracker.MIN_CONFIDENCE
+            val edgePoint = edge?.let { timed(Stage.EDGE) { it.step(gray, timestampUs, interval) } }
+            edgePoint?.let { edgeTracker?.count(it, templateSeesPlate = seesPlate) }
+            // Lost frames keep the last good position (also used to centre the background mask).
+            val point = TrackPoint(timestampUs, x, y, score, edge = edgePoint)
+            if (!seesPlate && edgeLeads && edgePoint?.lost == false) {
+                // The edge shows where the plate is, so the template isn't looked for all over the picture.
+                x = edgePoint.x
+                y = edgePoint.y
+                lostStreak = 0
+                lostUs = 0L
+            }
+            return withCamera(gray, point)
+        }
+
+        /** Moves to the best match in the window around the last place and returns its score. */
+        private fun matchTemplate(gray: Mat, interval: Long): Double {
             val margin = searchMarginPx(plateRadiusPx, interval, lostStreak)
             val blurredFrame = timed(Stage.BLUR) { blurred(gray, blurScratch) }
             val match = timed(Stage.TEMPLATE) { matchInWindow(blurredFrame, passTemplate, r, x - passOffsetX, y - passOffsetY, margin) }
@@ -215,12 +260,14 @@ private class HubSession(
                 lostStreak++
                 lostUs += interval
             }
-            // Lost frames keep the last good position (also used to centre the background mask).
-            val point = TrackPoint(timestampUs, x, y, score)
+            return score
+        }
+
+        private fun withCamera(gray: Mat, point: TrackPoint): Tracked {
             framesInPass++
             if (compensator == null) return Tracked(point, Homography.IDENTITY)
             if (framesInPass % orbStride != 0) return Tracked(point, null)
-            val estimate = compensator.estimate(gray, x)
+            val estimate = compensator.estimate(gray, point.chosen(edgeLeads).xImg)
             val h = estimate.homography
             // Wider limits only for a match spread over the picture: one in a small part may be the lifter, not the camera.
             val widening = if (estimate.quarters >= CameraMotionCompensator.MIN_HOMOGRAPHY_QUARTERS) rejectedInARow else 0
@@ -256,6 +303,7 @@ private class HubSession(
             scale: Double,
             plateRadiusPx: Double,
             maskRadiusPx: Double,
+            outline: PlateOutline?,
             motion: Boolean,
             orbStride: Int,
             timings: StageTimings?,
@@ -274,7 +322,7 @@ private class HubSession(
             val compensator = if (motion) CameraMotionCompensator(refGray, tapX, maskRadiusPx, timings) else null
             return HubSession(
                 template, r, plateRadiusPx, tapX, tapY, refTimestampUs, tapX - cx, tapY - cy,
-                compensator, orbStride.coerceAtLeast(1), timings,
+                compensator, outline?.let { PlateEdgeTracker(it) }, orbStride.coerceAtLeast(1), timings,
             )
         }
     }
