@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Two prompts, **T1 then T2**. Branch `tracking`, made from `manga`.
+Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Three prompts, **T1, T2, T3**. T1 is built (v0.123.0). T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)
@@ -137,6 +137,35 @@ rep 4 goes to the top · 250 kg deadlift, tap on the small grey plate: the line 
 **Phone check:** the same videos again, plus one hand-held clip, one in a dark corner and one where somebody walks past · the dot stays in the plate's centre from start to finish, also at the chest · bar path of a bench press has no extra sideways part ·
 the video export looks the same as the player · time for a 20 s clip compared with before. **If you can: measure the ROM of one deadlift with a tape** and compare.
 
+### Before T3: the model (Claude in the chat and Orest, not Claude Code)
+
+Why: WL Analysis finds the plate by itself and fast (Orest's test, 2026-12-24). How isn't published; a small trained detector is the likely explanation. The open-source BarTrace did the same step: circle search to make the
+examples, then a network that was faster and more accurate. Nothing is copied from other apps. Metric calls its method patented: check that before the Play Store.
+
+- **Model:** YOLOX-Nano at 416 × 416, one class "weight plate" (the biggest plate on the bar, on the camera's side). Apache-2.0, about 2.2 MB as LiteRT. Not Ultralytics YOLO (AGPL).
+- **Examples:** frames from Orest's videos, marked by `reference.py` and checked by eye; public CC BY sets after looking at each one, with their names in the licences screen. Also frames **without** a plate on a bar, and with
+  round things that aren't plates (lamps, fans, balls, plates on a rack or on the floor).
+- **Bad conditions** made on purpose from good frames: dark, bright light, blur, noise, strong compression, somebody in front, cut off, turned a few degrees.
+- **Split by video, never by frame.** At least 5 whole videos are kept apart and never used for training: the 250 kg deadlift, a bench filmed at an angle, a dark one, one with a person walking past, a hand-held one.
+- **Good enough for the app:** on the kept videos the right plate is found in at least 95% of the frames where it's visible, its centre within 10% of the radius, and no other thing is preferred for more than 3 frames in a row.
+  If not: more examples, not lower limits.
+- Result: `app/src/main/assets/plate/plate_detector.tflite`, a short note on what it was trained on, and the licences.
+
+### T3: find the plate without a tap
+
+Only when the model has passed the check above.
+
+- New `util/barpath/PlateDetector.kt` with LiteRT: GPU, falling back to CPU. Loaded when a video is opened, released afterwards. Any failure = today's tap flow, never a crash.
+- **After trimming:** run it on about 12 frames of the clip. Several plates in view: the one that moves with the clip wins, then the biggest. Its box replaces the tap in step 1 (the centre of the box, the size as a first guess), so step 1 only searches near it.
+- The three pictures appear without a tap. Found nothing or two plates that both fit: "Tap the plate." Taps always win over the model.
+- **During tracking:** only when the edge tracker has lost the plate, run it on every 3rd frame until it finds a plate of the same size (within 15%), then the edge tracker goes on from there.
+- The model never sets the centre or the scale. Those come from the edge (steps 1 to 4), so ROM and speed stay exact.
+- Settings: nothing. Debug CSV: a column that says where the model was used.
+- Report in the plan: how much bigger the APK gets, and the time per frame on the phone (log it).
+
+**Phone check:** a normal video needs no tap · dark · somebody walks past: the line comes back to the plate · plates on a rack behind the lifter aren't chosen · several plates on the bar: the biggest · an old phone or GPU off: still works, maybe slower ·
+the same video in WL Analysis and in our app next to each other.
+
 ## 7. Not in this spec
 
-Stickers or markers, a neural network, tracking without any tap, several bars in one video, a change of the speed or smoothing formulas.
+Stickers or markers, several bars in one video, a change of the speed or smoothing formulas, live tracking while recording.
