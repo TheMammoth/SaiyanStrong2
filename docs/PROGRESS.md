@@ -3754,3 +3754,9 @@ _(Claude Code appends here after each completed task)_
   "Today" card on Home, Workout and Programs. Finishing the day's workout moves on (`MoveProgramUseCase`); History shows "Week 3 · Day 2".
   A stopped run is deleted, a finished one kept. Not yet: "+kg when all reps are done", finished card (part 2). Migration checked against
   the exported schema on a simulated v24 database. Tests written, not run. versionCode 153, versionName 0.114.0.
+
+- [x] P3 part 2: "+kg when all reps are done" and the finished card (v0.115.0; Room still v25). Rule in the pure `domain/util/LoadProgression.kt`,
+  applied by `ProgressLoadsUseCase` when a workout is finished: a template's own kg goes up, a program keeps it in `program_run_loads` (per
+  exercise, shared by its days). Only fixed kg targets, never warm-ups; a range needs its top. `ProgramResultCard` takes the place of the Today
+  card (`ProgramSummary`; closed run id in DataStore). Changing a set later in History doesn't change the kg. Tests written, not run.
+  versionCode 154, versionName 0.115.0.

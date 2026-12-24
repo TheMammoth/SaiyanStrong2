@@ -2,6 +2,7 @@ package com.saiyanstrong.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.saiyanstrong.data.local.entity.ProgramDayEntity
 import com.saiyanstrong.data.local.entity.ProgramEntity
@@ -43,6 +44,9 @@ interface ProgramDao {
 
     @Query("UPDATE program_runs SET current_week = :week, current_day = :day WHERE id = :runId")
     suspend fun updatePosition(runId: Long, week: Int, day: Int)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setRunLoad(load: ProgramRunLoadEntity)
 
     @Query("UPDATE program_runs SET finished_ms = :finishedMs WHERE id = :runId")
     suspend fun finishRun(runId: Long, finishedMs: Long)

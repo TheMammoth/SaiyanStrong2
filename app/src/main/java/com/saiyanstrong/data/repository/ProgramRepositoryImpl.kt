@@ -6,7 +6,9 @@ import com.saiyanstrong.data.local.dao.ProgramDao
 import com.saiyanstrong.data.local.entity.ProgramDayEntity
 import com.saiyanstrong.data.local.entity.ProgramEntity
 import com.saiyanstrong.data.local.entity.ProgramRunEntity
+import com.saiyanstrong.data.local.entity.ProgramRunLoadEntity
 import com.saiyanstrong.domain.model.ActiveProgram
+import com.saiyanstrong.domain.model.FinishedRun
 import com.saiyanstrong.domain.model.Program
 import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.domain.model.ProgramPosition
@@ -45,10 +47,19 @@ class ProgramRepositoryImpl @Inject constructor(
         }
     }.distinctUntilChanged()
 
-    override fun getActiveProgram(): Flow<ActiveProgram?> = combine(programDao.getActiveRun(), getPrograms()) { run, programs ->
+    override fun getActiveProgram(): Flow<ActiveProgram?> = combine(
+        programDao.getActiveRun(), getPrograms(), programDao.getRunLoads()
+    ) { run, programs, loads ->
         val program = programs.firstOrNull { it.id == run?.programId }
         if (run == null || program == null) null
-        else ActiveProgram(run.id, run.startedMs, program, ProgramPosition(run.currentWeek, run.currentDay))
+        else ActiveProgram(run.id, run.startedMs, program, ProgramPosition(run.currentWeek, run.currentDay), loads.filter { it.runId == run.id }.associate { it.exerciseId to it.addedKg })
+    }.distinctUntilChanged()
+
+    override fun getLastFinishedRun(): Flow<FinishedRun?> = combine(programDao.getRuns(), getPrograms()) { runs, programs ->
+        if (runs.any { it.finishedMs == null }) return@combine null
+        val run = runs.maxByOrNull { it.finishedMs ?: 0L } ?: return@combine null
+        val program = programs.firstOrNull { it.id == run.programId } ?: return@combine null
+        FinishedRun(run.id, program, run.startedMs, run.finishedMs ?: return@combine null)
     }.distinctUntilChanged()
 
     override fun getDayPositions(): Flow<Map<Long, ProgramPosition>> =
@@ -115,4 +126,7 @@ class ProgramRepositoryImpl @Inject constructor(
     override suspend fun moveRun(runId: Long, position: ProgramPosition?) =
         if (position == null) programDao.finishRun(runId, System.currentTimeMillis())
         else programDao.updatePosition(runId, position.week, position.day)
+
+    override suspend fun setAddedKg(runId: Long, exerciseId: Int, addedKg: Double) =
+        programDao.setRunLoad(ProgramRunLoadEntity(runId, exerciseId, addedKg))
 }

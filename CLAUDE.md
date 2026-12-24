@@ -142,15 +142,15 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.114.0)
+## What's next (as of 2026-12-24, v0.115.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next:** `docs/programs_spec.md` (P1–P5, decisions confirmed), branch `programs`, one prompt at a time, plan first. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
-supersets, notes). P3 part 1 is done (v0.114.0: make and run programs).
-Next is P3 part 2: "+kg when all reps are done" (columns `progression_kg` and `program_run_loads` exist, not used yet) and the "Program finished" card. `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
+supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
+Next is P4: the built-in program library (Orest checks the numbers of the 4 programs before it ships). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
 results for M3, M4 and the lean correction are still owed (list below). If hand-held videos still end as "Path only": gyro backup (its section 5, plan first). Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
@@ -172,6 +172,7 @@ short plan and the user's OK first.
 - P1 part 2 (v0.112.0): template editor, kg from % / RPE / % of top set, "Max for %" on the About tab; back-offs follow the lifted top set.
 - P2 (v0.113.0): old data intact; order kept after finishing; replace keeps planned reps; rest starts after the last of a superset; pair and note come back.
 - P3 part 1 (v0.114.0): old data intact; make a program, copy a week, start, skip, back; only the program's workout moves it on; backup keeps the place.
+- P3 part 2 (v0.115.0): kg goes up only after all reps at the planned kg (template and program); "Run again" starts from the plan's kg; the finished card stays closed.
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.

@@ -27,9 +27,24 @@ data class Program(
 }
 
 /** The one program being done now. */
-data class ActiveProgram(val runId: Long, val startedMs: Long, val program: Program, val position: ProgramPosition) {
+data class ActiveProgram(
+    val runId: Long,
+    val startedMs: Long,
+    val program: Program,
+    val position: ProgramPosition,
+    /** Exercise id → kg earned in this run, on top of the plan. */
+    val addedKg: Map<Int, Double> = emptyMap()
+) {
     val today: ProgramDay? get() = program.dayAt(position)
 }
+
+/** A program done to the end. */
+data class FinishedRun(val id: Long, val program: Program, val startedMs: Long, val finishedMs: Long)
+
+/** Best estimated 1RM of a lift before and during a program. */
+data class LiftChange(val name: String, val beforeKg: Double, val duringKg: Double)
+
+data class ProgramResult(val run: FinishedRun, val daysDone: Int, val lifts: List<LiftChange>)
 
 /** What "copy week" changes on the way. All zero = a plain copy. */
 data class WeekChange(

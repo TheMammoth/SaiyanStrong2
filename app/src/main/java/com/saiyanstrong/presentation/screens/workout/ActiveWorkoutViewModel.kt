@@ -23,11 +23,11 @@ import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.usecase.GetExerciseMaxUseCase
-import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.CompleteSessionUseCase
 import com.saiyanstrong.domain.usecase.GetLastSessionSetsUseCase
 import com.saiyanstrong.domain.usecase.LogSetUseCase
+import com.saiyanstrong.domain.usecase.ProgressLoadsUseCase
 import com.saiyanstrong.util.RestTimerSoundPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -49,7 +49,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val logSetUseCase: LogSetUseCase,
     private val completeSessionUseCase: CompleteSessionUseCase,
     private val getLastSessionSetsUseCase: GetLastSessionSetsUseCase,
-    private val templateRepository: TemplateRepository,
+    private val progressLoadsUseCase: ProgressLoadsUseCase,
     private val getExerciseMaxUseCase: GetExerciseMaxUseCase,
     private val sessionRepository: SessionRepository,
     private val restTimerSoundPlayer: RestTimerSoundPlayer,
@@ -66,6 +66,7 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** Set when the workout was started from a program. */
     private val programDayId: Long? = savedStateHandle.get<Long>("programDayId")?.takeIf { it > 0 }
+    private val templateId: Long = savedStateHandle["templateId"] ?: -1L
     private val sessionStartMs = System.currentTimeMillis()
     private var restTimerJob: Job? = null
 
@@ -119,7 +120,6 @@ class ActiveWorkoutViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         // Preload exercises when launched from the workout landing screen
-        val templateId: Long = savedStateHandle["templateId"] ?: -1L
         val repeatLast: Boolean = savedStateHandle["repeatLast"] ?: false
         if (templateId > 0 || repeatLast) {
             viewModelScope.launch {
@@ -131,7 +131,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                         ?.map { TemplateExercise(it.exercise.id, supersetGroup = it.supersetGroup) }
                         .orEmpty()
                 } else {
-                    templateRepository.getTemplate(templateId).first()?.exercises.orEmpty()
+                    progressLoadsUseCase.plannedExercises(templateId, programDayId)
                 }
                 planned.forEach { item ->
                     val exercise = exercises.firstOrNull { it.id == item.exerciseId } ?: return@forEach
@@ -451,7 +451,8 @@ class ActiveWorkoutViewModel @Inject constructor(
                 dateMs = sessionStartMs,
                 durationMs = System.currentTimeMillis() - sessionStartMs,
                 exerciseLogs = exerciseLogs,
-                programDayId = programDayId
+                programDayId = programDayId,
+                templateId = templateId.takeIf { it > 0 }
             )
             _uiState.update { it.copy(completedSessionId = session.id) }
         }

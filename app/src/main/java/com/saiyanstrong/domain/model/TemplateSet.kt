@@ -31,7 +31,9 @@ data class TemplateExercise(
     val note: String? = null,
     val sets: List<TemplateSet> = emptyList(),
     /** As in [ExerciseLog]. */
-    val supersetGroup: Int? = null
+    val supersetGroup: Int? = null,
+    /** Kg added to the fixed kg targets after a workout with all reps done; null = off. */
+    val progressionKg: Double? = null
 )
 
 /** A finished set as a target for next time. */

@@ -50,6 +50,10 @@ interface UserRepository {
     /** The one-time "measure your body" card was used or closed. */
     fun getMeasureBodyCardDone(): Flow<Boolean>
     suspend fun setMeasureBodyCardDone()
+
+    /** The finished program whose result card was closed. */
+    fun getClosedProgramRunId(): Flow<Long?>
+    suspend fun setClosedProgramRunId(runId: Long)
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)
 

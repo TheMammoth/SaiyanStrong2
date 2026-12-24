@@ -45,7 +45,8 @@ class TemplateRepositoryImpl @Inject constructor(
                     createdMs = template.createdMs,
                     exercises = templateEntries.map { entry ->
                         TemplateExercise(
-                            entry.exerciseId, entry.name, entry.note, setsByExercise[entry.id].orEmpty().map { it.toDomain() }, entry.supersetGroup
+                            entry.exerciseId, entry.name, entry.note, setsByExercise[entry.id].orEmpty().map { it.toDomain() }, entry.supersetGroup,
+                            entry.progressionKg
                         )
                     },
                     isFromCoach = template.isFromCoach
@@ -77,7 +78,8 @@ class TemplateRepositoryImpl @Inject constructor(
                     exerciseId = exercise.exerciseId,
                     orderIndex = index,
                     note = exercise.note,
-                    supersetGroup = exercise.supersetGroup
+                    supersetGroup = exercise.supersetGroup,
+                    progressionKg = exercise.progressionKg
                 )
             )
             templateDao.insertSets(exercise.sets.mapIndexed { i, set -> set.toEntity(templateExerciseId, setNumber = i + 1) })

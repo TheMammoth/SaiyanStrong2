@@ -29,10 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,6 +49,7 @@ import com.saiyanstrong.domain.util.Supersets
 import com.saiyanstrong.domain.util.TargetWeightCalculator
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ArmorTextField
+import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
@@ -82,6 +85,7 @@ fun TemplateEditorScreen(onClose: () -> Unit, viewModel: TemplateEditorViewModel
         uiState = uiState, onBack = onBack, onNameChange = viewModel::onNameChange, onAddExercise = { viewModel.onPickerVisible(true) },
         onRemoveExercise = viewModel::onRemoveExercise, onMoveExercise = viewModel::onMoveExercise,
         onLinkWithNext = viewModel::onLinkWithNext, onUnlink = viewModel::onUnlink, onNoteChange = viewModel::onNoteChange,
+        onProgressionChange = viewModel::onProgressionChange,
         onAddSet = viewModel::onAddSet, onChangeSet = viewModel::onChangeSet, onDeleteSet = viewModel::onDeleteSet, onSave = viewModel::onSave
     )
     if (confirmDiscard) {
@@ -110,6 +114,7 @@ private fun TemplateEditorContent(
     onLinkWithNext: (Int) -> Unit = {},
     onUnlink: (Int) -> Unit = {},
     onNoteChange: (Int, String) -> Unit = { _, _ -> },
+    onProgressionChange: (Int, Double?) -> Unit = { _, _ -> },
     onAddSet: (Int) -> Unit = {},
     onChangeSet: (Int, Int, TemplateSet) -> Unit = { _, _, _ -> },
     onDeleteSet: (Int, Int) -> Unit = { _, _ -> },
@@ -136,9 +141,10 @@ private fun TemplateEditorContent(
                 itemsIndexed(uiState.exercises, key = { _, row -> row.exercise.id }) { index, row ->
                     val id = row.exercise.id
                     ExerciseCard(
-                        row = row, options = editorSupersets.optionsAt(uiState.exercises, index),
+                        row = row, isProgramDay = uiState.isProgramDay, options = editorSupersets.optionsAt(uiState.exercises, index),
                         onLinkWithNext = { onLinkWithNext(id) }, onUnlink = { onUnlink(id) },
                         onMove = { onMoveExercise(id, it) }, onRemove = { onRemoveExercise(id) }, onNoteChange = { onNoteChange(id, it) },
+                        onProgressionChange = { onProgressionChange(id, it) },
                         onAddSet = { onAddSet(id) }, onOpenSet = { openSet = id to it }, onDeleteSet = { onDeleteSet(id, it) }
                     )
                 }
@@ -165,12 +171,14 @@ private fun TemplateEditorContent(
 @Composable
 private fun ExerciseCard(
     row: EditorExercise,
+    isProgramDay: Boolean,
     options: Supersets.Options,
     onLinkWithNext: () -> Unit,
     onUnlink: () -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
     onNoteChange: (String) -> Unit,
+    onProgressionChange: (Double?) -> Unit,
     onAddSet: () -> Unit,
     onOpenSet: (Int) -> Unit,
     onDeleteSet: (Int) -> Unit
@@ -201,6 +209,7 @@ private fun ExerciseCard(
         TextButton(onClick = onAddSet, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("+ Add set", style = SaiyanType.Body, color = LocalSaiyanAccent.current)
         }
+        if (row.canProgress) ProgressionField(row.progressionKg, isProgramDay, onProgressionChange)
         ArmorTextField(row.note, onNoteChange, "Note", Modifier.fillMaxWidth(), singleLine = false)
         Row {
             if (options.canLinkNext) {
@@ -212,6 +221,25 @@ private fun ExerciseCard(
         }
     }
 }
+
+@Composable
+private fun ProgressionField(progressionKg: Double?, isProgramDay: Boolean, onChange: (Double?) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(progressionKg?.typed().orEmpty()) }
+    ArmorTextField(
+        input, { input = it; onChange(it.toNumberOrNull()?.takeIf { kg -> kg > 0 && kg <= MAX_PROGRESSION_KG }) },
+        "Add kg when all reps are done", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal
+    )
+    val hint = when {
+        progressionKg == null && input.isNotBlank() -> "Type a number from 0 to ${WeightFormatter.format(MAX_PROGRESSION_KG)}. Now it's off."
+        progressionKg == null -> "Empty = off."
+        isProgramDay -> "Added while the program runs, on every day with this exercise and this setting. The plan here stays the same. " +
+            "Kg you add with \"Copy week\" comes on top."
+        else -> "The kg here goes up after a workout with all reps done at the planned kg. For a range, reach the top number."
+    }
+    Text(hint, style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+}
+
+private const val MAX_PROGRESSION_KG = 50.0
 
 @Composable
 private fun SetRow(number: Int, target: TemplateSet, weightKg: Double?, onClick: () -> Unit) {

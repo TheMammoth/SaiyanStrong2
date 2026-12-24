@@ -170,6 +170,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun setMeasureBodyCardDone() = userPreferencesDataStore.setMeasureBodyCardDone()
 
+    override fun getClosedProgramRunId(): Flow<Long?> = userPreferencesDataStore.closedProgramRunId
+
+    override suspend fun setClosedProgramRunId(runId: Long) = userPreferencesDataStore.setClosedProgramRunId(runId)
+
     override fun getBarPathTipsDismissed(): Flow<Boolean> =
         userPreferencesDataStore.barPathTipsDismissed
 

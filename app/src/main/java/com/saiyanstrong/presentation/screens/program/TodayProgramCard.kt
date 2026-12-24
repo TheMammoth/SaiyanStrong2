@@ -22,7 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.ActiveProgram
 import com.saiyanstrong.domain.model.ProgramDay
+import com.saiyanstrong.domain.model.ProgramResult
 import com.saiyanstrong.domain.repository.ProgramRepository
+import com.saiyanstrong.domain.repository.UserRepository
+import com.saiyanstrong.domain.usecase.GetProgramResultUseCase
 import com.saiyanstrong.domain.usecase.MoveProgramUseCase
 import com.saiyanstrong.domain.util.ProgramPlanner
 import com.saiyanstrong.presentation.components.ArmorCard
@@ -43,12 +46,26 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TodayProgramViewModel @Inject constructor(
-    programRepository: ProgramRepository,
-    private val moveProgramUseCase: MoveProgramUseCase
+    private val programRepository: ProgramRepository,
+    private val moveProgramUseCase: MoveProgramUseCase,
+    getProgramResultUseCase: GetProgramResultUseCase,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
     val activeProgram: StateFlow<ActiveProgram?> = programRepository.getActiveProgram()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Only when no program is running. */
+    val programResult: StateFlow<ProgramResult?> = getProgramResultUseCase.execute()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun onRunAgain(programId: Long) {
+        viewModelScope.launch { programRepository.startProgram(programId) }
+    }
+
+    fun onCloseResult(runId: Long) {
+        viewModelScope.launch { userRepository.setClosedProgramRunId(runId) }
+    }
 
     fun onSkip() {
         viewModelScope.launch { moveProgramUseCase.skipDay() }
@@ -59,11 +76,19 @@ class TodayProgramViewModel @Inject constructor(
     }
 }
 
-/** "Today: Week 3 · Day 2" with Start, Skip and Back. Nothing when no program is running. */
+/** "Today: Week 3 · Day 2" with Start, Skip and Back. After the last day the result; else nothing. */
 @Composable
 fun TodayProgramCard(onStart: (ProgramDay) -> Unit, viewModel: TodayProgramViewModel = hiltViewModel()) {
     val activeProgram by viewModel.activeProgram.collectAsStateWithLifecycle()
-    activeProgram?.let { TodayProgramContent(it, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack) }
+    val programResult by viewModel.programResult.collectAsStateWithLifecycle()
+    val active = activeProgram
+    val result = programResult
+    when {
+        active != null -> TodayProgramContent(active, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack)
+        result != null -> ProgramResultCard(
+            result, onRunAgain = { viewModel.onRunAgain(result.run.program.id) }, onClose = { viewModel.onCloseResult(result.run.id) }
+        )
+    }
 }
 
 @Composable

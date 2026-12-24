@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.TemplateExercise
+import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
@@ -31,8 +33,13 @@ data class EditorExercise(
     val sets: List<EditorSet> = emptyList(),
     /** For the kg next to % and RPE targets; null = no max yet. */
     val maxKg: Double? = null,
-    val supersetGroup: Int? = null
-)
+    val supersetGroup: Int? = null,
+    /** Added after a workout with all reps done; null = off. */
+    val progressionKg: Double? = null
+) {
+    /** Only a fixed kg can go up; warm-ups stay. */
+    val canProgress: Boolean get() = sets.any { it.target.loadMode == TargetLoad.KG && it.target.setType != SetType.WARMUP }
+}
 
 internal val editorSupersets = Supersets<EditorExercise>({ it.supersetGroup }, { row, group -> row.copy(supersetGroup = group) })
 
@@ -78,7 +85,7 @@ class TemplateEditorViewModel @Inject constructor(
             val exercisesById = exerciseRepository.getAllExercises().first().associateBy { it.id }
             val rows = template?.exercises.orEmpty().mapNotNull { item ->
                 val exercise = exercisesById[item.exerciseId] ?: return@mapNotNull null
-                EditorExercise(exercise, item.note.orEmpty(), item.sets.map { EditorSet(nextKey++, it) }, maxOf(exercise.id), item.supersetGroup)
+                EditorExercise(exercise, item.note.orEmpty(), item.sets.map { EditorSet(nextKey++, it) }, maxOf(exercise.id), item.supersetGroup, item.progressionKg)
             }.let(editorSupersets::clean)
             _uiState.update { it.copy(isLoading = false, name = template?.name.orEmpty(), exercises = rows) }
         }
@@ -118,6 +125,8 @@ class TemplateEditorViewModel @Inject constructor(
 
     fun onNoteChange(exerciseId: Int, note: String) = changeExercise(exerciseId) { it.copy(note = note) }
 
+    fun onProgressionChange(exerciseId: Int, kg: Double?) = changeExercise(exerciseId) { it.copy(progressionKg = kg) }
+
     /** The new set is a copy of the last one. */
     fun onAddSet(exerciseId: Int) = changeExercise(exerciseId) { row ->
         row.copy(sets = row.sets + EditorSet(nextKey++, row.sets.lastOrNull()?.target ?: TemplateSet(repsMin = DEFAULT_REPS)))
@@ -134,7 +143,7 @@ class TemplateEditorViewModel @Inject constructor(
         if (!state.canSave) return
         _uiState.update { it.copy(isSaving = true) }
         val exercises = state.exercises.map { row ->
-            TemplateExercise(row.exercise.id, row.exercise.name, row.note.trim().ifBlank { null }, row.sets.map { it.target }, row.supersetGroup)
+            TemplateExercise(row.exercise.id, row.exercise.name, row.note.trim().ifBlank { null }, row.sets.map { it.target }, row.supersetGroup, row.progressionKg)
         }
         viewModelScope.launch {
             if (state.isNew) templateRepository.saveTemplate(state.name.trim(), exercises)

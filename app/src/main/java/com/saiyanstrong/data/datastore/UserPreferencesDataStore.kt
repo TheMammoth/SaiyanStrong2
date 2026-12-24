@@ -25,6 +25,7 @@ private val LAST_BACKUP_VERSION_CODE        = intPreferencesKey("last_backup_ver
 private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_complete")
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
 private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
+private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_program_run_id")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
 private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_archetype")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
@@ -191,6 +192,13 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setMeasureBodyCardDone() {
         context.userPreferencesDataStore.edit { preferences -> preferences[MEASURE_BODY_CARD_DONE] = true }
+    }
+
+    val closedProgramRunId: Flow<Long?> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[CLOSED_PROGRAM_RUN_ID] }
+
+    suspend fun setClosedProgramRunId(runId: Long) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[CLOSED_PROGRAM_RUN_ID] = runId }
     }
 
     val barPathTipsDismissed: Flow<Boolean> = context.userPreferencesDataStore.data

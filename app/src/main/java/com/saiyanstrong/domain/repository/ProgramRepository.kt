@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.ActiveProgram
+import com.saiyanstrong.domain.model.FinishedRun
 import com.saiyanstrong.domain.model.Program
 import com.saiyanstrong.domain.model.ProgramPosition
 import com.saiyanstrong.domain.model.WeekChange
@@ -10,6 +11,8 @@ interface ProgramRepository {
     fun getPrograms(): Flow<List<Program>>
     /** null = no program is running. */
     fun getActiveProgram(): Flow<ActiveProgram?>
+    /** The program finished last; null while one is running. */
+    fun getLastFinishedRun(): Flow<FinishedRun?>
     /** Program day id → its place, for the label in History. */
     fun getDayPositions(): Flow<Map<Long, ProgramPosition>>
     /** Creates the program with empty days. */
@@ -25,4 +28,6 @@ interface ProgramRepository {
     suspend fun stopProgram()
     /** [position] null = the program is finished. */
     suspend fun moveRun(runId: Long, position: ProgramPosition?)
+    /** [addedKg] = all the extra kg of this run for the exercise. */
+    suspend fun setAddedKg(runId: Long, exerciseId: Int, addedKg: Double)
 }

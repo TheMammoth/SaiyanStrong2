@@ -149,7 +149,7 @@ internal fun SetTargetSheet(
 }
 
 /** As the user would type it, with every decimal: 100, 101.25. */
-private fun Double.typed(): String = if (this == toLong().toDouble()) "${toLong()}" else "$this"
+internal fun Double.typed(): String = if (this == toLong().toDouble()) "${toLong()}" else "$this"
 
 private fun TargetLoad.label(): String = when (this) {
     TargetLoad.NONE -> "None"
