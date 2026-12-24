@@ -3765,3 +3765,8 @@ _(Claude Code appends here after each completed task)_
   out by the pure `BuiltInProgramPlanner`; list on the Programs screen, `BuiltInProgramScreen` shows each week. "Use this program" saves an
   editable copy (`built_in_key`). First steps asks for the first kg per lift, the others show the current max. Week 8 of the block has 3 × 3,
   not 4 × 3. No automatic lighter week after missed reps. Tests written, not run. versionCode 155, versionName 0.116.0.
+
+- [x] P5: CSV export (v0.117.0; Room still v25). Settings → Export my data: `sets.csv`, `bodyweight.csv`, `video_reps.csv`, `programs.csv` in one
+  zip, written by the pure `TrainingCsv` and shared from cache/shares/; deleted before the next export and at app start (`DataExportWriter`).
+  Only the fastest rep of a video is stored, so `video_reps.csv` has one row per video; RED videos have no speed or ROM. No body
+  measurements or notes. Tests written, not run. versionCode 156, versionName 0.117.0.

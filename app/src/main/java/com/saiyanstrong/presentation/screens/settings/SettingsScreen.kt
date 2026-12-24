@@ -321,6 +321,11 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
 
+                SectionHeader("Your data")
+                DataExportSection()
+
+                HorizontalDivider(color = TextHigh.copy(alpha = 0.08f))
+
                 // ── About section ─────────────────────────────────────
                 SectionHeader("About")
                 SettingsRow("App", "SaiyanStrong")

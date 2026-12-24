@@ -2,6 +2,7 @@ package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.NewVideoAnalysis
+import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,8 @@ interface BarPathRepository {
     suspend fun getRpe10SingleVelocities(exerciseId: Int, styleIds: Set<Long?>?): List<Double>
     /** Saved analyses for the recaps (exercise names filled in). */
     suspend fun getRecapAnalyses(): List<com.saiyanstrong.domain.model.RecapAnalysis>
+    /** Every saved rep for the export, without workout analyses still waiting for their set. */
+    suspend fun getSavedVideoReps(): List<SavedVideoRep>
     suspend fun deleteVideoAnalysis(id: Long)
     /** Drops workout analyses whose workout was never saved, then returns every media path still in use. */
     suspend fun pruneAndListMediaPaths(staleBeforeMs: Long): Set<String>

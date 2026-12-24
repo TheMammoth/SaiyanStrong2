@@ -42,6 +42,7 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         // Downloaded update APKs are done with once the app starts again: free the space.
         applicationScope.launch(Dispatchers.IO) {
             runCatching { UpdateInstaller.clearDownloadedUpdates(this@SaiyanStrongApp) }
+            runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

@@ -7,6 +7,11 @@ import androidx.room.Query
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import kotlinx.coroutines.flow.Flow
 
+data class SavedRepRow(
+    val createdAtMs: Long, val analysisId: Long?, val setLogId: Long?, val exerciseId: Int,
+    val meanVelocityMs: Double, val peakVelocityMs: Double, val romCm: Double, val confidence: String?
+)
+
 @Dao
 interface BarPathMetricsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -27,6 +32,16 @@ interface BarPathMetricsDao {
     )
     fun getFreestandingForExercise(exerciseId: Int): Flow<List<BarPathMetricsEntity>>
 
+
+    /** Without workout analyses still waiting for their set; the series aren't read. */
+    @Query(
+        "SELECT m.created_at_ms AS createdAtMs, m.analysis_id AS analysisId, m.set_log_id AS setLogId, m.exercise_id AS exerciseId, " +
+            "m.mean_concentric_velocity_ms AS meanVelocityMs, m.peak_velocity_ms AS peakVelocityMs, " +
+            "m.range_of_motion_cm AS romCm, va.confidence_level AS confidence " +
+            "FROM bar_path_metrics m LEFT JOIN video_analyses va ON va.id = m.analysis_id " +
+            "WHERE m.set_log_id IS NOT NULL OR m.analysis_id IS NULL OR va.is_gallery = 1"
+    )
+    suspend fun getSavedReps(): List<SavedRepRow>
 
     @Query("SELECT * FROM bar_path_metrics")
     fun getAll(): Flow<List<BarPathMetricsEntity>>

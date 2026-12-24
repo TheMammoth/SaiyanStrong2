@@ -13,6 +13,7 @@ import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
 import com.saiyanstrong.domain.model.NewVideoAnalysis
+import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import kotlinx.coroutines.flow.Flow
@@ -123,6 +124,16 @@ class BarPathRepositoryImpl @Inject constructor(
                 createdAtMs = r.createdAtMs, exerciseId = r.exerciseId, exerciseName = names[r.exerciseId] ?: "Lift",
                 massKg = r.massKg, bestMeanVelocityMs = r.bestMcv, velocityLoss = r.velocityLoss,
                 setType = r.setType?.let { t -> com.saiyanstrong.domain.model.SetType.entries.firstOrNull { it.name == t } }
+            )
+        }
+    }
+
+    override suspend fun getSavedVideoReps(): List<SavedVideoRep> {
+        val names = exerciseDao.getAll().first().associate { it.id to it.name }
+        return barPathMetricsDao.getSavedReps().map { r ->
+            SavedVideoRep(
+                createdAtMs = r.createdAtMs, analysisId = r.analysisId, setLogId = r.setLogId, exerciseName = names[r.exerciseId].orEmpty(),
+                meanVelocityMs = r.meanVelocityMs, peakVelocityMs = r.peakVelocityMs, romCm = r.romCm, confidence = r.confidence
             )
         }
     }
