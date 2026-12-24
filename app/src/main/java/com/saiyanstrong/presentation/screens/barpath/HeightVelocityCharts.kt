@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.LocalVideoAccent
+import com.saiyanstrong.presentation.theme.VideoColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.SeriesPoint
 import com.saiyanstrong.domain.model.VelocityAtHeight
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import kotlin.math.abs
 
@@ -57,7 +57,7 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, estimated: Boo
     val time = chartTimeRange(reps) ?: return
     val heights = chartValueRange(reps.flatMap { r -> r.series.map { it.heightM * 100 } })
     val velocities = chartValueRange(reps.flatMap { r -> r.series.map { it.velocityMs } })
-    val line = MaterialTheme.colorScheme.primary
+    val line = LocalVideoAccent.current
     val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     Column(modifier) {
         val est = if (estimated) " · est." else ""
@@ -70,9 +70,9 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, estimated: Boo
             AxisLabel("%.1f s".format((time.last - time.first) / 1000.0))
         }
         Row(Modifier.padding(top = 4.dp)) {
-            Legend("● peak (approx.)", NeonGreen)
-            Legend("● sticking point", DangerRed)
-            Legend("● second peak", PowerAmber)
+            Legend("● peak (approx.)", VideoColors.Gold)
+            Legend("● sticking point", VideoColors.Red)
+            Legend("● second peak", VideoColors.Orange)
         }
     }
 }
@@ -97,9 +97,9 @@ private fun SeriesChart(
             rep.series.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.tMs), y(value(p))) else path.lineTo(x(p.tMs), y(value(p))) }
             drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             // Same colours as the legend below; each marker sits on its own series sample.
-            drawMarker(markerSample(rep.peakVelocity, rep.series), NeonGreen, ::x, ::y, value)
-            rep.stickingPoint?.let { drawMarker(markerSample(it, rep.series), DangerRed, ::x, ::y, value) }
-            rep.secondPeak?.let { drawMarker(markerSample(it, rep.series), PowerAmber, ::x, ::y, value) }
+            drawMarker(markerSample(rep.peakVelocity, rep.series), VideoColors.Gold, ::x, ::y, value)
+            rep.stickingPoint?.let { drawMarker(markerSample(it, rep.series), VideoColors.Red, ::x, ::y, value) }
+            rep.secondPeak?.let { drawMarker(markerSample(it, rep.series), VideoColors.Orange, ::x, ::y, value) }
         }
         if (currentMs in time) drawLine(axisColor, Offset(x(currentMs), 0f), Offset(x(currentMs), size.height), strokeWidth = 2f)
     }

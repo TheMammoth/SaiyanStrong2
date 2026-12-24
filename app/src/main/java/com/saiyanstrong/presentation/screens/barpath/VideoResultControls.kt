@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +84,6 @@ import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -121,6 +121,7 @@ private fun ScrubBar(playback: ResultPlayback, reps: List<RepMetrics>, modifier:
     val fraction = ((playback.positionMs - range.first).toFloat() / lengthMs).coerceIn(0f, 1f)
     val marks = repMarks(reps, range)
     val scrub by rememberUpdatedState { f: Float -> playback.scrubTo(range.first + (f.coerceIn(0f, 1f) * lengthMs).toLong()) }
+    val colors = LocalManga.current
     Canvas(
         modifier.height(48.dp)
             .semantics {
@@ -143,16 +144,16 @@ private fun ScrubBar(playback: ResultPlayback, reps: List<RepMetrics>, modifier:
         val barHeight = 8.dp.toPx()
         val top = (size.height - barHeight) / 2f
         val corner = CornerRadius(barHeight / 2f)
-        drawRoundRect(ArmorRaised, Offset(0f, top), Size(size.width, barHeight), corner)
+        drawRoundRect(colors.muted.copy(alpha = 0.35f), Offset(0f, top), Size(size.width, barHeight), corner)
         marks.forEach { mark ->
             val left = mark.start * size.width
             val width = ((mark.endInclusive - mark.start) * size.width).coerceAtLeast(2.dp.toPx())
-            drawRoundRect(TextMuted, Offset(left, top), Size(width, barHeight), corner)
+            drawRoundRect(colors.muted, Offset(left, top), Size(width, barHeight), corner)
         }
         val thumbWidth = 5.dp.toPx()
         val thumbHeight = 24.dp.toPx()
         drawRoundRect(
-            GiOrange, Offset(fraction * (size.width - thumbWidth), (size.height - thumbHeight) / 2f),
+            colors.red, Offset(fraction * (size.width - thumbWidth), (size.height - thumbHeight) / 2f),
             Size(thumbWidth, thumbHeight), CornerRadius(thumbWidth / 2f)
         )
     }
@@ -187,7 +188,7 @@ internal fun ResultActionRow(
 private fun RowScope.ActionButton(icon: ImageVector, label: String, enabled: Boolean = true, main: Boolean = false, onClick: () -> Unit) {
     val color = when {
         !enabled -> TextMuted
-        main -> Void
+        main -> LocalManga.current.onRed
         else -> TextHigh
     }
     Column(
@@ -204,12 +205,12 @@ private fun RowScope.ActionButton(icon: ImageVector, label: String, enabled: Boo
 /** The speed-loss warning: a line between the video and the controls. */
 @Composable
 internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(DangerRed.copy(alpha = 0.85f)).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(LocalManga.current.ink).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "Speed loss %.0f%% — end the set?".format(lossFraction * 100),
-            color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
+            "! Speed loss %.0f%% — end the set?".format(lossFraction * 100),
+            color = LocalManga.current.onInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onDismiss) { Text("OK", color = TextHigh, fontWeight = FontWeight.Black) }
+        TextButton(onClick = onDismiss) { Text("OK", color = LocalManga.current.onInk, fontWeight = FontWeight.Black) }
     }
 }
 

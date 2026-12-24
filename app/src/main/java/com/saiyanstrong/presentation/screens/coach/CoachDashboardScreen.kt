@@ -97,7 +97,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Armor, ArmorShapeSmall)
-            .border(1.dp, if (athlete.isStale) DangerRed.copy(alpha = 0.4f) else NeonGreen.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+            .border(1.dp, if (athlete.isStale) DangerRed else NeonGreen, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {

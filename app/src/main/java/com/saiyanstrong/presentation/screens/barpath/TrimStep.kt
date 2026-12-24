@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -157,8 +158,8 @@ fun TrimStep(
                 val shade = Color.Black.copy(alpha = 0.65f)
                 drawRect(shade, Offset.Zero, Size(left, size.height))
                 drawRect(shade, Offset(right, 0f), Size(size.width - right, size.height))
-                drawRect(PowerAmber, Offset(left, 0f), Size(3.dp.toPx(), size.height))
-                drawRect(PowerAmber, Offset(right - 3.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
+                drawRect(VideoColors.Orange, Offset(left, 0f), Size(3.dp.toPx(), size.height))
+                drawRect(VideoColors.Orange, Offset(right - 3.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
             }
         }
         RangeSlider(

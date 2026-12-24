@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -326,7 +327,7 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
             Modifier.fillMaxWidth().clickable { onSelect(rep.index) }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) PowerAmber else TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) DangerRed else TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             Text(if (hidden) "—" else "pk ≈%.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
             Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.8f))
@@ -347,7 +348,7 @@ private fun VelocityDropChart(meanVels: List<Float>, modifier: Modifier = Modifi
         fun barX(i: Int) = gap + i * (barW + gap)
         meanVels.forEachIndexed { i, v ->
             val h = (v / maxV) * usableH
-            drawRect(color = NeonGreen.copy(alpha = 0.55f), topLeft = Offset(barX(i), size.height - h), size = Size(barW, h))
+            drawRect(color = VideoColors.Gold.copy(alpha = 0.55f), topLeft = Offset(barX(i), size.height - h), size = Size(barW, h))
         }
         val path = Path()
         meanVels.forEachIndexed { i, v ->
@@ -355,7 +356,7 @@ private fun VelocityDropChart(meanVels: List<Float>, modifier: Modifier = Modifi
             val cy = size.height - (v / maxV) * usableH
             if (i == 0) path.moveTo(cx, cy) else path.lineTo(cx, cy)
         }
-        drawPath(path, PowerAmber, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path, VideoColors.Orange, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
@@ -383,13 +384,13 @@ private fun TrackedPathPreview(frame: Bitmap, samples: List<BarPathSample>, modi
 
             for (i in 0 until points.size - 1) {
                 drawLine(
-                    color = NeonGreen.copy(alpha = 0.75f),
+                    color = VideoColors.Gold.copy(alpha = 0.75f),
                     start = points[i], end = points[i + 1],
                     strokeWidth = 4f
                 )
             }
-            points.firstOrNull()?.let { drawCircle(color = NeonGreen, radius = 8f, center = it) }
-            points.lastOrNull()?.let { drawCircle(color = DangerRed, radius = 8f, center = it) }
+            points.firstOrNull()?.let { drawCircle(color = VideoColors.Gold, radius = 8f, center = it) }
+            points.lastOrNull()?.let { drawCircle(color = VideoColors.Red, radius = 8f, center = it) }
         }
     }
 }

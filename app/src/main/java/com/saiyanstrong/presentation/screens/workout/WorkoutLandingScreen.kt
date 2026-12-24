@@ -57,7 +57,6 @@ import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -90,7 +89,7 @@ fun WorkoutLandingScreen(
         containerColor = Void,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
-                Snackbar(snackbarData = data, containerColor = ArmorRaised, contentColor = TextHigh, actionColor = GiOrange)
+                Snackbar(snackbarData = data, containerColor = ArmorRaised, contentColor = TextHigh, actionColor = TextHigh)
             }
         }
     ) { padding ->
@@ -202,9 +201,9 @@ private fun PendingPushedTemplateCard(
     isAccepting: Boolean,
     onAccept: () -> Unit
 ) {
-    ArmorCard(highlight = GiOrange) {
+    ArmorCard(highlight = TextHigh) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Groups, null, tint = GiOrange, modifier = Modifier.size(22.dp))
+            Icon(Icons.Default.Groups, null, tint = TextHigh, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(pending.name, style = SaiyanType.Heading, color = TextHigh)
@@ -214,7 +213,7 @@ private fun PendingPushedTemplateCard(
                 )
             }
             TextButton(onClick = onAccept, enabled = !isAccepting) {
-                Text(if (isAccepting) "Adding…" else "Add", style = SaiyanType.Body, color = GiOrange)
+                Text(if (isAccepting) "Adding…" else "Add", style = SaiyanType.Body, color = TextHigh)
             }
         }
     }
@@ -249,7 +248,7 @@ private fun TemplateCard(
             .padding(12.dp)
     ) {
         Text(template.name, style = SaiyanType.Heading, color = TextHigh, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (template.isFromCoach) Text("From coach", style = SaiyanType.Small, color = GiOrange)
+        if (template.isFromCoach) Text("From coach", style = SaiyanType.Small, color = TextHigh)
         Spacer(Modifier.height(4.dp))
         Text(
             template.exerciseNames.joinToString(", "),

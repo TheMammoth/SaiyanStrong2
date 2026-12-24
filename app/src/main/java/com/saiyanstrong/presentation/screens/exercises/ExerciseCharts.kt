@@ -123,7 +123,7 @@ private fun ChartCard(title: String, points: List<ChartPoint>, decimals: Int = 1
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(shortDate(points.first().dateMs), style = SaiyanType.Small, color = TextMuted)
-            Text("Tap a point", style = SaiyanType.Small, color = TextMuted.copy(alpha = 0.6f))
+            Text("Tap a point", style = SaiyanType.Small, color = TextMuted)
             Text(shortDate(points.last().dateMs), style = SaiyanType.Small, color = TextMuted)
         }
     }
@@ -137,6 +137,7 @@ private fun DetailLineChart(
     modifier: Modifier = Modifier
 ) {
     val line = ScouterGreen
+    val grid = TextHigh.copy(alpha = 0.15f)
     val accent = LocalSaiyanAccent.current
     val xs = remember { ArrayList<Float>() } // point x positions from the last draw, for taps
     Canvas(
@@ -152,7 +153,7 @@ private fun DetailLineChart(
 
         repeat(4) { i ->
             val y = size.height * (i / 3f)
-            drawLine(TextHigh.copy(alpha = 0.08f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+            drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
         }
         val pts = points.map { point ->
             Offset(

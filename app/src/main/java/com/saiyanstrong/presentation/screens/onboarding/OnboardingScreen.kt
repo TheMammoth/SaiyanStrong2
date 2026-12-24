@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.onboarding
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Armor
@@ -209,17 +210,20 @@ private fun MockSetRow(set: String, prev: String, kg: String, reps: String, done
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (done) Color(0xFF1A3A1A) else Color.Transparent, RoundedCornerShape(4.dp))
+            .background(if (done) TextHigh else Color.Transparent, RoundedCornerShape(4.dp))
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MockCell(set, TextMuted)
-        MockCell(prev, TextMuted)
-        MockCell(kg, if (done) NeonGreen else TextHigh)
-        MockCell(reps, if (done) NeonGreen else TextHigh)
+        // A logged row is solid ink.
+        val main = if (done) LocalManga.current.onInk else TextHigh
+        val second = if (done) LocalManga.current.onInk else TextMuted
+        MockCell(set, second)
+        MockCell(prev, second)
+        MockCell(kg, main)
+        MockCell(reps, main)
         Text(
             if (done) "✓" else "",
-            color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
+            color = main, fontSize = 13.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.width(48.dp), textAlign = TextAlign.Center
         )
     }
@@ -247,7 +251,7 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ScouterGauge(
                 powerCurrent = (35_000 * progress).toInt(),
-                stageLabel = "Super Saiyan",
+                stageLabel = SaiyanStage.SSJ1.label,
                 progressToNext = progress
             )
         }
@@ -260,8 +264,8 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
 private fun EvolvePage() {
     OnboardingPageScaffold(
         eyebrow = "Step 3 of 4",
-        title = "EVOLVE",
-        body = "Cross each threshold and your Saiyan stage transforms."
+        title = "GET DRAWN IN",
+        body = "Cross each threshold and you reach the next stage."
     ) {
         Column(Modifier.fillMaxWidth()) {
             SaiyanStage.entries.forEach { stage ->

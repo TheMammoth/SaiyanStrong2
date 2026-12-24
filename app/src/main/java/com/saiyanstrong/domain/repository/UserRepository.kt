@@ -41,6 +41,8 @@ interface UserRepository {
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
     fun getPostVideoOptions(): Flow<com.saiyanstrong.domain.model.PostVideoOptions>
     suspend fun setPostVideoOptions(options: com.saiyanstrong.domain.model.PostVideoOptions)
+    fun getAppearance(): Flow<com.saiyanstrong.domain.model.Appearance>
+    suspend fun setAppearance(appearance: com.saiyanstrong.domain.model.Appearance)
     suspend fun setLifterFacesRight(facesRight: Boolean)
 
     fun getOnboardingComplete(): Flow<Boolean>

@@ -1,19 +1,16 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import androidx.compose.ui.graphics.toArgb
 import com.saiyanstrong.domain.model.RepMetrics
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
-import com.saiyanstrong.presentation.theme.KiGold
-import com.saiyanstrong.presentation.theme.ScouterGreen
 import kotlin.math.abs
 
 /** Share of the rep's peak speed → colour. Each step also gets brighter, so it reads without red/green vision. */
 private val RAMP = listOf(
-    0.20 to Danger.toArgb(),
-    0.45 to GiOrange.toArgb(),
-    0.70 to KiGold.toArgb(),
-    0.95 to ScouterGreen.toArgb(),
+    0.20 to VideoColors.Red.toArgb(),
+    0.45 to VideoColors.Orange.toArgb(),
+    0.70 to VideoColors.Gold.toArgb(),
+    0.95 to VideoColors.Green.toArgb(),
 )
 
 /**

@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import androidx.compose.foundation.BorderStroke
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,10 +55,8 @@ import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.missingSetsNote
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ButtonShape
 import com.saiyanstrong.presentation.theme.GiOrange
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -187,7 +187,7 @@ internal fun ActiveWorkoutContent(
         containerColor = Void,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
-                Snackbar(snackbarData = data, containerColor = ArmorRaised, contentColor = TextHigh, actionColor = LocalSaiyanAccent.current)
+                Snackbar(snackbarData = data, containerColor = LocalManga.current.ink, contentColor = LocalManga.current.onInk, actionColor = LocalManga.current.onInk)
             }
         }
     ) { padding ->
@@ -202,14 +202,15 @@ internal fun ActiveWorkoutContent(
                     Icon(Icons.Default.ExpandMore, contentDescription = "Minimise", tint = TextHigh, modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                Text(elapsed, style = SaiyanType.Number, color = TextHigh)
+                Text(elapsed, style = SaiyanType.MovingNumber, color = TextHigh)
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = onFinishWorkout,
                     shape = ButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = GiOrange, contentColor = Void),
+                    colors = ButtonDefaults.buttonColors(containerColor = GiOrange, contentColor = LocalManga.current.onRed),
+                    border = BorderStroke(3.dp, TextHigh),
                     contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                    modifier = Modifier.padding(end = 8.dp).height(48.dp)
                 ) { Text("Finish", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold)) }
             }
 
@@ -313,7 +314,7 @@ private fun timeOfDayWorkoutTitle(): String {
 
 // ── Previews ─────────────────────────────────────────────────────────────────
 
-@Preview(showBackground = true, backgroundColor = 0xFF14080B)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
 @Composable
 internal fun ActiveWorkoutEmptyPreview() {
     SaiyanTheme {
@@ -327,7 +328,7 @@ internal fun ActiveWorkoutEmptyPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF14080B)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
 @Composable
 internal fun ActiveWorkoutWithSetsPreview() {
     val ex = Exercise(1, "Deadlift (Barbell)", ExerciseCategory.HINGE, listOf(MuscleGroup.ERECTOR_SPINAE), emptyList(), "", "")

@@ -1,12 +1,13 @@
 package com.saiyanstrong.domain.model
 
+/** Only the labels are shown. The enum names stay: backups and milestones store them. */
 enum class SaiyanStage(val label: String, val threshold: Int) {
-    BASE("Base Saiyan",       0),
-    SSJ1("Super Saiyan",      20_000),
-    SSJ2("Super Saiyan 2",    50_000),
-    SSJ3("Super Saiyan 3",    120_000),
-    SSJ_GOD("Saiyan God",     300_000),
-    ULTRA("Ultra Instinct",   750_000)
+    BASE("Sketch",      0),
+    SSJ1("Ink",         20_000),
+    SSJ2("Tone",        50_000),
+    SSJ3("Impact",      120_000),
+    SSJ_GOD("Red print",   300_000),
+    ULTRA("Full colour", 750_000)
 }
 
 data class PowerLevel(

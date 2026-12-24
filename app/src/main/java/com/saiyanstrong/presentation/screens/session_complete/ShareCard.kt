@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.presentation.theme.VideoColors
+import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +33,6 @@ import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.presentation.components.ScouterGauge
-import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
@@ -43,13 +44,6 @@ import java.util.Date
 
 const val SHARE_CARD_WIDTH_PX = 1080
 const val SHARE_CARD_HEIGHT_PX = 1350
-
-private fun SaiyanStage.glowColor(): Color = when (this) {
-    SaiyanStage.BASE -> Color.White
-    SaiyanStage.SSJ1, SaiyanStage.SSJ2, SaiyanStage.SSJ3 -> PowerAmber
-    SaiyanStage.SSJ_GOD -> DangerRed
-    SaiyanStage.ULTRA -> NeonGreen
-}
 
 private data class TopLift(val name: String, val bestKg: Double, val bestReps: Int)
 
@@ -69,16 +63,19 @@ private fun topLiftsByVolume(exerciseLogs: List<ExerciseLog>): List<TopLift> =
  * regardless of the device's actual screen density).
  */
 @Composable
-fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?) {
+fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?) = AlwaysNight { ShareCardNight(session, powerLevel) }
+
+@Composable
+private fun ShareCardNight(session: WorkoutSession, powerLevel: PowerLevel?) {
     val topLifts = topLiftsByVolume(session.exerciseLogs)
-    val glowColor = powerLevel?.stage?.glowColor() ?: NeonGreen
+    val glowColor = VideoColors.accentFor(powerLevel?.stage ?: SaiyanStage.BASE)
 
     Box(
         Modifier
             .fillMaxSize()
             .background(MatteBlack)
     ) {
-        // Subtle background scouter-gauge accent, bleeding off the top-right corner
+        // Subtle background gauge, bleeding off the top-right corner
         ScouterGauge(
             powerCurrent = powerLevel?.current ?: 0,
             stageLabel = "",

@@ -1,23 +1,40 @@
 package com.saiyanstrong.presentation.theme
 
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** Cards: top-right and bottom-left corners clipped, like an armor plate or a scouter lens. */
-val ArmorShape = CutCornerShape(topStart = 0.dp, topEnd = 14.dp, bottomEnd = 0.dp, bottomStart = 14.dp)
-/** Smaller armor cut for tiles inside a card. */
-val ArmorShapeSmall = CutCornerShape(topStart = 0.dp, topEnd = 8.dp, bottomEnd = 0.dp, bottomStart = 8.dp)
-/** Buttons. */
-val ButtonShape = RoundedCornerShape(10.dp)
-/** Chips, inputs, small tags. */
-val ChipShape = RoundedCornerShape(8.dp)
+/** Manga panels have straight corners. */
+private val Square = RoundedCornerShape(0.dp)
+val ArmorShape = Square
+val ArmorShapeSmall = Square
+val ButtonShape = Square
+val ChipShape = Square
 
-val SaiyanShapes = Shapes(
-    extraSmall = ChipShape,
-    small = ChipShape,
-    medium = ArmorShapeSmall,
-    large = ArmorShape,
-    extraLarge = RoundedCornerShape(20.dp),
-)
+/** Which end of a panel's top edge is higher. */
+enum class Slant { RIGHT, LEFT, NONE }
+
+/** The top edge drops this much, whatever the height of the panel. The content starts below it. */
+val SlantDrop = 10.dp
+
+/** A panel with a slanted top edge. Sides and bottom stay straight. */
+data class SlantShape(val slant: Slant) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val drop = with(density) { SlantDrop.toPx() }.coerceAtMost(size.height)
+        return Outline.Generic(Path().apply {
+            moveTo(0f, if (slant == Slant.RIGHT) drop else 0f)
+            lineTo(size.width, if (slant == Slant.LEFT) drop else 0f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        })
+    }
+}
+
+val SaiyanShapes = Shapes(extraSmall = Square, small = Square, medium = Square, large = Square, extraLarge = Square)

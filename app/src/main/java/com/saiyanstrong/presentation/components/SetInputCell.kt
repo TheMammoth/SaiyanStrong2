@@ -22,24 +22,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.ui.draw.clip
 
-/** Inline BasicTextField for KG/REPS cells — select-all on focus, stage-accent focus border. */
+/** Inline BasicTextField for KG/REPS cells — select-all on focus, red focus border. */
 @Composable
 fun SetCell(
     value: TextFieldValue,
@@ -56,7 +50,7 @@ fun SetCell(
     val latestValue by rememberUpdatedState(value)
     val latestOnChange by rememberUpdatedState(onValueChange)
     val latestOnFocusChanged by rememberUpdatedState(onFocusChanged)
-    val accent = LocalSaiyanAccent.current
+    val colors = LocalManga.current
 
     // Select all text the moment the field gains focus so first keystroke replaces it
     LaunchedEffect(focused) {
@@ -72,10 +66,10 @@ fun SetCell(
         onValueChange = onValueChange,
         modifier = modifier
             .focusRequester(focusRequester)
-            .border(1.dp, if (focused) accent else Hairline, ChipShape)
-            .background(if (focused) accent.copy(alpha = 0.10f) else Color.Transparent, ChipShape)
+            .background(colors.panel)
+            .border(if (focused) 3.dp else 2.dp, if (focused) colors.redText else colors.ink)
             .padding(horizontal = 6.dp, vertical = 8.dp),
-        textStyle = SaiyanType.Number.copy(color = TextHigh, fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center),
+        textStyle = SaiyanType.MovingNumber.copy(color = colors.ink, fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(
@@ -84,7 +78,7 @@ fun SetCell(
             onGo = { onImeAction() }
         ),
         interactionSource = source,
-        cursorBrush = SolidColor(accent)
+        cursorBrush = SolidColor(colors.redText)
     )
 }
 
@@ -96,19 +90,18 @@ fun StepperRow(stepLabel: String, onStep: (Int) -> Unit) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val accent = LocalSaiyanAccent.current
+        val colors = LocalManga.current
         listOf(-1 to "−$stepLabel", 1 to "+$stepLabel").forEach { (direction, label) ->
             Text(
                 label,
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = accent,
+                style = SaiyanType.Heading,
+                color = colors.ink,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .clip(ChipShape)
-                    .background(accent.copy(alpha = 0.12f))
-                    .border(1.dp, accent.copy(alpha = 0.4f), ChipShape)
+                    .background(colors.panel)
+                    .border(2.dp, colors.ink)
                     .clickable { onStep(direction) }
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .padding(horizontal = 18.dp, vertical = 13.dp)
             )
         }
     }

@@ -1,18 +1,29 @@
 package com.saiyanstrong.presentation.components
 
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
-import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
 
-/** Destructive-action confirmation in the app's dark industrial style. */
+/** A question before something happens. Deleting is never a red button: Cancel is the solid one. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -21,25 +32,31 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Destructive actions read red; anything else (Upgrade, Restore…) uses the action orange.
-    val label = confirmLabel.lowercase().replaceFirstChar { it.uppercase() }
+    val colors = LocalManga.current
+    val label = confirmLabel.sentenceCase()
     val destructive = label.startsWith("Delete") || label.startsWith("Remove") || label.startsWith("Discard")
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Armor,
-        titleContentColor = TextHigh,
-        textContentColor = TextMuted,
-        title = { Text(title.uppercase(), style = SaiyanType.Title) },
-        text = { Text(message, style = SaiyanType.Body) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(); onDismiss() }) {
-                Text(label, style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = if (destructive) Danger else GiOrange)
+    val confirm = { onConfirm(); onDismiss() }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().background(colors.panel).border(4.dp, colors.ink).padding(18.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Text(if (title == title.uppercase()) title.sentenceCase() else title, style = SaiyanType.Title, color = colors.ink)
+                Text(message, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 8.dp))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", style = SaiyanType.Body, color = TextHigh)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.weight(1f).heightIn(min = 48.dp)
+                        .background(if (destructive) colors.ink else colors.panel).border(3.dp, colors.ink)
+                        .clickable(role = Role.Button, onClick = onDismiss).padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text("Cancel", style = SaiyanType.Heading, color = if (destructive) colors.onInk else colors.ink) }
+                if (destructive) DeleteButton(label, confirm, Modifier.weight(1f))
+                else SaiyanButton(confirm, Modifier.weight(1f)) { Text(label, textAlign = TextAlign.Center) }
             }
         }
-    )
+    }
 }
+
+private fun String.sentenceCase() = lowercase().replaceFirstChar { it.uppercase() }

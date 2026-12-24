@@ -10,7 +10,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Hairline
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -25,15 +25,16 @@ fun ArmorTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true
 ) {
-    val accent = LocalSaiyanAccent.current
+    // Focus is a red outline.
+    val focus = LocalManga.current.redText
     OutlinedTextField(
         value = value, onValueChange = onValueChange, singleLine = singleLine, textStyle = SaiyanType.Body, shape = ChipShape,
         label = { Text(label, style = SaiyanType.Small) },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = accent, unfocusedBorderColor = Hairline, focusedTextColor = TextHigh, unfocusedTextColor = TextHigh,
-            focusedContainerColor = ArmorRaised, unfocusedContainerColor = ArmorRaised, cursorColor = accent,
-            focusedLabelColor = accent, unfocusedLabelColor = TextMuted
+            focusedBorderColor = focus, unfocusedBorderColor = Hairline, focusedTextColor = TextHigh, unfocusedTextColor = TextHigh,
+            focusedContainerColor = ArmorRaised, unfocusedContainerColor = ArmorRaised, cursorColor = focus,
+            focusedLabelColor = focus, unfocusedLabelColor = TextMuted
         ),
         modifier = modifier
     )

@@ -306,7 +306,7 @@ private fun HeightField(label: String, value: String, imeAction: ImeAction, modi
         singleLine = true,
         label = { Text(label, style = SaiyanType.Small) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
-        textStyle = SaiyanType.Number,
+        textStyle = SaiyanType.MovingNumber,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = accent,
             unfocusedBorderColor = Hairline,

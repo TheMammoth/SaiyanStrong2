@@ -33,7 +33,7 @@ import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -106,18 +106,18 @@ private fun StylePickerSheet(currentId: Long?, styles: List<LiftStyle>, onSelect
 
 @Composable
 private fun StyleOption(name: String, detail: String?, selected: Boolean, onClick: () -> Unit) {
-    val accent = LocalSaiyanAccent.current
+    val colors = LocalManga.current
     Column(
         Modifier.fillMaxWidth().clip(ChipShape)
-            .background(if (selected) accent.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (selected) colors.ink else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
         Text(
             name, style = SaiyanType.Body.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
-            color = if (selected) accent else TextHigh
+            color = if (selected) colors.onInk else colors.ink
         )
-        detail?.let { Text(it, style = SaiyanType.Small, color = TextMuted) }
+        detail?.let { Text(it, style = SaiyanType.Small, color = if (selected) colors.onInk else colors.muted) }
     }
 }
 

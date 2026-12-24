@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.home
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +52,6 @@ import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.accentFor
 import com.saiyanstrong.util.WeightFormatter
 
 // ── Power Level info sheet ──────────────────────────────────────────────────
@@ -66,7 +66,7 @@ internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, 
             Text(
                 "Every set you log adds to your Power Level. Heavier weight and more reps earn more, and " +
                     "heavy low-rep sets score a bigger multiplier than light high-rep ones. Cross a " +
-                    "threshold below and your Saiyan stage evolves, and the app's colour changes with it.",
+                    "threshold below and you reach the next stage.",
                 style = SaiyanType.Body, color = TextMuted
             )
             Spacer(Modifier.height(18.dp))
@@ -74,13 +74,13 @@ internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, 
             Spacer(Modifier.height(6.dp))
             SaiyanStage.entries.forEach { stage ->
                 val isCurrent = stage == currentStage
-                val stageColor = accentFor(stage)
+                val stageColor = if (isCurrent) LocalManga.current.onInk else TextHigh
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 3.dp)
                         .clip(ChipShape)
-                        .background(if (isCurrent) stageColor.copy(alpha = 0.14f) else Color.Transparent)
+                        .background(if (isCurrent) TextHigh else Color.Transparent)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -89,10 +89,10 @@ internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, 
                     Text(
                         stage.label + if (isCurrent) " (you)" else "",
                         style = SaiyanType.Body.copy(fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal),
-                        color = if (isCurrent) stageColor else TextHigh,
+                        color = stageColor,
                         modifier = Modifier.weight(1f)
                     )
-                    Text("%,d".format(stage.threshold), style = SaiyanType.Small, color = TextMuted)
+                    Text("%,d".format(stage.threshold), style = SaiyanType.Small, color = if (isCurrent) stageColor else TextMuted)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -143,7 +143,7 @@ internal fun BodyWeightSheet(logs: List<BodyWeightLog>, onLog: (Double) -> Unit,
                     value = input,
                     onValueChange = { input = it },
                     singleLine = true,
-                    textStyle = SaiyanType.Number.copy(color = TextHigh),
+                    textStyle = SaiyanType.MovingNumber.copy(color = TextHigh),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                     cursorBrush = SolidColor(accent),
@@ -183,18 +183,18 @@ internal fun UpdateBanner(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = GiOrange, modifier = Modifier.size(20.dp))
+        Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = TextHigh, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text("Update available", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = TextHigh)
             Text(tagName, style = SaiyanType.Small, color = TextMuted)
         }
         when (downloadState) {
             is UpdateDownloadState.Downloading -> {
-                Text("${downloadState.percent}%", style = SaiyanType.Small, color = GiOrange)
+                Text("${downloadState.percent}%", style = SaiyanType.Small, color = TextHigh)
                 CircularProgressIndicator(Modifier.size(20.dp).padding(end = 8.dp), color = GiOrange, strokeWidth = 2.dp)
             }
             else -> {
-                TextButton(onClick = onDownload) { Text("Update", style = SaiyanType.Body, color = GiOrange) }
+                TextButton(onClick = onDownload) { Text("Update", style = SaiyanType.Body, color = TextHigh) }
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = TextMuted) }
             }
         }

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.res.Configuration
@@ -83,8 +84,8 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /** Clip A's colour (green ki) and clip B's (amber). */
-private val ColorA = NeonGreen
-private val ColorB = PowerAmber
+private val ColorA = VideoColors.Gold
+private val ColorB = VideoColors.Orange
 
 /**
  * Two players on one clock: A drives, B follows on the shared lift-off-aligned timeline (re-synced
@@ -334,7 +335,7 @@ private fun DuoPlayerView(
                 }
                 segments.lastOrNull()?.let { last ->
                     val dot = screen(last.x1, last.y1)
-                    drawCircle(TextHigh, radius = 5.dp.toPx(), center = dot)
+                    drawCircle(VideoColors.Light, radius = 5.dp.toPx(), center = dot)
                     drawCircle(color, radius = 3.5.dp.toPx(), center = dot)
                 }
             }

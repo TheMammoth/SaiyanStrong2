@@ -22,7 +22,6 @@ import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.presentation.screens.workout.fmtKg
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -61,7 +60,7 @@ internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit)
             text = { ArmorTextField(text, { text = it }, "kg", Modifier.fillMaxWidth(), KeyboardType.Decimal) },
             confirmButton = {
                 TextButton(enabled = typedKg != null, onClick = { onSetFixedMax(typedKg); showDialog = false }) {
-                    Text("Save", style = SaiyanType.Body, color = if (typedKg != null) GiOrange else TextMuted)
+                    Text("Save", style = SaiyanType.Body, color = if (typedKg != null) TextHigh else TextMuted)
                 }
             },
             dismissButton = {

@@ -41,7 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -144,9 +143,9 @@ private fun MilestoneList(state: RecapsUiState) {
                 Modifier.fillMaxWidth().background(Armor, ArmorShapeSmall).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (done) "★" else "☆", color = if (done) PowerAmber else Color.Gray, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
+                Text(if (done) "★" else "☆", color = if (done) PowerAmber else TextMuted, fontSize = 16.sp, modifier = Modifier.padding(end = 10.dp))
                 Text(m.def.title, color = if (done) TextHigh else TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(m.firstReachedMs?.let { shortDate(it) } ?: "locked", color = if (done) NeonGreen else Color.Gray, fontSize = 13.sp)
+                Text(m.firstReachedMs?.let { shortDate(it) } ?: "locked", color = if (done) NeonGreen else TextMuted, fontSize = 13.sp)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.components.SoundWordFlash
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,6 @@ import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ArmorShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -112,6 +112,8 @@ internal fun ExerciseLogCard(
     var showRemoveConfirm by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
     var showRestDialog by remember { mutableStateOf(false) }
+    // The set just logged here (its place in the list), for the sound word over its row.
+    var justLoggedIndex by remember { mutableStateOf<Int?>(null) }
 
     val accent = LocalSaiyanAccent.current
     Column(
@@ -119,7 +121,7 @@ internal fun ExerciseLogCard(
             .clip(ArmorShape)
             .background(Armor)
             .supersetBar(isInSuperset)
-            .border(1.dp, if (pendingCount > 0) accent.copy(alpha = 0.55f) else Hairline, ArmorShape)
+            .border(3.dp, Hairline)
     ) {
         // Exercise header
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
@@ -140,7 +142,7 @@ internal fun ExerciseLogCard(
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = ArmorRaised) {
                     DropdownMenuItem(
                         text = { Text("Rest timer ($restLabel)", style = SaiyanType.Body) },
-                        leadingIcon = { Icon(Icons.Default.Timer, null, tint = GiOrange, modifier = Modifier.size(20.dp)) },
+                        leadingIcon = { Icon(Icons.Default.Timer, null, tint = TextHigh, modifier = Modifier.size(20.dp)) },
                         onClick = { showMenu = false; showRestDialog = true }
                     )
                     if (exerciseLog.sets.isNotEmpty()) {
@@ -203,20 +205,29 @@ internal fun ExerciseLogCard(
 
         // Completed sets
         exerciseLog.sets.forEachIndexed { idx, set ->
-            key(set.timestampMs) { CompletedSetRow(
-                set = set, setIndex = idx,
-                previousSet = previousSets.getOrNull(idx),
-                stepKg = stepKg,
-                onEdit = { kg, reps, rpe, fail -> onEditSet(idx, kg, reps, rpe, fail) },
-                onDelete = { onDeleteSet(idx) },
-                analysis = set.analysisId?.let { analysisSummaries[it] },
-                onOpenAnalysis = onOpenAnalysis,
-                onSetType = { type -> onSetType(idx, type) },
-                work = workFor(set),
-                styles = styles,
-                onSetStyle = { styleId -> onSetStyle(idx, styleId) },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
-            ) }
+            key(set.timestampMs) {
+                Box {
+                    CompletedSetRow(
+                        set = set, setIndex = idx,
+                        previousSet = previousSets.getOrNull(idx),
+                        stepKg = stepKg,
+                        onEdit = { kg, reps, rpe, fail -> onEditSet(idx, kg, reps, rpe, fail) },
+                        onDelete = { onDeleteSet(idx) },
+                        analysis = set.analysisId?.let { analysisSummaries[it] },
+                        onOpenAnalysis = onOpenAnalysis,
+                        onSetType = { type -> onSetType(idx, type) },
+                        work = workFor(set),
+                        styles = styles,
+                        onSetStyle = { styleId -> onSetStyle(idx, styleId) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
+                    )
+                    SoundWordFlash(
+                        "ドン", show = justLoggedIndex == idx,
+                        big = previousSets.getOrNull(idx)?.let { set.weightKg > it.weightKg } == true,
+                        onDone = { justLoggedIndex = null }, modifier = Modifier.matchParentSize()
+                    )
+                }
+            }
             when {
                 idx < exerciseLog.sets.size - 1 -> RestLabel(restLabel)
                 restTimerSecondsRemaining != null ->
@@ -245,7 +256,10 @@ internal fun ExerciseLogCard(
                     initialSetType = planned?.target?.setType ?: SetType.WORK,
                     targetLabel = planned?.targetLabel(),
                     stepKg = stepKg,
-                    onLogSet = { kg, reps, rpe, fail, type -> onLogSet(kg, reps, rpe, fail, type, planned?.key) },
+                    onLogSet = { kg, reps, rpe, fail, type ->
+                        justLoggedIndex = exerciseLog.sets.size
+                        onLogSet(kg, reps, rpe, fail, type, planned?.key)
+                    },
                     onRemove = { onRemovePendingSet(planned?.key) },
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
                 )

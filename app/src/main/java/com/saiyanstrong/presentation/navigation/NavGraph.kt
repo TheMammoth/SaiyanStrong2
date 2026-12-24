@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.navigation
 
+import com.saiyanstrong.presentation.theme.SystemBars
+import com.saiyanstrong.presentation.theme.MangaNight
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -72,7 +76,12 @@ fun NavGraph() {
             !currentRoute.startsWith("biomechanics_custom") &&
             !currentRoute.startsWith("recap")
 
+    // The video screens are always dark, whatever the setting.
+    val isNight = LocalManga.current.isNight || currentRoute.startsWith("bar_path_capture") || currentRoute == Screen.DuoCompare.route
+    SystemBars(night = isNight, darkNavigationBar = isNight || showBottomBar)
+
     Scaffold(
+        containerColor = if (isNight) MangaNight.paper else LocalManga.current.paper,
         bottomBar = {
             if (showBottomBar) {
                 SaiyanBottomBar(currentRoute = currentRoute) { tab ->
@@ -243,20 +252,22 @@ fun NavGraph() {
             ) {
                 // The active workout (when it opened this) reads these from its own saved state.
                 val workoutState = navController.previousBackStackEntry?.savedStateHandle
-                BarPathCaptureScreen(
-                    onDone = { navController.popBackStack() },
-                    onOpenDuo = { analysisB, repA, repB ->
-                        navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB))
-                    },
-                    onWorkoutLink = { link ->
-                        workoutState?.set(
-                            BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
-                        )
-                    },
-                    onWorkoutRepsUpdate = { update ->
-                        workoutState?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
-                    }
-                )
+                AlwaysNight {
+                    BarPathCaptureScreen(
+                        onDone = { navController.popBackStack() },
+                        onOpenDuo = { analysisB, repA, repB ->
+                            navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB))
+                        },
+                        onWorkoutLink = { link ->
+                            workoutState?.set(
+                                BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
+                            )
+                        },
+                        onWorkoutRepsUpdate = { update ->
+                            workoutState?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
+                        }
+                    )
+                }
             }
 
             composable(
@@ -286,7 +297,7 @@ fun NavGraph() {
                     navArgument("repB") { type = NavType.IntType }
                 )
             ) {
-                DuoCompareScreen(onBack = { navController.popBackStack() })
+                AlwaysNight { DuoCompareScreen(onBack = { navController.popBackStack() }) }
             }
 
             composable(Screen.History.route) {

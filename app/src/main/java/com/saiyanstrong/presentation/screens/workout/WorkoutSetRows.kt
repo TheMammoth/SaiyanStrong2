@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -59,13 +60,11 @@ import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 
 // ── Completed set row ─────────────────────────────────────────────────────────
 
@@ -150,9 +149,9 @@ internal fun CompletedSetRow(
                     modifier = Modifier.weight(0.8f)
                 )
                 Box(
-                    Modifier.width(44.dp).height(36.dp).clip(ChipShape).background(accent),
+                    Modifier.width(44.dp).height(36.dp).clip(ChipShape).background(LocalManga.current.red),
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Default.Check, contentDescription = "Logged", tint = Void, modifier = Modifier.size(20.dp)) }
+                ) { Icon(Icons.Default.Check, contentDescription = "Logged", tint = LocalManga.current.onRed, modifier = Modifier.size(20.dp)) }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -328,9 +327,9 @@ internal fun SwipeToDeleteRow(onDelete: () -> Unit, modifier: Modifier = Modifie
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             Box(
-                Modifier.fillMaxSize().clip(ChipShape).background(Danger).padding(end = 16.dp),
+                Modifier.fillMaxSize().clip(ChipShape).background(LocalManga.current.ink).padding(end = 16.dp),
                 contentAlignment = Alignment.CenterEnd
-            ) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Void) }
+            ) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = LocalManga.current.onInk) }
         }
     ) { content() }
 }
@@ -354,7 +353,7 @@ private fun SetNumberCell(
     val accent = LocalSaiyanAccent.current
     val (label, color) = when {
         isFailure -> "F" to Danger
-        setType == SetType.WARMUP -> "W" to GiOrange
+        setType == SetType.WARMUP -> "W" to TextHigh
         setType == SetType.DROP -> "D" to accent
         else -> "$setNumber" to if (logged) TextHigh else TextMuted
     }

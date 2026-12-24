@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.LocalVideoAccent
+import com.saiyanstrong.presentation.theme.VideoColors
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -8,7 +10,6 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -19,11 +20,6 @@ import com.saiyanstrong.R
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.util.ConfidenceLevel
-import com.saiyanstrong.presentation.theme.KiGold
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.Void
 import kotlin.math.ceil
 
 /** Everything drawn over an analysed video, apart from the time. */
@@ -59,7 +55,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.text; fontFeatureSettings = "tnum" }
-    private val prText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.display; color = Void.toArgb() }
+    private val prText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.display; color = VideoColors.Dark.toArgb() }
     private var labelLayout: StaticLayout? = null
     private var labelKey: Pair<Int, Float>? = null
 
@@ -109,7 +105,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             canvas.drawLine(x(seg.x0), y(seg.y0), x(seg.x1), y(seg.y1), line)
         }
         segments.lastOrNull()?.let { last ->
-            fill.color = TextHigh.toArgb()
+            fill.color = VideoColors.Light.toArgb()
             canvas.drawCircle(x(last.x1), y(last.y1), 5f * unit, fill)
             fill.color = scene.liftArgb
             canvas.drawCircle(x(last.x1), y(last.y1), 3.5f * unit, fill)
@@ -146,7 +142,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             val width = (0 until layout.lineCount).maxOf { layout.getLineWidth(it) } + 2 * padX
             fill.color = LABEL_ARGB
             canvas.drawRoundRect(x, top, x + width, top + labelHeight, 6f * unit, 6f * unit, fill)
-            text.color = TextHigh.toArgb()
+            text.color = VideoColors.Light.toArgb()
             canvas.save()
             canvas.translate(x + padX, top + padY)
             layout.draw(canvas)
@@ -155,7 +151,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         }
         if (scene.isPr) {
             val top = place.top + (rowHeight - prHeight) / 2f
-            fill.color = KiGold.toArgb()
+            fill.color = VideoColors.Gold.toArgb()
             canvas.drawRoundRect(x, top, x + prWidth, top + prHeight, 8f * unit, 8f * unit, fill)
             canvas.drawText(PR_TEXT, x + 10f * unit, baseline(prText, top, prHeight), prText)
         }
@@ -188,7 +184,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         val left = if (scene.numbersOnLeft) place.left else place.left + place.width - width
         fill.color = BOX_ARGB
         canvas.drawRoundRect(left, top, left + width, top + height, 6f * unit, 6f * unit, fill)
-        text.color = TextHigh.toArgb()
+        text.color = VideoColors.Light.toArgb()
         var y = top + padY
         lines.forEach { (name, value) ->
             canvas.drawText(name, left + padX, baseline(text, y, lineHeight), text)
@@ -196,7 +192,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             y += lineHeight
         }
         if (estimated) {
-            text.color = PowerAmber.toArgb()
+            text.color = VideoColors.Orange.toArgb()
             canvas.drawText("est.", left + padX, baseline(text, y, lineHeight), text)
         }
     }
@@ -208,9 +204,9 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         const val DESIGN_WIDTH = 390f
         const val TEXT_SIZE = 13f
         const val PR_TEXT = "PR!"
-        val EDGE_ARGB = MatteBlack.copy(alpha = 0.7f).toArgb()
-        val LABEL_ARGB = MatteBlack.copy(alpha = 0.6f).toArgb()
-        val BOX_ARGB = MatteBlack.copy(alpha = 0.75f).toArgb()
+        val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
+        val LABEL_ARGB = VideoColors.Dark.copy(alpha = 0.6f).toArgb()
+        val BOX_ARGB = VideoColors.Dark.copy(alpha = 0.75f).toArgb()
     }
 }
 
@@ -243,7 +239,7 @@ internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<R
         level = uiState.confidence?.level ?: ConfidenceLevel.GREEN, colorBySpeed = uiState.pathColorBySpeed,
         showNumbers = showNumbers, numbersOnLeft = numbersOnLeft,
         label = uiState.resultLabel.takeIf { showLabel }, isPr = uiState.isPr && showLabel,
-        liftArgb = MaterialTheme.colorScheme.primary.toArgb(), loweringArgb = MaterialTheme.colorScheme.secondary.toArgb()
+        liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb()
     )
     return remember(scene, fonts) { OverlayPainter(scene, fonts) }
 }

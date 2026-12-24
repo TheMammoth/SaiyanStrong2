@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.settings
 
+import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.domain.model.MvtSetting
 import com.saiyanstrong.domain.util.MvtLift
 import kotlin.math.roundToInt
@@ -212,6 +213,13 @@ class SettingsViewModel @Inject constructor(
 
     fun onToggleRecapNotifications(on: Boolean) {
         viewModelScope.launch { userRepository.setRecapNotifications(on) }
+    }
+
+    val appearance: StateFlow<Appearance> = userRepository.getAppearance()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Appearance())
+
+    fun onChangeAppearance(appearance: Appearance) {
+        viewModelScope.launch { userRepository.setAppearance(appearance) }
     }
 
     fun onToggleRestTimerSounds(enabled: Boolean) {

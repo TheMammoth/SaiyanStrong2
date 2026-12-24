@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.components.ArmorTextField
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -35,7 +34,7 @@ internal fun ExerciseNoteDialog(exerciseName: String, note: String, onSave: (Str
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(text); onDismiss() }) { Text("Save", style = SaiyanType.Body, color = GiOrange) }
+            TextButton(onClick = { onSave(text); onDismiss() }) { Text("Save", style = SaiyanType.Body, color = TextHigh) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", style = SaiyanType.Body, color = TextMuted) }

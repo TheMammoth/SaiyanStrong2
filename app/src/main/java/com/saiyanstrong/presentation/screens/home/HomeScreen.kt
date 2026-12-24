@@ -250,7 +250,7 @@ internal fun HomeContent(
                 )
             }
 
-            // ── Hero: Power Level in its ki aura ───────────────────────────
+            // ── Hero: Power Level ──────────────────────────────────────
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -357,7 +357,7 @@ internal fun HomeContent(
                         "Version ${BuildConfig.VERSION_NAME}: $updateStatus. Tap to check again."
                     else "Version ${BuildConfig.VERSION_NAME}",
                     style = SaiyanType.Small,
-                    color = TextMuted.copy(alpha = 0.7f),
+                    color = TextMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -370,7 +370,7 @@ internal fun HomeContent(
     }
 }
 
-/** "64% of the way to Super Saiyan 2 (50,000)", or the top-stage line. */
+/** "64% of the way to Tone (50,000)", or the top-stage line. */
 private fun nextStageLine(powerLevel: PowerLevel?): String {
     powerLevel ?: return ""
     val next = SaiyanStage.entries.firstOrNull { it.threshold > powerLevel.current }
@@ -468,7 +468,7 @@ private fun HeatStrip(heat: List<Int>, modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF14080B)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
 @Composable
 internal fun HomeContentPreview() {
     SaiyanTheme(stage = SaiyanStage.SSJ1) {

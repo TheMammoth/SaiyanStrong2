@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,11 +30,9 @@ import androidx.compose.ui.unit.sp
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ButtonShape
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 
 // ── Rest timer bar ────────────────────────────────────────────────────────────
 
@@ -43,34 +43,36 @@ internal fun RestTimerBar(
     onSkipRest: () -> Unit,
     onAdjust: (Int) -> Unit,
     modifier: Modifier = Modifier
-) {
+) = AlwaysNight {
+    val colors = LocalManga.current
     val fraction = secondsRemaining.toFloat() / totalSeconds.coerceAtLeast(1)
-    Column(modifier.fillMaxWidth()) {
+    // Always dark, in both editions.
+    Column(modifier.fillMaxWidth().background(colors.paper).border(3.dp, colors.ink).padding(6.dp)) {
         // Slim draining bar with the countdown centered on top (Strong-style)
         Box(
             Modifier.fillMaxWidth().height(40.dp)
                 .clip(ButtonShape)
                 .background(ArmorRaised)
-                .border(1.dp, GiOrange.copy(alpha = 0.6f), ButtonShape)
+                .border(2.dp, colors.ink)
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .background(GiOrange)
+                    .background(colors.red)
             )
             Text(
                 "Rest ${formatElapsed(secondsRemaining)}",
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = if (fraction > 0.45f) Void else GiOrange,
+                style = SaiyanType.MovingNumber.copy(fontSize = 17.sp),
+                color = colors.onRed,
                 modifier = Modifier.align(Alignment.Center)
             )
         }
         Row(Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onAdjust(-30) }) { Text("−30 s", style = SaiyanType.Body, color = GiOrange) }
-            TextButton(onClick = { onAdjust(30) })  { Text("+30 s", style = SaiyanType.Body, color = GiOrange) }
-            TextButton(onClick = onSkipRest)        { Text("Skip", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = GiOrange) }
+            TextButton(onClick = { onAdjust(-30) }) { Text("−30 s", style = SaiyanType.Body, color = TextHigh) }
+            TextButton(onClick = { onAdjust(30) })  { Text("+30 s", style = SaiyanType.Body, color = TextHigh) }
+            TextButton(onClick = onSkipRest)        { Text("Skip", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = TextHigh) }
         }
     }
 }
@@ -101,15 +103,15 @@ internal fun RestTimerDialog(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     TextButton(onClick = { seconds = (seconds - 15).coerceAtLeast(10) }) {
-                        Text("−15 s", style = SaiyanType.Body, color = GiOrange)
+                        Text("−15 s", style = SaiyanType.Body, color = TextHigh)
                     }
                     Text(
                         formatRestLabel(seconds),
-                        style = SaiyanType.Number.copy(fontSize = 30.sp), color = TextHigh,
+                        style = SaiyanType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), color = TextHigh,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     TextButton(onClick = { seconds = (seconds + 15).coerceAtMost(600) }) {
-                        Text("+15 s", style = SaiyanType.Body, color = GiOrange)
+                        Text("+15 s", style = SaiyanType.Body, color = TextHigh)
                     }
                 }
                 Text(
@@ -121,7 +123,7 @@ internal fun RestTimerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(seconds); onDismiss() }) {
-                Text("Save", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = GiOrange)
+                Text("Save", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = TextHigh)
             }
         },
         dismissButton = {

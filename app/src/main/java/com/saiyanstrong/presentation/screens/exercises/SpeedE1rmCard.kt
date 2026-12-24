@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.Hairline
@@ -96,6 +97,7 @@ private fun kg(value: Double) = "${value.roundToInt()} kg"
 private fun ProfileChart(points: List<LoadVelocityPoint>, result: ProfileResult, mvtMs: Double, modifier: Modifier) {
     val estimate = result as? ProfileResult.Estimate
     val fit = estimate?.fit ?: (result as? ProfileResult.NoSlope)?.fit
+    val colors = LocalManga.current
     Canvas(modifier) {
         val minX = points.minOf { it.loadKg } * 0.9
         val maxX = max(points.maxOf { it.loadKg }, estimate?.e1rmKg ?: 0.0) * 1.05
@@ -105,17 +107,17 @@ private fun ProfileChart(points: List<LoadVelocityPoint>, result: ProfileResult,
             ((x - minX) / (maxX - minX)).toFloat() * size.width,
             size.height - ((y - minY) / (maxY - minY)).toFloat().coerceIn(0f, 1f) * size.height
         )
-        drawLine(TextHigh.copy(alpha = 0.2f), Offset(0f, size.height), Offset(size.width, size.height))
+        drawLine(colors.ink.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height))
         drawLine(
-            PowerAmber.copy(alpha = 0.7f), pt(minX, mvtMs), pt(maxX, mvtMs), strokeWidth = 1.dp.toPx(),
+            colors.muted, pt(minX, mvtMs), pt(maxX, mvtMs), strokeWidth = 1.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
         )
         fit?.let { f ->
             val x1 = minX
             val x2 = estimate?.e1rmKg?.let { min(it, maxX) } ?: maxX
-            drawLine(NeonGreen, pt(x1, f.intercept + f.slope * x1), pt(x2, f.intercept + f.slope * x2), strokeWidth = 2.dp.toPx())
+            drawLine(colors.ink, pt(x1, f.intercept + f.slope * x1), pt(x2, f.intercept + f.slope * x2), strokeWidth = 2.dp.toPx())
         }
-        points.forEach { drawCircle(TextHigh, radius = 4.dp.toPx(), center = pt(it.loadKg, it.velocityMs)) }
-        estimate?.let { drawCircle(PowerAmber, radius = 5.dp.toPx(), center = pt(it.e1rmKg, mvtMs)) }
+        points.forEach { drawCircle(colors.ink, radius = 4.dp.toPx(), center = pt(it.loadKg, it.velocityMs)) }
+        estimate?.let { drawCircle(colors.redText, radius = 5.dp.toPx(), center = pt(it.e1rmKg, mvtMs)) }
     }
 }

@@ -36,7 +36,6 @@ import com.saiyanstrong.presentation.screens.workout.fmtKg
 import com.saiyanstrong.presentation.screens.workout.formatRestLabel
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -127,11 +126,11 @@ internal fun SetTargetSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val rest = input.restSec
                 TextButton(onClick = { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) - 15).coerceAtLeast(10)) }) {
-                    Text("−15 s", style = SaiyanType.Body, color = GiOrange)
+                    Text("−15 s", style = SaiyanType.Body, color = TextHigh)
                 }
                 Text(rest?.let(::formatRestLabel) ?: "Default", style = SaiyanType.Body, color = TextHigh)
                 TextButton(onClick = { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) + 15).coerceAtMost(600)) }) {
-                    Text("+15 s", style = SaiyanType.Body, color = GiOrange)
+                    Text("+15 s", style = SaiyanType.Body, color = TextHigh)
                 }
                 if (rest != null) {
                     TextButton(onClick = { input = input.copy(restSec = null) }) { Text("Use default", style = SaiyanType.Body, color = TextMuted) }

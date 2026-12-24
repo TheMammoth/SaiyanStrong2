@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.theme.TextMuted
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -146,7 +147,7 @@ fun AnalysisProgressStep(
         livePath.isEmpty() -> "Finding the plate…"
         else -> "Tracking the bar…"
     }
-    val ringColor = if (currentlyLost || lostFrame != null) DangerRed else NeonGreen
+    val ringColor = if (currentlyLost || lostFrame != null) VideoColors.Red else VideoColors.Gold
     val referenceImage = remember(referenceFrame) { referenceFrame?.asImageBitmap() }
     val magnifierImage = remember(magnifier) { magnifier?.crop?.asImageBitmap() }
 
@@ -170,7 +171,7 @@ fun AnalysisProgressStep(
                         moveTo(toScreen(livePath[0]).x, toScreen(livePath[0]).y)
                         for (i in 1 until livePath.size) toScreen(livePath[i]).let { lineTo(it.x, it.y) }
                     }
-                    drawPath(path, PowerAmber, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(path, VideoColors.Orange, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                 }
                 currentPoint?.let { point ->
                     drawMagnifier(toScreen(point), magnifierDiameterPx, magnifierImage, magnifier, ringColor)
@@ -242,7 +243,7 @@ private fun DrawScope.drawMagnifier(
         }
     }
     val dot = if (magnifier != null) Offset(topLeft.x + magnifier.pointFx * diameter, topLeft.y + magnifier.pointFy * diameter) else c
-    drawCircle(PowerAmber, radius = 4.dp.toPx(), center = dot)
+    drawCircle(VideoColors.Orange, radius = 4.dp.toPx(), center = dot)
     drawCircle(ringColor, radius = radius, center = c, style = Stroke(width = 3.dp.toPx()))
 }
 

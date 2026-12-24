@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import com.saiyanstrong.presentation.theme.MangaDay
 import androidx.compose.foundation.layout.width
 import com.saiyanstrong.presentation.components.lastUsedLabel
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -281,7 +282,7 @@ private fun FlipBookImage(imageUrls: List<String>) {
             .fillMaxWidth()
             .aspectRatio(1.5f)
             .clip(ArmorShapeSmall)
-            .background(TextHigh)
+            .background(MangaDay.panel) // the pictures are dark on light, in both editions
             .border(1.dp, Hairline, ArmorShapeSmall)
     ) {
         Crossfade(targetState = frame, animationSpec = tween(350), label = "flipbook") { index ->

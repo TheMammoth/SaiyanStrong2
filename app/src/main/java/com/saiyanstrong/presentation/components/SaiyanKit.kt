@@ -1,6 +1,9 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.BorderStroke
+import com.saiyanstrong.presentation.theme.LocalManga
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,29 +21,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ArmorShape
-import com.saiyanstrong.presentation.theme.ArmorShapeSmall
-import com.saiyanstrong.presentation.theme.ButtonShape
 import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Hairline
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 
 // The shared building blocks every screen is rebuilt from, so spacing, type and shapes match.
 
@@ -51,7 +45,7 @@ object SaiyanSpacing {
     val Section = 24.dp
 }
 
-/** Top of a screen: optional back arrow, the title in the manga face, optional actions on the right. */
+/** Top of a screen: optional back arrow, the title, optional actions on the right. */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -71,10 +65,7 @@ fun ScreenHeader(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextHigh)
             }
         }
-        Text(
-            title.uppercase(), style = SaiyanType.Title, color = TextHigh,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-        )
+        FitText(title.uppercase(), SaiyanType.Display, TextHigh, Modifier.weight(1f).padding(vertical = 8.dp), maxLines = 2)
         actions()
     }
 }
@@ -83,7 +74,7 @@ fun ScreenHeader(
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f))
+        Text(text, style = SaiyanType.Title, color = TextHigh, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
                 action, style = SaiyanType.Small, color = LocalSaiyanAccent.current,
@@ -93,39 +84,21 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
     }
 }
 
-/** The card: an armor plate (cut corners). [highlight] draws a coloured edge for the one card that matters. */
+/** The card: a [MangaPanel]. [highlight] colours the line of the one card that matters. */
 @Composable
 fun ArmorCard(
     modifier: Modifier = Modifier,
     highlight: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(ArmorShape)
-            .background(Armor)
-            .border(1.dp, highlight?.copy(alpha = 0.7f) ?: Hairline, ArmorShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(16.dp),
-        content = content
-    )
-}
+) = MangaPanel(modifier, line = highlight ?: LocalManga.current.ink, onClick = onClick, content = content)
 
-/** The secondary action: outlined in the stage accent. (The main action is [SaiyanButton].) */
+/** The second action. (The main action is [SaiyanButton].) */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val accent = LocalSaiyanAccent.current
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = ButtonShape,
-        border = BorderStroke(1.dp, if (enabled) accent else accent.copy(alpha = 0.3f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = accent, disabledContentColor = TextMuted),
-        modifier = modifier.heightIn(min = 48.dp)
-    ) {
-        Text(text, style = SaiyanType.Body)
+    val colors = LocalManga.current
+    ShadowButton(onClick, fill = colors.panel, onFill = colors.ink, minHeight = 48.dp, modifier = modifier, enabled = enabled) {
+        Text(text, textAlign = TextAlign.Center)
     }
 }
 
@@ -141,36 +114,37 @@ fun StatTile(
 ) {
     Column(
         modifier
-            .clip(ArmorShapeSmall)
+            .fillMaxHeight()
             .background(ArmorRaised)
+            .border(2.dp, LocalManga.current.ink)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(value, style = SaiyanType.Number, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FitText(value, SaiyanType.Number, valueColor)
         Text(label, style = SaiyanType.Small, color = TextMuted, maxLines = 1)
-        if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted.copy(alpha = 0.7f), maxLines = caption.lines().size)
+        if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted, maxLines = caption.lines().size)
     }
 }
 
-/** A row of [StatTile]s with even widths. */
+/** A row of [StatTile]s with even widths, all as high as the highest. */
 @Composable
 fun StatRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-/** A selectable chip (filters, set type, options). */
+/** A selectable chip (filters, set type, options): solid ink when selected. */
 @Composable
 fun SaiyanChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val accent = LocalSaiyanAccent.current
+    val colors = LocalManga.current
     Text(
         text,
         style = SaiyanType.Small,
-        color = if (selected) Void else TextHigh,
+        color = if (selected) colors.onInk else colors.ink,
         modifier = modifier
-            .clip(ChipShape)
-            .background(if (selected) accent else ArmorRaised)
+            .background(if (selected) colors.ink else colors.panel)
+            .border(2.dp, colors.ink)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 9.dp)
     )
 }
 

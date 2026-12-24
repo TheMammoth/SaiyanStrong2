@@ -53,7 +53,6 @@ import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -217,7 +216,7 @@ private fun FilmingHints(modifier: Modifier = Modifier) {
 @Composable
 private fun FilmingHint(text: String, isGood: Boolean) {
     Text(
-        text, color = if (isGood) NeonGreen else PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        text, color = if (isGood) TextHigh else DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.background(MatteBlack.copy(alpha = 0.75f), ChipShape).padding(horizontal = 8.dp, vertical = 4.dp)
     )
 }

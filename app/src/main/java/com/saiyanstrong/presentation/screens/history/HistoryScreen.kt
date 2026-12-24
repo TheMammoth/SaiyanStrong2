@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.history
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import java.util.Calendar
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.HorizontalDivider
@@ -196,11 +197,11 @@ internal fun SwipeableSessionRow(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(ArmorShape)
-                    .background(Danger)
+                    .background(LocalManga.current.ink)
                     .padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Text("Delete", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = Void)
+                Text("Delete", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = LocalManga.current.onInk)
             }
         },
         enableDismissFromStartToEnd = false

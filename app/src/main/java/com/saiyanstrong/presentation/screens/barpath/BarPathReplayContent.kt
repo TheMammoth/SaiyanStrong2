@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -48,7 +49,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.TrackedFrame
-import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import java.io.File
@@ -190,14 +190,14 @@ private fun PathOverlay(
                     }
                 }
                 onDrawBehind {
-                    drawPath(ghost, TextMuted, style = Stroke(width = 2.dp.toPx()))
+                    drawPath(ghost, VideoColors.Muted, style = Stroke(width = 2.dp.toPx()))
                     // Peak (green) + sticking point (red) markers with labels.
                     val peak = px(peakIndex); val sticking = px(stickingIndex)
-                    drawCircle(NeonGreen, radius = 12.dp.toPx() / 2, center = peak)
-                    drawCircle(DangerRed, radius = 12.dp.toPx() / 2, center = sticking)
+                    drawCircle(VideoColors.Gold, radius = 12.dp.toPx() / 2, center = peak)
+                    drawCircle(VideoColors.Red, radius = 12.dp.toPx() / 2, center = sticking)
                     val startP = px(startIndex); val endP = px(endIndex)
-                    drawTriangle(startP, 8.dp.toPx(), up = true, color = TextHigh)
-                    drawTriangle(endP, 8.dp.toPx(), up = false, color = TextHigh)
+                    drawTriangle(startP, 8.dp.toPx(), up = true, color = VideoColors.Light)
+                    drawTriangle(endP, 8.dp.toPx(), up = false, color = VideoColors.Light)
                     drawContext.canvas.nativeCanvas.apply {
                         drawText("Peak ≈ ${formatSpeed(frames[peakIndex].velocityMps)} m/s", peak.x + 14f, peak.y - 14f, labelPaint)
                         drawText("Sticking Point", sticking.x + 14f, sticking.y + 28f, labelPaint)
@@ -223,7 +223,7 @@ private fun PathOverlay(
         }
         if (currentIndex in pts.indices) {
             val c = px(currentIndex)
-            drawCircle(TextHigh, radius = 10.dp.toPx() / 2, center = c)
+            drawCircle(VideoColors.Light, radius = 10.dp.toPx() / 2, center = c)
             drawCircle(
                 Color(speedColorArgb(frames[currentIndex].velocityMps, peakMps)),
                 radius = 10.dp.toPx() / 2, center = c, style = Stroke(width = 3.dp.toPx())

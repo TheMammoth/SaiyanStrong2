@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.border
@@ -34,9 +35,9 @@ import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 
 internal fun ConfidenceLevel.color(): Color = when (this) {
-    ConfidenceLevel.GREEN -> NeonGreen
-    ConfidenceLevel.AMBER -> PowerAmber
-    ConfidenceLevel.RED -> DangerRed
+    ConfidenceLevel.GREEN -> VideoColors.Gold
+    ConfidenceLevel.AMBER -> VideoColors.Orange
+    ConfidenceLevel.RED -> VideoColors.Red
 }
 
 internal fun ConfidenceLevel.chipLabel(): String = when (this) {
@@ -176,7 +177,7 @@ fun ConfidenceMetricRow(
             fontSize = 14.sp, fontWeight = FontWeight.Black
         )
         if (display is MetricDisplay.Shown && display.estimated) {
-            Text(" est.", color = PowerAmber, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(" est.", color = VideoColors.Orange, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

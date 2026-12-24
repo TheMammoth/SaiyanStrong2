@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -20,10 +21,6 @@ import com.saiyanstrong.domain.model.NodeId.L_WRIST
 import com.saiyanstrong.domain.model.NodeId.R_WRIST
 import com.saiyanstrong.domain.model.NodePosition
 import com.saiyanstrong.domain.util.StickmanKinematics
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.StickmanBar
-import com.saiyanstrong.presentation.theme.StickmanBody
-import com.saiyanstrong.presentation.theme.StickmanFloor
 import kotlin.math.hypot
 
 /** Degrees of yaw per pixel dragged horizontally — tuned so a full-width drag on a typical phone
@@ -55,6 +52,7 @@ fun StickmanCanvas(
     val yaw = remember { Animatable(0f) }
     val rotatedNodes = remember(nodes, yaw.value) { StickmanKinematics.applyYaw(nodes, yaw.value) }
 
+    val colors = LocalManga.current
     Canvas(
         modifier
             .fillMaxSize()
@@ -87,7 +85,7 @@ fun StickmanCanvas(
         // 1. Floor — a plain thin line, not dashed; less visual noise
         val floorY = StickmanRenderer.floorYFraction(nodes) * h
         drawLine(
-            color = StickmanFloor,
+            color = colors.muted,
             start = Offset(0f, floorY),
             end = Offset(w, floorY),
             strokeWidth = 1.dp.toPx()
@@ -106,7 +104,7 @@ fun StickmanCanvas(
             val (ux, uy) = if (len > 0f) dx / len to dy / len else 1f to 0f
             val ext = 10.dp.toPx()
             drawLine(
-                color = StickmanBar,
+                color = colors.muted,
                 start = Offset(lWrist.x - ux * ext, lWrist.y - uy * ext),
                 end = Offset(rWrist.x + ux * ext, rWrist.y + uy * ext),
                 strokeWidth = 4.dp.toPx(),
@@ -119,7 +117,7 @@ fun StickmanCanvas(
             for ((fromId, toId) in group) {
                 val from = px(fromId) ?: continue
                 val to = px(toId) ?: continue
-                drawLine(color = StickmanBody, start = from, end = to, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(color = colors.ink, start = from, end = to, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
             }
         }
 
@@ -127,7 +125,7 @@ fun StickmanCanvas(
         for (id in StickmanRenderer.jointDotNodes) {
             val point = px(id) ?: continue
             val radius = if (StickmanRenderer.isHeadNode(id)) 5.dp.toPx() else 3.dp.toPx()
-            val color = if (id == activeJoint) PowerAmber else StickmanBody
+            val color = if (id == activeJoint) colors.redText else colors.ink
             drawCircle(color = color, radius = radius, center = point)
         }
     }

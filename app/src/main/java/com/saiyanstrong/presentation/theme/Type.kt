@@ -8,26 +8,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.R
 
-/** Manga headline face — screen titles and big moments only (it is capitals-only by design). */
-val Bangers = FontFamily(Font(R.font.bangers_regular, FontWeight.Normal))
-
-/** Squared scouter-style face for everything else, numbers included. */
-val ChakraPetch = FontFamily(
-    Font(R.font.chakra_petch_regular, FontWeight.Normal),
-    Font(R.font.chakra_petch_medium, FontWeight.Medium),
-    Font(R.font.chakra_petch_semibold, FontWeight.SemiBold),
-    Font(R.font.chakra_petch_bold, FontWeight.Bold),
+/** Titles and numbers. One file for every weight, or Android fakes a bold one. */
+val DelaGothic = FontFamily(
+    Font(R.font.dela_gothic_one, FontWeight.Normal),
+    Font(R.font.dela_gothic_one, FontWeight.Bold),
+    Font(R.font.dela_gothic_one, FontWeight.Black),
 )
 
-/** The five sizes the app uses: 34 / 22 / 17 / 15 / 13 sp. Nothing smaller. */
+/** All other text. */
+val ZenKaku = FontFamily(
+    Font(R.font.zen_kaku_medium, FontWeight.Medium),
+    Font(R.font.zen_kaku_bold, FontWeight.Bold),
+    Font(R.font.zen_kaku_black, FontWeight.Black),
+)
+
+/** The sizes the app uses. Nothing smaller than 14 sp. */
 object SaiyanType {
-    val Display = TextStyle(fontFamily = Bangers, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = 1.sp)
-    val Title = TextStyle(fontFamily = Bangers, fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = 1.sp)
-    val Heading = TextStyle(fontFamily = ChakraPetch, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp)
-    val Body = TextStyle(fontFamily = ChakraPetch, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp)
-    val Small = TextStyle(fontFamily = ChakraPetch, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp)
-    /** Numbers in tiles/readouts: tabular figures so digits don't jump as they change. */
-    val Number = TextStyle(fontFamily = ChakraPetch, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp, fontFeatureSettings = "tnum")
+    val BigNumber = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 56.sp, lineHeight = 62.sp)
+    val Display = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 36.sp)
+    val Title = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp)
+    val Heading = TextStyle(fontFamily = ZenKaku, fontWeight = FontWeight.Black, fontSize = 16.sp, lineHeight = 22.sp)
+    val Body = TextStyle(fontFamily = ZenKaku, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 21.sp)
+    val Small = TextStyle(fontFamily = ZenKaku, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 19.sp)
+    val Number = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp)
+    /** For numbers that change while you look (timers, inputs): digits of one width, so they don't jump. */
+    val MovingNumber = Number.copy(fontFeatureSettings = "tnum")
 }
 
 val SaiyanTypography = Typography(
@@ -36,14 +41,14 @@ val SaiyanTypography = Typography(
     displaySmall = SaiyanType.Display,
     headlineLarge = SaiyanType.Display,
     headlineMedium = SaiyanType.Title,
-    headlineSmall = SaiyanType.Heading.copy(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp),
-    titleLarge = SaiyanType.Heading,
+    headlineSmall = SaiyanType.Title,
+    titleLarge = SaiyanType.Title,
     titleMedium = SaiyanType.Heading,
-    titleSmall = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = SaiyanType.Heading,
     bodyLarge = SaiyanType.Body,
     bodyMedium = SaiyanType.Body,
-    bodySmall = SaiyanType.Small.copy(fontWeight = FontWeight.Normal),
-    labelLarge = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold),
+    bodySmall = SaiyanType.Small,
+    labelLarge = SaiyanType.Body,
     labelMedium = SaiyanType.Small,
     labelSmall = SaiyanType.Small,
 )

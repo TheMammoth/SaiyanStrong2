@@ -1,7 +1,7 @@
 # CLAUDE.md — SaiyanStrong (Android)
 
-Native Android powerlifting tracker with a Dragon Ball "Saiyan" look. Users log sets, earn Power Level and
-evolve through Saiyan stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
+Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
+reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
 timer), history and exercise charts, bar-speed video analysis (VBT), work in kJ from measured range of
 motion, body measurements, biomechanics stickman with joint demand and weak points, recaps, cloud backup
 and a paid Coach tier.
@@ -93,8 +93,8 @@ user table.
 
 - **1RM:** Epley `weight × (1 + reps / 30)`; 1 rep = the weight.
 - **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
-  always `SUM(sessions.power_earned)`, never a stored counter. Stages: Base 0, Super Saiyan 20,000, SS2 50,000,
-  SS3 120,000, Saiyan God 300,000, Ultra Instinct 750,000. Power Level stays on tonnage, not kJ.
+  always `SUM(sessions.power_earned)`, never a stored counter. Stages (labels; enum names stay): Sketch 0, Ink 20,000, Tone 50,000,
+  Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Video analysis:** one tap on the plate → `PlateHubTracker` (template match + ORB camera compensation) →
@@ -103,30 +103,18 @@ user table.
 
 ## Theme (SaiyanTheme.kt)
 
-Dark-only theme, "Saiyan armor + ki aura" (UI restyle, v0.84.0+). Tokens (`Color.kt`):
+Black-and-white manga look with one red, in a day and a night edition (`docs/manga_ui_spec.md`, v0.121.0+). Settings → Look picks it.
 
-```kotlin
-val Void         = Color(0xFF14080B)   // background, crimson-black
-val Armor        = Color(0xFF22101A)   // cards, sheets
-val ArmorRaised  = Color(0xFF2E1622)   // tiles/inputs inside cards
-val KiGold       = Color(0xFFFFC83D)   // accent at SSJ1–SSJ3
-val GiOrange     = Color(0xFFFF7A1A)   // the one main action per screen (SaiyanButton)
-val ScouterGreen = Color(0xFF5CFF8A)   // measured numbers only
-val Danger       = Color(0xFFFF4D4D)   // delete, failure, warnings
-val TextHigh     = Color(0xFFF7EDE4)   // text; TextMuted 0xFFB59A92 secondary
-```
-
-Stage accent: `accentFor(stage)` — Base white-blue `AccentBase`, SSJ1–3 `KiGold`, God crimson
-`AccentGod`, Ultra silver `AccentUltra`. `ThemeViewModel` feeds the stage to `SaiyanTheme(stage)` in
-`MainActivity`; read it via `LocalSaiyanAccent.current` or `colorScheme.primary`. Legacy names
-(`NeonGreen`, `PowerAmber`, `MatteBlack`, `SaiyanGray`, `TelemetryGreen`, `DangerRed`) are aliases of
-the new tokens until every screen is moved over.
-
-Type (`Type.kt`): Bangers (screen titles / big moments, capitals) + Chakra Petch (everything else);
-five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/13 sp) + `Number`
-(tabular figures). Nothing below 12 sp. Labels in sentence case. Shapes (`Shapes.kt`): `ArmorShape`
-(cut corners) for cards, `ButtonShape`, `ChipShape`. Shared pieces in `components/SaiyanKit.kt`:
-`ScreenHeader`, `SectionTitle`, `ArmorCard`, `SecondaryButton`, `StatTile`/`StatRow`, `SaiyanChip`.
+- Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`. Old names
+  (`Void`, `Armor`, `TextHigh`, `GiOrange`, `KiGold`, `NeonGreen`, …) redirect to them until prompt 9; they are composable, so read them
+  before a draw lambda. Don't use them in new code. Don't lower the alpha of text.
+- One red button per screen (`SaiyanButton` / `MangaButton`). Selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
+- Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. `AlwaysNight { }` = video screens,
+  bottom bar, rest bar, share cards.
+- Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `SaiyanType.BigNumber/Display/Title/Heading/Body/
+  Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp in new code. Labels in sentence case.
+- Parts in `components/`: `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
+  `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero`.
 
 ---
 
@@ -142,13 +130,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.120.0)
+## What's next (as of 2026-12-24, v0.121.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0, save and post the video)
-are built on branch `video-post`. Next: Orest's phone check, merge `video-post` into `main`, then prompt 3 (theme and parts) on branch `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
+**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
+are in `main`. Prompt 3 (v0.121.0, theme and parts) is built on branch `manga`. Next: Orest's phone check, then prompt 4 on `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
 P4 is done (v0.116.0: library in `assets/programs/library.json`). P5 is done (v0.117.0: Settings → Export my data). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
@@ -159,6 +147,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Theme (v0.121.0): every screen, dialog and sheet in Day and in Night: all text readable, status bar icons visible; Look changes at once; panels
+  slide in on Settings; ドン on a logged set, bigger when heavier; both switches off; big phone font; a saved video looks the same as in v0.120.0.
 - H1 (v0.104.1): does Record work without a marker, all the way to a result?
 - H2 (v0.104.2): numbers match, but the path looked slightly different to Orest. Tap spot? Analyse one clip twice to compare.
 - H3 (v0.104.3): do all main screens open, and does one video analysis work end to end?

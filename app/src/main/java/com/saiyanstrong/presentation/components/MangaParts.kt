@@ -1,0 +1,213 @@
+package com.saiyanstrong.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.Slant
+import com.saiyanstrong.presentation.theme.SlantDrop
+import com.saiyanstrong.presentation.theme.SlantShape
+
+private val PanelLine = 3.dp
+private val ButtonLine = 3.dp
+private val ButtonShadow = 5.dp
+private val TouchSize = 48.dp
+
+/** The panel: ink line, slanted top edge, as high as its content. [halftone] adds a strip of dots at the bottom. */
+@Composable
+fun MangaPanel(
+    modifier: Modifier = Modifier,
+    slant: Slant = Slant.RIGHT,
+    line: Color = LocalManga.current.ink,
+    halftone: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = remember(slant) { SlantShape(slant) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(LocalManga.current.panel)
+            .border(PanelLine, line, shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp).padding(top = if (slant == Slant.NONE) 0.dp else SlantDrop),
+            content = content
+        )
+        if (halftone) Halftone(Modifier.fillMaxWidth().height(20.dp).padding(horizontal = PanelLine))
+    }
+}
+
+/** A box with a hard shadow that closes when it's pressed. Can't be used yet = muted line, no fill, no shadow. */
+@Composable
+internal fun ShadowButton(
+    onClick: () -> Unit,
+    fill: Color,
+    onFill: Color,
+    minHeight: Dp,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = LocalManga.current
+    val touches = remember { MutableInteractionSource() }
+    val pressed by touches.collectIsPressedAsState()
+    val shift = if (pressed && enabled) ButtonShadow else 0.dp
+    Row(
+        modifier
+            .heightIn(min = minHeight + ButtonShadow)
+            .clickable(touches, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .drawBehind {
+                val shadow = ButtonShadow.toPx()
+                if (enabled) drawRect(colors.ink, Offset(shadow, shadow), Size(size.width - shadow, size.height - shadow))
+            }
+            .padding(end = ButtonShadow, bottom = ButtonShadow)
+            .offset(shift, shift)
+            .background(if (enabled) fill else Color.Transparent)
+            .border(ButtonLine, if (enabled) colors.ink else colors.muted)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides if (enabled) onFill else colors.muted) {
+            ProvideTextStyle(SaiyanType.Heading) { content() }
+        }
+    }
+}
+
+/** The one main action on a screen. */
+@Composable
+fun MangaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    SaiyanButton(onClick, modifier, enabled) {
+        Text(text.uppercase(), style = SaiyanType.Title.copy(fontSize = SaiyanType.Heading.fontSize), textAlign = TextAlign.Center)
+    }
+
+private fun Modifier.dashedBorder(color: Color) = drawBehind {
+    val line = 2.5.dp.toPx()
+    val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+    drawRect(color, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), style = Stroke(line, pathEffect = dash))
+}
+
+/** "+ Add …" */
+@Composable
+fun AddButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = DashedButton("+ $text", null, onClick, modifier)
+
+/** Never red: a dashed line with a red cross. The caller asks first (see [ConfirmDialog]). */
+@Composable
+fun DeleteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    DashedButton(text, Icons.Default.Close, onClick, modifier)
+
+@Composable
+private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
+    val colors = LocalManga.current
+    Row(
+        modifier.heightIn(min = TouchSize).dashedBorder(colors.ink).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = colors.redText, modifier = Modifier.size(22.dp))
+        Text(text, style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+fun MangaIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = LocalManga.current
+    Box(
+        modifier.size(TouchSize).background(if (enabled) colors.panel else Color.Transparent)
+            .border(PanelLine, if (enabled) colors.ink else colors.muted)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = description, tint = if (enabled) colors.ink else colors.muted) }
+}
+
+/** Pick one of a few: the chosen one is solid ink. All segments are as high as the highest. */
+@Composable
+fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalManga.current
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).background(colors.panel).border(PanelLine, colors.ink)) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = TouchSize)
+                    .background(if (on) colors.ink else Color.Transparent)
+                    .selectable(on, role = Role.RadioButton) { onSelect(value) }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(label, style = SaiyanType.Body, color = if (on) colors.onInk else colors.ink, textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+/** A line with a switch; the whole line can be tapped. */
+@Composable
+fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+    val colors = LocalManga.current
+    Row(
+        modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = TouchSize)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(label, style = SaiyanType.Body, color = colors.ink)
+            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+        }
+        MangaSwitch(on)
+    }
+}
+
+@Composable
+private fun MangaSwitch(on: Boolean) {
+    val colors = LocalManga.current
+    Box(
+        Modifier.width(60.dp).height(34.dp).background(if (on) colors.ink else colors.panel).border(PanelLine, colors.ink).padding(6.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
+    ) { Box(Modifier.size(22.dp).background(if (on) colors.onInk else colors.ink)) }
+}

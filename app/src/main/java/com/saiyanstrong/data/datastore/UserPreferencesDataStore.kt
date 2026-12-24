@@ -1,5 +1,7 @@
 package com.saiyanstrong.data.datastore
 
+import com.saiyanstrong.domain.model.Appearance
+import com.saiyanstrong.domain.model.AppLook
 import com.saiyanstrong.domain.model.PostVideoOptions
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -43,6 +45,9 @@ private val POST_WHOLE_CLIP = booleanPreferencesKey("post_whole_clip")
 private val POST_SHOW_NUMBERS = booleanPreferencesKey("post_show_numbers")
 private val POST_SHOW_LABEL = booleanPreferencesKey("post_show_label")
 private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
+private val APP_LOOK = stringPreferencesKey("app_look")
+private val MOVING_PANELS = booleanPreferencesKey("moving_panels")
+private val SOUND_WORDS = booleanPreferencesKey("sound_words")
 
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
@@ -119,6 +124,22 @@ class UserPreferencesDataStore @Inject constructor(
             it[POST_WHOLE_CLIP] = options.wholeClip
             it[POST_SHOW_NUMBERS] = options.showNumbers
             it[POST_SHOW_LABEL] = options.showLabel
+        }
+    }
+
+    /** Settings → Look: day, night or like the phone; moving panels and sound words are on by default. */
+    val appearance: Flow<Appearance> = context.userPreferencesDataStore.data.map { prefs ->
+        Appearance(
+            look = AppLook.entries.firstOrNull { it.name == prefs[APP_LOOK] } ?: AppLook.PHONE,
+            movingPanels = prefs[MOVING_PANELS] ?: true, soundWords = prefs[SOUND_WORDS] ?: true
+        )
+    }
+
+    suspend fun setAppearance(appearance: Appearance) {
+        context.userPreferencesDataStore.edit {
+            it[APP_LOOK] = appearance.look.name
+            it[MOVING_PANELS] = appearance.movingPanels
+            it[SOUND_WORDS] = appearance.soundWords
         }
     }
 

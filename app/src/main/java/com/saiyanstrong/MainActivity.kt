@@ -1,5 +1,7 @@
 package com.saiyanstrong
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SystemBars
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
             // Show the last crash instead of the normal UI, so it can't re-crash before it's seen.
             setContent {
                 SaiyanTheme {
+                    SystemBars(night = LocalManga.current.isNight)
                     CrashReportScreen(
                         trace = crash,
                         onCopy = { copyToClipboard(activity, crash) },
@@ -57,7 +60,8 @@ class MainActivity : ComponentActivity() {
         PendingRecapNavigation.takeFrom(intent)
         setContent {
             val stage by themeViewModel.stage.collectAsStateWithLifecycle()
-            SaiyanTheme(stage = stage) {
+            val appearance by themeViewModel.appearance.collectAsStateWithLifecycle()
+            SaiyanTheme(stage = stage, appearance = appearance ?: return@setContent) {
                 NavGraph()
             }
         }
@@ -94,7 +98,7 @@ private fun CrashReportScreen(trace: String, onCopy: () -> Unit, onDismiss: () -
             Button(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("COPY CRASH") }
             Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("DISMISS & CONTINUE") }
             Text(
-                trace, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
+                trace, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = LocalManga.current.ink,
                 modifier = Modifier.padding(top = 16.dp)
             )
         }

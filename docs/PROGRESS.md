@@ -3802,3 +3802,9 @@ _(Claude Code appends here after each completed task)_
   `PathVideoExporter` = Media3 Transformer with one reused bitmap (`BitmapOverlay`; 1.4.1 has no `CanvasOverlay`). `OverlayPainter` draws the
   player, preview and export; time = cut start + `timeOffsetMs` + exported time (`ClipCut`). Label may take two lines. Known gaps: compile check
   only, no export run on a phone yet; new unit tests not run. versionCode 162, versionName 0.120.0.
+- [x] Manga UI spec, prompt 3: theme and parts (v0.121.0; no Room change). `MangaColors` day/night in `Color.kt` (old names redirect to it),
+  Dela Gothic One + Zen Kaku fonts, `AlwaysNight` for video screens, bottom bar, rest bar and share cards, `SystemBars`. Everything over a video
+  uses the fixed `VideoColors`, so saved videos look the same. New parts: `MangaParts`, `FitText`, `MangaArt`, `MangaMotion`, `Hero`, `poseFor`.
+  Settings → Look (`LookSection`, `Appearance` in DataStore): day / night / like phone, moving panels (Settings screen only so far), ドン on a
+  logged set. Stage names: Sketch, Ink, Tone, Impact, Red print, Full colour. Known gaps: compile check only, not seen on a phone; new unit tests
+  not run; many hand-set 9–13 sp texts stay until prompts 4–9. versionCode 163, versionName 0.121.0.

@@ -30,7 +30,6 @@ import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.screens.workout.fmtKg
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -63,7 +62,7 @@ internal fun ProgramSettingsDialog(program: Program?, onSave: (String, Int, Int)
             TextButton(onClick = { onSave(name.trim(), weeks, daysPerWeek); onDismiss() }, enabled = name.isNotBlank()) {
                 Text(
                     if (program == null) "Create" else "Save", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
-                    color = if (name.isNotBlank()) GiOrange else TextMuted
+                    color = if (name.isNotBlank()) TextHigh else TextMuted
                 )
             }
         },
@@ -113,7 +112,7 @@ internal fun CopyWeekDialog(week: Int, replacesExercises: Boolean, onCopy: (Week
             TextButton(onClick = { onCopy(change); onDismiss() }) {
                 Text(
                     if (replacesExercises) "Replace week ${week + 1}" else "Copy",
-                    style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = if (replacesExercises) Danger else GiOrange
+                    style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = if (replacesExercises) Danger else TextHigh
                 )
             }
         },

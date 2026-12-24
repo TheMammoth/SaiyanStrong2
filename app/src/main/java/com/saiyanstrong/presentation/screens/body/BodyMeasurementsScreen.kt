@@ -131,7 +131,7 @@ private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewMode
                 imeAction = if (isLast) ImeAction.Done else ImeAction.Next
             ),
             keyboardActions = KeyboardActions(onAny = { viewModel.onNext() }),
-            textStyle = SaiyanType.Number,
+            textStyle = SaiyanType.MovingNumber,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = LocalSaiyanAccent.current,
                 unfocusedBorderColor = Hairline,

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -13,7 +14,6 @@ import com.saiyanstrong.presentation.components.SectionTitle
 import com.saiyanstrong.presentation.components.StatRow
 import com.saiyanstrong.presentation.components.StatTile
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
 import com.saiyanstrong.presentation.theme.Hairline
@@ -344,9 +344,10 @@ internal fun SessionCompleteContent(
 
 @Composable
 private fun StageProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
+    val track = LocalManga.current.muted.copy(alpha = 0.35f)
     Canvas(modifier = modifier) {
         val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(color = ArmorRaised, cornerRadius = radius)
+        drawRoundRect(color = track, cornerRadius = radius)
         val width = size.width * progress.coerceIn(0f, 1f)
         if (width > 0f) drawRoundRect(color = color, size = Size(width, size.height), cornerRadius = radius)
     }
@@ -358,7 +359,7 @@ private fun formatDuration(ms: Long): String {
     else "%dm %02ds".format(s / 60, s % 60)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF14080B)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
 @Composable
 internal fun SessionCompletePreview() {
     SaiyanTheme {

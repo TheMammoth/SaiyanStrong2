@@ -9,11 +9,11 @@
   { "id": "bench_100", "title": "First 100 kg bench press", "type": "LIFT_WEIGHT", "lift": "BENCH", "kg": 100 },
   { "id": "e1rm_high", "title": "New e1RM high", "type": "E1RM_HIGH", "lift": "ANY" },
   { "id": "sessions_month_10", "title": "10 sessions in a month", "type": "SESSIONS_IN_MONTH", "count": 10 },
-  { "id": "stage_ssj1", "title": "Reached Super Saiyan", "type": "POWER_STAGE", "stage": "SSJ1" },
-  { "id": "stage_ssj2", "title": "Reached Super Saiyan 2", "type": "POWER_STAGE", "stage": "SSJ2" },
-  { "id": "stage_ssj3", "title": "Reached Super Saiyan 3", "type": "POWER_STAGE", "stage": "SSJ3" },
-  { "id": "stage_god", "title": "Reached Saiyan God", "type": "POWER_STAGE", "stage": "SSJ_GOD" },
-  { "id": "stage_ultra", "title": "Reached Ultra Instinct", "type": "POWER_STAGE", "stage": "ULTRA" },
+  { "id": "stage_ssj1", "title": "Reached Ink", "type": "POWER_STAGE", "stage": "SSJ1" },
+  { "id": "stage_ssj2", "title": "Reached Tone", "type": "POWER_STAGE", "stage": "SSJ2" },
+  { "id": "stage_ssj3", "title": "Reached Impact", "type": "POWER_STAGE", "stage": "SSJ3" },
+  { "id": "stage_god", "title": "Reached Red print", "type": "POWER_STAGE", "stage": "SSJ_GOD" },
+  { "id": "stage_ultra", "title": "Reached Full colour", "type": "POWER_STAGE", "stage": "ULTRA" },
   { "id": "sessions_50", "title": "50 sessions logged", "type": "TOTAL_SESSIONS", "count": 50 },
   { "id": "sessions_100", "title": "100 sessions logged", "type": "TOTAL_SESSIONS", "count": 100 }
 ]

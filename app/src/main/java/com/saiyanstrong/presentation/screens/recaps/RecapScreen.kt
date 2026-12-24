@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.recaps
 
+import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.components.HiddenShareCard
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.ShareCardCapture
@@ -59,7 +60,7 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
-    recap?.let { r -> HiddenShareCard(shareCard, RECAP_CARD_WIDTH_PX, RECAP_CARD_HEIGHT_PX) { RecapShareCard(r) } }
+    recap?.let { r -> HiddenShareCard(shareCard, RECAP_CARD_WIDTH_PX, RECAP_CARD_HEIGHT_PX) { AlwaysNight { RecapShareCard(r) } } }
 
     Column(
         Modifier.fillMaxSize().background(MatteBlack)
@@ -90,7 +91,7 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
     Section("POWER LEVEL") {
         Text("+${"%,d".format(r.power.earned)} power · ${"%,d".format(r.power.totalAtEnd)} total", color = TextHigh, fontSize = 13.sp)
         if (r.power.stageAtStart != r.power.stage) {
-            Text("Evolved: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("New stage: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Text(powerProgressLabel(r.power), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         LinearProgressIndicator(
@@ -153,7 +154,7 @@ private fun LineRow(label: String, value: String) {
     }
 }
 
-/** The recap share card: DBZ scouter style, metric only, no photos — the user's own numbers. */
+/** The recap share card: always dark, metric only, no photos — the user's own numbers. */
 @Composable
 private fun RecapShareCard(r: Recap) {
     Column(Modifier.fillMaxSize().background(MatteBlack).padding(72.dp)) {

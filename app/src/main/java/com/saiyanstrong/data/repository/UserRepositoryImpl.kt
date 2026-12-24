@@ -1,5 +1,6 @@
 package com.saiyanstrong.data.repository
 
+import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.data.datastore.UserPreferencesDataStore
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
@@ -149,6 +150,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun setPostVideoOptions(options: com.saiyanstrong.domain.model.PostVideoOptions) =
         userPreferencesDataStore.setPostVideoOptions(options)
+
+    override fun getAppearance(): Flow<Appearance> = userPreferencesDataStore.appearance
+
+    override suspend fun setAppearance(appearance: Appearance) = userPreferencesDataStore.setAppearance(appearance)
 
     override fun getLifterFacesRight(): Flow<Boolean> =
         userPreferencesDataStore.lifterFacesRight

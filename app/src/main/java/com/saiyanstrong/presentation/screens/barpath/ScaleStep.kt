@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.presentation.theme.VideoColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ internal fun ScaleStep(
                             val oval = Size(cand.diameterVideo * sx, cand.heightVideo * sy)
                             rotate(cand.rotationDeg, pivot = at) {
                                 drawOval(
-                                    TextMuted, topLeft = Offset(at.x - oval.width / 2f, at.y - oval.height / 2f), size = oval,
+                                    VideoColors.Muted, topLeft = Offset(at.x - oval.width / 2f, at.y - oval.height / 2f), size = oval,
                                     style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
                                 )
                             }
@@ -193,8 +194,8 @@ internal fun ScaleStep(
                         trackedPoint?.let {
                             val at = Offset(it.xPx * sx, it.yPx * sy)
                             val arm = 7.dp.toPx()
-                            drawLine(DangerRed, at - Offset(arm, 0f), at + Offset(arm, 0f), strokeWidth = 2.dp.toPx())
-                            drawLine(DangerRed, at - Offset(0f, arm), at + Offset(0f, arm), strokeWidth = 2.dp.toPx())
+                            drawLine(VideoColors.Red, at - Offset(arm, 0f), at + Offset(arm, 0f), strokeWidth = 2.dp.toPx())
+                            drawLine(VideoColors.Red, at - Offset(0f, arm), at + Offset(0f, arm), strokeWidth = 2.dp.toPx())
                         }
                         if (circle != null) {
                             val center = Offset(circle.centerXVideo * sx, circle.centerYVideo * sy)
@@ -202,20 +203,20 @@ internal fun ScaleStep(
                             val ry = circle.heightVideo / 2f * sy
                             rotate(circle.rotationDeg, pivot = center) {
                                 drawOval(
-                                    NeonGreen, topLeft = Offset(center.x - rx, center.y - ry), size = Size(2 * rx, 2 * ry),
+                                    VideoColors.Gold, topLeft = Offset(center.x - rx, center.y - ry), size = Size(2 * rx, 2 * ry),
                                     style = Stroke(width = 3.dp.toPx())
                                 )
                                 // The longest diameter is the scale.
                                 val half = if (circle.diameterVideo >= circle.heightVideo) Offset(rx, 0f) else Offset(0f, ry)
                                 drawLine(
-                                    NeonGreen.copy(alpha = 0.6f), center - half, center + half,
+                                    VideoColors.Gold.copy(alpha = 0.6f), center - half, center + half,
                                     strokeWidth = 1.5.dp.toPx()
                                 )
                                 val handle = 9.dp.toPx()
-                                drawCircle(NeonGreen, radius = handle, center = Offset(center.x - rx, center.y))
-                                drawCircle(NeonGreen, radius = handle, center = Offset(center.x + rx, center.y))
-                                drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y - ry))
-                                drawCircle(PowerAmber, radius = handle * 0.8f, center = Offset(center.x, center.y + ry))
+                                drawCircle(VideoColors.Gold, radius = handle, center = Offset(center.x - rx, center.y))
+                                drawCircle(VideoColors.Gold, radius = handle, center = Offset(center.x + rx, center.y))
+                                drawCircle(VideoColors.Orange, radius = handle * 0.8f, center = Offset(center.x, center.y - ry))
+                                drawCircle(VideoColors.Orange, radius = handle * 0.8f, center = Offset(center.x, center.y + ry))
                             }
                         }
                     }

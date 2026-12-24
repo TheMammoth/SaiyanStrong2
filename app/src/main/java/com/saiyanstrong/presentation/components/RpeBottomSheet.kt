@@ -1,14 +1,11 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +46,7 @@ fun RpeBottomSheet(
         sheetState = sheetState,
         containerColor = Armor
     ) {
-        val accent = LocalSaiyanAccent.current
+        val colors = LocalManga.current
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("RPE", style = SaiyanType.Title, color = TextHigh)
             Text(
@@ -69,16 +65,16 @@ fun RpeBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(ChipShape)
-                            .background(if (selected) accent else ArmorRaised)
+                            .background(if (selected) colors.ink else colors.panel)
+                            .border(3.dp, colors.ink)
                             .clickable { onSelect(value) }
                             .padding(vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             value.rpeLabel(),
-                            style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
-                            color = if (selected) Void else TextHigh
+                            style = SaiyanType.Number.copy(fontSize = 17.sp),
+                            color = if (selected) colors.onInk else colors.ink
                         )
                     }
                 }

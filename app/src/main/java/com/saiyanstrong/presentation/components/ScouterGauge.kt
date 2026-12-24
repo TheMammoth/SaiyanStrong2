@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.foundation.layout.width
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -25,7 +27,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.ArmorRaised
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -37,8 +38,8 @@ private const val START_ANGLE = 150f   // gauge opening faces down
 private const val SWEEP_MAX   = 240f
 
 /**
- * Scouter-style arc gauge wrapped in a ki aura in the stage accent: the power level reading in the
- * centre, arc sweep = progress toward the next Saiyan stage, radial ticks like a scanner reticle.
+ * Arc gauge with a soft glow: the power level reading in the
+ * centre, arc sweep = progress toward the next stage.
  * [aura] = false draws no glow (share cards, small uses).
  */
 @Composable
@@ -62,6 +63,8 @@ fun ScouterGauge(
         label = "auraBreath"
     )
 
+    val track = LocalManga.current.panel
+    val tipColor = LocalManga.current.redText
     Box(modifier = modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val strokeWidth = 10.dp.toPx()
@@ -101,7 +104,16 @@ fun ScouterGauge(
             }
 
             drawArc(
-                color = ArmorRaised,
+                color = accent,
+                startAngle = START_ANGLE,
+                sweepAngle = SWEEP_MAX,
+                useCenter = false,
+                topLeft = arcTopLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth + 4.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = track,
                 startAngle = START_ANGLE,
                 sweepAngle = SWEEP_MAX,
                 useCenter = false,
@@ -123,15 +135,14 @@ fun ScouterGauge(
                 )
                 val tipRad = Math.toRadians((START_ANGLE + sweep).toDouble())
                 val tip = center + Offset(cos(tipRad).toFloat(), sin(tipRad).toFloat()) * radius
-                drawCircle(TextHigh.copy(alpha = 0.3f), radius = strokeWidth * 1.1f, center = tip)
-                drawCircle(TextHigh, radius = strokeWidth * 0.5f, center = tip)
+                drawCircle(tipColor, radius = strokeWidth * 0.9f, center = tip)
             }
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.width(176.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Power level", style = SaiyanType.Small, color = TextMuted)
-            Text("%,d".format(powerCurrent), style = SaiyanType.Number.copy(fontSize = 40.sp, lineHeight = 44.sp), color = TextHigh)
-            Text(stageLabel.uppercase(), style = SaiyanType.Title, color = accent)
+            FitText("%,d".format(powerCurrent), SaiyanType.Number.copy(fontSize = 40.sp, lineHeight = 44.sp), TextHigh, centered = true)
+            FitText(stageLabel.uppercase(), SaiyanType.Title, accent, centered = true)
         }
     }
 }
