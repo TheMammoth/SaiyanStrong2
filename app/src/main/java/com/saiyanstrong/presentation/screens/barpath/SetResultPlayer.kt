@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +24,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,15 @@ class ResultPlayback internal constructor(
         private set
     /** End (original ms) of a "play this rep" range; reaching it pauses. */
     private var rangeEndMs: Long? = null
+    /** Where the scrub bar was moved to; sent to the player once it's done with the seek before. */
+    private var pendingSeekMs: Long? = null
+
+    /** The part that plays (original ms): the trimmed part, or the whole video. */
+    val rangeMs: LongRange
+        get() {
+            val end = if (trimEndMs > 0) trimEndMs else player.duration.coerceAtLeast(0L) + timeOffsetMs
+            return trimStartMs..maxOf(end, trimStartMs)
+        }
 
     fun togglePlay() {
         rangeEndMs = null
@@ -88,9 +98,31 @@ class ResultPlayback internal constructor(
         player.setPlaybackSpeed(speed)
     }
 
+    /** Pauses and goes to [ms] (original ms), staying inside the part that plays. */
+    fun scrubTo(ms: Long) {
+        rangeEndMs = null
+        player.pause()
+        playing = false
+        val target = ms.coerceIn(rangeMs)
+        pendingSeekMs = target
+        positionMs = target
+    }
+
+    /** Puts a new player back where the old one was (the phone was turned). */
+    internal fun restore(ms: Long, wasPlaying: Boolean, oldSpeed: Float) {
+        speed = oldSpeed
+        player.setPlaybackSpeed(oldSpeed)
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo((ms - timeOffsetMs).coerceAtLeast(0L))
+        player.playWhenReady = wasPlaying
+        playing = wasPlaying
+        positionMs = ms
+    }
+
     /** Pauses and moves [frames] frames (negative = back), staying inside the trim range. */
     fun step(frames: Int, frameMs: Long) {
         rangeEndMs = null
+        pendingSeekMs = null
         player.pause()
         playing = false
         val end = if (trimEndMs > 0) trimEndMs else Long.MAX_VALUE
@@ -102,6 +134,7 @@ class ResultPlayback internal constructor(
 
     /** Seeks to [range].first and plays until [range].last, then pauses. */
     fun playRange(range: LongRange) {
+        pendingSeekMs = null
         player.setSeekParameters(SeekParameters.EXACT)
         player.seekTo((range.first - timeOffsetMs).coerceAtLeast(0L))
         rangeEndMs = range.last
@@ -111,24 +144,41 @@ class ResultPlayback internal constructor(
 
     /** Called every frame: loop inside the trim range, stop at the end of a rep range. */
     internal fun tick() {
+        pendingSeekMs?.let { target ->
+            // One seek at a time, or the picture would only move after the finger stops.
+            if (player.playbackState == Player.STATE_BUFFERING) return
+            pendingSeekMs = null
+            player.setSeekParameters(SeekParameters.EXACT)
+            player.seekTo((target - timeOffsetMs).coerceAtLeast(0L))
+            return
+        }
         val pos = player.currentPosition + timeOffsetMs
         val stop = rangeEndMs
         if (stop != null && pos >= stop) {
             player.pause()
             playing = false
             rangeEndMs = null
-        } else if (stop == null && trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) {
+        } else if (stop == null && playing && trimEndMs > 0 && (pos >= trimEndMs || pos < trimStartMs - 150)) {
             player.seekTo((trimStartMs - timeOffsetMs).coerceAtLeast(0L))
         }
         positionMs = player.currentPosition + timeOffsetMs
     }
 }
 
+private class PlaybackPlace(var positionMs: Long? = null, var playing: Boolean = true, var speed: Float = 1f)
+
+private val PlaybackPlaceSaver = listSaver<PlaybackPlace, Any>(
+    save = { place -> place.positionMs?.let { listOf(it, place.playing, place.speed) } ?: emptyList() },
+    restore = { if (it.isEmpty()) PlaybackPlace() else PlaybackPlace(it[0] as Long, it[1] as Boolean, it[2] as Float) }
+)
+
 /** The result video's player, released with the composition. */
 @OptIn(UnstableApi::class)
 @Composable
 fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long, timeOffsetMs: Long): ResultPlayback {
     val context = LocalContext.current
+    // Position, playing and speed, so turning the phone doesn't start the video again. Not Compose state: written every frame.
+    val place = rememberSaveable(videoPath, trimStartMs, trimEndMs, saver = PlaybackPlaceSaver) { PlaybackPlace() }
     val playback = remember(videoPath) {
         val player = ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.fromFile(File(videoPath))))
@@ -138,12 +188,17 @@ fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long
             prepare()
             if (trimStartMs - timeOffsetMs > 0) seekTo(trimStartMs - timeOffsetMs)
         }
-        ResultPlayback(player, timeOffsetMs, trimStartMs, trimEndMs)
+        ResultPlayback(player, timeOffsetMs, trimStartMs, trimEndMs).apply {
+            place.positionMs?.let { restore(it, place.playing, place.speed) }
+        }
     }
     DisposableEffect(playback) { onDispose { playback.player.release() } }
     LaunchedEffect(playback) {
         while (true) {
             playback.tick()
+            place.positionMs = playback.positionMs
+            place.playing = playback.playing
+            place.speed = playback.speed
             kotlinx.coroutines.delay(16)
         }
     }
@@ -154,7 +209,7 @@ fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long
  * The analysed video with the bar path drawn in the CURRENT frame's coordinates (reference points
  * through that frame's inverse homography — see [overlaySegments]): concentric in the theme's
  * primary colour (3 dp), eccentric in the secondary (2 dp), a small dot on the bar, and the live
- * readout box (top-end) when [showReadout].
+ * readout box when [showReadout], at the top on the side given by [readoutOnLeft].
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -167,6 +222,7 @@ fun ResultVideoSurface(
     /** RED hides speed/height in the readout; AMBER marks it "est.". */
     level: ConfidenceLevel,
     showReadout: Boolean,
+    readoutOnLeft: Boolean = true,
     /** Lift coloured by bar speed (red = slow → green = fast), lowering thin grey. Off on RED (speed unknown). */
     colorBySpeed: Boolean = false,
     modifier: Modifier = Modifier,
@@ -220,7 +276,7 @@ fun ResultVideoSurface(
             }
         }
         if (showReadout) {
-            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 8.dp, top = 56.dp))
+            LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(if (readoutOnLeft) Alignment.TopStart else Alignment.TopEnd).padding(horizontal = 8.dp).padding(top = 60.dp))
         }
     }
 }

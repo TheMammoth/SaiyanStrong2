@@ -1,82 +1,61 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.DangerRed
-
-import androidx.compose.material3.TextButton
-
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CompareArrows
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.PrBadge
-import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import com.saiyanstrong.presentation.theme.TextHigh
 import kotlinx.coroutines.launch
 
+/** Width of the controls next to the video when the phone is on its side. */
+private val SIDE_CONTROLS_WIDTH = 320.dp
+
 /**
- * RESULTS, video first: the analysed video fills the screen with the bar path; bottom-left the set
- * label (+ PR); a right-hand action rail; DETAILS opens a sheet with the numbers, per-rep table and
+ * RESULTS, video first: the analysed video with the bar path takes all the space the controls leave; they
+ * sit under it (next to it when the phone is on its side), never on it. Over the video, only at the top:
+ * close, the set label, PR and the numbers box. DETAILS opens a sheet with the numbers, per-rep table and
  * charts. [details] renders the sheet's content — the existing results content — given the shared
  * playback and a "play this rep" callback.
  */
@@ -97,13 +76,18 @@ fun VideoResultScreen(
     onDelete: () -> Unit,
     onDuo: () -> Unit,
     onDismissAlert: () -> Unit,
+    onTogglePathColor: () -> Unit,
     onReport: (includeClip: Boolean) -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
-    val reps = uiState.repResults.mapNotNull { it.analysis.metrics }
-    var showReadout by remember { mutableStateOf(true) }
+    val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
+    val numbersOnLeft = remember(uiState.trackedSamples, reps, uiState.videoWidthPx) {
+        readoutOnLeft(uiState.trackedSamples, reps, uiState.videoWidthPx)
+    }
+    var showReadout by rememberSaveable { mutableStateOf(true) }
     var showDetails by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     if (showReport) {
@@ -115,102 +99,68 @@ fun VideoResultScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
 
-    Box(Modifier.fillMaxSize().background(MatteBlack)) {
-        ResultVideoSurface(
-            playback = playback,
-            videoWidthPx = uiState.videoWidthPx,
-            videoHeightPx = uiState.videoHeightPx,
-            samples = uiState.trackedSamples,
-            reps = reps,
-            level = level,
-            showReadout = showReadout,
-            colorBySpeed = uiState.pathColorBySpeed,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(4.dp).align(Alignment.TopStart)) {
-            Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
-        }
-
-        // Right-hand action rail.
-        Column(
-            Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
-                .background(MatteBlack.copy(alpha = 0.55f), RoundedCornerShape(24.dp)).padding(vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            IconButton(onClick = playback::cycleSpeed, modifier = Modifier.semantics { contentDescription = "Playback speed ${speedLabel(playback.speed)}" }) {
-                Text(speedLabel(playback.speed), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
-            }
-            FrameStepButton(Icons.Filled.SkipPrevious, "One frame back (hold to keep stepping)") { playback.step(-1, frameMs) }
-            RailButton(
-                if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                if (playback.playing) "Pause" else "Play", onClick = playback::togglePlay
+    val video: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            ResultVideoSurface(
+                playback = playback,
+                videoWidthPx = uiState.videoWidthPx,
+                videoHeightPx = uiState.videoHeightPx,
+                samples = uiState.trackedSamples,
+                reps = reps,
+                level = level,
+                showReadout = showReadout,
+                readoutOnLeft = numbersOnLeft,
+                colorBySpeed = uiState.pathColorBySpeed,
+                modifier = Modifier.fillMaxSize()
             )
-            FrameStepButton(Icons.Filled.SkipNext, "One frame forward (hold to keep stepping)") { playback.step(1, frameMs) }
-            RailButton(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim, onClick = onTrim)
-            RailButton(Icons.Filled.CompareArrows, "Duo: compare with another rep or set", onClick = onDuo)
-            RailButton(Icons.Filled.Share, "Share rep card", enabled = canShare, onClick = onShare)
-            if (canSave) RailButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save to set", enabled = !isSaving, tint = NeonGreen, onClick = onSave)
-            RailButton(Icons.Filled.Delete, "Delete this analysis") { confirmDelete = true }
-            RailButton(Icons.Filled.Flag, "Report a tracking problem", enabled = !uiState.isBuildingReport) { showReport = true }
-            RailButton(
-                Icons.Filled.Straighten, if (showReadout) "Hide measurements" else "Show measurements",
-                tint = if (showReadout) NeonGreen else TextHigh
-            ) { showReadout = !showReadout }
+            ResultTopBar(uiState.resultLabel, uiState.isPr, onClose)
         }
+    }
+    val controls: @Composable () -> Unit = {
+        if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
+        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PlaybackRow(playback, reps, frameMs)
+            ResultActionRow(
+                canPost = canShare, canSave = canSave, isSaving = isSaving,
+                onDetails = { showDetails = true }, onPost = onShare, onSave = onSave,
+                onCompare = onDuo, onMore = { showMore = true }
+            )
+        }
+    }
 
-        // Bottom: set label + PR, then DETAILS.
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 64.dp)) {
-                uiState.resultLabel?.let {
-                    Text(
-                        it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                if (uiState.isPr) {
-                    Spacer(Modifier.width(6.dp))
-                    PrBadge()
-                }
+    // The status and navigation bars are already left free by the app's Scaffold.
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MatteBlack)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+    ) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize()) {
+                video(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.width(SIDE_CONTROLS_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) { controls() }
             }
-            if (uiState.velocityLossAlert) {
-                Spacer(Modifier.size(6.dp))
-                Row(
-                    Modifier.fillMaxWidth().padding(end = 64.dp).background(DangerRed.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
-                        .padding(start = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Speed loss %.0f%% — end the set?".format((uiState.velocityLoss ?: 0.0) * 100),
-                        color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = onDismissAlert) { Text("OK", color = TextHigh, fontWeight = FontWeight.Black) }
-                }
-            }
-            val lossLabel = speedLossLabel(uiState.velocityLoss, level)
-            if (lossLabel != null || uiState.changeVsLastTime != null) {
-                Spacer(Modifier.size(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(end = 64.dp)) {
-                    listOfNotNull(lossLabel, uiState.changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }).forEach { text ->
-                        Text(
-                            text, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
-            if (uiState.pathColorBySpeed && level != ConfidenceLevel.RED && reps.isNotEmpty()) {
-                Spacer(Modifier.size(6.dp))
-                SpeedLegendChip(reps.maxOf { it.peakVelocity.velocityMs })
-            }
-            Spacer(Modifier.size(8.dp))
-            SaiyanButton(onClick = { showDetails = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Details", fontWeight = FontWeight.Black)
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                video(Modifier.weight(1f).fillMaxWidth())
+                controls()
             }
         }
+    }
+
+    if (showMore) {
+        ResultMoreSheet(
+            canShareCard = canShare,
+            canTrim = canTrim,
+            showNumbers = showReadout,
+            colorBySpeed = uiState.pathColorBySpeed,
+            canReport = !uiState.isBuildingReport,
+            onRepCard = onShare,
+            onTrim = onTrim,
+            onToggleNumbers = { showReadout = !showReadout },
+            onTogglePathColor = onTogglePathColor,
+            onReport = { showReport = true },
+            onDelete = { confirmDelete = true },
+            onDismiss = { showMore = false }
+        )
     }
 
     if (showDetails) {
@@ -235,79 +185,25 @@ fun VideoResultScreen(
     }
 }
 
-/** "slow → fast" with the speed ramp and its end values (m/s). */
+/** Over the top of the video: close, the set label on one line (in full in Details) and PR. */
 @Composable
-private fun SpeedLegendChip(peakMs: Double) {
+private fun ResultTopBar(label: String?, isPr: Boolean, onClose: () -> Unit) {
     Row(
-        Modifier.background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("slow ${formatSpeed(0.0)}", color = TextHigh, fontSize = 13.sp)
-        Spacer(Modifier.width(6.dp))
-        Canvas(Modifier.width(72.dp).height(8.dp)) {
-            val steps = 24
-            val w = size.width / steps
-            for (i in 0 until steps) {
-                drawRect(
-                    Color(speedColorArgb((i + 0.5) / steps * peakMs, peakMs)),
-                    topLeft = Offset(i * w, 0f), size = Size(w + 1f, size.height)
-                )
-            }
+        IconButton(onClick = onClose, modifier = Modifier.background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
+            Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
         }
-        Spacer(Modifier.width(6.dp))
-        Text("${formatSpeed(peakMs)} m/s fast", color = TextHigh, fontSize = 13.sp)
-    }
-}
-
-internal fun speedLabel(speed: Float): String = when (speed) {
-    0.25f -> "¼×"
-    0.5f -> "½×"
-    1.5f -> "1.5×"
-    2f -> "2×"
-    else -> "1×"
-}
-
-@Composable
-private fun RailButton(
-    icon: ImageVector,
-    description: String,
-    enabled: Boolean = true,
-    tint: Color = TextHigh,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(icon, contentDescription = description, tint = if (enabled) tint else TextMuted)
-    }
-}
-
-/** Tap = one frame; hold = keep stepping every 90 ms. */
-@Composable
-private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    Box(
-        Modifier.size(48.dp)
-            .semantics {
-                contentDescription = description
-                role = Role.Button
-                onClick { onStep(); true }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    onStep()
-                    val repeat = scope.launch {
-                        delay(400)
-                        while (isActive) {
-                            onStep()
-                            delay(90)
-                        }
-                    }
-                    tryAwaitRelease()
-                    repeat.cancel()
-                })
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = TextHigh)
+        label?.let {
+            Text(
+                it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        if (isPr) PrBadge()
     }
 }
 

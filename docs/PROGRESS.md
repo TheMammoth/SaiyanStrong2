@@ -3784,3 +3784,9 @@ _(Claude Code appends here after each completed task)_
   M3 limits let a match on the lifter through (~90 px off for 3 frames, blank background). `HubTracking` now widens the limits only when the
   match covers 3 of 4 quarters. Also a wrong number in `ResultVideoSupportTest`. All 391 unit tests pass. Known gap: hand-held clips with
   little background may end as "Path only" again; not tried on a real video. versionCode 159, versionName 0.117.3.
+
+- [x] Manga UI spec, prompt 1: the bottom of the video result is clear (v0.118.0; no Room change). Controls sit under the video (next to it
+  with the phone on its side): `VideoResultControls.kt` with a scrub bar, Details, Post (rep card for now), Save, Compare, More. Over the
+  video only close, label, PR and the numbers box, on the side away from the path (`readoutOnLeft`). Legend, full label and "vs last time"
+  are in Details. Turning the phone keeps the place in the video. Known gap: compile check only, not seen on a phone; new unit tests not
+  run. versionCode 160, versionName 0.118.0.

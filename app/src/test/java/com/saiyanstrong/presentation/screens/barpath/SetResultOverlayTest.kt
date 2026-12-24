@@ -159,4 +159,22 @@ class SetResultOverlayTest {
         assertEquals(2, segments.size)
         segments.forEach { seg -> assertTrue(seg.y0 in 0.0..800.0 && seg.y1 in 0.0..800.0) }
     }
+
+    @Test
+    fun `numbers box goes on the side away from the path`() {
+        val reps = listOf(rep(1000, 2000))
+        fun at(x: Double, tMs: Long = 1500) = BarPathSample(timestampMs = tMs, xPx = x, yPx = 0.0)
+        assertEquals(true, readoutOnLeft(listOf(at(700.0)), reps, 1000))
+        assertEquals(false, readoutOnLeft(listOf(at(300.0)), reps, 1000))
+        // Outside the rep nothing is drawn, so it doesn't count.
+        assertEquals(false, readoutOnLeft(listOf(at(300.0), at(990.0, 5000), at(990.0, 5100)), reps, 1000))
+        assertEquals(true, readoutOnLeft(emptyList(), reps, 1000))
+    }
+
+    @Test
+    fun `reps are marked inside the trimmed part`() {
+        val marks = repMarks(listOf(rep(500, 900), rep(2000, 3000), rep(4500, 6000)), 1000L..5000L)
+        assertEquals(listOf(0.25f..0.5f, 0.875f..1f), marks)
+        assertTrue(repMarks(listOf(rep(0, 100)), 0L..0L).isEmpty())
+    }
 }

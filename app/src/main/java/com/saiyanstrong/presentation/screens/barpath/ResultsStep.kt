@@ -103,6 +103,9 @@ internal fun ResultsStep(
     onPlayRep: (LongRange) -> Unit = {},
     pathColorBySpeed: Boolean = true,
     onTogglePathColor: () -> Unit = {},
+    /** Sheet only: the set label in full and the change since last time. */
+    resultLabel: String? = null,
+    changeVsLastTime: String? = null,
 ) {
     if (analysis == null) return
     if (playback == null) RepMismatchDialog(repMismatch, onAcceptRepUpdate, onDismissRepMismatch)
@@ -118,6 +121,14 @@ internal fun ResultsStep(
         ConfidenceSheet(confidence, onDismiss = { showConfidenceSheet = false })
     }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+        if (playback != null) {
+            resultLabel?.let {
+                Text(it, color = TextHigh, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            }
+            changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }?.let {
+                Text(it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
             if (confidence != null) ConfidenceChip(level, onClick = { showConfidenceSheet = true })
             if (isPr) {
@@ -223,6 +234,9 @@ internal fun ResultsStep(
                     if (pathColorBySpeed) "SPEED" else "SINGLE COLOUR", color = NeonGreen, fontSize = 13.sp,
                     fontWeight = FontWeight.Black
                 )
+            }
+            if (pathColorBySpeed && level != ConfidenceLevel.RED && repMetrics.isNotEmpty()) {
+                SpeedLegend(repMetrics.maxOf { it.peakVelocity.velocityMs })
             }
         }
         Spacer(Modifier.height(20.dp))

@@ -126,6 +126,8 @@ fun BarPathCaptureScreen(
                     onPlayRep = onPlayRep,
                     pathColorBySpeed = uiState.pathColorBySpeed,
                     onTogglePathColor = viewModel::onTogglePathColor,
+                    resultLabel = uiState.resultLabel,
+                    changeVsLastTime = uiState.changeVsLastTime,
                     velocityLoss = uiState.velocityLoss,
                     velocityLossTargetPct = uiState.velocityLossTargetPct,
                     onChangeVelocityLossTarget = viewModel::onChangeVelocityLossTarget
@@ -154,6 +156,7 @@ fun BarPathCaptureScreen(
             onDelete = viewModel::onDeleteAnalysis,
             onDuo = viewModel::onOpenDuoPicker,
             onDismissAlert = viewModel::onDismissVelocityLossAlert,
+            onTogglePathColor = viewModel::onTogglePathColor,
             onReport = viewModel::onReportProblem,
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )

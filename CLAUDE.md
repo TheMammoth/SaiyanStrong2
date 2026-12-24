@@ -142,12 +142,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.117.3)
+## What's next (as of 2026-12-24, v0.118.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
+**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts). Prompt 1 is built (v0.118.0) on branch `video-post`; next is prompt 2, post the
+video with the bar path (plan first). Merge `video-post` into `main` before prompt 3. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
 P4 is done (v0.116.0: library in `assets/programs/library.json`). P5 is done (v0.117.0: Settings → Export my data). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
@@ -181,6 +182,8 @@ short plan and the user's OK first.
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
   `.\gradlew connectedGithubDebugAndroidTest` (results: `adb logcat -s VideoSetRegression`).
+- Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,
+  More, numbers box on the free side; turning the phone keeps the place.
 - Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?
 - Unit tests: all 391 passed on 2026-12-24 (v0.117.3). The user decides when to run them again: `.\gradlew testGithubDebugUnitTest`.
 

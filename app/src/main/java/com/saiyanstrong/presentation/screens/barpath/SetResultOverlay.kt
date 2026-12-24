@@ -117,3 +117,18 @@ internal fun readoutAt(tMs: Long, reps: List<RepMetrics>): LiveReadout {
     val finished = reps.filter { it.concentricEndMs <= tMs }.maxByOrNull { it.concentricEndMs }
     return LiveReadout(point?.velocityMs, point?.heightM?.times(100), finished)
 }
+
+/** The numbers box goes on the left when the bar path is, on average, in the right half of the picture (also without a path). */
+internal fun readoutOnLeft(samples: List<BarPathSample>, reps: List<RepMetrics>, videoWidthPx: Int): Boolean {
+    val pathX = samples.filter { !it.interpolated && phaseAt(it.timestampMs, reps) != null }.map { it.xPx }
+    return pathX.isEmpty() || pathX.average() >= videoWidthPx / 2.0
+}
+
+/** Where the reps sit on the scrub bar, 0–1 over [range] (ms). Reps outside it are left out. */
+internal fun repMarks(reps: List<RepMetrics>, range: LongRange): List<ClosedFloatingPointRange<Float>> {
+    val length = (range.last - range.first).toFloat()
+    if (length <= 0f) return emptyList()
+    return reps.map { repPlayRange(it) }.filter { it.last > range.first && it.first < range.last }.map {
+        ((it.first - range.first) / length).coerceIn(0f, 1f)..((it.last - range.first) / length).coerceIn(0f, 1f)
+    }
+}
