@@ -20,7 +20,7 @@ sealed interface VideoExport {
     data class Saved(val uri: String) : VideoExport
 }
 
-/** Kept before lift-off and after the end when only one rep is posted. */
+/** Kept before the start and after the end when only one rep is posted. */
 private const val REP_MARGIN_MS = 500L
 
 /** Longest allowed short side of a posted video (px). */

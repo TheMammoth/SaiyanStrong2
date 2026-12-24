@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (camera, small), **L1** (the lowering, small). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
+Status: T1, T2, C1 and L1 built, waiting for Orest's phone check. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (built, v0.125.0), **L1** (built, v0.126.0). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)

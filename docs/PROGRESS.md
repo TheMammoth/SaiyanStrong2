@@ -3829,3 +3829,8 @@ _(Claude Code appends here after each completed task)_
   Camera screen: whole 16:9 picture, line with the real lens, size and fps, RECORD always on the screen (`RecordingLayout`). Report: `camera` in `analysis.json`; `CameraInUse` replaces
   `focalMm`/`sensorWidthMm`. Extra rule: a lens with a sensor under half as wide as the widest one is no main lens (close-up cameras). Known gaps: compile check only, never run on a
   phone, tests not run; some phones may report the wrong lens. versionCode 167, versionName 0.125.0.
+- [x] Show the lowering in squat and bench (`docs/plate_tracking_spec.md` L1, v0.126.0, branch `tracking`, no database change). The first rep's way down decides whether the lowering comes
+  before or after the lift (`VideoRepDetector.liftComesFirst`), no longer the first movement in the clip; start and end by height (`RepMetricsCalculator.loweringRange`). Light blue, 2.5 wide,
+  under the lift; the dot is always on the bar (`barPosition`), also in Compare. "Down" column with a header row, "Lowering" in the numbers box, which never mixes two reps. "Play this rep",
+  scrub bar and saving one rep start at the lowering. Added to the spec: the top is never higher than the rep's own top. Known gaps: compile check only, tests written (`LoweringTest`) but not run;
+  a bench ROM under about 22 cm can still count the rack as a rep. versionCode 168, versionName 0.126.0.

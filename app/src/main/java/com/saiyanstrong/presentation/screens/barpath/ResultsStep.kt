@@ -322,15 +322,21 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
         )
     }
     Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        listOf("Rep" to 0.8f, "Average" to 1.1f, "Peak" to 0.9f, "ROM" to 0.8f, "Down" to 0.7f).forEach { (title, weight) ->
+            Text(title, color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(weight))
+        }
+    }
     reps.forEach { rep ->
         Row(
             Modifier.fillMaxWidth().clickable { onSelect(rep.index) }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) DangerRed else TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            Text(if (hidden) "—" else "pk ≈%.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
-            Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(0.8f))
+            Text("Rep ${rep.index}", color = if (rep.index == selectedIndex) DangerRed else TextHigh, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.8f))
+            Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1.1f))
+            Text(if (hidden) "—" else "≈%.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.9f))
+            Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.8f))
+            Text(rep.analysis.metrics?.takeIf { !hidden }?.let(::loweringTime) ?: "—", color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.7f))
         }
     }
 }

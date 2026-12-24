@@ -29,8 +29,8 @@ data class DetectedRep(
 
 data class RepDetection(
     val calibration: NoiseCalibration,
-    /** True when the bar first moves UP (deadlift: lowering comes after each lift); false when it
-     * first moves DOWN (squat/bench: lowering comes before each lift). */
+    /** True when the lowering comes after each lift (deadlift, overhead press, a clip that starts at the
+     * bottom); false when it comes before (squat/bench). See [VideoRepDetector.liftComesFirst]. */
     val concentricFirst: Boolean,
     val reps: List<DetectedRep>,
 )
@@ -49,6 +49,8 @@ object VideoRepDetector {
     const val MIN_DEADBAND_M = 0.03
     const val MIN_ROM_M = 0.10
     const val ROM_FRACTION = 0.5
+    /** A way down shorter than this share of the rep's own rise is not its lowering (the rack isn't one). */
+    const val LOWERING_FRACTION = 0.5
     /** A rise shorter than this (ms) is a glitch, not a lift. */
     const val MIN_RISE_MS = 400.0
     /** The floor is the median height over this long before lift-off (ms). */
@@ -77,14 +79,26 @@ object VideoRepDetector {
                     nextValleyIndex = pivots.getOrNull(pairIndex + 2)?.takeIf { !it.second }?.first,
                 )
             }
-        val concentricFirst = pivots.firstOrNull()?.second == false
-        if (reps.isNotEmpty()) return RepDetection(calibration, concentricFirst, reps)
-        val fallback = largestRise(signal) ?: return RepDetection(calibration, concentricFirst, emptyList())
+        if (reps.isNotEmpty()) return RepDetection(calibration, liftComesFirst(h, reps.first()), reps)
+        val fallback = largestRise(signal) ?: return RepDetection(calibration, concentricFirst = true, emptyList())
         val (valley, peak) = fallback
         val liftOff = liftOffIndex(signal, valley, peak)
         val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff), liftOff, null, null)
-        return RepDetection(calibration, concentricFirst, listOf(rep))
+        return RepDetection(calibration, liftComesFirst(h, rep), listOf(rep))
     }
+
+    /**
+     * False when the bar comes down to the bottom of the set's [first] rep from at least half of that rep's own
+     * rise. Not "the first movement in the clip": taking the bar out of the rack goes up too.
+     */
+    internal fun liftComesFirst(h: DoubleArray, first: DetectedRep): Boolean {
+        val wayDown = h[topBefore(h, first)] - h[first.valleyIndex]
+        return wayDown < LOWERING_FRACTION * (h[first.peakIndex] - h[first.valleyIndex])
+    }
+
+    /** The top the bar comes down from before [rep]'s bottom. */
+    internal fun topBefore(h: DoubleArray, rep: DetectedRep): Int =
+        rep.previousPeakIndex ?: (0..rep.valleyIndex).maxBy { h[it] }
 
     /**
      * Fallback when the zigzag finds no rep: the biggest rise (lowest point before → highest point)

@@ -35,7 +35,11 @@ data class RepMetrics(
     val series: List<SeriesPoint>,
     /** Video time the lowering phase starts (ends at + [eccentricDurationMs]); null with it. */
     val eccentricStartMs: Long? = null,
-)
+) {
+    /** Video time the lowering phase ends; null without one. */
+    val eccentricEndMs: Long?
+        get() = if (eccentricStartMs != null && eccentricDurationMs != null) eccentricStartMs + eccentricDurationMs else null
+}
 
 /** "towards the body" / "away from the body" for a horizontal drift of [dxCm] (+ = right of the
  * frame), given which way the lifter faces in the video. The bar sits in front of the lifter, so

@@ -15,6 +15,8 @@ object RepMetricsCalculator {
     const val CONCENTRIC_END_HEIGHT_M = 0.02
     /** The bar is lowering while velocity is below −this (m/s). */
     const val LOWERING_VELOCITY_MS = 0.05
+    /** The lowering runs between the points this close (m) to its top and its bottom, so a pause halfway stays in it. */
+    const val LOWERING_EDGE_M = 0.02
     /** A dip shallower than this fraction of the first peak's velocity is not a sticking point. */
     const val MIN_DIP_FRACTION = 0.05
     /** The first velocity peak must reach this fraction of the rep's peak (skips lift-off ripples). */
@@ -59,21 +61,7 @@ object RepMetricsCalculator {
         val x0 = signal.xM[liftOff]
         val drift = (liftOff..concentricEnd).map { signal.xM[it] - x0 }
 
-        // Lowering phase: after the lift for a deadlift, before it for squat/bench.
-        val lowering: IntRange? = if (concentricFirst) {
-            loweringAfter?.let { start ->
-                var end = start
-                while (end + 1 <= boundEnd && v[end + 1] < -LOWERING_VELOCITY_MS) end++
-                start..end
-            }
-        } else {
-            ((rep.previousPeakIndex ?: 0)..liftOff).lastOrNull { v[it] < -LOWERING_VELOCITY_MS }?.let { end ->
-                var start = end
-                while (start - 1 >= 0 && v[start - 1] < -LOWERING_VELOCITY_MS) start--
-                start..end
-            }
-        }
-
+        val lowering = loweringRange(signal, rep, concentricFirst)
         val loweringStartMs = lowering?.first?.let { crossingMs(t, v, it - 1, it, -LOWERING_VELOCITY_MS) ?: t[it] }
         val loweringEndMs = lowering?.last?.let { crossingMs(t, v, it, it + 1, -LOWERING_VELOCITY_MS) ?: t[it] }
 
@@ -101,6 +89,27 @@ object RepMetricsCalculator {
             },
             eccentricStartMs = loweringStartMs?.toLong(),
         )
+    }
+
+    /**
+     * The rep's way down: after the lift ([concentricFirst], deadlift) or before it (squat/bench). From the last
+     * moment near the top to the first moment near the bottom, then out to where the speed passes 0.05 m/s.
+     * Null when it's less than half of the rep's own rise, like putting the bar back in the rack.
+     */
+    internal fun loweringRange(signal: BarSignal, rep: DetectedRep, concentricFirst: Boolean): IntRange? {
+        val h = signal.heightM
+        val v = signal.velocityMs
+        val top = if (concentricFirst) rep.peakIndex else VideoRepDetector.topBefore(h, rep)
+        val bottom = if (concentricFirst) rep.nextValleyIndex ?: (top..h.lastIndex).minBy { h[it] } else rep.valleyIndex
+        if (h[top] - h[bottom] < VideoRepDetector.LOWERING_FRACTION * (h[rep.peakIndex] - h[rep.valleyIndex])) return null
+        // Never higher than the rep's own top: a bar that settles after leaving the rack isn't being lowered yet.
+        val nearTopM = min(h[top], h[rep.peakIndex]) - LOWERING_EDGE_M
+        val nearBottomM = h[bottom] + LOWERING_EDGE_M
+        var start = (top..bottom).lastOrNull { h[it] >= nearTopM } ?: top
+        var end = (start..bottom).firstOrNull { h[it] <= nearBottomM } ?: bottom
+        while (start > top && v[start - 1] < -LOWERING_VELOCITY_MS) start--
+        while (end < bottom && v[end + 1] < -LOWERING_VELOCITY_MS) end++
+        return start..end
     }
 
     /** The time velocity passes [level] between the neighbouring samples [i] and [j] (straight line between them);

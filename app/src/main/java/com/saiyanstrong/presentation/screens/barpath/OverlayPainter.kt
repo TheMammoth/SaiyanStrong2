@@ -12,7 +12,6 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
@@ -31,7 +30,7 @@ internal data class OverlayScene(
     val videoHeightPx: Int,
     /** RED = the path in one colour and no numbers; AMBER marks the numbers "est.". */
     val level: ConfidenceLevel,
-    /** Lift coloured by bar speed, lowering thin grey. */
+    /** Lift coloured by bar speed, lowering light blue. */
     val colorBySpeed: Boolean,
     val showNumbers: Boolean,
     val numbersOnLeft: Boolean,
@@ -85,8 +84,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         val bySpeed = scene.colorBySpeed && scene.level != ConfidenceLevel.RED
         fun width(seg: PathSegment) = unit * when {
             seg.phase == PathPhase.CONCENTRIC -> 3f
-            bySpeed -> 1.5f
-            else -> 2f
+            else -> LOWERING_WIDTH
         }
         // A thin dark edge first, so the path is readable on light clothes.
         line.color = EDGE_ARGB
@@ -94,21 +92,23 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             line.strokeWidth = width(seg) + 2f * unit
             canvas.drawLine(x(seg.x0), y(seg.y0), x(seg.x1), y(seg.y1), line)
         }
-        segments.forEach { seg ->
+        // The lift goes on top of the lowering.
+        val (lifts, lowerings) = segments.partition { it.phase == PathPhase.CONCENTRIC }
+        (lowerings + lifts).forEach { seg ->
             val lift = seg.phase == PathPhase.CONCENTRIC
             line.color = when {
                 !bySpeed -> if (lift) scene.liftArgb else scene.loweringArgb
                 lift -> speedColorArgb(seg.speedMs, seg.repPeakMs)
-                else -> Color.Gray.toArgb()
+                else -> VideoColors.Lowering.toArgb()
             }
             line.strokeWidth = width(seg)
             canvas.drawLine(x(seg.x0), y(seg.y0), x(seg.x1), y(seg.y1), line)
         }
-        segments.lastOrNull()?.let { last ->
+        barPosition(samples, timeMs, scene.videoWidthPx, scene.videoHeightPx)?.let { (barX, barY) ->
             fill.color = VideoColors.Light.toArgb()
-            canvas.drawCircle(x(last.x1), y(last.y1), 5f * unit, fill)
+            canvas.drawCircle(x(barX), y(barY), 5f * unit, fill)
             fill.color = scene.liftArgb
-            canvas.drawCircle(x(last.x1), y(last.y1), 3.5f * unit, fill)
+            canvas.drawCircle(x(barX), y(barY), 3.5f * unit, fill)
         }
     }
 
@@ -203,6 +203,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         /** Sizes below are in 1/390 of the picture's width: about 1 dp when the picture fills a phone. */
         const val DESIGN_WIDTH = 390f
         const val TEXT_SIZE = 13f
+        const val LOWERING_WIDTH = 2.5f
         const val PR_TEXT = "PR!"
         val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
         val LABEL_ARGB = VideoColors.Dark.copy(alpha = 0.6f).toArgb()
@@ -222,6 +223,7 @@ internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel): List<Pai
         lines += "Peak (approx.)" to "${formatSpeed(rep.peakVelocity.velocityMs)} m/s"
         lines += "ROM" to "%.0f cm".format(rep.romCm)
     }
+    readout.lowered?.let(::loweringTime)?.let { lines += "Lowering" to it }
     return lines
 }
 

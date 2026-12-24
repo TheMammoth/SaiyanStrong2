@@ -326,15 +326,16 @@ private fun DuoPlayerView(
                     }
                 }
                 val segments = overlaySegments(clip.samples, listOf(rep), clipMs, clip.widthPx, clip.heightPx)
-                segments.forEach { seg ->
+                val (lifts, lowerings) = segments.partition { it.phase == PathPhase.CONCENTRIC }
+                (lowerings + lifts).forEach { seg ->
                     val concentric = seg.phase == PathPhase.CONCENTRIC
                     drawLine(
-                        if (concentric) color else Color.Gray, screen(seg.x0, seg.y0), screen(seg.x1, seg.y1),
-                        strokeWidth = if (concentric) 3.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round
+                        if (concentric) color else VideoColors.Lowering, screen(seg.x0, seg.y0), screen(seg.x1, seg.y1),
+                        strokeWidth = if (concentric) 3.dp.toPx() else 2.5.dp.toPx(), cap = StrokeCap.Round
                     )
                 }
-                segments.lastOrNull()?.let { last ->
-                    val dot = screen(last.x1, last.y1)
+                barPosition(clip.samples, clipMs, clip.widthPx, clip.heightPx)?.let { (barX, barY) ->
+                    val dot = screen(barX, barY)
                     drawCircle(VideoColors.Light, radius = 5.dp.toPx(), center = dot)
                     drawCircle(color, radius = 3.5.dp.toPx(), center = dot)
                 }

@@ -22,11 +22,17 @@ class ResultVideoSupportTest {
     )
 
     @Test
-    fun `rep range runs to the end of a lowering that follows lift-off`() {
+    fun `rep range is the lift with its lowering, whichever comes first`() {
         assertEquals(1000L..4500L, repPlayRange(rep(1000, 3000, 3200, 1300)))
-        // Squat: lowering before lift-off → stop at concentric end.
-        assertEquals(2000L..3500L, repPlayRange(rep(2000, 3500, 500, 1200)))
+        // Squat: start at the lowering, stop at the end of the lift.
+        assertEquals(500L..3500L, repPlayRange(rep(2000, 3500, 500, 1200)))
         assertEquals(2000L..3500L, repPlayRange(rep(2000, 3500, null, null)))
+    }
+
+    @Test
+    fun `lowering time has one decimal`() {
+        assertEquals("%.1f s".format(1.2), loweringTime(rep(2000, 3500, 500, 1180)))
+        assertEquals(null, loweringTime(rep(2000, 3500, null, null)))
     }
 
     @Test

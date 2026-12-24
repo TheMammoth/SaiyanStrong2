@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.SeriesPoint
 import com.saiyanstrong.domain.model.VelocityAtHeight
+import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.util.barpath.toSourcePx
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -91,6 +92,50 @@ class SetResultOverlayTest {
         val outside = readoutAt(5000, listOf(r))
         assertNull(outside.speedMs)
         assertEquals(r, outside.finished)
+    }
+
+    @Test
+    fun `numbers are never from two reps - the old ones go when the next lowering ends`() {
+        // Bench: each lowering comes before its lift.
+        val first = rep(2000, 3000, eccStart = 1000, eccDuration = 900)
+        val second = rep(5000, 6000, eccStart = 4000, eccDuration = 900)
+        val reps = listOf(first, second)
+        assertNull(readoutAt(1800, reps).lowered)
+        assertEquals(first, readoutAt(1900, reps).lowered)
+        assertNull(readoutAt(1900, reps).finished)
+        assertEquals(first, readoutAt(4500, reps).lowered)
+        assertEquals(first, readoutAt(4500, reps).finished)
+        assertEquals(second, readoutAt(4900, reps).lowered)
+        assertNull(readoutAt(4900, reps).finished)
+        assertEquals(second, readoutAt(6000, reps).finished)
+    }
+
+    @Test
+    fun `deadlift - the lowering time comes after the lift's numbers and stays during the next lift`() {
+        val first = rep(1000, 2000, eccStart = 2500, eccDuration = 800)
+        val reps = listOf(first, rep(3500, 4500, eccStart = 5000, eccDuration = 800))
+        assertEquals(first, readoutAt(2600, reps).finished)
+        assertNull(readoutAt(2600, reps).lowered)
+        assertEquals(first, readoutAt(4000, reps).finished)
+        assertEquals(first, readoutAt(4000, reps).lowered)
+        assertEquals("Lowering", numberLines(readoutAt(4000, reps), ConfidenceLevel.GREEN).last().first)
+        assertEquals(listOf("Path only" to ""), numberLines(readoutAt(4000, reps), ConfidenceLevel.RED))
+    }
+
+    @Test
+    fun `the dot is on the bar outside the reps too, and waits while the plate is lost`() {
+        val samples = (0..5).map { i ->
+            BarPathSample(
+                timestampMs = 100L * i, xPx = 200.0 + 10 * i, yPx = 500.0,
+                stableXPx = 200.0, stableYPx = 500.0, homography = shift(10.0 * i, 0.0), interpolated = i == 3
+            )
+        }
+        assertEquals(210.0, barPosition(samples, 100)!!.first, 1e-9)
+        // Lost at 300 ms: the last measured point, moved along with the camera.
+        assertEquals(230.0, barPosition(samples, 300)!!.first, 1e-9)
+        assertEquals(250.0, barPosition(samples, 500)!!.first, 1e-9)
+        assertNull("outside the frame", barPosition(samples, 500, frameWidth = 240, frameHeight = 800))
+        assertNull("before the first point", barPosition(samples, -50))
     }
 
     @Test

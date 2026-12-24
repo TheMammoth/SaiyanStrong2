@@ -16,6 +16,8 @@ object VideoColors {
     val Orange = Color(0xFFFF7A1A)
     val Green = Color(0xFF5CFF8A)
     val Red = Color(0xFFFF4D4D)
+    /** The way down, next to a lift coloured by speed. */
+    val Lowering = Color(0xFFBFD9FF)
     private val StageBase = Color(0xFFCFE3FF)
     private val StageGod = Color(0xFFFF3D5A)
     private val StageUltra = Color(0xFFD9DDE6)

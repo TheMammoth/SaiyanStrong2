@@ -12,13 +12,14 @@ internal fun resultLabel(lift: String, setNumber: Int, setCount: Int, setType: S
     return parts.joinToString(" · ")
 }
 
-/** "Play only this rep": lift-off → end of the lowering when it comes after, else → concentric end (ms). */
+/** "Play only this rep": the lift and its lowering, whichever comes first (ms). */
 internal fun repPlayRange(rep: RepMetrics): LongRange {
-    val eccStart = rep.eccentricStartMs
-    val eccDur = rep.eccentricDurationMs
-    val end = if (eccStart != null && eccDur != null && eccStart >= rep.liftOffMs) eccStart + eccDur else rep.concentricEndMs
-    return rep.liftOffMs..maxOf(end, rep.liftOffMs)
+    val start = minOf(rep.liftOffMs, rep.eccentricStartMs ?: rep.liftOffMs)
+    return start..maxOf(rep.liftOffMs, rep.concentricEndMs, rep.eccentricEndMs ?: rep.concentricEndMs)
 }
+
+/** How long the rep's lowering took ("1.2 s"); null without one. */
+internal fun loweringTime(rep: RepMetrics): String? = rep.eccentricDurationMs?.let { "%.1f s".format(it / 1000.0) }
 
 /** 0.25× → 0.5× → 1× → 1.5× → 2× → 0.25×. */
 internal fun nextPlaybackSpeed(current: Float): Float = when {
