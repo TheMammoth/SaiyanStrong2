@@ -124,6 +124,15 @@ Titles of screens and main buttons in capitals, everything else in sentence case
 closes when pressed), second button, dashed "add" button, delete button, icon button (48 dp), chip, segmented choice, switch, input,
 stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLines`, `Hero`.
 
+- **Hand-cut boxes.** No panel, button, chip or input is a perfect rectangle: every corner sits a little off and the ink line is thicker on one side than on the other,
+  as if drawn with a pen. Straight lines only, no wobble, no rounded corners. Look at any board. Rules:
+  - Corner offset, always inwards: up to 4 dp for boxes wider than 200 dp, 3 dp from 90 to 200 dp, 2 dp below that. Offsets are in dp, not a share of the size, so a panel that
+    grows with its text keeps its corners.
+  - Line: each side between 0.75 and 1.45 times the normal line, slightly tapered. Draw the outer shape in ink and an inner shape in the fill colour; `Modifier.border` can't do this.
+  - The shape comes from a fixed seed (the box's key or text), so it's the same every time you open the screen and never jumps while you type, scroll or tick a set. Boxes next to each other differ.
+  - The hard shadow has the same shape as its button. Dashed boxes are cut the same way.
+  - Text and icons stay straight. Content is inset enough that it never touches a corner. The tap area stays the full rectangle.
+  - Not cut: the video and the numbers box in it, bottom bar, rest bar, progress bars, charts, inside lines between rows, the 12 week boxes.
 - **Selected** is always solid ink (tab, chip, segment, row). **Focus** is a red outline (the cell you type in). Red fill is only for the main button,
   a logged tick, today's day and a PR.
 - **Back** is an arrow to the left. The chevron down is only for minimising a running workout and for opening a closed row.
@@ -254,6 +263,23 @@ Sections 5 and 6. Boards: `parts_*.png`, `sheets_*.png`, `lift_panels_*.png`, `s
 - After this prompt every screen must be readable in both editions, even if it isn't nice yet.
 
 **Phone check:** open every screen in day and in night · nothing white on white or black on black · status bar icons visible · dialogs and sheets · keyboard and inputs.
+
+### Prompt 3b: hand-cut boxes, and three small fixes
+
+Section 5.3 "Hand-cut boxes". Boards: `parts_day.png`, `parts_night.png`, `sheets_day.png`, `settings.png`, `workout_day.png`. Only the shapes of the parts change: screens keep their layout until their own prompt.
+
+- One place for the shape: a pure function (size, density, seed → outer and inner corners) with unit tests (corners inside the box, same seed = same shape, small boxes stay readable),
+  and one modifier that draws shadow, line and fill and clips the content. `SlantShape` becomes a case of it: the slanted top stays, the other corners are cut.
+- Use it in `MangaPanel`, `ShadowButton` and every other piece of 5.3, and in the places that still draw their own `border(...)` or `RoundedCornerShape`
+  (about 30 files). List those that you leave for their own prompt.
+- Draw with `drawWithCache`. Scrolling a long workout must stay smooth.
+- **Fix 1, empty strip under the status bar:** `NavGraph` pads its content with the Scaffold's insets but doesn't consume them, so every screen with its own `Scaffold` adds them again
+  (Home, workout, Settings, History and more). Add `consumeWindowInsets(innerPadding)` after that padding and check top, bottom and keyboard on screens with and without their own `Scaffold`.
+- **Fix 2, Settings:** a long value ("Update API") squeezes its label to one letter per line. The label gets at least 40% of the row, the value wraps.
+- **Fix 3, chips with text only** ("Gym", "+ RPE" in the workout) have no box yet: use the chip from 5.3.
+
+**Phone check:** open and close a screen twice, the boxes look the same both times · type a number, tick a set: nothing jumps · no empty strip on top of Home, workout and Settings ·
+the last button of each screen isn't behind the bar · keyboard open in a workout · text at 150%.
 
 ### Prompt 4: Home, first day, new stage
 
