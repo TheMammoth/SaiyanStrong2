@@ -8,6 +8,7 @@ import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
+import com.saiyanstrong.data.local.dao.ProgramDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
@@ -15,6 +16,10 @@ import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
+import com.saiyanstrong.data.local.entity.ProgramDayEntity
+import com.saiyanstrong.data.local.entity.ProgramEntity
+import com.saiyanstrong.data.local.entity.ProgramRunEntity
+import com.saiyanstrong.data.local.entity.ProgramRunLoadEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
@@ -32,6 +37,7 @@ class BackupSerializer @Inject constructor(
     private val exerciseLogDao: ExerciseLogDao,
     private val setLogDao: SetLogDao,
     private val templateDao: TemplateDao,
+    private val programDao: ProgramDao,
     private val bodyWeightDao: BodyWeightDao,
     private val exerciseDao: ExerciseDao,
     private val barPathMetricsDao: BarPathMetricsDao,
@@ -68,7 +74,15 @@ class BackupSerializer @Inject constructor(
         exerciseFixedMaxes = exerciseDao.getAll().first().mapNotNull { entity ->
             entity.fixedMaxKg?.let { ExerciseFixedMaxDto(entity.id, it) }
         },
-        exerciseNotes = exerciseDao.getNotes().first().map { ExerciseNoteDto(it.exerciseId, it.note, it.updatedMs) }
+        exerciseNotes = exerciseDao.getNotes().first().map { ExerciseNoteDto(it.exerciseId, it.note, it.updatedMs) },
+        programs = programDao.getPrograms().first().map {
+            ProgramDto(it.id, it.name, it.description, it.createdMs, it.builtInKey, it.weeks, it.daysPerWeek)
+        },
+        programDays = programDao.getDays().first().map { ProgramDayDto(it.id, it.programId, it.week, it.day, it.templateId) },
+        programRuns = programDao.getRuns().first().map {
+            ProgramRunDto(it.id, it.programId, it.startedMs, it.finishedMs, it.currentWeek, it.currentDay)
+        },
+        programRunLoads = programDao.getRunLoads().first().map { ProgramRunLoadDto(it.runId, it.exerciseId, it.addedKg) }
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -80,6 +94,7 @@ class BackupSerializer @Inject constructor(
             setLogDao.deleteAll()
             exerciseLogDao.deleteAll()
             sessionDao.deleteAll()
+            programDao.deleteAll()
             templateDao.deleteAllSets()
             templateDao.deleteAllExercises()
             templateDao.deleteAll()
@@ -96,6 +111,14 @@ class BackupSerializer @Inject constructor(
             templateDao.insertAll(payload.templates.map { it.toEntity() })
             templateDao.insertExercises(payload.templateExercises.map { it.toEntity() })
             templateDao.insertSets(payload.templateSets.map { it.toEntity() })
+            programDao.insertAll(
+                payload.programs.map { ProgramEntity(it.id, it.name, it.description, it.createdMs, it.builtInKey, it.weeks, it.daysPerWeek) }
+            )
+            programDao.insertDays(payload.programDays.map { ProgramDayEntity(it.id, it.programId, it.week, it.day, it.templateId) })
+            programDao.insertRuns(
+                payload.programRuns.map { ProgramRunEntity(it.id, it.programId, it.startedMs, it.finishedMs, it.currentWeek, it.currentDay) }
+            )
+            programDao.insertRunLoads(payload.programRunLoads.map { ProgramRunLoadEntity(it.runId, it.exerciseId, it.addedKg) })
             bodyWeightDao.insertAll(payload.bodyWeightLogs.map { it.toEntity() })
             bodyProfileDao.insertAll(payload.bodyProfiles.map { it.toEntity() })
             liftStyleDao.insertMissing(
@@ -142,8 +165,8 @@ class BackupSerializer @Inject constructor(
         userPreferencesDataStore.setDefaultRestSeconds(payload.defaultRestSeconds)
     }
 
-    private fun SessionEntity.toDto() = SessionDto(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title)
-    private fun SessionDto.toEntity() = SessionEntity(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title)
+    private fun SessionEntity.toDto() = SessionDto(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title, programDayId)
+    private fun SessionDto.toEntity() = SessionEntity(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title, programDayId)
 
     private fun ExerciseLogEntity.toDto() = ExerciseLogDto(id, sessionId, exerciseId, orderIndex, supersetGroup)
     private fun ExerciseLogDto.toEntity() = ExerciseLogEntity(id, sessionId, exerciseId, orderIndex, supersetGroup)
@@ -154,8 +177,8 @@ class BackupSerializer @Inject constructor(
     private fun TemplateEntity.toDto() = TemplateDto(id, name, createdMs, isFromCoach)
     private fun TemplateDto.toEntity() = TemplateEntity(id, name, createdMs, isFromCoach)
 
-    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex, note, supersetGroup)
-    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex, note, supersetGroup)
+    private fun TemplateExerciseEntity.toDto() = TemplateExerciseDto(id, templateId, exerciseId, orderIndex, note, supersetGroup, progressionKg)
+    private fun TemplateExerciseDto.toEntity() = TemplateExerciseEntity(id, templateId, exerciseId, orderIndex, note, supersetGroup, progressionKg)
 
     private fun TemplateSetEntity.toDto() = TemplateSetDto(
         id, templateExerciseId, setNumber, setType, repsMin, repsMax, isAmrap, loadMode, targetKg, targetPercent, targetRpe, restSec

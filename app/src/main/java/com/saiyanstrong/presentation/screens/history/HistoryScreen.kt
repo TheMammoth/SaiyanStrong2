@@ -133,6 +133,7 @@ internal fun HistoryContent(
                             session = item.session,
                             prCount = item.prCount,
                             hasVideo = item.hasVideo,
+                            programDay = item.programDay,
                             onClick = { onSessionClick(item.session.id) },
                             onDelete = { onDeleteSession(item.session.id) }
                         )
@@ -167,6 +168,7 @@ internal fun SwipeableSessionRow(
     session: WorkoutSession,
     prCount: Int = 0,
     hasVideo: Boolean = false,
+    programDay: String? = null,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -203,12 +205,12 @@ internal fun SwipeableSessionRow(
         },
         enableDismissFromStartToEnd = false
     ) {
-        SessionCard(session = session, prCount = prCount, hasVideo = hasVideo, onClick = onClick)
+        SessionCard(session = session, prCount = prCount, hasVideo = hasVideo, programDay = programDay, onClick = onClick)
     }
 }
 
 @Composable
-internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Boolean = false, onClick: () -> Unit) {
+internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Boolean = false, programDay: String? = null, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,6 +228,7 @@ internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Bo
                     modifier = Modifier.padding(start = 8.dp).size(18.dp))
             }
         }
+        if (programDay != null) Text(programDay, style = SaiyanType.Small, color = LocalSaiyanAccent.current)
         Text(relativeSessionDate(session.dateMs, System.currentTimeMillis()), style = SaiyanType.Small, color = TextMuted)
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),

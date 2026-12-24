@@ -12,6 +12,7 @@ import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.domain.repository.TemplateRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,9 +22,16 @@ class TemplateRepositoryImpl @Inject constructor(
     private val templateDao: TemplateDao
 ) : TemplateRepository {
 
-    override fun getAllTemplates(): Flow<List<WorkoutTemplate>> =
+    override fun getAllTemplates(): Flow<List<WorkoutTemplate>> = withExercises(templateDao.getAll())
+
+    override fun getProgramDayTemplates(): Flow<List<WorkoutTemplate>> = withExercises(templateDao.getProgramDayTemplates())
+
+    override fun getTemplate(templateId: Long): Flow<WorkoutTemplate?> =
+        withExercises(templateDao.getById(templateId)).map { it.firstOrNull() }
+
+    private fun withExercises(templateRows: Flow<List<TemplateEntity>>): Flow<List<WorkoutTemplate>> =
         combine(
-            templateDao.getAll(),
+            templateRows,
             templateDao.getAllTemplateExerciseEntries(),
             templateDao.getAllTemplateSets()
         ) { templates, entries, sets ->

@@ -38,6 +38,8 @@ internal val editorSupersets = Supersets<EditorExercise>({ it.supersetGroup }, {
 
 data class TemplateEditorUiState(
     val isNew: Boolean = true,
+    /** A day of a program: it may be left empty. */
+    val isProgramDay: Boolean = false,
     val isLoading: Boolean = true,
     val name: String = "",
     val exercises: List<EditorExercise> = emptyList(),
@@ -48,7 +50,7 @@ data class TemplateEditorUiState(
     val isSaving: Boolean = false,
     val isDone: Boolean = false
 ) {
-    val canSave: Boolean get() = !isLoading && !isSaving && name.isNotBlank() && exercises.isNotEmpty()
+    val canSave: Boolean get() = !isLoading && !isSaving && name.isNotBlank() && (exercises.isNotEmpty() || isProgramDay)
 }
 
 @HiltViewModel
@@ -63,7 +65,7 @@ class TemplateEditorViewModel @Inject constructor(
     private val templateId: Long = savedStateHandle["templateId"] ?: -1L
     private var nextKey = 0
 
-    private val _uiState = MutableStateFlow(TemplateEditorUiState(isNew = templateId <= 0))
+    private val _uiState = MutableStateFlow(TemplateEditorUiState(isNew = templateId <= 0, isProgramDay = savedStateHandle["programDay"] ?: false))
     val uiState: StateFlow<TemplateEditorUiState> = _uiState.asStateFlow()
 
     init {
@@ -72,7 +74,7 @@ class TemplateEditorViewModel @Inject constructor(
         }.launchIn(viewModelScope)
 
         viewModelScope.launch {
-            val template = if (templateId > 0) templateRepository.getAllTemplates().first().firstOrNull { it.id == templateId } else null
+            val template = if (templateId > 0) templateRepository.getTemplate(templateId).first() else null
             val exercisesById = exerciseRepository.getAllExercises().first().associateBy { it.id }
             val rows = template?.exercises.orEmpty().mapNotNull { item ->
                 val exercise = exercisesById[item.exerciseId] ?: return@mapNotNull null

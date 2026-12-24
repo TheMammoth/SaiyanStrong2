@@ -6,13 +6,19 @@ sealed class Screen(val route: String) {
     }
     data object Home           : Screen("home")
     data object WorkoutLanding : Screen("workout_landing")
-    data object ActiveWorkout  : Screen("workout?templateId={templateId}&repeatLast={repeatLast}") {
-        fun createRoute(templateId: Long = -1L, repeatLast: Boolean = false) =
-            "workout?templateId=$templateId&repeatLast=$repeatLast"
+    data object ActiveWorkout  : Screen("workout?templateId={templateId}&repeatLast={repeatLast}&programDayId={programDayId}") {
+        /** [programDayId] = the program day [templateId] belongs to; -1 = not from a program. */
+        fun createRoute(templateId: Long = -1L, repeatLast: Boolean = false, programDayId: Long = -1L) =
+            "workout?templateId=$templateId&repeatLast=$repeatLast&programDayId=$programDayId"
     }
-    data object TemplateEditor : Screen("template_editor?templateId={templateId}") {
-        /** null = a new template. */
-        fun createRoute(templateId: Long?) = "template_editor?templateId=${templateId ?: -1L}"
+    data object TemplateEditor : Screen("template_editor?templateId={templateId}&programDay={programDay}") {
+        /** null = a new template. [programDay] = it's a day of a program. */
+        fun createRoute(templateId: Long?, programDay: Boolean = false) =
+            "template_editor?templateId=${templateId ?: -1L}&programDay=$programDay"
+    }
+    data object Programs : Screen("programs")
+    data object ProgramEditor : Screen("program_editor/{programId}") {
+        fun createRoute(programId: Long) = "program_editor/$programId"
     }
     data object SessionComplete: Screen("session_complete/{sessionId}") {
         fun createRoute(sessionId: Long) = "session_complete/$sessionId"

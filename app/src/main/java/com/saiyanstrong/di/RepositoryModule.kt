@@ -7,6 +7,7 @@ import com.saiyanstrong.data.repository.CoachRepositoryImpl
 import com.saiyanstrong.data.repository.CoachSummaryRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseMediaRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseRepositoryImpl
+import com.saiyanstrong.data.repository.ProgramRepositoryImpl
 import com.saiyanstrong.data.repository.SessionRepositoryImpl
 import com.saiyanstrong.data.repository.TemplateRepositoryImpl
 import com.saiyanstrong.data.repository.UserRepositoryImpl
@@ -17,6 +18,7 @@ import com.saiyanstrong.domain.repository.CoachRepository
 import com.saiyanstrong.domain.repository.CoachSummaryRepository
 import com.saiyanstrong.domain.repository.ExerciseMediaRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
@@ -42,6 +44,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindTemplateRepository(impl: TemplateRepositoryImpl): TemplateRepository
+
+    @Binds
+    abstract fun bindProgramRepository(impl: ProgramRepositoryImpl): ProgramRepository
 
     @Binds
     abstract fun bindExerciseMediaRepository(impl: ExerciseMediaRepositoryImpl): ExerciseMediaRepository

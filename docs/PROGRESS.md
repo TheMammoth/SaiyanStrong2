@@ -3748,3 +3748,9 @@ _(Claude Code appends here after each completed task)_
   pure `domain/util/Supersets.kt`, shared with the template editor; workout state and rest rule (`startsRestAfter`) in `ActiveWorkoutUiState.kt`.
   Without a plan, rest always waits for the last exercise of a superset. New rows now wait for last time's numbers before they show.
   No drag to reorder; supersets not shown in history. Tests written, not run. versionCode 152, versionName 0.113.0.
+
+- [x] P3 part 1: programs (v0.114.0; **Room v25**: `programs`, `program_days`, `program_runs`, `program_run_loads`, `sessions.program_day_id`,
+  `template_exercises.progression_kg`; all in the backup). `screens/program/`: list, week × day editor, copy week and change (`ProgramPlanner`),
+  "Today" card on Home, Workout and Programs. Finishing the day's workout moves on (`MoveProgramUseCase`); History shows "Week 3 · Day 2".
+  A stopped run is deleted, a finished one kept. Not yet: "+kg when all reps are done", finished card (part 2). Migration checked against
+  the exported schema on a simulated v24 database. Tests written, not run. versionCode 153, versionName 0.114.0.

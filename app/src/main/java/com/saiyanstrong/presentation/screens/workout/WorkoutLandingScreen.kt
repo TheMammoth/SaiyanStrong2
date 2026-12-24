@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -71,6 +72,8 @@ fun WorkoutLandingScreen(
     onRepeatLast: () -> Unit,
     /** null = a new template. */
     onEditTemplate: (Long?) -> Unit,
+    onOpenPrograms: () -> Unit = {},
+    programCard: @Composable () -> Unit = {},
     viewModel: WorkoutLandingViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -103,10 +106,13 @@ fun WorkoutLandingScreen(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SaiyanButton(onClick = onStartEmpty, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Start an empty workout", style = SaiyanType.Heading)
+                Column {
+                    programCard()
+                    SaiyanButton(onClick = onStartEmpty, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Start an empty workout", style = SaiyanType.Heading)
+                    }
                 }
             }
 
@@ -124,6 +130,19 @@ fun WorkoutLandingScreen(
                                     maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                ArmorCard(onClick = onOpenPrograms) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.DateRange, null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Programs", style = SaiyanType.Heading, color = TextHigh)
+                            Text("Plan your training week by week", style = SaiyanType.Small, color = TextMuted)
                         }
                     }
                 }

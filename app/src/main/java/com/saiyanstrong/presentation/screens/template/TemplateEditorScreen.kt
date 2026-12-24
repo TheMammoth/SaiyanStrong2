@@ -86,7 +86,7 @@ fun TemplateEditorScreen(onClose: () -> Unit, viewModel: TemplateEditorViewModel
     )
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard changes?", message = "The changes to this template will be lost.", confirmLabel = "Discard",
+            title = "Discard changes?", message = "The changes to this ${if (uiState.isProgramDay) "day" else "template"} will be lost.", confirmLabel = "Discard",
             onConfirm = onClose, onDismiss = { confirmDiscard = false }
         )
     }
@@ -122,17 +122,17 @@ private fun TemplateEditorContent(
         containerColor = Void,
         bottomBar = {
             SaiyanButton(onClick = onSave, enabled = uiState.canSave, modifier = Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen)) {
-                Text("Save template", style = SaiyanType.Heading)
+                Text(if (uiState.isProgramDay) "Save day" else "Save template", style = SaiyanType.Heading)
             }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            ScreenHeader(title = if (uiState.isNew) "New template" else "Edit template", onBack = onBack)
+            ScreenHeader(title = if (uiState.isProgramDay) "Edit day" else if (uiState.isNew) "New template" else "Edit template", onBack = onBack)
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item { ArmorTextField(uiState.name, onNameChange, "Template name", Modifier.fillMaxWidth()) }
+                item { ArmorTextField(uiState.name, onNameChange, if (uiState.isProgramDay) "Day name" else "Template name", Modifier.fillMaxWidth()) }
                 itemsIndexed(uiState.exercises, key = { _, row -> row.exercise.id }) { index, row ->
                     val id = row.exercise.id
                     ExerciseCard(

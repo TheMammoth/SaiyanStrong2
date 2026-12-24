@@ -64,6 +64,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
     val uiState: StateFlow<ActiveWorkoutUiState> = _uiState.asStateFlow()
 
+    /** Set when the workout was started from a program. */
+    private val programDayId: Long? = savedStateHandle.get<Long>("programDayId")?.takeIf { it > 0 }
     private val sessionStartMs = System.currentTimeMillis()
     private var restTimerJob: Job? = null
 
@@ -129,10 +131,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                         ?.map { TemplateExercise(it.exercise.id, supersetGroup = it.supersetGroup) }
                         .orEmpty()
                 } else {
-                    templateRepository.getAllTemplates().first()
-                        .firstOrNull { it.id == templateId }
-                        ?.exercises
-                        .orEmpty()
+                    templateRepository.getTemplate(templateId).first()?.exercises.orEmpty()
                 }
                 planned.forEach { item ->
                     val exercise = exercises.firstOrNull { it.id == item.exerciseId } ?: return@forEach
@@ -451,7 +450,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             val session = completeSessionUseCase.execute(
                 dateMs = sessionStartMs,
                 durationMs = System.currentTimeMillis() - sessionStartMs,
-                exerciseLogs = exerciseLogs
+                exerciseLogs = exerciseLogs,
+                programDayId = programDayId
             )
             _uiState.update { it.copy(completedSessionId = session.id) }
         }

@@ -31,5 +31,7 @@ data class TemplateExerciseEntity(
     /** v23. */
     val note: String? = null,
     /** v24, as in exercise_logs. */
-    @ColumnInfo(name = "superset_group") val supersetGroup: Int? = null
+    @ColumnInfo(name = "superset_group") val supersetGroup: Int? = null,
+    /** v25: kg added to the targets once every work set reached its reps; null = never. */
+    @ColumnInfo(name = "progression_kg") val progressionKg: Double? = null
 )

@@ -12,7 +12,8 @@ fun WorkoutSession.toEntity(): SessionEntity = SessionEntity(
     totalVolumeKg = totalVolumeKg,
     powerEarned = powerEarned,
     notes = notes,
-    title = title
+    title = title,
+    programDayId = programDayId
 )
 
 fun SessionEntity.toDomain(exerciseLogs: List<ExerciseLog>): WorkoutSession = WorkoutSession(
@@ -23,7 +24,8 @@ fun SessionEntity.toDomain(exerciseLogs: List<ExerciseLog>): WorkoutSession = Wo
     totalVolumeKg = totalVolumeKg,
     powerEarned = powerEarned,
     notes = notes,
-    title = title
+    title = title,
+    programDayId = programDayId
 )
 
 fun ExerciseLog.toEntity(sessionId: Long): ExerciseLogEntity = ExerciseLogEntity(

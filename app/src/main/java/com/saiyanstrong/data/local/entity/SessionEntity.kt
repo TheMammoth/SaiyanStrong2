@@ -12,5 +12,7 @@ data class SessionEntity(
     @ColumnInfo(name = "total_volume_kg") val totalVolumeKg: Double,
     @ColumnInfo(name = "power_earned") val powerEarned: Int,
     val notes: String = "",
-    val title: String = ""
+    val title: String = "",
+    /** v25: the program day it was done for. Can point at a day that was deleted since. */
+    @ColumnInfo(name = "program_day_id") val programDayId: Long? = null
 )

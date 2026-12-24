@@ -9,6 +9,7 @@ import com.saiyanstrong.data.local.dao.CoachSummaryDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
+import com.saiyanstrong.data.local.dao.ProgramDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
@@ -23,6 +24,10 @@ import com.saiyanstrong.data.local.entity.ExerciseRomEntity
 import com.saiyanstrong.data.local.entity.ExerciseEntity
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.ExerciseNoteEntity
+import com.saiyanstrong.data.local.entity.ProgramDayEntity
+import com.saiyanstrong.data.local.entity.ProgramEntity
+import com.saiyanstrong.data.local.entity.ProgramRunEntity
+import com.saiyanstrong.data.local.entity.ProgramRunLoadEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.local.entity.SetLogEntity
 import com.saiyanstrong.data.local.entity.TemplateEntity
@@ -330,6 +335,55 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
     }
 }
 
+/** Programs, the program day of a session, and "+kg when all reps are done" on template exercises. */
+val MIGRATION_24_25 = object : Migration(24, 25) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `programs` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, " +
+                "`description` TEXT NOT NULL, " +
+                "`created_ms` INTEGER NOT NULL, " +
+                "`built_in_key` TEXT, " +
+                "`weeks` INTEGER NOT NULL, " +
+                "`days_per_week` INTEGER NOT NULL)"
+        )
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `program_days` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`program_id` INTEGER NOT NULL, " +
+                "`week` INTEGER NOT NULL, " +
+                "`day` INTEGER NOT NULL, " +
+                "`template_id` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`program_id`) REFERENCES `programs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`template_id`) REFERENCES `templates`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_program_days_program_id` ON `program_days` (`program_id`)")
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_program_days_template_id` ON `program_days` (`template_id`)")
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `program_runs` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`program_id` INTEGER NOT NULL, " +
+                "`started_ms` INTEGER NOT NULL, " +
+                "`finished_ms` INTEGER, " +
+                "`current_week` INTEGER NOT NULL, " +
+                "`current_day` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`program_id`) REFERENCES `programs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        database.execSQL("CREATE INDEX IF NOT EXISTS `index_program_runs_program_id` ON `program_runs` (`program_id`)")
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `program_run_loads` (" +
+                "`run_id` INTEGER NOT NULL, " +
+                "`exercise_id` INTEGER NOT NULL, " +
+                "`added_kg` REAL NOT NULL, " +
+                "PRIMARY KEY(`run_id`, `exercise_id`), " +
+                "FOREIGN KEY(`run_id`) REFERENCES `program_runs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        database.execSQL("ALTER TABLE `sessions` ADD COLUMN `program_day_id` INTEGER")
+        database.execSQL("ALTER TABLE `template_exercises` ADD COLUMN `progression_kg` REAL")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -340,6 +394,10 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
         TemplateEntity::class,
         TemplateExerciseEntity::class,
         TemplateSetEntity::class,
+        ProgramEntity::class,
+        ProgramDayEntity::class,
+        ProgramRunEntity::class,
+        ProgramRunLoadEntity::class,
         BodyWeightEntity::class,
         BarPathMetricsEntity::class,
         CoachSummaryEntity::class,
@@ -348,7 +406,7 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
         ExerciseRomEntity::class,
         com.saiyanstrong.data.local.entity.LiftStyleEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -357,6 +415,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseLogDao(): ExerciseLogDao
     abstract fun setLogDao(): SetLogDao
     abstract fun templateDao(): TemplateDao
+    abstract fun programDao(): ProgramDao
     abstract fun bodyWeightDao(): BodyWeightDao
     abstract fun barPathMetricsDao(): BarPathMetricsDao
     abstract fun coachSummaryDao(): CoachSummaryDao

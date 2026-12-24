@@ -20,7 +20,8 @@ data class TemplateExerciseEntry(
 
 @Dao
 interface TemplateDao {
-    @Query("SELECT * FROM templates ORDER BY created_ms DESC")
+    /** The user's own templates; the days of programs are left out. */
+    @Query("SELECT * FROM templates WHERE id NOT IN (SELECT template_id FROM program_days) ORDER BY created_ms DESC")
     fun getAll(): Flow<List<TemplateEntity>>
 
     @Query("""
@@ -67,6 +68,12 @@ interface TemplateDao {
 
     @Query("SELECT * FROM template_sets ORDER BY template_exercise_id, set_number")
     fun getAllTemplateSets(): Flow<List<TemplateSetEntity>>
+
+    @Query("SELECT * FROM templates WHERE id IN (SELECT template_id FROM program_days)")
+    fun getProgramDayTemplates(): Flow<List<TemplateEntity>>
+
+    @Query("SELECT * FROM templates WHERE id = :templateId")
+    fun getById(templateId: Long): Flow<List<TemplateEntity>>
 
     @Query("SELECT * FROM templates")
     fun getAllTemplates(): Flow<List<TemplateEntity>>

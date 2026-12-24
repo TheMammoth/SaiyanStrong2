@@ -83,9 +83,10 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
 
 ## Database
 
-Room version **24**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
+Room version **25**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
 sessions, exercise_logs, set_logs, templates, template_exercises, template_sets, exercise_notes, body_weight_logs, bar_path_metrics,
-video_analyses, coach_summaries, body_profiles, exercise_roms, lift_styles. The backup must carry every
+video_analyses, coach_summaries, body_profiles, exercise_roms, lift_styles, programs, program_days,
+program_runs, program_run_loads. A program day is its own template, left out of `TemplateRepository.getAllTemplates()`. The backup must carry every
 user table.
 
 ## Key business logic
@@ -141,14 +142,15 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-23, v0.113.0)
+## What's next (as of 2026-12-24, v0.114.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next:** `docs/programs_spec.md` (P1–P5, decisions confirmed), branch `programs`, one prompt at a time, plan first. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
-supersets, notes). Next is P3 (programs), after Orest has checked P1 and P2. `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
+supersets, notes). P3 part 1 is done (v0.114.0: make and run programs).
+Next is P3 part 2: "+kg when all reps are done" (columns `progression_kg` and `program_run_loads` exist, not used yet) and the "Program finished" card. `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
 results for M3, M4 and the lean correction are still owed (list below). If hand-held videos still end as "Path only": gyro backup (its section 5, plan first). Housekeeping (`docs/housekeeping_spec.md`, H1–H5) is done and in `main`.
 
 **Specs.** All built: `docs/work_metric_spec.md` (W0–W5), `SPEC.md` (Your
@@ -169,6 +171,7 @@ short plan and the user's OK first.
 - P1 part 1 (v0.111.0): old data intact after the update; a saved workout starts with the same kg, reps and set types; backup keeps them.
 - P1 part 2 (v0.112.0): template editor, kg from % / RPE / % of top set, "Max for %" on the About tab; back-offs follow the lifted top set.
 - P2 (v0.113.0): old data intact; order kept after finishing; replace keeps planned reps; rest starts after the last of a superset; pair and note come back.
+- P3 part 1 (v0.114.0): old data intact; make a program, copy a week, start, skip, back; only the program's workout moves it on; backup keeps the place.
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.

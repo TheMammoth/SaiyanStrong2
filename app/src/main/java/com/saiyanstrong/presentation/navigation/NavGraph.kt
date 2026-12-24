@@ -36,6 +36,10 @@ import com.saiyanstrong.presentation.screens.onboarding.OnboardingScreen
 import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScreen
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
+import com.saiyanstrong.domain.model.ProgramDay
+import com.saiyanstrong.presentation.screens.program.ProgramEditorScreen
+import com.saiyanstrong.presentation.screens.program.ProgramsScreen
+import com.saiyanstrong.presentation.screens.program.TodayProgramCard
 import com.saiyanstrong.presentation.screens.template.TemplateEditorScreen
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
 
@@ -52,7 +56,12 @@ fun NavGraph() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
 
+    val startProgramDay: (ProgramDay) -> Unit = { day ->
+        navController.navigate(Screen.ActiveWorkout.createRoute(templateId = day.template.id, programDayId = day.id))
+    }
+
     val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
+            currentRoute != Screen.ProgramEditor.route &&
             currentRoute != Screen.Onboarding.route &&
             !currentRoute.startsWith("session_complete") &&
             !currentRoute.startsWith("bar_path_capture") &&
@@ -108,7 +117,8 @@ fun NavGraph() {
                     },
                     onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenRecaps = { navController.navigate(Screen.Recaps.route) },
-                    onOpenWeek = { navController.navigate(Screen.Week.route) }
+                    onOpenWeek = { navController.navigate(Screen.Week.route) },
+                    programCard = { TodayProgramCard(onStart = startProgramDay) }
                 )
             }
 
@@ -140,13 +150,36 @@ fun NavGraph() {
                         navController.navigate(Screen.ActiveWorkout.createRoute(templateId = templateId))
                     },
                     onRepeatLast = { navController.navigate(Screen.ActiveWorkout.createRoute(repeatLast = true)) },
-                    onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) }
+                    onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) },
+                    onOpenPrograms = { navController.navigate(Screen.Programs.route) },
+                    programCard = { TodayProgramCard(onStart = startProgramDay) }
+                )
+            }
+
+            composable(Screen.Programs.route) {
+                ProgramsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenProgram = { programId -> navController.navigate(Screen.ProgramEditor.createRoute(programId)) },
+                    programCard = { TodayProgramCard(onStart = startProgramDay) }
+                )
+            }
+
+            composable(
+                route = Screen.ProgramEditor.route,
+                arguments = listOf(navArgument("programId") { type = NavType.LongType })
+            ) {
+                ProgramEditorScreen(
+                    onBack = { navController.popBackStack() },
+                    onEditDay = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId, programDay = true)) }
                 )
             }
 
             composable(
                 route = Screen.TemplateEditor.route,
-                arguments = listOf(navArgument("templateId") { type = NavType.LongType; defaultValue = -1L })
+                arguments = listOf(
+                    navArgument("templateId") { type = NavType.LongType; defaultValue = -1L },
+                    navArgument("programDay") { type = NavType.BoolType; defaultValue = false }
+                )
             ) {
                 TemplateEditorScreen(onClose = { navController.popBackStack() })
             }
@@ -155,7 +188,8 @@ fun NavGraph() {
                 route = Screen.ActiveWorkout.route,
                 arguments = listOf(
                     navArgument("templateId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("repeatLast") { type = NavType.BoolType; defaultValue = false }
+                    navArgument("repeatLast") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("programDayId") { type = NavType.LongType; defaultValue = -1L }
                 )
             ) { entry ->
                 // Results the bar-path screen writes onto this entry (see the capture route below).

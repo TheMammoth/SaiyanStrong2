@@ -8,7 +8,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.saiyanstrong.domain.repository.BarPathRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.saiyanstrong.domain.model.ProgramPosition
 import com.saiyanstrong.domain.model.WorkoutSession
+import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.usecase.DeleteSessionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +25,7 @@ import javax.inject.Inject
 
 sealed class HistoryItem {
     data class MonthHeader(val label: String, val count: Int, val volumeKg: Double = 0.0) : HistoryItem()
-    data class SessionCard(val session: WorkoutSession, val prCount: Int, val hasVideo: Boolean = false) : HistoryItem()
+    data class SessionCard(val session: WorkoutSession, val prCount: Int, val hasVideo: Boolean = false, val programDay: String? = null) : HistoryItem()
 }
 
 data class HistoryUiState(
@@ -35,7 +37,8 @@ data class HistoryUiState(
 class HistoryViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val deleteSessionUseCase: DeleteSessionUseCase,
-    private val barPathRepository: BarPathRepository
+    private val barPathRepository: BarPathRepository,
+    programRepository: ProgramRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoryUiState())
@@ -50,8 +53,10 @@ class HistoryViewModel @Inject constructor(
         }
 
     init {
-        combine(sessionRepository.getAllSessions(), sessionsWithVideo.onStart { emit(emptySet()) }) { sessions, video ->
-            HistoryUiState(items = buildHistoryItems(sessions, video), isLoading = false)
+        combine(
+            sessionRepository.getAllSessions(), sessionsWithVideo.onStart { emit(emptySet()) }, programRepository.getDayPositions()
+        ) { sessions, video, programDays ->
+            HistoryUiState(items = buildHistoryItems(sessions, video, programDays), isLoading = false)
         }
             .onEach { _uiState.value = it }
             .launchIn(viewModelScope)
@@ -61,7 +66,7 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch { deleteSessionUseCase.execute(sessionId) }
     }
 
-    private fun buildHistoryItems(sessions: List<WorkoutSession>, withVideo: Set<Long>): List<HistoryItem> {
+    private fun buildHistoryItems(sessions: List<WorkoutSession>, withVideo: Set<Long>, programDays: Map<Long, ProgramPosition>): List<HistoryItem> {
         val sorted = sessions.sortedByDescending { it.dateMs }
         val grouped = sorted.groupBy { session ->
             val cal = Calendar.getInstance().apply { timeInMillis = session.dateMs }
@@ -77,7 +82,8 @@ class HistoryViewModel @Inject constructor(
                 result += HistoryItem.SessionCard(
                     session = session,
                     prCount = computePrCount(session, sessions),
-                    hasVideo = session.id in withVideo
+                    hasVideo = session.id in withVideo,
+                    programDay = programDays[session.programDayId]?.label
                 )
             }
         }

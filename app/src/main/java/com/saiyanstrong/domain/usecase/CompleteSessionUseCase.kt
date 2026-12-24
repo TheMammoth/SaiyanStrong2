@@ -11,13 +11,16 @@ class CompleteSessionUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val userRepository: UserRepository,
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase,
+    private val moveProgramUseCase: MoveProgramUseCase,
     private val backupRepository: BackupRepository
 ) {
     suspend fun execute(
         dateMs: Long,
         durationMs: Long,
         exerciseLogs: List<ExerciseLog>,
-        notes: String = ""
+        notes: String = "",
+        /** The program day this workout was started from. */
+        programDayId: Long? = null
     ): WorkoutSession {
         val totalVolumeKg = exerciseLogs.sumOf { log -> log.sets.sumOf { it.volumeKg } }
         val powerEarned = exerciseLogs.sumOf { log ->
@@ -29,10 +32,12 @@ class CompleteSessionUseCase @Inject constructor(
             exerciseLogs = exerciseLogs,
             totalVolumeKg = totalVolumeKg,
             powerEarned = powerEarned,
-            notes = notes
+            notes = notes,
+            programDayId = programDayId
         )
         val sessionId = sessionRepository.saveSession(session)
         userRepository.addPowerEarned(powerEarned)
+        if (programDayId != null) moveProgramUseCase.onDayFinished(programDayId)
         backupRepository.scheduleAutoBackup()
         return session.copy(id = sessionId)
     }

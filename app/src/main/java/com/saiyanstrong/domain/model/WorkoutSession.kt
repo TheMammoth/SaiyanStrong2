@@ -8,5 +8,7 @@ data class WorkoutSession(
     val totalVolumeKg: Double,
     val powerEarned: Int,
     val notes: String = "",
-    val title: String = ""
+    val title: String = "",
+    /** The [ProgramDay] it was done for, if any. */
+    val programDayId: Long? = null
 )

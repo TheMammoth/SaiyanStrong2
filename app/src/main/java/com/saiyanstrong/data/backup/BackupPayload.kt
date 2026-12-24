@@ -35,7 +35,12 @@ data class BackupPayload(
     val templateSets: List<TemplateSetDto> = emptyList(),
     val exerciseFixedMaxes: List<ExerciseFixedMaxDto> = emptyList(),
     // v24+: the user's notes on exercises; absent in older backups.
-    val exerciseNotes: List<ExerciseNoteDto> = emptyList()
+    val exerciseNotes: List<ExerciseNoteDto> = emptyList(),
+    // v25+: programs, their days and the runs; absent in older backups.
+    val programs: List<ProgramDto> = emptyList(),
+    val programDays: List<ProgramDayDto> = emptyList(),
+    val programRuns: List<ProgramRunDto> = emptyList(),
+    val programRunLoads: List<ProgramRunLoadDto> = emptyList()
 )
 
 @Serializable
@@ -46,7 +51,8 @@ data class SessionDto(
     val totalVolumeKg: Double,
     val powerEarned: Int,
     val notes: String,
-    val title: String
+    val title: String,
+    val programDayId: Long? = null
 )
 
 @Serializable
@@ -88,7 +94,45 @@ data class TemplateExerciseDto(
     val exerciseId: Int,
     val orderIndex: Int,
     val note: String? = null,
-    val supersetGroup: Int? = null
+    val supersetGroup: Int? = null,
+    val progressionKg: Double? = null
+)
+
+@Serializable
+data class ProgramDto(
+    val id: Long,
+    val name: String,
+    val description: String = "",
+    val createdMs: Long,
+    val builtInKey: String? = null,
+    val weeks: Int,
+    val daysPerWeek: Int
+)
+
+@Serializable
+data class ProgramDayDto(
+    val id: Long,
+    val programId: Long,
+    val week: Int,
+    val day: Int,
+    val templateId: Long
+)
+
+@Serializable
+data class ProgramRunDto(
+    val id: Long,
+    val programId: Long,
+    val startedMs: Long,
+    val finishedMs: Long? = null,
+    val currentWeek: Int,
+    val currentDay: Int
+)
+
+@Serializable
+data class ProgramRunLoadDto(
+    val runId: Long,
+    val exerciseId: Int,
+    val addedKg: Double
 )
 
 @Serializable

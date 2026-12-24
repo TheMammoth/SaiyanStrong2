@@ -98,6 +98,7 @@ fun HomeScreen(
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    programCard: @Composable () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val powerLevel by viewModel.powerLevel.collectAsStateWithLifecycle()
@@ -156,7 +157,8 @@ fun HomeScreen(
         onStartBarPathAnalysis = onStartBarPathAnalysis,
         onOpenCoachUpgrade = onOpenCoachUpgrade,
         onOpenRecaps = onOpenRecaps,
-        onOpenWeek = onOpenWeek
+        onOpenWeek = onOpenWeek,
+        programCard = programCard
     )
 }
 
@@ -182,7 +184,8 @@ internal fun HomeContent(
     onStartBarPathAnalysis: (exerciseId: Int) -> Unit = {},
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
-    onOpenWeek: () -> Unit = {}
+    onOpenWeek: () -> Unit = {},
+    programCard: @Composable () -> Unit = {}
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -286,6 +289,7 @@ internal fun HomeContent(
                     StatTile("DOTS", dotsScore?.let { "%.1f".format(it) } ?: "—", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(SaiyanSpacing.Gap))
+                programCard()
                 SaiyanButton(onClick = onStartWorkout, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
