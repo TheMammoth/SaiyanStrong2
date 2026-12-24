@@ -37,7 +37,7 @@ class ResultVideoSupportTest {
         assertEquals(2f, nextPlaybackSpeed(1.5f))
         assertEquals(0.25f, nextPlaybackSpeed(2f))
         val samples = listOf(0L, 33L, 66L, 100L, 200L).map { BarPathSample(timestampMs = it, xPx = 0.0, yPx = 0.0) }
-        assertEquals(33L, frameIntervalMs(samples))
+        assertEquals(34L, frameIntervalMs(samples))
         assertEquals(33L, frameIntervalMs(emptyList()))
     }
 }

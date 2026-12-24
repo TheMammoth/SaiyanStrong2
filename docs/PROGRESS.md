@@ -3779,3 +3779,8 @@ _(Claude Code appends here after each completed task)_
   gives an empty picture. `components/ShareCardCapture.kt` (`HiddenShareCard`) now draws the card straight into a bitmap when asked, for
   "Share card" and "Share recap". Checked on an Android 15 emulator, together with: First steps copied and run (2 of 3 sets = same kg, 3 of
   3 = +2.5 kg, next day comes up) and the CSV export. versionCode 158, versionName 0.117.2.
+
+- [x] Fix: lifter taken for camera movement (v0.117.3; no Room change). First full unit test run found it: after two rejected frames the wider
+  M3 limits let a match on the lifter through (~90 px off for 3 frames, blank background). `HubTracking` now widens the limits only when the
+  match covers 3 of 4 quarters. Also a wrong number in `ResultVideoSupportTest`. All 391 unit tests pass. Known gap: hand-held clips with
+  little background may end as "Path only" again; not tried on a real video. versionCode 159, versionName 0.117.3.

@@ -219,8 +219,10 @@ private class HubSession(
             if (framesInPass % orbStride != 0) return Tracked(point, null)
             val estimate = compensator.estimate(gray, x)
             val h = estimate.homography
+            // Wider limits only for a match spread over the picture: one in a small part may be the lifter, not the camera.
+            val widening = if (estimate.quarters >= CameraMotionCompensator.MIN_HOMOGRAPHY_QUARTERS) rejectedInARow else 0
             val accepted = h != null && homographyAcceptable(
-                lastGoodHomography, h, estimate.inliers, estimate.matches, gray.cols(), gray.rows(), rejectedInARow,
+                lastGoodHomography, h, estimate.inliers, estimate.matches, gray.cols(), gray.rows(), widening,
             )
             val measured = point.copy(
                 inliers = estimate.inliers, homographyAccepted = accepted,

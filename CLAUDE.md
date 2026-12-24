@@ -142,7 +142,7 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.117.2)
+## What's next (as of 2026-12-24, v0.117.3)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -181,7 +181,8 @@ short plan and the user's OK first.
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
   `.\gradlew connectedGithubDebugAndroidTest` (results: `adb logcat -s VideoSetRegression`).
-- Many unit tests were written but not run. The user decides when: `.\gradlew testGithubDebugUnitTest`.
+- Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?
+- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). The user decides when to run them again: `.\gradlew testGithubDebugUnitTest`.
 
 **Owed outside the app**
 - Paddle key `saiyanstrong-reconcile` was due to expire on 2026-10-07. Not known if it was replaced; without it the
