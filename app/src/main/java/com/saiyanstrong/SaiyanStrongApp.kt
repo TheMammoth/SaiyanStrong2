@@ -43,6 +43,7 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         applicationScope.launch(Dispatchers.IO) {
             runCatching { UpdateInstaller.clearDownloadedUpdates(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
+            runCatching { com.saiyanstrong.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

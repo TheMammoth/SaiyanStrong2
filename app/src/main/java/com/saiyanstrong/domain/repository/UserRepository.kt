@@ -39,6 +39,8 @@ interface UserRepository {
     suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?)
     fun getPathColorBySpeed(): Flow<Boolean>
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
+    fun getPostVideoOptions(): Flow<com.saiyanstrong.domain.model.PostVideoOptions>
+    suspend fun setPostVideoOptions(options: com.saiyanstrong.domain.model.PostVideoOptions)
     suspend fun setLifterFacesRight(facesRight: Boolean)
 
     fun getOnboardingComplete(): Flow<Boolean>

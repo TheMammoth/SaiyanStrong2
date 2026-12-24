@@ -39,8 +39,8 @@ android {
         applicationId = "com.saiyanstrong"
         minSdk = 26
         targetSdk = 35
-        versionCode = 161
-        versionName = "0.119.0"
+        versionCode = 162
+        versionName = "0.120.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -196,6 +196,8 @@ dependencies {
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
 
     // OpenCV (official Maven Central AAR) — the main `video` module ships TrackerVit, the
     // DNN single-object tracker that replaced the hand-rolled colour/blob/NCC tracking.

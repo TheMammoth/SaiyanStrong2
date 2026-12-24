@@ -142,13 +142,13 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.119.0)
+## What's next (as of 2026-12-24, v0.120.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0) and 2a (v0.119.0) are built on branch `video-post`; next is prompt 2, save and post the
-video with the bar path (plan first). Merge `video-post` into `main` before prompt 3. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
+**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0, save and post the video)
+are built on branch `video-post`. Next: Orest's phone check, merge `video-post` into `main`, then prompt 3 (theme and parts) on branch `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
 P4 is done (v0.116.0: library in `assets/programs/library.json`). P5 is done (v0.117.0: Settings → Export my data). `docs/measurement_accuracy_spec.md` is built (M1–M5, v0.105.0–v0.110.0) and in `main`; Orest's phone
@@ -182,6 +182,8 @@ short plan and the user's OK first.
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
 - Regression test never run: needs `22778.mp4` in `app/src/androidTest/assets/`, an ARM phone and
   `.\gradlew connectedGithubDebugAndroidTest` (results: `adb logcat -s VideoSetRegression`).
+- Save and post (v0.120.0): 250 kg clip saved and played in the Gallery: same label, box, path and dot as the app, path on the plate from start to
+  finish; a new and a saved (History) clip, one rep, hand-held, HDR, 4K; share to WhatsApp and Instagram; Cancel halfway. How long does it take?
 - Right plate (v0.119.0): saved 250 kg clip, Fix plate size, outer plate: about 56–58 cm, 0.27 / 0.39 m/s, still so after reopening; tap on the hole
   picks the outer plate; one-plate clip and a plate leaning in the background: not a too big circle; the ROM message isn't shown on good videos.
 - Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,

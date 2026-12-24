@@ -1,5 +1,6 @@
 package com.saiyanstrong.data.datastore
 
+import com.saiyanstrong.domain.model.PostVideoOptions
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -38,6 +39,9 @@ private val MVT_OVERRIDES = stringPreferencesKey("mvt_overrides")
 private val MVT_LEARN = stringPreferencesKey("mvt_learn")
 private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
 private val PATH_COLOR_BY_SPEED              = booleanPreferencesKey("path_color_by_speed")
+private val POST_WHOLE_CLIP = booleanPreferencesKey("post_whole_clip")
+private val POST_SHOW_NUMBERS = booleanPreferencesKey("post_show_numbers")
+private val POST_SHOW_LABEL = booleanPreferencesKey("post_show_label")
 private val LIFTER_FACES_RIGHT              = booleanPreferencesKey("lifter_faces_right")
 
 @Singleton
@@ -104,6 +108,19 @@ class UserPreferencesDataStore @Inject constructor(
     /** Bar-path overlay: colour the lift by bar speed (true) or one colour. */
     val pathColorBySpeed: Flow<Boolean> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[PATH_COLOR_BY_SPEED] ?: true }
+
+    /** "Save video": what goes into the video (everything on by default). */
+    val postVideoOptions: Flow<PostVideoOptions> = context.userPreferencesDataStore.data.map {
+        PostVideoOptions(it[POST_WHOLE_CLIP] ?: true, it[POST_SHOW_NUMBERS] ?: true, it[POST_SHOW_LABEL] ?: true)
+    }
+
+    suspend fun setPostVideoOptions(options: PostVideoOptions) {
+        context.userPreferencesDataStore.edit {
+            it[POST_WHOLE_CLIP] = options.wholeClip
+            it[POST_SHOW_NUMBERS] = options.showNumbers
+            it[POST_SHOW_LABEL] = options.showLabel
+        }
+    }
 
     /** Target speed loss per exercise, "exerciseId:percent,…" (missing = default). */
     val velocityLossTargets: Flow<String> = context.userPreferencesDataStore.data

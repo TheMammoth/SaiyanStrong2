@@ -60,6 +60,20 @@ internal fun phaseAt(tMs: Long, reps: List<RepMetrics>): PathPhase? {
     return null
 }
 
+/** What stays the same about the piece of path that ends at a sample, whatever frame is shown. */
+internal class SegmentInfo(val phase: PathPhase, val speedMs: Double, val repPeakMs: Double)
+
+/** For each of [samples]: the piece from the sample before it; null outside the reps. */
+internal fun segmentInfo(samples: List<BarPathSample>, reps: List<RepMetrics>): List<SegmentInfo?> =
+    samples.indices.map { i -> if (i == 0) null else segmentInfoBetween(samples[i - 1], samples[i], reps) }
+
+private fun segmentInfoBetween(from: BarPathSample, to: BarPathSample, reps: List<RepMetrics>): SegmentInfo? {
+    val midMs = (from.timestampMs + to.timestampMs) / 2
+    val phase = phaseAt(midMs, reps) ?: return null
+    val (speed, peak) = segmentSpeed(midMs, reps) ?: (0.0 to 0.0)
+    return SegmentInfo(phase, speed, peak)
+}
+
 /** The sample shown at playback time [tMs] (nearest by time); null when empty. */
 internal fun sampleAt(samples: List<BarPathSample>, tMs: Long): BarPathSample? =
     samples.minByOrNull { abs(it.timestampMs - tMs) }
@@ -74,6 +88,8 @@ internal fun formatSpeed(ms: Double): String = "%.2f".format(if (abs(ms) < 0.005
  *
  * Only VALID points are drawn: the line breaks at LOST (interpolated) samples instead of joining
  * across them, and at points that fall outside the [frameWidth] × [frameHeight] frame (0 = no check).
+ *
+ * [info] = [segmentInfo] of the same [samples] in time order, so it isn't worked out again for every frame.
  */
 internal fun overlaySegments(
     samples: List<BarPathSample>,
@@ -81,6 +97,7 @@ internal fun overlaySegments(
     currentMs: Long,
     frameWidth: Int = 0,
     frameHeight: Int = 0,
+    info: List<SegmentInfo?>? = null,
 ): List<PathSegment> {
     val current = sampleAt(samples, currentMs) ?: return emptyList()
     val inverse = current.homography?.let { invertHomography(it) }
@@ -99,10 +116,9 @@ internal fun overlaySegments(
         val point = shown(visible[i]).takeIf { !visible[i].interpolated && inFrame(it) }
         val from = previous
         if (from != null && point != null) {
-            val midMs = (visible[i - 1].timestampMs + visible[i].timestampMs) / 2
-            phaseAt(midMs, reps)?.let { phase ->
-                val (speed, peak) = segmentSpeed(midMs, reps) ?: (0.0 to 0.0)
-                segments += PathSegment(from.first, from.second, point.first, point.second, phase, speed, peak)
+            val piece = if (info != null) info[i] else segmentInfoBetween(visible[i - 1], visible[i], reps)
+            if (piece != null) {
+                segments += PathSegment(from.first, from.second, point.first, point.second, piece.phase, piece.speedMs, piece.repPeakMs)
             }
         }
         previous = point

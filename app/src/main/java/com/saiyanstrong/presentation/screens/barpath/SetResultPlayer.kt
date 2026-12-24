@@ -1,27 +1,15 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,14 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -48,15 +33,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.PowerAmber
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.graphics.Color
 import androidx.media3.exoplayer.SeekParameters
 import java.io.File
 
@@ -84,6 +66,9 @@ class ResultPlayback internal constructor(
     /** Where the scrub bar was moved to; sent to the player once it's done with the seek before. */
     private var pendingSeekMs: Long? = null
 
+    /** The "Save video" page: only this part plays, over and over, at normal speed. */
+    private var loop: LongRange? = null
+
     /** The part that plays (original ms): the trimmed part, or the whole video. */
     val rangeMs: LongRange
         get() {
@@ -100,6 +85,24 @@ class ResultPlayback internal constructor(
     fun cycleSpeed() {
         speed = nextPlaybackSpeed(speed)
         player.setPlaybackSpeed(speed)
+    }
+
+    /** Plays only [range] (original ms), over and over, at 1×; null = back to the whole part and the chosen speed. */
+    fun loopOver(range: LongRange?) {
+        loop = range
+        player.setPlaybackSpeed(if (range == null) speed else 1f)
+        if (range == null) return
+        rangeEndMs = null
+        pendingSeekMs = null
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo((range.first - timeOffsetMs).coerceAtLeast(0L))
+        player.play()
+        playing = true
+    }
+
+    /** Lets go of the video decoder while the video is being made, and takes it back after. */
+    fun hold(on: Boolean) {
+        if (on) player.stop() else if (player.playbackState == Player.STATE_IDLE) player.prepare()
     }
 
     /** Pauses and goes to [ms] (original ms), staying inside the part that plays. */
@@ -158,6 +161,14 @@ class ResultPlayback internal constructor(
         }
         val pos = player.currentPosition + timeOffsetMs
         val stop = rangeEndMs
+        val looped = loop
+        if (looped != null) {
+            if (player.playbackState == Player.STATE_READY && (pos >= looped.last || pos < looped.first - 150)) {
+                player.seekTo((looped.first - timeOffsetMs).coerceAtLeast(0L))
+            }
+            positionMs = player.currentPosition + timeOffsetMs
+            return
+        }
         if (stop != null && pos >= stop) {
             player.pause()
             playing = false
@@ -210,92 +221,46 @@ fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long
 }
 
 /**
- * The analysed video with the bar path drawn in the CURRENT frame's coordinates (reference points
- * through that frame's inverse homography — see [overlaySegments]): concentric in the theme's
- * primary colour (3 dp), eccentric in the secondary (2 dp), a small dot on the bar, and the live
- * readout box when [showReadout], at the top on the side given by [readoutOnLeft]. [label] and the box stay
- * inside the picture, clear of the close button in the corner of the screen.
+ * The analysed video with everything [painter] draws on the frame being shown: the bar path in that frame's
+ * coordinates (see [overlaySegments]), the label and the numbers box. [hasCloseButton] keeps the label clear of
+ * the button in the corner of the screen and the text at a readable size; without it the picture is exactly
+ * what the exported video looks like.
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun ResultVideoSurface(
+internal fun ResultVideoSurface(
     playback: ResultPlayback,
-    videoWidthPx: Int,
-    videoHeightPx: Int,
-    samples: List<BarPathSample>,
-    reps: List<RepMetrics>,
-    /** RED hides speed/height in the readout; AMBER marks it "est.". */
-    level: ConfidenceLevel,
-    showReadout: Boolean,
-    readoutOnLeft: Boolean = true,
-    /** Lift coloured by bar speed (red = slow → green = fast), lowering thin grey. Off on RED (speed unknown). */
-    colorBySpeed: Boolean = false,
+    painter: OverlayPainter,
+    hasCloseButton: Boolean,
     modifier: Modifier = Modifier,
-    label: @Composable () -> Unit = {},
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val playbackMs = playback.positionMs
-    BoxWithConstraints(modifier.background(MatteBlack)) {
+    val scene = painter.scene
+    Box(modifier.background(MatteBlack)) {
         AndroidView(
             factory = {
                 PlayerView(it).apply {
+                    setKeepContentOnPlayerReset(true) // the preview keeps its picture while the video is made
                     player = playback.player
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
+            onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize()
         )
-        Canvas(Modifier.fillMaxSize()) {
-            val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-            val sx = rect.width / videoWidthPx
-            val sy = rect.height / videoHeightPx
-            clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
-                val segments = overlaySegments(samples, reps, playbackMs, videoWidthPx, videoHeightPx)
-                val bySpeed = colorBySpeed && level != ConfidenceLevel.RED
-                segments.forEach { seg ->
-                    val concentric = seg.phase == PathPhase.CONCENTRIC
-                    val color = when {
-                        !bySpeed -> if (concentric) primary else secondary
-                        concentric -> Color(speedColorArgb(seg.speedMs, seg.repPeakMs))
-                        else -> Color.Gray
-                    }
-                    val width = when {
-                        concentric -> 3.dp.toPx()
-                        bySpeed -> 1.5.dp.toPx()
-                        else -> 2.dp.toPx()
-                    }
-                    drawLine(
-                        color = color,
-                        start = Offset(rect.left + seg.x0.toFloat() * sx, rect.top + seg.y0.toFloat() * sy),
-                        end = Offset(rect.left + seg.x1.toFloat() * sx, rect.top + seg.y1.toFloat() * sy),
-                        strokeWidth = width,
-                        cap = StrokeCap.Round
-                    )
-                }
-                segments.lastOrNull()?.let { last ->
-                    val dot = Offset(rect.left + last.x1.toFloat() * sx, rect.top + last.y1.toFloat() * sy)
-                    drawCircle(TextHigh, radius = 5.dp.toPx(), center = dot)
-                    drawCircle(primary, radius = 3.5.dp.toPx(), center = dot)
-                }
-            }
-        }
-        val place = pictureOverlayPlace(computeFittedVideoRect(maxWidth.value, maxHeight.value, videoWidthPx, videoHeightPx))
-        Column(
-            Modifier.padding(start = place.left.dp, top = place.top.dp).width(place.width.dp),
-            verticalArrangement = Arrangement.spacedBy(OVERLAY_INSET_DP.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = place.labelIndent.dp).heightIn(min = place.labelMinHeight.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) { label() }
-            if (showReadout) {
-                LiveReadoutBox(readoutAt(playbackMs, reps), level, Modifier.align(if (readoutOnLeft) Alignment.Start else Alignment.End))
-            }
+        Canvas(Modifier.fillMaxSize().semantics { scene.label?.let { contentDescription = it } }) {
+            val picture = computeFittedVideoRect(size.width, size.height, scene.videoWidthPx, scene.videoHeightPx)
+            painter.draw(
+                drawContext.canvas.nativeCanvas, picture, playback.positionMs,
+                minTextPx = if (hasCloseButton) MIN_TEXT_SP.sp.toPx() else 0f,
+                closeCornerPx = if (hasCloseButton) CLOSE_CORNER_DP.dp.toPx() else 0f
+            )
         }
     }
 }
+
+/** Text over the video is never smaller than this on the result screen. */
+private const val MIN_TEXT_SP = 12f
 
 /** The height / velocity charts for the details sheet (or the reason they're hidden). */
 @Composable
@@ -305,33 +270,4 @@ fun ResultCharts(reps: List<RepMetrics>, currentMs: Long, level: ConfidenceLevel
     } else {
         HeightVelocityCharts(reps = reps, currentMs = currentMs, estimated = level == ConfidenceLevel.AMBER, modifier = modifier)
     }
-}
-
-@Composable
-private fun LiveReadoutBox(readout: LiveReadout, level: ConfidenceLevel, modifier: Modifier = Modifier) {
-    Column(
-        modifier.background(MatteBlack.copy(alpha = 0.75f), RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
-    ) {
-        if (level == ConfidenceLevel.RED) {
-            ReadoutLine("Path only", "")
-            return@Column
-        }
-        ReadoutLine("Speed", readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—")
-        ReadoutLine("Height", readout.heightCm?.let { "%.0f cm".format(it) } ?: "—")
-        readout.finished?.let { rep ->
-            ReadoutLine("Average", "${formatSpeed(rep.meanConcentricVelocityMs)} m/s")
-            ReadoutLine("Peak (approx.)", "${formatSpeed(rep.peakVelocity.velocityMs)} m/s")
-            ReadoutLine("ROM", "%.0f cm".format(rep.romCm))
-        }
-        if (level == ConfidenceLevel.AMBER) {
-            Text("est.", color = PowerAmber, fontSize = 13.sp)
-        }
-    }
-}
-
-@Composable
-private fun ReadoutLine(label: String, value: String) {
-    Text(
-        "$label  $value", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold
-    )
 }

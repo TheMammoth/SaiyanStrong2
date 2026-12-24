@@ -158,7 +158,7 @@ private fun ScrubBar(playback: ResultPlayback, reps: List<RepMetrics>, modifier:
     }
 }
 
-/** Row 2 under the video. "Post" shares the rep card until the video export is built. */
+/** Row 2 under the video. "Post" opens the "Save video" page. */
 @Composable
 internal fun ResultActionRow(
     canPost: Boolean,

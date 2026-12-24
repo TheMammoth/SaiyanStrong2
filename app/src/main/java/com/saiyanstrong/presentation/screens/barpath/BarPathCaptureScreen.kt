@@ -152,7 +152,8 @@ fun BarPathCaptureScreen(
             isSaving = uiState.isSaved,
             onClose = onDone,
             onTrim = viewModel::onReTrim,
-            onShare = viewModel::onShareRep,
+            onPost = { viewModel.posting.onOpen(playback.positionMs) },
+            onShareCard = viewModel::onShareRep,
             onSave = viewModel::onSave,
             onDelete = viewModel::onDeleteAnalysis,
             onDuo = viewModel::onOpenDuoPicker,
@@ -160,6 +161,17 @@ fun BarPathCaptureScreen(
             onTogglePathColor = viewModel::onTogglePathColor,
             onReport = viewModel::onReportProblem,
             onFixPlateSize = viewModel::onFixPlateSize,
+            postPage = uiState.postVideo?.let { post ->
+                {
+                    PostVideoSheet(
+                        playback = playback, uiState = uiState, post = post,
+                        onOptionsChanged = viewModel.posting::onOptionsChanged,
+                        onExport = viewModel.posting::onExport,
+                        onCancel = viewModel.posting::onCancel,
+                        onClose = viewModel.posting::onClose
+                    )
+                }
+            },
             details = { onPlayRep -> resultsContent(playback, onPlayRep) }
         )
         if (uiState.showDuoPicker) {

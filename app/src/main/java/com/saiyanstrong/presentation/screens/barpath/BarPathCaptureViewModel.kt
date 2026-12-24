@@ -65,6 +65,8 @@ class BarPathCaptureViewModel @Inject constructor(
     duoSource: DuoSource,
     setAlertFeedback: SetAlertFeedback,
     trackingReportBuilder: com.saiyanstrong.util.barpath.TrackingReportBuilder,
+    pathVideoExporter: com.saiyanstrong.util.barpath.PathVideoExporter,
+    videoGallerySaver: com.saiyanstrong.util.VideoGallerySaver,
     private val isCoachUseCase: com.saiyanstrong.domain.usecase.IsCoachUseCase,
     private val liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
 ) : ViewModel() {
@@ -80,6 +82,11 @@ class BarPathCaptureViewModel @Inject constructor(
     private val sharing = BarPathResultSharing(
         session, viewModelScope, analyzeVideoSetUseCase, trackingReportBuilder, sessionShareImageSaver, exerciseRepository,
         barPathRepository, getCoachSummaryUseCase, duoSource
+    )
+
+    /** "Post": the page that saves or shares the video with the overlay in it. */
+    internal val posting = BarPathVideoPosting(
+        session, viewModelScope, userRepository, pathVideoExporter, videoGallerySaver, sessionShareImageSaver
     )
 
     private val analyzer = BarPathAnalyzer(

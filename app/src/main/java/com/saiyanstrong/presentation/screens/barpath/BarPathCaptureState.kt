@@ -206,6 +206,8 @@ data class BarPathCaptureUiState(
     val coachSummaryLoading: Boolean = false,
     /** Building the tracking-problem report zip. */
     val isBuildingReport: Boolean = false,
+    /** The "Save video" page; null = closed. */
+    val postVideo: PostVideoState? = null,
     /** Duo mode "compare with…" picker. */
     val showDuoPicker: Boolean = false,
     val duoCandidates: List<DuoCandidate> = emptyList(),

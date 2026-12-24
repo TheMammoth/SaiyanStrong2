@@ -3796,3 +3796,9 @@ _(Claude Code appends here after each completed task)_
   over 25% off = message + "est.". "Fix plate size" (`BarPathScaleFixer`) recalculates from the track and updates a saved analysis in place.
   `runAnalysis` moved to `BarPathAnalyzer`. Outline maths now in video px (4K). Known gaps: not seen on a phone, new unit tests not run; plates
   under 8% of the picture's width (radius) aren't found; plate size isn't saved per analysis. versionCode 161, versionName 0.119.0.
+
+- [x] Manga UI spec, prompt 2: save and post the video with the bar path in it (v0.120.0; no Room change). "Post" opens "Save video"
+  (`PostVideoSheet`, `BarPathVideoPosting`): preview, whole clip / one rep, numbers and label on / off (remembered), Save to gallery, Share.
+  `PathVideoExporter` = Media3 Transformer with one reused bitmap (`BitmapOverlay`; 1.4.1 has no `CanvasOverlay`). `OverlayPainter` draws the
+  player, preview and export; time = cut start + `timeOffsetMs` + exported time (`ClipCut`). Label may take two lines. Known gaps: compile check
+  only, no export run on a phone yet; new unit tests not run. versionCode 162, versionName 0.120.0.

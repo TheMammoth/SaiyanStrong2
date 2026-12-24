@@ -46,19 +46,19 @@ internal fun speedLossLabel(loss: Double?, level: com.saiyanstrong.domain.util.C
 internal const val OVERLAY_INSET_DP = 8f
 
 /** The corner of the screen taken by the close button (dp). */
-private const val CLOSE_CORNER_DP = 56f
+internal const val CLOSE_CORNER_DP = 56f
 
-/** Where the label and the numbers box go (dp). [labelIndent] and [labelMinHeight] keep them clear of the close button. */
+/** Where the label and the numbers box go. [labelIndent] and [labelMinHeight] keep them clear of the close button. */
 internal data class OverlayPlace(val left: Float, val top: Float, val width: Float, val labelIndent: Float, val labelMinHeight: Float)
 
-/** Inside the [picture] (dp), not in the black border next to it. */
-internal fun pictureOverlayPlace(picture: FittedRect): OverlayPlace {
-    val left = picture.left + OVERLAY_INSET_DP
-    val top = picture.top + OVERLAY_INSET_DP
-    val underClose = left < CLOSE_CORNER_DP && top < CLOSE_CORNER_DP
+/** Inside the [picture], not in the black border next to it. All in one unit (dp or px); [closeCorner] 0 = no close button. */
+internal fun pictureOverlayPlace(picture: FittedRect, inset: Float = OVERLAY_INSET_DP, closeCorner: Float = CLOSE_CORNER_DP): OverlayPlace {
+    val left = picture.left + inset
+    val top = picture.top + inset
+    val underClose = left < closeCorner && top < closeCorner
     return OverlayPlace(
-        left, top, (picture.width - 2 * OVERLAY_INSET_DP).coerceAtLeast(0f),
-        labelIndent = if (underClose) CLOSE_CORNER_DP - left else 0f,
-        labelMinHeight = if (underClose) CLOSE_CORNER_DP - OVERLAY_INSET_DP - top else 0f
+        left, top, (picture.width - 2 * inset).coerceAtLeast(0f),
+        labelIndent = if (underClose) closeCorner - left else 0f,
+        labelMinHeight = if (underClose) closeCorner - inset - top else 0f
     )
 }

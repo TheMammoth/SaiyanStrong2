@@ -145,6 +145,11 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setPathColorBySpeed(bySpeed)
     }
 
+    override fun getPostVideoOptions(): Flow<com.saiyanstrong.domain.model.PostVideoOptions> = userPreferencesDataStore.postVideoOptions
+
+    override suspend fun setPostVideoOptions(options: com.saiyanstrong.domain.model.PostVideoOptions) =
+        userPreferencesDataStore.setPostVideoOptions(options)
+
     override fun getLifterFacesRight(): Flow<Boolean> =
         userPreferencesDataStore.lifterFacesRight
 

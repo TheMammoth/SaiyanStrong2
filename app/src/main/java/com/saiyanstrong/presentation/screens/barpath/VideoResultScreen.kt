@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,12 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.PrBadge
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -71,7 +67,8 @@ fun VideoResultScreen(
     isSaving: Boolean,
     onClose: () -> Unit,
     onTrim: () -> Unit,
-    onShare: () -> Unit,
+    onPost: () -> Unit,
+    onShareCard: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDuo: () -> Unit,
@@ -79,14 +76,17 @@ fun VideoResultScreen(
     onTogglePathColor: () -> Unit,
     onReport: (includeClip: Boolean) -> Unit,
     onFixPlateSize: () -> Unit,
+    /** The "Save video" page, shown instead of the result while it's open. */
+    postPage: (@Composable () -> Unit)?,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
-    val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
-    val numbersOnLeft = remember(uiState.trackedSamples, reps, uiState.videoWidthPx) {
-        readoutOnLeft(uiState.trackedSamples, reps, uiState.videoWidthPx)
-    }
     var showReadout by rememberSaveable { mutableStateOf(true) }
+    if (postPage != null) {
+        postPage()
+        return
+    }
+    val painter = rememberOverlayPainter(uiState, reps, showNumbers = showReadout, showLabel = true)
     var showDetails by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -102,19 +102,7 @@ fun VideoResultScreen(
 
     val video: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
-            ResultVideoSurface(
-                playback = playback,
-                videoWidthPx = uiState.videoWidthPx,
-                videoHeightPx = uiState.videoHeightPx,
-                samples = uiState.trackedSamples,
-                reps = reps,
-                level = level,
-                showReadout = showReadout,
-                readoutOnLeft = numbersOnLeft,
-                colorBySpeed = uiState.pathColorBySpeed,
-                modifier = Modifier.fillMaxSize(),
-                label = { ResultLabel(uiState.resultLabel, uiState.isPr) }
-            )
+            ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxSize())
             IconButton(onClick = onClose, modifier = Modifier.padding(4.dp).background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
             }
@@ -127,7 +115,7 @@ fun VideoResultScreen(
             PlaybackRow(playback, reps, frameMs)
             ResultActionRow(
                 canPost = canShare, canSave = canSave, isSaving = isSaving,
-                onDetails = { showDetails = true }, onPost = onShare, onSave = onSave,
+                onDetails = { showDetails = true }, onPost = onPost, onSave = onSave,
                 onCompare = onDuo, onMore = { showMore = true }
             )
         }
@@ -158,7 +146,7 @@ fun VideoResultScreen(
             showNumbers = showReadout,
             colorBySpeed = uiState.pathColorBySpeed,
             canReport = !uiState.isBuildingReport,
-            onRepCard = onShare,
+            onRepCard = onShareCard,
             onTrim = onTrim,
             canFixPlate = uiState.isReopened || !uiState.isSaved,
             onFixPlateSize = onFixPlateSize,
@@ -189,21 +177,6 @@ fun VideoResultScreen(
             onConfirm = { confirmDelete = false; onDelete() },
             onDismiss = { confirmDelete = false }
         )
-    }
-}
-
-/** Over the top of the video: the set label on one line (in full in Details) and PR. */
-@Composable
-private fun ResultLabel(label: String?, isPr: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        label?.let {
-            Text(
-                it, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).background(MatteBlack.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-        if (isPr) PrBadge()
     }
 }
 
