@@ -15,7 +15,7 @@ Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`.
 
 ## 2. Rules for every prompt
 
-- Prompts 1–2 on branch `video-post`, merged to `main` before prompt 3. Prompts 3–9 on branch `manga`, both from `main`.
+- Prompts 1, 2a and 2 on branch `video-post`, merged to `main` before prompt 3. Prompts 3–9 on branch `manga`, both from `main`.
   Plan first and wait for Orest's OK. One prompt per session, `/clear` between.
 - **No Room change** in this spec. New settings go in `UserPreferencesDataStore`.
 - **The app's functions win over the boards.** Text and numbers on the boards are examples. If a board shows something the app
@@ -36,7 +36,7 @@ Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`.
 2. Hero: a plain silhouette, not customisable.
 3. Stage names: Sketch, Ink, Tone, Impact, Red print, Full colour. Same thresholds as now.
 4. App name stays "SaiyanStrong" for now. The package name never changes.
-5. Posted videos have no app watermark, and sound is off by default.
+5. Posted videos have no app watermark and no sound.
 6. Japanese sound words are decoration only. Every message is in plain English.
 
 ## 4. Everything is dynamic (the most important section)
@@ -187,34 +187,58 @@ Board: `video_result.png`. Files: `VideoResultScreen.kt`, `SetResultPlayer.kt`. 
 **Phone check:** the feet and the bar on the floor are visible · scrub, frame step, speed · Details, Save, Compare and all items in More ·
 a landscape video · a video with a speed-loss warning · "Path only" video.
 
-### Prompt 2: post the video with the bar path in it
+### Prompt 2a: the right plate, and a way to correct it
 
-Board: `post_video.png`. New: `util/barpath/PathVideoExporter.kt`, a `PostVideoSheet.kt`, and the export state next to `BarPathResultSharing`.
+**What went wrong (Orest's 250 kg clip, v0.118.0):** ROM 90 cm, 0.40 / 0.60 m/s. The same clip gave 58 cm, 0.27 / 0.39 m/s before. All three are about
+1.5 times too big, so the tracking is fine and the **scale** is wrong: the grey 10 kg plate in front (about 216 px wide on the screenshot) was used as the 45 cm plate
+(about 340 px). With the outer plate the same path gives about 56 cm.
+Why: the tap was on the hole above the hub. Its distance to the outer plate's centre was about 0.29 of the radius, and `MAX_CENTRE_OFFSET_FRACTION` is 0.15, so the outer plate was
+thrown away. On a stack of plates seen a little from above, the centres of the front and back plates also don't line up.
+The same detection steps, run on the screenshot, do find the outer plate (radius 175 of 992 px) for this tap when up to 0.5 is allowed.
+
+- **Picking:** among circles that contain the tap, take the largest whose centre is within 0.45 of its radius. A plate standing next to the tapped one must not win:
+  the tap has to be inside it. Nothing found = the default circle, and the confirm screen says "I couldn't find the plate. Drag the line onto the outside edge."
+- **Warn on the confirm screen** when a bigger found circle contains the chosen one: "There's a bigger plate behind this one." with a "Use the bigger one" button. Never switch by itself.
+- **Check the result:** compare ROM with what's known for this lift: tape, else body measurements, else the median of at least 3 earlier videos. More than 25% off:
+  a line under the video "90 cm is far from your usual 58 cm. Is the line on the biggest plate?" with "Fix plate size". The numbers stay visible, marked "est.".
+  Pure function with unit tests. Nothing known = no message.
+- **Fix plate size** (in More, for new and saved results): the confirm frame with the current outline and plate size. "Done" works everything out again from the
+  track that's already there, without tracking again, and updates the saved analysis (numbers, reps, scale). Because kJ uses the ROM of the videos, it corrects itself too.
+- The tracked point stays where the user tapped. The hint for the tap says "Tap the middle of the bar end".
+- **Numbers box and label:** keep them 8 dp inside the picture, not inside the screen. On a narrower video they now start in the black border, so the text looks cut off.
+
+**Phone check:** open the saved 250 kg result, Fix plate size, pick the outer plate: about 56 to 58 cm, 0.27 / 0.39 m/s · the same clip again with the tap on the hole: outer plate chosen ·
+a clip with one plate only · a second plate leaning in the background isn't chosen.
+
+### Prompt 2: save and post the video with the overlay in it
+
+Board: `post_video.png`. **The saved video looks the same as the result screen while it plays, without the buttons:** the clip, the label on top
+("Deadlift (Barbell) · Set 1/1 · Top set · 250 kg × 1"), PR, the numbers box with speed and height changing live and average, peak and ROM after the rep, the coloured path that
+grows with the bar, the thin lowering line and the dot. This is what Orest means by "export with the analysis overlay".
+
+New: `util/barpath/PathVideoExporter.kt`, a `PostVideoSheet.kt`, and the export state next to `BarPathResultSharing`.
 Add `media3-transformer` and `media3-effect` with the **same version** as the Media3 we have (1.4.1).
 
-- **Sheet:** preview, "This rep" / "Whole set" (hidden with 1 rep), switches: Numbers, Lift and weight, Sound (only when the file has sound;
-  clips we saved have none), buttons "Share video" and "Save to my phone". Remember the switches in DataStore.
-- **Export:** Media3 `Transformer` + `OverlayEffect` with a `CanvasOverlay`. It draws, for each frame, the same thing as the player:
-  `overlaySegments(...)`, the speed colours, the dot, the numbers from `readoutAt(...)`. Move the drawing into one shared function
-  used by the player and the exporter, so they can't differ. Line widths scale with the video size; add a thin dark line
-  under the path so it's readable on light clothes.
-- **Same honesty as the player:** RED = path in one colour, no numbers. AMBER = "est." next to the numbers.
+- **"Post" opens the sheet.** It no longer shares the picture; the rep card stays in More.
+- **Sheet:** a preview that plays, "Save to my phone" (main button), "Share", and three choices: whole clip / this rep (hidden with 1 rep), numbers box on / off, label on / off.
+  First time: whole clip, everything on. The choices are remembered. One tap on "Save to my phone" is enough.
+- **Export:** Media3 `Transformer` + `OverlayEffect` with a `CanvasOverlay`. For each frame it draws `overlaySegments(...)`, the speed colours, the dot, the label and
+  `readoutAt(...)`. **One shared drawing function for the player and the export**, so they can't differ; it takes a canvas, the picture's size and the time.
+  All sizes are a share of the picture's width, so it looks the same at 720, 1080 and on the phone. Add a thin dark line under the path so it's readable on light clothes.
+- **Same honesty as the player:** RED = path in one colour, no numbers. AMBER = "est." in the box.
 - **Time:** the overlay needs original-video ms (`timeOffsetMs` for saved clips, the trim start for new ones). Check in the first
   version whether `presentationTimeUs` starts at 0 after clipping; a wrong offset puts the path ahead of or behind the bar.
 - **Position:** check the canvas size with a portrait phone clip (they are stored sideways with a rotation flag).
-- **Size:** at most 1080 on the short side, H.264, MP4. HDR clips are changed to SDR. Range: 0.5 s before lift-off to 0.5 s after the
-  rep ends, or the whole trimmed part.
-- Keep the top 14% and the bottom 20% of a 9:16 video free of text, because Instagram and TikTok put their buttons there.
-- **Progress** in % with Cancel. Export goes on while the sheet is open; leaving the screen cancels it. If it fails: a sentence and "Try again",
-  and the analysis is untouched. Keep the screen on.
+- **Size:** at most 1080 on the short side, H.264, MP4, no sound in this version. HDR clips are changed to SDR. This rep = 0.5 s before lift-off to 0.5 s after the end.
+- **Progress** in % with Cancel. Leaving the screen cancels it. If it fails: a sentence and "Try again", and the analysis is untouched. Keep the screen on.
+- **Save to my phone:** MediaStore, `Movies/SaiyanStrong`, so it's in the Gallery. No permission needed from Android 10. On Android 8–9 hide the button, share works.
+  Then "Saved to your gallery" with "Open".
 - **Share:** write to `cache/shares/`, delete the previous exported video first, then `shareFile(file, "video/mp4", …)`.
-- **Save to my phone:** MediaStore, `Movies/SaiyanStrong`, no permission needed from Android 10. On Android 8–9 hide the button, share works.
-- "Post" on the result screen opens this sheet. The rep card stays in More.
 - Nothing is uploaded by the app.
 - Unit tests (not run): media time → original time for a new and a saved clip, rep range clamped to the trim, scaling to 1080.
 
-**Phone check:** the 250 kg clip: path on the plate from start to finish, also in slow motion in the gallery · numbers on and off · one rep and a
-whole set · a saved analysis opened from History · a hand-held clip · share to WhatsApp and Instagram · save to the gallery · cancel halfway.
+**Phone check:** the 250 kg clip: save it, play it in the Gallery next to the app: same label, box, path and dot · the path is on the plate from start to finish ·
+one rep and the whole clip · a saved analysis from History · a hand-held clip · share to WhatsApp and Instagram · cancel halfway.
 
 ### Prompt 3: theme and parts
 
