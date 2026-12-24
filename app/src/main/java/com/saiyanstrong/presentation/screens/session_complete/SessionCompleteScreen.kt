@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -121,7 +122,8 @@ fun SessionCompleteScreen(
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 Box(
                     modifier = Modifier
-                        .size(SHARE_CARD_WIDTH_PX.dp, SHARE_CARD_HEIGHT_PX.dp)
+                        // required: the zero-size wrapper would squeeze it to 0 × 0.
+                        .requiredSize(SHARE_CARD_WIDTH_PX.dp, SHARE_CARD_HEIGHT_PX.dp)
                         .drawWithContent {
                             graphicsLayer.record(
                                 density = this,
@@ -163,6 +165,7 @@ fun SessionCompleteScreen(
             scope.launch {
                 withFrameNanos {}
                 withFrameNanos {}
+                if (graphicsLayer.size == IntSize.Zero) return@launch // not drawn yet
                 val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
                 viewModel.onShare(bitmap)
             }

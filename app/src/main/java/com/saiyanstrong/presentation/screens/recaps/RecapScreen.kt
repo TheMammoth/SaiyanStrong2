@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,7 +74,8 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
         Box(Modifier.size(0.dp).clipToBounds()) {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 Box(
-                    Modifier.size(RECAP_CARD_WIDTH_PX.dp, RECAP_CARD_HEIGHT_PX.dp).drawWithContent {
+                    // required: the zero-size wrapper would squeeze it to 0 × 0.
+                    Modifier.requiredSize(RECAP_CARD_WIDTH_PX.dp, RECAP_CARD_HEIGHT_PX.dp).drawWithContent {
                         graphicsLayer.record(density = this, layoutDirection = layoutDirection, size = IntSize(size.width.toInt(), size.height.toInt())) {
                             this@drawWithContent.drawContent()
                         }
@@ -95,6 +97,7 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
                 scope.launch {
                     withFrameNanos {}
                     withFrameNanos {}
+                    if (graphicsLayer.size == IntSize.Zero) return@launch // not drawn yet
                     viewModel.onShare(graphicsLayer.toImageBitmap().asAndroidBitmap())
                 }
             }

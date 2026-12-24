@@ -3770,3 +3770,7 @@ _(Claude Code appends here after each completed task)_
   zip, written by the pure `TrainingCsv` and shared from cache/shares/; deleted before the next export and at app start (`DataExportWriter`).
   Only the fastest rep of a video is stored, so `video_reps.csv` has one row per video; RED videos have no speed or ROM. No body
   measurements or notes. Tests written, not run. versionCode 156, versionName 0.117.0.
+
+- [x] Fix: "Share card" and "Share recap" crashed (v0.117.1; no Room change). The hidden card sat in a 0 dp box, and `size` obeys the parent, so it
+  was 0 × 0 and `toImageBitmap` threw. Now `requiredSize`, plus a check that the card has been drawn. Not checked on a phone.
+  versionCode 157, versionName 0.117.1.
