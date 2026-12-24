@@ -37,6 +37,7 @@ import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScr
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
 import com.saiyanstrong.domain.model.ProgramDay
+import com.saiyanstrong.presentation.screens.program.BuiltInProgramScreen
 import com.saiyanstrong.presentation.screens.program.ProgramEditorScreen
 import com.saiyanstrong.presentation.screens.program.ProgramsScreen
 import com.saiyanstrong.presentation.screens.program.TodayProgramCard
@@ -61,7 +62,7 @@ fun NavGraph() {
     }
 
     val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
-            currentRoute != Screen.ProgramEditor.route &&
+            currentRoute != Screen.ProgramEditor.route && currentRoute != Screen.BuiltInProgram.route &&
             currentRoute != Screen.Onboarding.route &&
             !currentRoute.startsWith("session_complete") &&
             !currentRoute.startsWith("bar_path_capture") &&
@@ -160,7 +161,17 @@ fun NavGraph() {
                 ProgramsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenProgram = { programId -> navController.navigate(Screen.ProgramEditor.createRoute(programId)) },
+                    onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
                     programCard = { TodayProgramCard(onStart = startProgramDay) }
+                )
+            }
+
+            composable(Screen.BuiltInProgram.route) {
+                BuiltInProgramScreen(
+                    onBack = { navController.popBackStack() },
+                    onCreated = { programId ->
+                        navController.navigate(Screen.ProgramEditor.createRoute(programId)) { popUpTo(Screen.Programs.route) }
+                    }
                 )
             }
 

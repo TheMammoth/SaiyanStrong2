@@ -24,16 +24,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.ActiveProgram
+import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.Program
 import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.domain.model.ProgramPosition
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.WorkoutTemplate
+import com.saiyanstrong.domain.repository.BuiltInProgramRepository
 import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.SectionTitle
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -54,15 +58,19 @@ import javax.inject.Inject
 data class ProgramsUiState(
     val isLoading: Boolean = true,
     val programs: List<Program> = emptyList(),
-    val activeProgramId: Long? = null
+    val activeProgramId: Long? = null,
+    val builtIns: List<BuiltInProgram> = emptyList()
 )
 
 @HiltViewModel
-class ProgramsViewModel @Inject constructor(private val programRepository: ProgramRepository) : ViewModel() {
+class ProgramsViewModel @Inject constructor(
+    private val programRepository: ProgramRepository,
+    builtInProgramRepository: BuiltInProgramRepository
+) : ViewModel() {
 
     val uiState: StateFlow<ProgramsUiState> = combine(
-        programRepository.getPrograms(), programRepository.getActiveProgram()
-    ) { programs, active -> ProgramsUiState(false, programs, active?.program?.id) }
+        programRepository.getPrograms(), programRepository.getActiveProgram(), flow { emit(builtInProgramRepository.getPrograms()) }
+    ) { programs, active, builtIns -> ProgramsUiState(false, programs, active?.program?.id, builtIns) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUiState())
 
     private val _createdProgramIds = MutableSharedFlow<Long>(extraBufferCapacity = 1)
@@ -78,12 +86,13 @@ class ProgramsViewModel @Inject constructor(private val programRepository: Progr
 fun ProgramsScreen(
     onBack: () -> Unit,
     onOpenProgram: (Long) -> Unit,
+    onOpenBuiltIn: (key: String) -> Unit,
     programCard: @Composable () -> Unit = {},
     viewModel: ProgramsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.createdProgramIds.collect(onOpenProgram) }
-    ProgramsContent(uiState, onBack, onOpenProgram, viewModel::onCreate, programCard)
+    ProgramsContent(uiState, onBack, onOpenProgram, onOpenBuiltIn, viewModel::onCreate, programCard)
 }
 
 @Composable
@@ -91,6 +100,7 @@ private fun ProgramsContent(
     uiState: ProgramsUiState,
     onBack: () -> Unit = {},
     onOpenProgram: (Long) -> Unit = {},
+    onOpenBuiltIn: (String) -> Unit = {},
     onCreate: (String, Int, Int) -> Unit = { _, _, _ -> },
     programCard: @Composable () -> Unit = {}
 ) {
@@ -130,12 +140,25 @@ private fun ProgramsContent(
                         }
                     }
                 }
+                if (uiState.builtIns.isNotEmpty()) item { SectionTitle("Built-in programs", Modifier.padding(top = 8.dp)) }
+                items(uiState.builtIns, key = { it.key }) { program ->
+                    ArmorCard(onClick = { onOpenBuiltIn(program.key) }) {
+                        Text(program.name, style = SaiyanType.Heading, color = TextHigh)
+                        Text(
+                            "${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}",
+                            style = SaiyanType.Small, color = LocalSaiyanAccent.current
+                        )
+                        Text(program.goal, style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
             }
         }
     }
 }
 
-internal fun Program.sizeLabel(): String =
+internal fun Program.sizeLabel(): String = sizeLabel(weeks, daysPerWeek)
+
+internal fun sizeLabel(weeks: Int, daysPerWeek: Int): String =
     (if (weeks == 1) "1 week" else "$weeks weeks") + " · " + (if (daysPerWeek == 1) "1 day" else "$daysPerWeek days") + " per week"
 
 internal val previewActiveProgram: ActiveProgram = run {
@@ -154,5 +177,5 @@ internal val previewActiveProgram: ActiveProgram = run {
 @PreviewLightDark
 @Composable
 private fun ProgramsPreview() {
-    SaiyanTheme { ProgramsContent(ProgramsUiState(false, listOf(previewActiveProgram.program), 1)) }
+    SaiyanTheme { ProgramsContent(ProgramsUiState(false, listOf(previewActiveProgram.program), 1, listOf(previewBuiltInProgram))) }
 }

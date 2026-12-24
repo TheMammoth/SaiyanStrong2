@@ -17,6 +17,9 @@ sealed class Screen(val route: String) {
             "template_editor?templateId=${templateId ?: -1L}&programDay=$programDay"
     }
     data object Programs : Screen("programs")
+    data object BuiltInProgram : Screen("built_in_program/{key}") {
+        fun createRoute(key: String) = "built_in_program/$key"
+    }
     data object ProgramEditor : Screen("program_editor/{programId}") {
         fun createRoute(programId: Long) = "program_editor/$programId"
     }

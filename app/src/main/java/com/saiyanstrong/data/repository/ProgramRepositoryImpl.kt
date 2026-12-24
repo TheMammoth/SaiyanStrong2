@@ -8,7 +8,9 @@ import com.saiyanstrong.data.local.entity.ProgramEntity
 import com.saiyanstrong.data.local.entity.ProgramRunEntity
 import com.saiyanstrong.data.local.entity.ProgramRunLoadEntity
 import com.saiyanstrong.domain.model.ActiveProgram
+import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.FinishedRun
+import com.saiyanstrong.domain.model.PlannedDay
 import com.saiyanstrong.domain.model.Program
 import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.domain.model.ProgramPosition
@@ -70,6 +72,22 @@ class ProgramRepositoryImpl @Inject constructor(
             ProgramEntity(name = name, createdMs = System.currentTimeMillis(), weeks = weeks, daysPerWeek = daysPerWeek)
         )
         addMissingDays(programId, weeks, daysPerWeek)
+        programId
+    }
+
+    override suspend fun createFromBuiltIn(builtIn: BuiltInProgram, days: List<PlannedDay>): Long = appDatabase.withTransaction {
+        val programId = programDao.insert(
+            ProgramEntity(
+                name = builtIn.name, description = builtIn.goal, createdMs = System.currentTimeMillis(), builtInKey = builtIn.key,
+                weeks = builtIn.weeks, daysPerWeek = builtIn.daysPerWeek
+            )
+        )
+        days.forEach { day ->
+            val templateId = templateRepository.saveTemplate(day.name, day.exercises)
+            programDao.insertDay(
+                ProgramDayEntity(programId = programId, week = day.position.week, day = day.position.day, templateId = templateId)
+            )
+        }
         programId
     }
 

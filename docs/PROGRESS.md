@@ -3760,3 +3760,8 @@ _(Claude Code appends here after each completed task)_
   exercise, shared by its days). Only fixed kg targets, never warm-ups; a range needs its top. `ProgramResultCard` takes the place of the Today
   card (`ProgramSummary`; closed run id in DataStore). Changing a set later in History doesn't change the kg. Tests written, not run.
   versionCode 154, versionName 0.115.0.
+
+- [x] P4: built-in programs (v0.116.0; Room still v25). 4 programs in `assets/programs/library.json` (a day entry covers several weeks), written
+  out by the pure `BuiltInProgramPlanner`; list on the Programs screen, `BuiltInProgramScreen` shows each week. "Use this program" saves an
+  editable copy (`built_in_key`). First steps asks for the first kg per lift, the others show the current max. Week 8 of the block has 3 × 3,
+  not 4 × 3. No automatic lighter week after missed reps. Tests written, not run. versionCode 155, versionName 0.116.0.

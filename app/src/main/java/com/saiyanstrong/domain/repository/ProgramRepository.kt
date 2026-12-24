@@ -1,7 +1,9 @@
 package com.saiyanstrong.domain.repository
 
 import com.saiyanstrong.domain.model.ActiveProgram
+import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.FinishedRun
+import com.saiyanstrong.domain.model.PlannedDay
 import com.saiyanstrong.domain.model.Program
 import com.saiyanstrong.domain.model.ProgramPosition
 import com.saiyanstrong.domain.model.WeekChange
@@ -17,6 +19,8 @@ interface ProgramRepository {
     fun getDayPositions(): Flow<Map<Long, ProgramPosition>>
     /** Creates the program with empty days. */
     suspend fun createProgram(name: String, weeks: Int, daysPerWeek: Int): Long
+    /** Saves [days] as the user's own copy of a library program. */
+    suspend fun createFromBuiltIn(builtIn: BuiltInProgram, days: List<PlannedDay>): Long
     /** A shorter program loses the days that no longer fit; a running one stays inside it. */
     suspend fun updateProgram(programId: Long, name: String, weeks: Int, daysPerWeek: Int)
     /** Replaces the days of the week after [week]. */
