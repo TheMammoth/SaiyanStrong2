@@ -26,7 +26,6 @@ import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,30 +40,21 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -77,12 +66,13 @@ import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.rememberComposeGraphicsLayer
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.util.WeightFormatter
 import com.saiyanstrong.util.WorkFormatter
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
+import com.saiyanstrong.presentation.components.HiddenShareCard
+import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.components.WhyKjSheet
 import com.saiyanstrong.presentation.components.missingSetsNote
 import androidx.compose.foundation.clickable
@@ -108,36 +98,14 @@ fun SessionCompleteScreen(
     val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val graphicsLayer = rememberComposeGraphicsLayer()
+    val shareCard = remember { ShareCardCapture() }
 
     LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone() }
     LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) onDeleted() }
 
-    // Offscreen share card, captured into graphicsLayer on every draw pass so a bitmap is
-    // always ready the instant SHARE is tapped. Density(1f) makes 1.dp == 1px so the
-    // captured bitmap is pixel-exact regardless of the device's real screen density.
-    // clipToBounds() on the zero-size wrapper keeps this invisible on the real screen.
     uiState.session?.let { session ->
-        Box(Modifier.size(0.dp).clipToBounds()) {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                Box(
-                    modifier = Modifier
-                        // required: the zero-size wrapper would squeeze it to 0 × 0.
-                        .requiredSize(SHARE_CARD_WIDTH_PX.dp, SHARE_CARD_HEIGHT_PX.dp)
-                        .drawWithContent {
-                            graphicsLayer.record(
-                                density = this,
-                                layoutDirection = layoutDirection,
-                                size = IntSize(size.width.toInt(), size.height.toInt())
-                            ) {
-                                this@drawWithContent.drawContent()
-                            }
-                            drawLayer(graphicsLayer)
-                        }
-                ) {
-                    ShareCardContent(session = session, powerLevel = uiState.powerLevel)
-                }
-            }
+        HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) {
+            ShareCardContent(session = session, powerLevel = uiState.powerLevel)
         }
     }
 
@@ -162,13 +130,7 @@ fun SessionCompleteScreen(
         onEditSet = viewModel::onEditSet,
         onDeleteSet = viewModel::onDeleteSet,
         onShare = {
-            scope.launch {
-                withFrameNanos {}
-                withFrameNanos {}
-                if (graphicsLayer.size == IntSize.Zero) return@launch // not drawn yet
-                val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
-                viewModel.onShare(bitmap)
-            }
+            scope.launch { shareCard.capture()?.let(viewModel::onShare) }
         }
     )
 }

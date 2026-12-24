@@ -3774,3 +3774,8 @@ _(Claude Code appends here after each completed task)_
 - [x] Fix: "Share card" and "Share recap" crashed (v0.117.1; no Room change). The hidden card sat in a 0 dp box, and `size` obeys the parent, so it
   was 0 × 0 and `toImageBitmap` threw. Now `requiredSize`, plus a check that the card has been drawn. Not checked on a phone.
   versionCode 157, versionName 0.117.1.
+
+- [x] Fix: shared pictures were black (v0.117.2; no Room change). v0.117.1 stopped the crash, but a graphics layer that is never on the screen
+  gives an empty picture. `components/ShareCardCapture.kt` (`HiddenShareCard`) now draws the card straight into a bitmap when asked, for
+  "Share card" and "Share recap". Checked on an Android 15 emulator, together with: First steps copied and run (2 of 3 sets = same kg, 3 of
+  3 = +2.5 kg, next day comes up) and the CSV export. versionCode 158, versionName 0.117.2.

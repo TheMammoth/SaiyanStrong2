@@ -1,6 +1,8 @@
 package com.saiyanstrong.presentation.screens.recaps
 
+import com.saiyanstrong.presentation.components.HiddenShareCard
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.theme.Armor
 import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.Hairline
@@ -10,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,37 +19,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.Recap
 import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.rememberComposeGraphicsLayer
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
@@ -67,24 +57,9 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
     val recap by viewModel.recap.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val graphicsLayer = rememberComposeGraphicsLayer()
+    val shareCard = remember { ShareCardCapture() }
 
-    // Offscreen share card (same capture as the session share card): 1.dp == 1px → 1080×1350.
-    recap?.let { r ->
-        Box(Modifier.size(0.dp).clipToBounds()) {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                Box(
-                    // required: the zero-size wrapper would squeeze it to 0 × 0.
-                    Modifier.requiredSize(RECAP_CARD_WIDTH_PX.dp, RECAP_CARD_HEIGHT_PX.dp).drawWithContent {
-                        graphicsLayer.record(density = this, layoutDirection = layoutDirection, size = IntSize(size.width.toInt(), size.height.toInt())) {
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLayer(graphicsLayer)
-                    }
-                ) { RecapShareCard(r) }
-            }
-        }
-    }
+    recap?.let { r -> HiddenShareCard(shareCard, RECAP_CARD_WIDTH_PX, RECAP_CARD_HEIGHT_PX) { RecapShareCard(r) } }
 
     Column(
         Modifier.fillMaxSize().background(MatteBlack)
@@ -94,12 +69,7 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
         val r = recap
         when {
             r != null -> RecapBody(r) {
-                scope.launch {
-                    withFrameNanos {}
-                    withFrameNanos {}
-                    if (graphicsLayer.size == IntSize.Zero) return@launch // not drawn yet
-                    viewModel.onShare(graphicsLayer.toImageBitmap().asAndroidBitmap())
-                }
+                scope.launch { shareCard.capture()?.let(viewModel::onShare) }
             }
             missing -> Text("This recap isn't available.", color = TextHigh, modifier = Modifier.padding(top = 16.dp))
             else -> Text("Loading…", color = TextHigh, modifier = Modifier.padding(top = 16.dp))

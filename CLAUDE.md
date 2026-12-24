@@ -142,7 +142,7 @@ five sizes only via `SaiyanType.Display/Title/Heading/Body/Small` (34/22/17/15/1
 
 ---
 
-## What's next (as of 2026-12-24, v0.117.1)
+## What's next (as of 2026-12-24, v0.117.2)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -175,7 +175,7 @@ short plan and the user's OK first.
 - P3 part 2 (v0.115.0): kg goes up only after all reps at the planned kg (template and program); "Run again" starts from the plan's kg; the finished card stays closed.
 - P4 (v0.116.0): read the 4 built-in programs, use one, edit a day: the library stays the same. Are the numbers right in real training?
 - P5 (v0.117.0): export, open `sets.csv` in Google Sheets: columns line up, a known set has the right numbers, dots as decimals.
-- Share fix (v0.117.1): "Share card" after a workout and "Share recap" open the share menu with a full picture (both crashed before).
+- Share fix (v0.117.2, `ShareCardCapture`): "Share card" and "Share recap" give a full picture (crash, then black before). Fine on an emulator.
 - H4 (v0.104.4): rest timer, a new video saved, a saved one opened. Are the new path colours (red slow → green fast) clear?
 - B4 weak-point card and kWh (v0.104.0): does the height match where the bar slows in the video?
 - Video tracking on real lifts: ask the user how recent videos went before changing thresholds.
