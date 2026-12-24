@@ -1,0 +1,284 @@
+# Manga UI spec: post videos with the bar path, then a new look for the whole app
+
+Status: proposed, waiting for Orest's OK on section 3. Written 2026-12-24, against v0.117.3 (Room v25).
+
+## 1. Why
+
+- **Post a video:** the bar path is only drawn on the screen. "Share" gives a picture, never the video with the path in it.
+- **The bottom of the video result is blocked:** up to five things are stacked over the video (label, speed-loss warning,
+  two chips, colour legend, Details button), plus an 11-button column over the right side.
+- **New look:** the app becomes a manga page: ink lines, white panels, one red, with a day and a night edition.
+
+No change to: logging logic, analysis maths, Power Level maths, kJ, programs, the database, backups.
+
+Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`. Hero drawings: `docs/manga/hero/*.svg`.
+
+## 2. Rules for every prompt
+
+- Prompts 1–2 on branch `video-post`, merged to `main` before prompt 3. Prompts 3–9 on branch `manga`, both from `main`.
+  Plan first and wait for Orest's OK. One prompt per session, `/clear` between.
+- **No Room change** in this spec. New settings go in `UserPreferencesDataStore`.
+- **The boards show style, not positions.** Never copy x/y positions, fixed heights or example numbers from a picture.
+  Lay everything out with Column / Row / FlowRow / LazyColumn from the real state.
+- **Nothing gets lost.** The boards leave things out. Every button, number, label, dialog and state a screen has today
+  must still be there after the restyle. In the plan, list what the screen has now and where each item goes.
+- No ViewModel or use case changes for a restyle, except where this spec says so.
+- No tests run (write unit tests for new pure functions, don't run them). Compile check only,
+  `grep -r " lb" app/src` = nothing, no file over 500 lines.
+- Numbers only through `WeightFormatter` / `WorkFormatter` / `formatSpeed`. Metric only.
+- Commit, push, release (version +1), one entry in `docs/PROGRESS.md`, update "What's next", then a short phone checklist.
+
+## 3. Defaults (change before prompt 1 if you disagree)
+
+1. Look: follows the phone (day or night), with a switch in Settings: Day / Night / Like phone.
+2. Hero: a plain silhouette, not customisable.
+3. Stage names: Sketch, Ink, Tone, Impact, Red print, Full colour. Same thresholds as now.
+4. App name stays "SaiyanStrong" for now. The package name never changes.
+5. Posted videos have no app watermark, and sound is off by default.
+6. Japanese sound words are decoration only. Every message is in plain English.
+
+## 4. Everything is dynamic (the most important section)
+
+Every screen is drawn from its `UiState`. When the state changes, only the parts that show it redraw. Tested on 6 boards
+with the same components and different data: `data_*.png`.
+
+### 4.1 Layout rules
+
+| Case | Rule |
+|---|---|
+| Panel height | Always from its content. Never a fixed height for a panel with text. |
+| Slanted edge | A fixed 10 dp drop on the top edge, whatever the height. The content starts below the slant. Sides, inputs and text stay straight. |
+| Long names | Wrap, up to 3 lines, then "…". Exercise names, templates, programs, notes, own style names. |
+| Big numbers | One line, never "…". Shrink in 1 sp steps until it fits, minimum 14 sp. Unit in a smaller size next to it. |
+| Numbers that change | Dela Gothic One with `fontFeatureSettings = "tnum"`, so timers and inputs don't jump. Measure with tnum on. |
+| Several tiles in a row | Same height (`IntrinsicSize.Min` + `fillMaxHeight`), as tall as the tallest. |
+| Chips | `FlowRow`, they wrap to a new line. |
+| Many items | `LazyColumn`, with stable keys. 1 set or 30 sets, 1 exercise or 15. |
+| Narrow phone (< 340 dp) or font scale > 1.3 | Set row: "last time" moves under the inputs. Rest bar: buttons under the time. Tiles: 1 per row at > 1.6. |
+| No data | Every panel has an empty state: "—" for a number, one sentence that says what to do for a list. |
+| Loading | Panel outline with "…". Never a 0 that later jumps. |
+| Text on art | Only on a flat ink, white or red box. Never straight on dots, lines or a photo. |
+
+`BasicText` auto-size isn't in our Compose version (1.7): write a small `FitText` with `rememberTextMeasurer`.
+
+### 4.2 What you put in, what you see
+
+| Input | What redraws |
+|---|---|
+| Type kg or reps | Red border and cursor on that cell, − / + buttons under the row. The typed text is shown as it is. |
+| Tick a set | Row turns solid ink, kJ appears, header total updates, rest bar starts, sound word for under 1 s. |
+| Tick a set that is a PR | Same, plus the burst (section 7). |
+| Add, delete, undo, reorder, replace | The row or panel slides in or out, the others move. |
+| Pair a superset | The two panels sit in one frame with "Superset". |
+| RPE, set type, lift style, failure, note | The chip or line changes on the spot. Set number shows W / D / F. |
+| Change set 1 of "% of top set" | The planned kg of the rows you haven't touched change. |
+| Finish a workout | Session page: one panel per exercise, as many as there are. PR panels are red. |
+| Power Level or stage changes | Number, bar, stage name and the hero's drawing style. |
+| Scrub or change speed in a video | Path, dot and numbers follow the frame. |
+| Change the look in Settings | The whole app at once, no restart. |
+
+### 4.3 What is not dynamic
+
+The drawings are a fixed set (`docs/manga/hero/`): `squat`, `bench`, `deadlift`, `ohp`, plus `press` (bar locked out) for Home and general use.
+A pure function `poseFor(exercise)` picks one: SQUAT → squat · HINGE → deadlift · PUSH with chest as the first muscle → bench ·
+PUSH with shoulders first → ohp · everything else (rows, curls, pushdowns) → a plate, drawn in the same style. So a new or own exercise always gets something.
+The lift's own drawing is used in: the exercise panel in a workout, the exercise page, the finished workout, the PR page, history and today's program
+(the day's first exercise). Boards: `lift_panels_day.png`, `lift_panels_night.png`, `pr_squat.png`, `pr_bench.png`, `pr_overhead_press.png`.
+
+## 5. The parts (board: `parts_day.png`, `parts_night.png`)
+
+### 5.1 Colours
+
+| Token | Day | Night | Use |
+|---|---|---|---|
+| paper | F6F2E9 | 0B0A09 | screen background |
+| panel | FFFFFF | 1A1816 | panels, inputs, sheets |
+| ink | 111111 | F6F2E9 | lines, text, selected and logged things |
+| onInk | FFFFFF | 1A1816 | text on ink |
+| red | D8001F | E8142F | the main button, the tick of a logged set, PR |
+| redText | D8001F | FF2C44 | red lines, icons, text |
+| onRed | FFFFFF | FFFFFF | text on red |
+| muted | 55514A | C9C2B4 | second text |
+
+All pairs above have a contrast of at least 4.5:1. Don't lower the alpha of text.
+
+**One red button per screen.** Delete is never a red button: dashed ink border, red cross, ink text, and it asks first.
+Warnings: ink box with a "!" icon and words, never colour alone.
+
+The speed colours of the bar path (red slow → green fast, `SpeedRamp`) stay as they are, as their own fixed tokens.
+
+### 5.2 Type
+
+Dela Gothic One (`dela_gothic_one.ttf`) for titles and numbers. Zen Kaku Gothic New 500 / 700 / 900 for text.
+The files are already cut down to Latin + katakana (about 50–60 KB each) and cover ë and ç. Android falls back to its own
+font for other letters. Copy both licences to `docs/`.
+
+Big number 56, Screen title 30, Panel title 20, Number 20 (Dela). Label 16 (900), Text 15 (700), Small 14 (700). Nothing under 14 sp.
+Titles of screens and main buttons in capitals, everything else in sentence case.
+
+### 5.3 Pieces (in `presentation/components/`)
+
+`MangaPanel` (3–4 dp ink line, slant left or right, optional halftone strip), `MangaButton` (red, 4 dp line, 5 dp hard shadow that
+closes when pressed), second button, dashed "add" button, delete button, icon button (48 dp), chip, segmented choice, switch, input,
+stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLines`, `Hero`.
+
+- **Burst** only for a PR, the Power Level and the rest timer's end. **Bubble** only for a tip or good news.
+- `Hero(pose, stage)`: 5 poses (4.3). Draw the strokes of the SVGs in Canvas, first wide in the outline colour, then normal in the fill colour.
+- Art is drawn with `drawWithCache` and a fixed seed, so it isn't recalculated and doesn't flicker. Art has no content description.
+- Touch targets at least 48 dp.
+
+### 5.4 How the old code moves over
+
+About 70 files use the old colour names, so keep the names in prompt 3 and change what they return:
+`val Void: Color @Composable @ReadOnlyComposable get() = LocalManga.current.paper`, and so on.
+
+`Void`, `MatteBlack` → paper · `Armor`, `ArmorRaised`, `SaiyanGray` → panel · `TextHigh` → ink · `TextMuted` → muted ·
+`Hairline` → ink · `GiOrange` → red · `KiGold`, `NeonGreen`, `PowerAmber`, `ScouterGreen`, `TelemetryGreen`, `LocalSaiyanAccent` → ink ·
+`Danger`, `DangerRed` → redText.
+
+Watch out for:
+- **Text on a coloured surface.** `Void` was used as "dark text on the accent". On red it must be onRed, on ink onInk.
+- **Code that isn't composable** (Canvas lambdas, `SpeedRamp`, `RepCardGenerator`, `ShareCard`, top-level values): read the colour
+  before the lambda, or use the fixed palettes `MangaDay` / `MangaNight` / `VideoColors`.
+- **The video, trim, analysis, result and Duo screens are always night**, whatever the setting.
+- Status bar and navigation bar icons must be dark in the day edition. The window background (start of the app) follows the edition too.
+- Old names are removed in prompt 9, once no screen uses them.
+
+## 6. Movement
+
+- Screen opens: panels slide in 24 dp, 40 ms apart, 250 ms in total. Only the first time, not when coming back or scrolling.
+- Sound word on a logged set: 500 ms, over the row, never takes a tap and never moves the layout. Heavier than last time = bigger.
+  ドン set logged, バン new stage, ズン workout finished. PR: ズン squat, グン bench, ガン deadlift and other lifts, ドン overhead press.
+- Rest timer: no movement except the number. Existing sounds and vibration stay.
+- Settings: "Moving panels" and "Sound words on screen", both on by default.
+  If the phone's animation scale is 0, everything appears at once.
+
+## 7. Prompts
+
+### Prompt 1: clear the bottom of the video result
+
+Board: `video_result.png`. Files: `VideoResultScreen.kt`, `SetResultPlayer.kt`. Use the current theme; it's restyled later.
+
+- `Column`: the video takes all the space that's left (`weight(1f)`), **the controls sit under it, not on it**. The controls are at most
+  150 dp tall plus the navigation bar.
+- Row 1: one frame back (hold repeats), play / pause, one frame forward, a scrub bar over the trimmed part with the reps marked, speed.
+- Row 2, with words under the icons: **Details** (main), **Post** (until prompt 2 it shares the rep card as Share does now),
+  **Save** (saving / hidden when already saved), **Compare** (Duo), **More**.
+- More: rep card, trim, show / hide numbers, path colour, report a problem, delete (still asks first). Everything from the old
+  right-hand column is somewhere.
+- Over the video, only at the top: close, label (one line), PR, and the numbers box. Put the numbers box on the side where the bar path isn't.
+- The speed-loss warning is a line between the video and the controls, with OK. The two speed chips and the colour legend move into the
+  numbers box or Details.
+- A landscape video, or the phone in landscape: the video still isn't covered; the controls may go to the side.
+- Check that the path still sits on the plate after the video area changed size, also after More / Details opens and closes.
+
+**Phone check:** the feet and the bar on the floor are visible · scrub, frame step, speed · Details, Save, Compare and all items in More ·
+a landscape video · a video with a speed-loss warning · "Path only" video.
+
+### Prompt 2: post the video with the bar path in it
+
+Board: `post_video.png`. New: `util/barpath/PathVideoExporter.kt`, a `PostVideoSheet.kt`, and the export state next to `BarPathResultSharing`.
+Add `media3-transformer` and `media3-effect` with the **same version** as the Media3 we have (1.4.1).
+
+- **Sheet:** preview, "This rep" / "Whole set" (hidden with 1 rep), switches: Numbers, Lift and weight, Sound (only when the file has sound;
+  clips we saved have none), buttons "Share video" and "Save to my phone". Remember the switches in DataStore.
+- **Export:** Media3 `Transformer` + `OverlayEffect` with a `CanvasOverlay`. It draws, for each frame, the same thing as the player:
+  `overlaySegments(...)`, the speed colours, the dot, the numbers from `readoutAt(...)`. Move the drawing into one shared function
+  used by the player and the exporter, so they can't differ. Line widths scale with the video size; add a thin dark line
+  under the path so it's readable on light clothes.
+- **Same honesty as the player:** RED = path in one colour, no numbers. AMBER = "est." next to the numbers.
+- **Time:** the overlay needs original-video ms (`timeOffsetMs` for saved clips, the trim start for new ones). Check in the first
+  version whether `presentationTimeUs` starts at 0 after clipping; a wrong offset puts the path ahead of or behind the bar.
+- **Position:** check the canvas size with a portrait phone clip (they are stored sideways with a rotation flag).
+- **Size:** at most 1080 on the short side, H.264, MP4. HDR clips are changed to SDR. Range: 0.5 s before lift-off to 0.5 s after the
+  rep ends, or the whole trimmed part.
+- Keep the top 14% and the bottom 20% of a 9:16 video free of text, because Instagram and TikTok put their buttons there.
+- **Progress** in % with Cancel. Export goes on while the sheet is open; leaving the screen cancels it. If it fails: a sentence and "Try again",
+  and the analysis is untouched. Keep the screen on.
+- **Share:** write to `cache/shares/`, delete the previous exported video first, then `shareFile(file, "video/mp4", …)`.
+- **Save to my phone:** MediaStore, `Movies/SaiyanStrong`, no permission needed from Android 10. On Android 8–9 hide the button, share works.
+- "Post" on the result screen opens this sheet. The rep card stays in More.
+- Nothing is uploaded by the app.
+- Unit tests (not run): media time → original time for a new and a saved clip, rep range clamped to the trim, scaling to 1080.
+
+**Phone check:** the 250 kg clip: path on the plate from start to finish, also in slow motion in the gallery · numbers on and off · one rep and a
+whole set · a saved analysis opened from History · a hand-held clip · share to WhatsApp and Instagram · save to the gallery · cancel halfway.
+
+### Prompt 3: theme and parts
+
+Sections 5 and 6. Boards: `parts_*.png`, `settings.png`.
+
+- `Color.kt`, `Type.kt`, `Shapes.kt`, `SaiyanTheme.kt`: day and night, `LocalManga`, old names redirected (5.4), fonts in `res/font`.
+- Rebuild the inside of `SaiyanKit` (`ScreenHeader`, `SectionTitle`, `ArmorCard`, `SecondaryButton`, `StatTile`, `SaiyanChip`), `SaiyanButton`,
+  `ArmorTextField`, `SetInputCell`, `ConfirmDialog`, the sheets and `SaiyanBottomBar`. **Same function names and parameters**, so all screens change at once.
+- New pieces from 5.3 with a `@Preview` in both editions, and previews with a long name, a big number, empty, and font scale 1.5.
+- Settings: Look (Day / Night / Like phone), Moving panels, Sound words on screen.
+- Stage names: only the `label` of `SaiyanStage` changes, never the enum names (backups and milestones use them). Also change the texts in
+  `assets/recaps/milestones.json`, onboarding, recaps, share card and the Power Level sheet. `grep -ri "saiyan" app/src/main` and list what's left.
+- After this prompt every screen must be readable in both editions, even if it isn't nice yet.
+
+**Phone check:** open every screen in day and in night · nothing white on white or black on black · status bar icons visible · dialogs and sheets · keyboard and inputs.
+
+### Prompt 4: Home, first day, new stage
+
+Boards: `home_*.png`, `data_home_*.png`, `new_stage.png`, `stages.png`.
+
+- Power Level panel: hero + burst + number, stage name, progress bar, "x to Ink". Tap still opens the Power Level sheet.
+- The hero's drawing changes with the stage: grey construction lines → ink outline → dots → speed lines → red background → full red and ink with burst.
+- Keep: update banner with progress, today's program card, streak / week / DOTS, bodyweight, recaps, best estimated 1RMs, 12 weeks, version line, video quota.
+- First day (no workouts): "The first lift", with start, built-in programs, or build your own.
+- New stage: shown once, after the workout that reached it, never in the middle of a workout. Remember the last stage shown; on the first start of this
+  version store the current stage without showing anything.
+- Onboarding in the same style.
+
+**Phone check:** your real Home · a fresh install or cleared app on another device or emulator · no program / program active · text at 150%.
+
+### Prompt 5: the workout
+
+Boards: `workout_*.png`, `lift_panels_*.png`, `data_normal.png`, `data_difficult.png`, `data_empty.png`, `data_small_phone_text_150.png`.
+
+- Workout tab, active workout, set rows, exercise picker, rest bar, RPE sheet, set type menu, note, superset, undo bar.
+- Exercise panel: the lift's drawing on the right, never behind text; name, target and last time in a flat box on the left that grows with the text.
+  With 4 or more exercises, only the one you're doing shows its drawing, so the page stays short.
+- Set row: number, last time, kg, reps, tick (48 dp). Chips and kJ under it. Kept: tap last time to copy, swipe to delete + Undo, − / + buttons, suggestion,
+  target, thumbnail, lift style, failure.
+- Rest bar at the bottom, over the keyboard only when nothing is being typed.
+- Bug to fix: the header still says "Add an exercise to begin" after an exercise is added.
+- Typing must stay as fast as now: one row redraws, not the whole list.
+
+**Phone check:** a full real workout in the gym, in the night edition · one-handed · superset · a long exercise name · leave the app and come back.
+
+### Prompt 6: templates and programs
+
+Boards: `template_editor.png`, `program.png`. Template editor, set target sheet, programs, program editor, built-in library, today card, finished card.
+A program looks like a contents page: weeks are chapters, days are boxes (done = ink, today = red, later = empty). 1 to 7 days a week and 1 to 52 weeks must fit.
+
+### Prompt 7: finished workout, PR, history, exercises
+
+Boards: `session_complete.png`, `pr_splash.png` (deadlift), `pr_squat.png`, `pr_bench.png`, `pr_overhead_press.png`, `history.png`, `exercise_detail.png`.
+
+- Finished workout: one panel per exercise, any number, in 1 or 2 columns; every set can still be edited. PR panels are red.
+- PR page: only after finishing (never during a workout), once per workout. With several PRs: the biggest first, the others listed under it.
+- History: months are volumes, workouts are chapters. Swipe to delete, video icons and PR counts stay. Chapter number = position in time, so it's right after a delete.
+- Exercise list, detail (4 tabs), charts in ink with one red line, ROM and style cards, speed-based 1RM, weak point.
+- Share card and share recap in the new look, always the day edition, any number of exercises.
+
+### Prompt 8: video flow in the new look
+
+Boards: `video_result.png`, `video_details.png`, `post_video.png`. Record, trim, plate picker, analysis, result, post sheet, details, Duo, rep card. Always night.
+Colours of the exported video stay as in prompt 2.
+
+### Prompt 9: the rest, and cleaning up
+
+Settings, body measurements, ROM list, week, recaps, body mechanics, coach screens, crash screen, notifications' icon colour.
+Then: remove the old colour names, Bangers and Chakra Petch, unused parts; update the Theme section and rule 3 in `CLAUDE.md`; go through every screen with font scale 1.5
+in both editions. App icon: only if Orest asks.
+
+## 8. Not in this spec
+
+A new app name and icon, a customisable hero, a drawing for every exercise, a monthly comic as PDF, music or slow motion in the posted video, posting directly to Instagram, Room changes.
+
+## 9. Known risks
+
+- Prompt 2 depends on the phone's video encoder. If export fails on one phone, note the model and the error text.
+- The names "SaiyanStrong" and "Power Level" stay in this spec. The name is a trademark risk for the Play Store: decide before publishing.
