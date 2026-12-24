@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (camera, small). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
+Status: T1 built (v0.123.0), waiting for Orest's phone check; T2 not started. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (camera, small), **L1** (the lowering, small). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)
@@ -171,6 +171,33 @@ a whole analysis of an app recording.
 
 **Phone check:** the tripod bench again, one turned about 20° to the side, one where the rack post covers a side of the plate, then one hand-held clip, one in a dark corner and one where somebody walks past · the dot stays in the plate's centre from start to finish, also at the chest · bar path of a bench press has no extra sideways part ·
 the video export looks the same as the player · time for a 20 s clip compared with before. **If you can: measure the ROM of one deadlift with a tape** and compare.
+
+### L1: show the lowering in squat and bench
+
+Orest: "on squat, even on bench, why isn't the lowering part tracked?" It is tracked, but given to the wrong rep and drawn almost invisibly. On his bench clip (23372, 4 reps):
+
+| Rep | Lowering the app takes now | Real lowering before the lift |
+|---|---|---|
+| 1 | 29.9 to 30.4 s, that is rep 2's | 27.6 to 28.8 s, 32 cm, 1.2 s, **not drawn at all** |
+| 2 | 31.7 to 32.4 s, that is rep 3's | 29.9 to 30.4 s, 0.5 s |
+| 3 | 0 cm (stops at the first short pause) | 31.8 to 32.4 s, 0.6 s |
+| 4 | 4 cm, putting the bar back in the rack | 34.5 to 35.7 s, 1.2 s |
+
+Why: `concentricFirst` = "the first movement in the clip is up". Taking the bar out of the rack goes up 11 cm, so the bench counts as a deadlift.
+
+- **Which one is it:** the lowering comes **before** the lift when the first real rep has a way down of at least 50% of its own ROM directly before its bottom. Else after (deadlift, overhead press, a clip that starts at the bottom). The rack doesn't count. Same answer for all reps of the set.
+- **Where it starts and ends:** between the top and the bottom next to the lift: from the last moment within 2 cm of the top to the first moment within 2 cm of the bottom, then out to where the speed passes 0.05 m/s. A slow moment or a pause halfway stays part of it.
+  At least 50% of the rep's ROM, else there's no lowering for this rep (putting the bar back isn't one).
+- **Drawing** (`OverlayPainter`, so player and saved video): 2.5 instead of 1.5 wide, a light blue (new fixed colour in `VideoColors`, 0xFFBFD9FF) instead of grey, same dark edge. The lift stays coloured by speed and is drawn on top.
+- **The dot** is always on the bar while the clip plays, also between the reps and at the rack. Now it stops at the last drawn piece.
+- **Numbers:** a "Down" column in the table of reps ("1.2 s"), and "Lowering 1.2 s" in the numbers box from the end of the lowering on. "—" when there's none. RED as now: no numbers.
+- "Play this rep" and the marks on the scrub bar start at the lowering when it comes before the lift.
+- kJ, average speed, ROM, speed loss and the 1RM stay about the lift only. Texts that say "lift-off" keep their meaning.
+- Saved analyses: worked out again when opened, as now. No database change.
+- Unit tests with drawn height curves: bench with an 11 cm way out of the rack, squat with 2 cm, deadlift, deadlift with a second rep, overhead press, a pause halfway down, a clip that starts at the bottom, putting the bar back.
+
+**Phone check:** the tripod bench: every rep has a light blue line down and a coloured line up, also rep 1 · times about 1.2, 0.5, 0.6 and 1.2 s · no blue line for putting the bar back · a squat · the 250 kg deadlift: the lowering still comes after the lift ·
+the saved video shows the same.
 
 ### Before T3: the model (Claude in the chat and Orest, not Claude Code)
 
