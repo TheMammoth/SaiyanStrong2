@@ -4,8 +4,15 @@ Usage: python3 reference.py clip_720_wide.mp4 firstFrame lastFrame frame,x,y [fr
 """
 import sys,cv2,numpy as np
 AN=np.linspace(0,2*np.pi,180,endpoint=False);ca,sa=np.cos(AN),np.sin(AN)
+REF=4.0   # 80th percentile of the edge strength in a normally lit gym clip
 def grads(g):
-    b=cv2.GaussianBlur(g,(0,0),1.5);return cv2.Sobel(b,cv2.CV_32F,1,0,scale=.125),cv2.Sobel(b,cv2.CV_32F,0,1,scale=.125)
+    """Brightness change in x and y, scaled so a dark clip gives the same values as a well lit one."""
+    g=g.astype(np.float32);b=cv2.GaussianBlur(g,(0,0),1.5);X,Y=cv2.Sobel(b,cv2.CV_32F,1,0,scale=.125),cv2.Sobel(b,cv2.CV_32F,0,1,scale=.125)
+    k=REF/max(.05,np.percentile(np.hypot(X,Y)[::4,::4],80))
+    if k>1.6:   # dark or flat picture: smooth more, then lift
+        b=cv2.GaussianBlur(g,(0,0),2.5);X,Y=cv2.Sobel(b,cv2.CV_32F,1,0,scale=.125),cv2.Sobel(b,cv2.CV_32F,0,1,scale=.125)
+        k=REF/max(.05,np.percentile(np.hypot(X,Y)[::4,::4],80))
+    k=min(max(k,1.0),12.0);return X*k,Y*k
 def ringscore(gx,gy,P):  # P: N x (cx,cy,a,b,rot) -> saturated normal gradient mean
     P=np.atleast_2d(P);cx,cy,a,b,ro=[P[:,i:i+1] for i in range(5)];c,s=np.cos(ro),np.sin(ro)
     u=ca*a;v=sa*b;nu=ca/a;nv=sa/b;l=np.hypot(nu,nv);nx=(nu*c-nv*s)/l;ny=(nu*s+nv*c)/l
@@ -50,8 +57,22 @@ def cands(g,tx,ty,n=14):
     F=[fitrim(g,c) for c in top];return [(q,s) for q,s in F if min(q[2:4])>.72*max(q[2:4]) and max(q[2:4])<.32*W and np.hypot(q[0]-tx,q[1]-ty)<1.02*max(q[2:4])]
 def near(g,q,R=10,st=5):   # refit the position only, a few starts
     gx,gy=grads(g);P=np.array([(q[0]+dx,q[1]+dy,*q[2:]) for dx in np.arange(-R,R+1,st) for dy in np.arange(-R,R+1,st)]);k=ringscore(gx,gy,P).argmax();return fitrim(g,P[k],2)
-def step(G,a,v,i):
-    z=a.copy();z[:2]+=v;return fitrim(G[i],z,2)
+def follow(G,start,frames,seq):
+    """One direction from a tap. Covered plate: stay, then look around the last place with the same size."""
+    a=start.copy();v=np.zeros(2);good=[];lost=0
+    for i in frames:
+        z=a.copy();z[:2]+=v;n,s=fitrim(G[i],z,2);usual=np.median(good[-60:]) if len(good)>5 else s
+        if s<.7*usual:
+            lost+=1;R=min(12+4*lost,.8*max(a[2:4]))
+            m,t=near(G[i],a,R,max(5,R/6))
+            if t>=.8*usual:n,s,lost=m,t,0;v=np.zeros(2);a=n
+            else:v=np.zeros(2);seq[i]=(*a,0.);continue      # lost: filled in later from the frames around it
+        else:v=.5*(n[:2]-a[:2]);a=n;lost=0
+        good.append(s);seq[i]=(*a,s)
+def fill(A):
+    ok=A[:,5]>0;k=np.arange(len(A))
+    for c in(0,1):A[:,c]=np.interp(k,k[ok],A[ok,c])
+    return A
 DBG=0
 def run(G,taps,lo,hi,verbose=1,edge=None):
     taps=sorted(taps);L=[cands(G[i],x,y) for i,x,y in taps]
@@ -70,10 +91,8 @@ def run(G,taps,lo,hi,verbose=1,edge=None):
     for j,(i0,_,_) in enumerate(taps):
         l=lo if j==0 else (taps[j-1][0]+i0)//2;h=hi if j==len(taps)-1 else (taps[j+1][0]+i0)//2
         for rng in(range(i0,h),range(i0-1,l-1,-1)):
-            a=pos[j].copy();v=np.zeros(2)
-            for i in rng:
-                n,s=step(G,a,v,i);v=.5*(n[:2]-a[:2]);a=n;seq[i]=(*n,s)
-    A=np.array([seq[i] for i in range(lo,hi)]);sz=A[0,2:5]
+            follow(G,pos[j],rng,seq)
+    A=fill(np.array([seq[i] for i in range(lo,hi)]));sz=A[0,2:5]
     fr=sorted(set(np.linspace(lo,hi-1,12).astype(int))|{t[0] for t in taps});GR=[grads(G[k]) for k in fr]
     # bigger rings round it: seen in most frames, all the way round
     def cover(q):
@@ -135,9 +154,8 @@ def run(G,taps,lo,hi,verbose=1,edge=None):
         l=lo if j==0 else (taps[j-1][0]+i0)//2;h=hi if j==len(taps)-1 else (taps[j+1][0]+i0)//2
         z=q.copy();z[:2]+=A[i0-lo,:2];z0,_=near(G[i0],z,8,4)
         for rng in(range(i0,h),range(i0-1,l-1,-1)):
-            a=z0.copy();v=np.zeros(2)
-            for i in rng:n,s=step(G,a,v,i);v=.5*(n[:2]-a[:2]);a=n;seq[i]=(*n,s)
-    return np.array([seq[i] for i in range(lo,hi)]),pick,A
+            follow(G,z0,rng,seq)
+    return fill(np.array([seq[i] for i in range(lo,hi)])),pick,A
 def sheet(f,O,lo,hi,out,scale=1):
     c=cv2.VideoCapture(f);o=[];w=set(np.linspace(lo,hi-1,8).astype(int));a,b=O[0,2:4];m=int(1.35*max(a,b))
     for i in range(hi):
