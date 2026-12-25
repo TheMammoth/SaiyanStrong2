@@ -245,9 +245,13 @@ short plan and the user's OK first.
 - The project now has two build flavors (`github`, `play`) — see "Play Store
   distribution" below for the full scheme. Everyday GitHub releases use the `github`
   flavor exclusively; nothing below changes for that channel except the task names.
+- **Before every release run `python scripts/check_apk_config.py <apk>`** on the APK that will be uploaded. It checks that the Supabase url, the
+  anon key and the Google client id aren't empty in its BuildConfig. Exit code 1 = stop, don't release. Never print the values.
+- **No GitHub workflow may build or upload an APK.** It has no `local.properties`: the old `release.yml` replaced every release up to v0.133.0 with
+  an APK without the three values, so sign-in and backup didn't work (removed in v0.134.0).
 - Always build the APK locally (`.\gradlew assembleGithubDebug`) and upload with
   `gh release upload <tag> SaiyanStrong-<tag>-debug.apk --clobber` immediately
-  after `gh release create` — do not wait for CI. The flavored debug APK lands at
+  after `gh release create`. The flavored debug APK lands at
   `app/build/outputs/apk/github/debug/app-github-debug.apk`. Copy it to `C:\Users\User\SaiyanStrong-apks\`
   under the release name and upload from there. Never put an APK in the repo folder.
 - Bump `versionCode` (+1) and `versionName` (= release tag without "v") in

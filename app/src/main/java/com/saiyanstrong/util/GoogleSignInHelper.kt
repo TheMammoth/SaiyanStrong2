@@ -15,7 +15,10 @@ data class GoogleSignInTokens(val idToken: String, val rawNonce: String)
 
 class GoogleSignInHelper @Inject constructor() {
 
+    /** The message of a failure is shown to the user. */
     suspend fun signIn(context: Context): Result<GoogleSignInTokens> = runCatching {
+        // A build without local.properties has no client id.
+        check(BuildConfig.SUPABASE_GOOGLE_WEB_CLIENT_ID.isNotBlank()) { "Sign-in isn't available in this version" }
         val rawNonce = UUID.randomUUID().toString()
         val hashedNonce = sha256(rawNonce)
 
