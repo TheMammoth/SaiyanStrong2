@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +55,6 @@ import com.saiyanstrong.presentation.theme.ArmorShapeSmall
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.PowerFormatter
@@ -266,25 +264,6 @@ internal fun ResultsStep(
             }
         }
     }
-}
-
-/** "The video shows N reps, the set says M. Update the set?" */
-@Composable
-internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Unit, onDismiss: () -> Unit) {
-    val (videoReps, setReps) = repMismatch ?: return
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SaiyanGray,
-        title = { Text("Rep count", color = PowerAmber, fontWeight = FontWeight.Black) },
-        text = {
-            Text(
-                "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
-                color = TextHigh
-            )
-        },
-        confirmButton = { TextButton(onClick = onAccept) { Text("Update", color = NeonGreen, fontWeight = FontWeight.Black) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep $setReps", color = TextMuted) } }
-    )
 }
 
 /** A Coach-tier coaching read-out for one rep (from the vbt-summary function, cached in Room). */

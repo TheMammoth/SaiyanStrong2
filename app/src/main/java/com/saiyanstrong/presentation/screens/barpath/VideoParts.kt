@@ -37,9 +37,12 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.OnInk
 import com.saiyanstrong.presentation.theme.SaiyanType
 
 /** Width of everything next to the picture when the phone is on its side. */
@@ -87,24 +90,37 @@ private val GAP = Arrangement.spacedBy(10.dp)
 @Composable
 internal fun Modifier.pictureFrame(): Modifier = border(3.dp, LocalManga.current.ink).padding(3.dp)
 
-/** Something the user has to know: an ink box with "!". */
+/** Something the user has to know: an ink box with "!". [action] = a button in it. */
 @Composable
-internal fun WarningBox(text: String, seed: String, modifier: Modifier = Modifier) {
+internal fun WarningBox(text: String, seed: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val colors = LocalManga.current
+    val buttonBelow = isBigText()
+    val button: @Composable () -> Unit = { if (action != null) OnInk { SmallButton(action, onAction) } }
     Row(
         modifier.fillMaxWidth().cutBox(seed, colors.ink, colors.ink).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Text("!", style = SaiyanType.Display, color = colors.onInk)
-        Text(text, style = SaiyanType.Body, color = colors.onInk, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = SaiyanType.Body, color = colors.onInk)
+            if (buttonBelow) button()
+        }
+        if (!buttonBelow) button()
     }
 }
 
 /** The position in a video, 0 to 1. Tap or drag to move it. [fraction] is read while drawing, so only this line is drawn again. */
 @Composable
-internal fun ScrubLine(fraction: () -> Float, onScrub: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun ScrubLine(
+    fraction: () -> Float,
+    onScrub: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Parts of the line that are filled: the reps. Read while drawing too. */
+    marks: () -> List<ClosedFloatingPointRange<Float>> = { emptyList() },
+) {
     val colors = LocalManga.current
     val latestFraction by rememberUpdatedState(fraction)
+    val latestMarks by rememberUpdatedState(marks)
     val scrub by rememberUpdatedState { to: Float -> onScrub(to.coerceIn(0f, 1f)) }
     Canvas(
         modifier.height(48.dp)
@@ -130,6 +146,10 @@ internal fun ScrubLine(fraction: () -> Float, onScrub: (Float) -> Unit, modifier
         drawRect(
             colors.ink, Offset(line / 2, (size.height - barHeight) / 2), Size(size.width - line, barHeight), style = Stroke(line)
         )
+        latestMarks().forEach { mark ->
+            val width = ((mark.endInclusive - mark.start) * size.width).coerceAtLeast(line)
+            drawRect(colors.ink, Offset(mark.start * size.width, (size.height - barHeight) / 2), Size(width, barHeight))
+        }
         val handle = Size(8.dp.toPx(), 28.dp.toPx())
         drawRect(colors.red, Offset(latestFraction().coerceIn(0f, 1f) * (size.width - handle.width), (size.height - handle.height) / 2), handle)
     }

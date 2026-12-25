@@ -1,7 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,11 +12,13 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -25,8 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,14 +36,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.MangaIconButton
 import com.saiyanstrong.presentation.components.SmallButton
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.TextHigh
+import com.saiyanstrong.presentation.theme.LocalManga
 import kotlinx.coroutines.launch
 
 /** Width of the controls next to the video when the phone is on its side. */
@@ -107,6 +103,7 @@ fun VideoResultScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val scope = rememberCoroutineScope()
 
+    val colors = LocalManga.current
     val video: @Composable (Modifier) -> Unit = { modifier ->
         if (onNewVideo != null) Column(modifier) {
             // Above the video, or it would cover the numbers on it.
@@ -114,7 +111,7 @@ fun VideoResultScreen(
                 Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextHigh) }
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.ink) }
                 SmallButton(
                     uiState.liftName ?: "…", onChangeLift, Modifier.weight(1f), enabled = !isSaving && !uiState.isChangingLift, seed = "exercise"
                 )
@@ -123,17 +120,21 @@ fun VideoResultScreen(
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxWidth().weight(1f))
         } else Box(modifier) {
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxSize())
-            IconButton(onClick = onClose, modifier = Modifier.padding(4.dp).background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
-                Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)
-            }
+            MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(4.dp))
         }
     }
-    val controls: @Composable () -> Unit = {
-        if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
-        else uiState.liftNotice?.let { LiftNoticeLine(it, onDismissLiftNotice) }
-        if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
-        uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let { RomWarningLine(it, onFixPlateSize) }
-        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val controls: @Composable (noticesMaxHeight: Dp) -> Unit = { noticesMaxHeight ->
+        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // They scroll when they get too high, so the video never disappears.
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = noticesMaxHeight).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
+                else uiState.liftNotice?.let { LiftNoticeLine(it, onDismissLiftNotice) }
+                if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
+                uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let { RomWarningLine(it, onFixPlateSize) }
+            }
             PlaybackRow(playback, reps, frameMs)
             ResultActionRow(
                 canPost = canShare, canSave = canSave, isSaving = isSaving, isBusy = uiState.isChangingLift,
@@ -145,18 +146,19 @@ fun VideoResultScreen(
 
     // The status and navigation bars are already left free by the app's Scaffold.
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(MatteBlack)
+        Modifier.fillMaxSize().background(colors.paper)
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
     ) {
+        val noticesMaxHeight = maxHeight / 3
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 video(Modifier.weight(1f).fillMaxHeight())
-                Column(Modifier.width(SIDE_CONTROLS_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) { controls() }
+                Column(Modifier.width(SIDE_CONTROLS_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) { controls(noticesMaxHeight) }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 video(Modifier.weight(1f).fillMaxWidth())
-                controls()
+                controls(noticesMaxHeight)
             }
         }
     }
@@ -184,7 +186,7 @@ fun VideoResultScreen(
     }
 
     if (showDetails) {
-        ModalBottomSheet(onDismissRequest = { showDetails = false }, sheetState = sheetState, containerColor = MatteBlack) {
+        ModalBottomSheet(onDismissRequest = { showDetails = false }, sheetState = sheetState, containerColor = colors.paper) {
             details { range ->
                 scope.launch {
                     sheetState.hide()
@@ -194,42 +196,5 @@ fun VideoResultScreen(
             }
         }
     }
-    if (confirmDelete) {
-        ConfirmDialog(
-            title = "DELETE ANALYSIS",
-            message = if (uiState.isReopened) "Delete this saved analysis and its video? This can't be undone."
-            else "Discard this analysis?",
-            onConfirm = { confirmDelete = false; onDelete() },
-            onDismiss = { confirmDelete = false }
-        )
-    }
-}
-
-/** "Report a tracking problem": the clip is off unless ticked; the zip opens in the share sheet. */
-@Composable
-private fun ReportProblemDialog(onSend: (includeClip: Boolean) -> Unit, onDismiss: () -> Unit) {
-    var includeClip by remember { mutableStateOf(false) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MatteBlack,
-        title = { Text("Report a tracking problem", color = NeonGreen, fontWeight = FontWeight.Black) },
-        text = {
-            Column {
-                Text(
-                    "Makes a zip with the tracked frames, the analysis settings and results, the app version, " +
-                        "phone model and Android version. You choose where to send it.",
-                    color = TextHigh, fontSize = 13.sp
-                )
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp).clickable { includeClip = !includeClip },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    androidx.compose.material3.Checkbox(checked = includeClip, onCheckedChange = { includeClip = it })
-                    Text("Include the trimmed video clip", color = TextHigh, fontSize = 13.sp)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSend(includeClip) }) { Text("Send", color = NeonGreen, fontWeight = FontWeight.Black) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextHigh) } }
-    )
+    if (confirmDelete) DeleteAnalysisDialog(isSaved = uiState.isReopened, onDelete = onDelete, onDismiss = { confirmDelete = false })
 }

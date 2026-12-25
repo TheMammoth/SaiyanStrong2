@@ -1,52 +1,32 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CompareArrows
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -54,114 +34,95 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.util.RomWarning
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ButtonShape
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.GiOrange
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.components.MangaIconButton
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.AlwaysNight
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** The words under the icons stop growing here, so five buttons fit in one row. */
+/** The words in the buttons under a video stop growing here. */
 private const val MAX_BUTTON_FONT_SCALE = 1.2f
 
-/** Row 1 under the video: frame steps, play / pause, the scrub bar and the speed. */
+/** What "Compare" with its icon needs at normal text. Less than that = the buttons go in two rows. */
+private val MIN_ACTION_WIDTH = 62.dp
+
 @Composable
-internal fun PlaybackRow(playback: ResultPlayback, reps: List<RepMetrics>, frameMs: Long, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FrameStepButton(Icons.Filled.SkipPrevious, "One frame back (hold to keep stepping)") { playback.step(-1, frameMs) }
-        IconButton(onClick = playback::togglePlay) {
-            Icon(
-                if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = if (playback.playing) "Pause" else "Play", tint = TextHigh
-            )
-        }
-        FrameStepButton(Icons.Filled.SkipNext, "One frame forward (hold to keep stepping)") { playback.step(1, frameMs) }
-        ScrubBar(playback, reps, Modifier.weight(1f).padding(horizontal = 8.dp))
-        IconButton(
-            onClick = playback::cycleSpeed,
-            modifier = Modifier.semantics { contentDescription = "Playback speed ${speedLabel(playback.speed)}" }
-        ) {
-            Text(speedLabel(playback.speed), color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+private fun ButtonTextSize(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_BUTTON_FONT_SCALE)), content = content
+    )
+}
+
+/** Row 1 under the result video. */
+@Composable
+internal fun PlaybackRow(playback: ResultPlayback, reps: List<RepMetrics>, frameMs: Long, modifier: Modifier = Modifier) = PlaybackRow(
+    playing = playback.playing, speed = playback.speed, onTogglePlay = playback::togglePlay, onCycleSpeed = playback::cycleSpeed,
+    fraction = { playback.rangeMs.let { (playback.positionMs - it.first).toFloat() / it.lengthMs() } },
+    onScrub = { to -> playback.rangeMs.let { playback.scrubTo(it.first + (to * it.lengthMs()).toLong()) } },
+    modifier = modifier, marks = { repMarks(reps, playback.rangeMs) }, onStep = { playback.step(it, frameMs) }
+)
+
+private fun LongRange.lengthMs(): Long = (last - first).coerceAtLeast(1L)
+
+/**
+ * Frame steps (only with [onStep]), play / pause, the scrub bar and the speed. [fraction] and [marks] are read while
+ * drawing, so a playing video only draws the scrub bar again.
+ */
+@Composable
+internal fun PlaybackRow(
+    playing: Boolean,
+    onTogglePlay: () -> Unit,
+    fraction: () -> Float,
+    onScrub: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    speed: Float = 1f,
+    /** Null = no speed button. */
+    onCycleSpeed: (() -> Unit)? = null,
+    marks: () -> List<ClosedFloatingPointRange<Float>> = { emptyList() },
+    onStep: ((frames: Int) -> Unit)? = null,
+) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onStep != null) FrameStepButton(Icons.Filled.SkipPrevious, "One frame back (hold to keep stepping)") { onStep(-1) }
+        MangaIconButton(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Pause" else "Play", onTogglePlay, seed = "play")
+        if (onStep != null) FrameStepButton(Icons.Filled.SkipNext, "One frame forward (hold to keep stepping)") { onStep(1) }
+        ScrubLine(fraction, onScrub, Modifier.weight(1f).padding(horizontal = 4.dp), marks)
+        if (onCycleSpeed != null) ButtonTextSize {
+            val colors = LocalManga.current
+            Box(
+                Modifier.size(48.dp).cutBox("speed", colors.panel, colors.ink)
+                    .clickable(role = Role.Button, onClick = onCycleSpeed)
+                    .semantics { contentDescription = "Playback speed ${speedLabel(speed)}" },
+                contentAlignment = Alignment.Center
+            ) { Text(speedLabel(speed), style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink, maxLines = 1, softWrap = false) }
         }
     }
 }
 
-/** The trimmed part of the video with the reps marked. Tap or drag pauses and goes to that frame. */
-@Composable
-private fun ScrubBar(playback: ResultPlayback, reps: List<RepMetrics>, modifier: Modifier = Modifier) {
-    val range = playback.rangeMs
-    val lengthMs = (range.last - range.first).coerceAtLeast(1L)
-    val fraction = ((playback.positionMs - range.first).toFloat() / lengthMs).coerceIn(0f, 1f)
-    val marks = repMarks(reps, range)
-    val scrub by rememberUpdatedState { f: Float -> playback.scrubTo(range.first + (f.coerceIn(0f, 1f) * lengthMs).toLong()) }
-    val colors = LocalManga.current
-    Canvas(
-        modifier.height(48.dp)
-            .semantics {
-                contentDescription = "Position in the video"
-                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-                setProgress { scrub(it); true }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    scrub(down.position.x / size.width)
-                    horizontalDrag(down.id) { change ->
-                        change.consume()
-                        scrub(change.position.x / size.width)
-                    }
-                }
-            }
-    ) {
-        val barHeight = 8.dp.toPx()
-        val top = (size.height - barHeight) / 2f
-        val corner = CornerRadius(barHeight / 2f)
-        drawRoundRect(colors.muted.copy(alpha = 0.35f), Offset(0f, top), Size(size.width, barHeight), corner)
-        marks.forEach { mark ->
-            val left = mark.start * size.width
-            val width = ((mark.endInclusive - mark.start) * size.width).coerceAtLeast(2.dp.toPx())
-            drawRoundRect(colors.muted, Offset(left, top), Size(width, barHeight), corner)
-        }
-        val thumbWidth = 5.dp.toPx()
-        val thumbHeight = 24.dp.toPx()
-        drawRoundRect(
-            colors.red, Offset(fraction * (size.width - thumbWidth), (size.height - thumbHeight) / 2f),
-            Size(thumbWidth, thumbHeight), CornerRadius(thumbWidth / 2f)
-        )
-    }
-}
+private class ResultAction(val icon: ImageVector, val label: String, val enabled: Boolean, val onClick: () -> Unit, val seed: String = label)
 
-/** Row 2 under the video. "Post" opens the "Save video" page. */
+/** Under the scrub bar, the first one red. In two rows when "Compare" would be cut off. "Post" opens the "Save video" page. */
 @Composable
 internal fun ResultActionRow(
     canPost: Boolean,
@@ -175,140 +136,75 @@ internal fun ResultActionRow(
     onCompare: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_BUTTON_FONT_SCALE))) {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ActionButton(Icons.Filled.BarChart, "Details", main = true, onClick = onDetails)
-            ActionButton(Icons.Filled.Share, "Post", enabled = canPost && !isBusy, onClick = onPost)
-            if (canSave) ActionButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save", enabled = !isSaving && !isBusy, onClick = onSave)
-            ActionButton(Icons.Filled.CompareArrows, "Compare", enabled = !isBusy, onClick = onCompare)
-            ActionButton(Icons.Filled.MoreVert, "More", enabled = !isBusy, onClick = onMore)
+) = ButtonTextSize {
+    val actions = listOfNotNull(
+        ResultAction(Icons.Filled.BarChart, "Details", true, onDetails),
+        ResultAction(Icons.Filled.Share, "Post", canPost && !isBusy, onPost),
+        if (canSave) ResultAction(Icons.Filled.Save, if (isSaving) "Saving" else "Save", !isSaving && !isBusy, onSave, seed = "Save") else null,
+        ResultAction(Icons.Filled.CompareArrows, "Compare", !isBusy, onCompare),
+        ResultAction(Icons.Filled.MoreVert, "More", !isBusy, onMore),
+    )
+    val gap = 4.dp
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val widthEach = (maxWidth - gap * (actions.size - 1)) / actions.size
+        val perRow = if (widthEach >= MIN_ACTION_WIDTH * LocalDensity.current.fontScale) actions.size else (actions.size + 1) / 2
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            actions.chunked(perRow).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { ActionButton(it, isMain = it === actions.first()) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RowScope.ActionButton(icon: ImageVector, label: String, enabled: Boolean = true, main: Boolean = false, onClick: () -> Unit) {
-    val color = when {
-        !enabled -> TextMuted
-        main -> LocalManga.current.onRed
-        else -> TextHigh
-    }
+private fun RowScope.ActionButton(action: ResultAction, isMain: Boolean) {
+    val colors = LocalManga.current
+    val color = if (!action.enabled) colors.muted else if (isMain) colors.onRed else colors.ink
     Column(
-        Modifier.weight(1f).height(60.dp).clip(ButtonShape).background(if (main) GiOrange else ArmorRaised)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        Modifier.weight(1f).height(60.dp)
+            .cutBox(action.seed, if (isMain) colors.red else colors.panel, if (action.enabled) colors.ink else colors.muted, 2.dp)
+            .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        Icon(action.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Text(action.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1, softWrap = false)
     }
 }
 
-/** The speed-loss warning: a line between the video and the controls. */
+/** The speed-loss warning. */
 @Composable
-internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(LocalManga.current.ink).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "! Speed loss %.0f%% — end the set?".format(lossFraction * 100),
-            color = LocalManga.current.onInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
-        )
-        TextButton(onClick = onDismiss) { Text("OK", color = LocalManga.current.onInk, fontWeight = FontWeight.Black) }
-    }
-}
+internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) =
+    WarningBox("Speed loss %.0f%%, end the set?".format(lossFraction * 100), "speed loss", action = "OK", onAction = onDismiss)
 
 /** What the change of the exercise did. Without [onDismiss] it's still going on. */
 @Composable
 internal fun LiftNoticeLine(text: String, onDismiss: (() -> Unit)?) {
     val colors = LocalManga.current
-    Row(Modifier.fillMaxWidth().background(colors.panel).padding(start = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-        if (onDismiss != null) TextButton(onClick = onDismiss) { Text("OK", style = SaiyanType.Heading, color = colors.ink) }
+    Row(
+        Modifier.fillMaxWidth().cutBox("exercise notice", colors.panel, colors.ink).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        if (onDismiss != null) SmallButton("OK", onDismiss)
     }
 }
 
 /** The ROM doesn't fit this lift: probably the wrong plate. */
 @Composable
-internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(ArmorRaised).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "%.0f cm is far from your usual %.0f cm. Is the line on the biggest plate?".format(warning.measuredCm, warning.usualCm),
-            color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(vertical = 6.dp)
-        )
-        TextButton(onClick = onFix) { Text("Fix plate size", color = TextHigh, fontWeight = FontWeight.Black) }
-    }
-}
-
-/** Everything that isn't needed all the time. The two switches keep the sheet open. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ResultMoreSheet(
-    canShareCard: Boolean,
-    canTrim: Boolean,
-    showNumbers: Boolean,
-    colorBySpeed: Boolean,
-    canReport: Boolean,
-    onRepCard: () -> Unit,
-    onTrim: () -> Unit,
-    canFixPlate: Boolean,
-    onFixPlateSize: () -> Unit,
-    canChangeLift: Boolean,
-    isInRunningWorkout: Boolean,
-    onChangeLift: () -> Unit,
-    onToggleNumbers: () -> Unit,
-    onTogglePathColor: () -> Unit,
-    onReport: () -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    fun closeThen(action: () -> Unit) {
-        scope.launch {
-            sheetState.hide()
-            onDismiss()
-            action()
-        }
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MatteBlack) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
-            MoreItem(Icons.Filled.Image, "Rep card", enabled = canShareCard) { closeThen(onRepCard) }
-            MoreItem(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim) { closeThen(onTrim) }
-            MoreItem(Icons.Filled.Adjust, "Fix plate size", enabled = canFixPlate) { closeThen(onFixPlateSize) }
-            MoreItem(
-                Icons.Filled.Edit, "Change exercise", enabled = canChangeLift, value = if (isInRunningWorkout) "After the workout" else null
-            ) { closeThen(onChangeLift) }
-            MoreItem(Icons.Filled.Straighten, "Numbers on the video", value = if (showNumbers) "On" else "Off", onClick = onToggleNumbers)
-            MoreItem(Icons.Filled.Palette, "Path colour", value = if (colorBySpeed) "Speed" else "Single colour", onClick = onTogglePathColor)
-            MoreItem(Icons.Filled.Flag, "Report a tracking problem", enabled = canReport) { closeThen(onReport) }
-            MoreItem(Icons.Filled.Delete, "Delete this analysis", tint = DangerRed) { closeThen(onDelete) }
-        }
-    }
-}
-
-@Composable
-private fun MoreItem(icon: ImageVector, label: String, enabled: Boolean = true, value: String? = null, tint: Color = TextHigh, onClick: () -> Unit) {
-    val color = if (enabled) tint else TextMuted
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = color)
-        Spacer(Modifier.width(16.dp))
-        Text(label, color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        value?.let { Text(it, color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black) }
-    }
-}
+internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) = WarningBox(
+    "%.0f cm is far from your usual %.0f cm. Is the line on the biggest plate?".format(warning.measuredCm, warning.usualCm),
+    "range of motion", action = "Fix plate size", onAction = onFix
+)
 
 /** "slow → fast" with the speed ramp and its end values (m/s). */
 @Composable
 internal fun SpeedLegend(peakMs: Double, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text("slow ${formatSpeed(0.0)}", color = TextHigh, fontSize = 13.sp)
-        Spacer(Modifier.width(6.dp))
-        Canvas(Modifier.width(72.dp).height(8.dp)) {
+    val colors = LocalManga.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("slow ${formatSpeed(0.0)}", style = SaiyanType.Small, color = colors.ink)
+        Canvas(Modifier.width(72.dp).height(10.dp)) {
             val steps = 24
             val w = size.width / steps
             for (i in 0 until steps) {
@@ -318,8 +214,7 @@ internal fun SpeedLegend(peakMs: Double, modifier: Modifier = Modifier) {
                 )
             }
         }
-        Spacer(Modifier.width(6.dp))
-        Text("${formatSpeed(peakMs)} m/s fast", color = TextHigh, fontSize = 13.sp)
+        Text("${formatSpeed(peakMs)} m/s fast", style = SaiyanType.Small, color = colors.ink)
     }
 }
 
@@ -334,21 +229,24 @@ internal fun speedLabel(speed: Float): String = when (speed) {
 /** Tap = one frame; hold = keep stepping every 90 ms. */
 @Composable
 private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -> Unit) {
+    val colors = LocalManga.current
     val scope = rememberCoroutineScope()
+    val step by rememberUpdatedState(onStep)
     Box(
         Modifier.size(48.dp)
+            .cutBox(description, colors.panel, colors.ink)
             .semantics {
                 contentDescription = description
                 role = Role.Button
-                onClick { onStep(); true }
+                onClick { step(); true }
             }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
-                    onStep()
+                    step()
                     val repeat = scope.launch {
                         delay(400)
                         while (isActive) {
-                            onStep()
+                            step()
                             delay(90)
                         }
                     }
@@ -358,6 +256,25 @@ private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = TextHigh)
+        Icon(icon, contentDescription = null, tint = colors.ink)
+    }
+}
+
+@Preview(name = "Controls", widthDp = 411)
+@Preview(name = "Small phone, or on its side", widthDp = 320)
+@Preview(name = "Big text", widthDp = 360, fontScale = 1.5f)
+@Composable
+private fun ResultControlsPreview() = AlwaysNight {
+    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LiftNoticeLine("Changed to Bench Press (Barbell)", onDismiss = {})
+        SpeedLossLine(0.24, onDismiss = {})
+        RomWarningLine(RomWarning(measuredCm = 90.0, usualCm = 58.0), onFix = {})
+        PlaybackRow(
+            playing = false, onTogglePlay = {}, fraction = { 0.4f }, onScrub = {}, speed = 1.5f, onCycleSpeed = {},
+            marks = { listOf(0.1f..0.3f, 0.5f..0.75f) }, onStep = {}
+        )
+        ResultActionRow(
+            canPost = true, canSave = true, isSaving = false, isBusy = false, onDetails = {}, onPost = {}, onSave = {}, onCompare = {}, onMore = {}
+        )
     }
 }
