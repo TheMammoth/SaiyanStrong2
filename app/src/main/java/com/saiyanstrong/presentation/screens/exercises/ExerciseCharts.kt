@@ -88,7 +88,7 @@ internal fun ChartsTab(uiState: ExerciseDetailUiState, speedE1rm: SpeedE1rmUi?, 
 }
 
 @Composable
-private fun ChartCard(title: String, points: List<ChartPoint>, decimals: Int = 1) {
+internal fun ChartCard(title: String, points: List<ChartPoint>, decimals: Int = 1) {
     var selected by remember(points) { mutableStateOf<Int?>(null) }
     val fmt = "%.${decimals}f"
     Column(

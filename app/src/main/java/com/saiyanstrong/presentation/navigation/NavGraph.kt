@@ -246,6 +246,7 @@ fun NavGraph() {
                     },
                     onMinimise = { navController.navigate(Screen.History.route) },
                     onRecordBarPath = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set) },
+                    onOpenExercisePage = { exerciseId -> navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId)) },
                     onFilmRow = { row, setIndex, set -> navController.filmSet(row.exerciseId, setIndex, set, row.key) },
                     onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
                 )

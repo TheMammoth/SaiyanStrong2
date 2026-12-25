@@ -7,5 +7,6 @@ data class ExerciseSetHistory(
     val weightKg: Double,
     val reps: Int,
     val isFailure: Boolean,
-    val styleId: Long? = null
+    val styleId: Long? = null,
+    val setType: SetType = SetType.WORK
 )

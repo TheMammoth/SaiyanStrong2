@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
@@ -142,7 +143,8 @@ internal fun ExercisePanel(
     onOpenAnalysis: (Long) -> Unit = {},
     /** The row whose kg cell gets the cursor. */
     askKgIn: String? = null,
-    onAskedForKg: () -> Unit = {}
+    onAskedForKg: () -> Unit = {},
+    onShowChart: () -> Unit = {}
 ) {
     val colors = LocalManga.current
     val lift = exercise.log.exercise
@@ -167,9 +169,15 @@ internal fun ExercisePanel(
         LiftPicture(
             poseFor(lift), "exercise ${exercise.id} name",
             corner = {
-                ExerciseMenu(
-                    exercise, actions, defaultRestSeconds, onNote = { showNoteDialog = true }, onWarmup = { showWarmup = true }, onRecordBarPath
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MangaIconButton(Icons.AutoMirrored.Filled.ShowChart, "Your progress", onShowChart)
+                    // In a box, so the menu opens at its button.
+                    Box {
+                        ExerciseMenu(
+                            exercise, actions, defaultRestSeconds, onNote = { showNoteDialog = true }, onWarmup = { showWarmup = true }, onRecordBarPath
+                        )
+                    }
+                }
             }
         ) {
             FitText(lift.name, SaiyanType.Title, colors.ink, maxLines = 4)
@@ -363,7 +371,7 @@ internal fun closedLine(setsDone: Int, openRows: Int, target: String?, lastTime:
     else -> target ?: lastTime
 }
 
-private fun shortDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms))
+internal fun shortDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms))
 
 /** "Same as 18 Dec, 8 sets" */
 internal fun repeatLine(repeatOf: RepeatOf): String =

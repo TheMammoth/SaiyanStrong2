@@ -254,9 +254,7 @@ class ExerciseDetailViewModel @Inject constructor(
 
         val bySession = history.groupBy { it.sessionId }
 
-        val e1RmChart = bySession.values.map { sets ->
-            ChartPoint(sets.first().dateMs, sets.maxOf { estimateOneRepMaxUseCase.execute(it.weightKg, it.reps) })
-        }.sortedBy { it.dateMs }
+        val progress = progressOf(history, estimateOneRepMaxUseCase::execute)
 
         val weightChart = bySession.values.map { sets ->
             ChartPoint(sets.first().dateMs, sets.maxOf { it.weightKg })
@@ -288,12 +286,12 @@ class ExerciseDetailViewModel @Inject constructor(
 
         return ExerciseDetailUiState(
             exercise = exercise,
-            bestWeightKg = history.maxOf { it.weightKg },
-            bestE1RmKg = history.maxOf { estimateOneRepMaxUseCase.execute(it.weightKg, it.reps) },
+            bestWeightKg = progress.bestWeightKg,
+            bestE1RmKg = progress.bestE1RmKg,
             totalSets = history.size,
             totalVolumeKg = history.sumOf { it.weightKg * it.reps },
             maxSessionVolumeKg = volumeChart.maxOf { it.value },
-            e1RmChart = e1RmChart,
+            e1RmChart = progress.e1RmChart,
             weightChart = weightChart,
             volumeChart = volumeChart,
             velocityChart = velocityChart,

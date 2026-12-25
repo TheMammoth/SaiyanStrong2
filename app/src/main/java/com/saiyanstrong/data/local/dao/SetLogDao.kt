@@ -16,7 +16,8 @@ data class SetWithDate(
     @ColumnInfo(name = "weight_kg") val weightKg: Double,
     val reps: Int,
     @ColumnInfo(name = "is_failure") val isFailure: Boolean,
-    @ColumnInfo(name = "style_id") val styleId: Long?
+    @ColumnInfo(name = "style_id") val styleId: Long?,
+    @ColumnInfo(name = "set_type") val setType: String
 )
 
 @Dao
@@ -68,7 +69,7 @@ interface SetLogDao {
     fun getAll(): Flow<List<SetLogEntity>>
 
     @Query("""
-        SELECT sl.id, s.date_ms, s.id AS session_id, sl.weight_kg, sl.reps, sl.is_failure, sl.style_id
+        SELECT sl.id, s.date_ms, s.id AS session_id, sl.weight_kg, sl.reps, sl.is_failure, sl.style_id, sl.set_type
         FROM set_logs sl
         INNER JOIN exercise_logs el ON sl.exercise_log_id = el.id
         INNER JOIN sessions s ON el.session_id = s.id

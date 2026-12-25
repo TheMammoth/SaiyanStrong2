@@ -135,7 +135,8 @@ class SessionRepositoryImpl @Inject constructor(
                     weightKg = it.weightKg,
                     reps = it.reps,
                     isFailure = it.isFailure,
-                    styleId = it.styleId
+                    styleId = it.styleId,
+                    setType = SetType.fromName(it.setType)
                 )
             }
         }

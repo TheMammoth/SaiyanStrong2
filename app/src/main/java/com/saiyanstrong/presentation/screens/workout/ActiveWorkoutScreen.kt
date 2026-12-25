@@ -32,6 +32,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,7 @@ fun ActiveWorkoutScreen(
     /** Films a row that isn't ticked: STOP ticks it. [setIndex] = its place in the list, [set] = what it will be. */
     onFilmRow: (row: RowId, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
+    onOpenExercisePage: (exerciseId: Int) -> Unit = {},
     /** Results from the bar-path screen (see NavGraph), consumed once applied. */
     barPathLink: String? = null,
     barPathReps: String? = null,
@@ -116,13 +118,20 @@ fun ActiveWorkoutScreen(
     if (showNotificationQuestion) RestNotificationQuestion(
         onAsked = { showNotificationQuestion = false; workoutViewModel.onNotificationAsked() }, onAllowed = workoutViewModel::onNotificationsAllowed
     )
+    var chartOf by rememberSaveable { mutableStateOf<Int?>(null) }
+    uiState.exerciseLogs.firstOrNull { it.exercise.id == chartOf }?.exercise?.let { exercise ->
+        ProgressSheet(
+            exercise.id, exercise.name, onOpenPage = { chartOf = null; onOpenExercisePage(exercise.id) }, onDismiss = { chartOf = null }
+        )
+    }
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
         startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
-        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } }
+        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } },
+        onShowChart = { chartOf = it }
     )
 }
 
@@ -144,7 +153,8 @@ internal fun ActiveWorkoutContent(
     onMinimise: () -> Unit = {},
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
-    onFilm: (RowId) -> Unit = {}
+    onFilm: (RowId) -> Unit = {},
+    onShowChart: (exerciseId: Int) -> Unit = {}
 ) {
     val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
     // The bar stays behind the keyboard; the time shows at the top then.
@@ -203,7 +213,8 @@ internal fun ActiveWorkoutContent(
                                     if (isOpen) ExercisePanel(
                                         exercise, inputs, actions, restSeconds = restSeconds, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
                                         analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
-                                        askKgIn = askKgIn?.takeIf { it.exerciseId == exercise.id }?.key, onAskedForKg = { askKgIn = null }
+                                        askKgIn = askKgIn?.takeIf { it.exerciseId == exercise.id }?.key, onAskedForKg = { askKgIn = null },
+                                        onShowChart = { onShowChart(exercise.id) }
                                     ) else ClosedExercise(exercise, onOpen = { actions.onOpenExercise(exercise.id) })
                                 }
                             }

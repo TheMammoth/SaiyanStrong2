@@ -36,7 +36,7 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 
 /**
  * The top of a panel: a flat box with text on speed lines on the left, the lift on the right. With big text only the box.
- * [corner] = a button at the top right. A [pose] of null is still loading.
+ * [corner] = buttons at the top right, next to the lift and never on it. A [pose] of null is still loading.
  */
 @Composable
 fun LiftPicture(
@@ -51,16 +51,14 @@ fun LiftPicture(
         }
         return
     }
-    Box(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Box(Modifier.weight(1.3f).fillMaxHeight().heightIn(min = 130.dp), contentAlignment = Alignment.CenterStart) {
-                SpeedLines(Modifier.matchParentSize())
-                Column(box, content = text)
-            }
-            // Always solid ink: only the hero of the Power Level changes with the stage.
-            if (pose != null) Hero(pose, SaiyanStage.SSJ3, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Box(Modifier.weight(1.3f).fillMaxHeight().heightIn(min = 130.dp), contentAlignment = Alignment.CenterStart) {
+            SpeedLines(Modifier.matchParentSize())
+            Column(box, content = text)
         }
-        corner?.let { Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { it() } }
+        // Always solid ink: only the hero of the Power Level changes with the stage.
+        if (pose != null) Hero(pose, SaiyanStage.SSJ3, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+        corner?.let { Box(Modifier.padding(top = 12.dp, end = 12.dp, bottom = 12.dp)) { it() } }
     }
 }
 
