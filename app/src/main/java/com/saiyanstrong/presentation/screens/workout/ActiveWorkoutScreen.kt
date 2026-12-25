@@ -152,6 +152,16 @@ internal fun ActiveWorkoutContent(
         confirmLabel = "Finish", dismissLabel = "Go back", onConfirm = actions::onFinishWorkout, onDismiss = { showFinishQuestion = false }
     )
 
+    var showBarFinishQuestion by remember { mutableStateOf(false) }
+    // The bar's Finish stands where the tick of the last set was, so it always asks.
+    if (showBarFinishQuestion) ConfirmDialog(
+        title = "Finish the workout?", message = setsLine(uiState, work), confirmLabel = "Finish", dismissLabel = "Go back",
+        onConfirm = actions::onFinishWorkout, onDismiss = { showBarFinishQuestion = false }
+    )
+    /** Where the bar sends the user: an exercise, and with a row to its kg cell. */
+    var goTo by remember { mutableStateOf<GoTo?>(null) }
+    var askKgIn by remember { mutableStateOf<RowId?>(null) }
+
     Column(Modifier.fillMaxSize().background(LocalManga.current.paper).imePadding()) {
         WorkoutTopBar(
             elapsedSeconds,
@@ -167,6 +177,13 @@ internal fun ActiveWorkoutContent(
                     // Coming back to a running workout starts at the exercise being done; 0 = the line with the details.
                     val listState = rememberLazyListState(uiState.currentBlock().let { if (it > 0) it + 1 else 0 })
                     KeepInPlace(listState, uiState)
+                    LaunchedEffect(goTo) {
+                        val target = goTo ?: return@LaunchedEffect
+                        val index = workoutSupersets.blocks(uiState.exerciseLogs).indexOfFirst { block -> block.any { it.exercise.id == target.exerciseId } }
+                        if (index >= 0) listState.animateScrollToItem(index + 1)
+                        askKgIn = target.rowKey?.let { RowId(target.exerciseId, it) }
+                        goTo = null
+                    }
                     LazyColumn(
                         Modifier.fillMaxSize(), state = listState,
                         contentPadding = PaddingValues(SaiyanSpacing.Gap), verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
@@ -181,7 +198,8 @@ internal fun ActiveWorkoutContent(
                                     val exercise = uiState.viewOf(log, liftStyles[log.exercise.id].orEmpty(), defaultRestSeconds)
                                     if (isOpen) ExercisePanel(
                                         exercise, inputs, actions, restSeconds = restSeconds, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
-                                        analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis
+                                        analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
+                                        askKgIn = askKgIn?.takeIf { it.exerciseId == exercise.id }?.key, onAskedForKg = { askKgIn = null }
                                     ) else ClosedExercise(exercise, onOpen = { actions.onOpenExercise(exercise.id) })
                                 }
                             }
@@ -192,9 +210,10 @@ internal fun ActiveWorkoutContent(
             }
             uiState.undo?.let { UndoBar(it, uiState.undoText(it), actions, Modifier.align(Alignment.BottomCenter)) }
         }
-        if ((uiState.rest != null || uiState.isRestOver || uiState.skippedRest != null) && !isTyping) RestBar(
-            restSeconds, isOver = uiState.isRestOver, skipped = uiState.skippedRest,
-            onSkip = actions::onSkipRest, onUndoSkip = actions::onUndoSkipRest, onAdjust = actions::onAdjustRestTimer
+        if (uiState.isLoaded && !isTyping) WorkoutBar(
+            uiState, inputs, restSeconds, actions,
+            onFinish = { if (uiState.openVideos().isEmpty()) showBarFinishQuestion = true else showFinishQuestion = true },
+            onGoTo = { exerciseId, rowKey -> actions.onOpenExercise(exerciseId); goTo = GoTo(exerciseId, rowKey) }
         )
     }
 
@@ -209,6 +228,8 @@ internal fun ActiveWorkoutContent(
         )
     }
 }
+
+private data class GoTo(val exerciseId: Int, val rowKey: String?)
 
 /** When exercises open or close, the one being done stays at its height on the screen. */
 @Composable
@@ -315,10 +336,11 @@ private fun ActiveWorkoutUiState.undoText(undo: Undoable): String = when (undo) 
     is DeletedSet -> "Set ${undo.index + 1} deleted"
     is RemovedRow -> "Set ${logOf(undo.exerciseId)?.sets.orEmpty().size + undo.index + 1} removed"
     is FilledRows -> "${undo.setCount} sets filled in"
+    is TickedSet -> "Set ${undo.setNumber} logged"
     is AddedWarmups -> if (undo.newKeys.size == 1) "1 warm-up set added" else "${undo.newKeys.size} warm-up sets added"
 }
 
-/** For a few seconds after a swipe or "Same as last time". When it goes away by itself, a swiped set is gone for good. */
+/** For a few seconds after a swipe, "Same as last time" or a tick in the bar. When it goes away by itself, a swiped set is gone for good. */
 @Composable
 private fun UndoBar(undo: Undoable, text: String, actions: WorkoutActions, modifier: Modifier) {
     val accessibility = LocalAccessibilityManager.current

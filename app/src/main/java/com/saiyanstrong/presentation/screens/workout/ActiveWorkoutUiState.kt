@@ -52,7 +52,7 @@ data class ActiveWorkoutUiState(
     /** The exercise the picker replaces; null = it adds one. */
     val replacingExerciseId: Int? = null,
     val completedSessionId: Long? = null,
-    /** What was swiped away last, kept until the Undo bar goes away. */
+    /** What was swiped away, filled in or ticked in the bar last, kept until the Undo bar goes away. */
     val undo: Undoable? = null,
     /** Exercise id → the style the user picked by hand; the lift's next sets in this workout get it too. */
     val pickedStyles: Map<Int, Long?> = emptyMap()
@@ -75,5 +75,8 @@ data class FilledRows(override val exerciseId: Int, val before: List<OpenRow>, v
 data class AddedWarmups(
     override val exerciseId: Int, val before: List<OpenRow>, val newKeys: Set<String>, val inputs: Map<String, RowInput>
 ) : Undoable
+
+/** A set was ticked in the bar at the bottom, where its row may be off the screen. [setMs] = its time. */
+data class TickedSet(override val exerciseId: Int, val setMs: Long, val setNumber: Int) : Undoable
 
 internal val workoutSupersets = Supersets<ExerciseLog>({ it.supersetGroup }, { log, group -> log.copy(supersetGroup = group) })

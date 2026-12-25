@@ -309,6 +309,12 @@ class ActiveWorkoutViewModel @Inject constructor(
         else rest.stop() // straight on to the next exercise of the superset
     }
 
+    override fun onTickInBar(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {
+        onUndoGone()
+        onLogSet(exerciseId, rowKey, weightKg, reps, rpe, isFailure)
+        _uiState.update { it.withTickedInBar(exerciseId, rowKey) }
+    }
+
     override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {
         val state = _uiState.value
         val nowMs = System.currentTimeMillis()
@@ -417,6 +423,8 @@ class ActiveWorkoutViewModel @Inject constructor(
                 undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
                 undo.inputs.forEach { (key, input) -> rowInputs[RowId(undo.exerciseId, key)] = input }
             }
+            is TickedSet -> _uiState.value.logOf(undo.exerciseId)?.sets?.firstOrNull { it.timestampMs == undo.setMs }
+                ?.let { return onUntickSet(undo.exerciseId, undo.setMs, it.weightKg, it.reps) }
             is DeletedSet, null -> Unit
         }
         _uiState.update { it.withUndone() }
@@ -427,7 +435,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         val analysisId = when (val undo = _uiState.value.undo) {
             is DeletedSet -> undo.set.analysisId
             is RemovedRow -> undo.row.analysisId
-            is FilledRows, is AddedWarmups, null -> null
+            is FilledRows, is AddedWarmups, is TickedSet, null -> null
         }
         _uiState.update { it.copy(undo = null) }
         analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }

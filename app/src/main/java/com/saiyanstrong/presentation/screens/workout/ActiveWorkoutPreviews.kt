@@ -29,7 +29,7 @@ private val others = listOf(
 private const val START_MS = 1_766_600_000_000
 private val target = TemplateSet(repsMin = 5, loadMode = TargetLoad.RPE, targetRpe = 8f)
 
-private val previewState = ActiveWorkoutUiState(
+internal val barPreviewState = ActiveWorkoutUiState(
     isLoaded = true,
     exerciseLogs = listOf(
         ExerciseLog(
@@ -50,7 +50,7 @@ private val previewState = ActiveWorkoutUiState(
     targets = mapOf(1 to listOf(target, target, target)),
     exerciseNotes = mapOf(1 to "Belt on the 3rd hole"),
     warmupStarts = (1..4).associateWith { WarmupStart.EMPTY_BAR },
-    rest = RunningRest(1, START_MS, START_MS + 1), currentExerciseId = 1, openExerciseIds = setOf(1)
+    currentExerciseId = 1, openExerciseIds = setOf(1)
 )
 
 @Composable
@@ -61,12 +61,12 @@ private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = SaiyanTheme {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f, widthDp = 320)
 @Composable
-private fun ActiveWorkoutPreview() = WorkoutPreviewOf(previewState)
+private fun ActiveWorkoutPreview() = WorkoutPreviewOf(barPreviewState.copy(rest = RunningRest(1, START_MS, START_MS + 1, totalSec = 240)))
 
 @Preview(name = "Superset open, a set deleted", heightDp = 1800)
 @Composable
 private fun ActiveWorkoutSupersetPreview() = WorkoutPreviewOf(
-    previewState.copy(currentExerciseId = 2, openExerciseIds = setOf(2, 3), undo = DeletedSet(1, 2, SetLog(setNumber = 3, weightKg = 200.0, reps = 5)))
+    barPreviewState.copy(currentExerciseId = 2, openExerciseIds = setOf(2, 3), undo = DeletedSet(1, 2, SetLog(setNumber = 3, weightKg = 200.0, reps = 5)))
 )
 
 @PreviewLightDark

@@ -101,4 +101,20 @@ class NextSetTest {
         assertEquals(listOf(60, 90, 120, 180, 240), restChoices(90))
         assertEquals(listOf(120, 180, 240, 300, 360), restChoices(300))
     }
+
+    @Test
+    fun `the second tap of a double tap in the bar doesn't count`() {
+        assertEquals(true, isTooSoon(lastSetMs = 5_000, nowMs = 5_300))
+        assertEquals(false, isTooSoon(lastSetMs = 5_000, nowMs = 6_000))
+        assertEquals(false, isTooSoon(lastSetMs = 5_000, nowMs = 4_000)) // the clock was set back
+        assertEquals(false, isTooSoon(lastSetMs = null, nowMs = 5_300))
+    }
+
+    @Test
+    fun `the light part of the bar`() {
+        assertEquals(0.5f, restFraction(120, 240))
+        assertEquals(1f, restFraction(270, 240)) // after +30
+        assertEquals(0f, restFraction(0, 240))
+        assertEquals(1f, restFraction(90, 0)) // length not known
+    }
 }

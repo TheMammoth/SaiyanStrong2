@@ -140,7 +140,10 @@ internal fun PendingSetRow(
     pickedStyle: PickedStyle? = null,
     onSetStyle: (Long?) -> Unit = {},
     analysis: VideoAnalysisSummary? = null,
-    onOpenAnalysis: (Long) -> Unit = {}
+    onOpenAnalysis: (Long) -> Unit = {},
+    /** True = the cursor goes to the kg cell. */
+    asksForKg: Boolean = false,
+    onAskedForKg: () -> Unit = {}
 ) {
     val saved = remember { inputs[id] }
     var autoKg by remember { mutableStateOf(startKg?.fmtKg().orEmpty()) }
@@ -177,6 +180,13 @@ internal fun PendingSetRow(
         val kg = values.kg ?: return fields.kgFocus.requestFocus()
         onLogSet(kg, values.reps, rpe, isFailure)
         focusManager.clearFocus()
+    }
+
+    LaunchedEffect(asksForKg) {
+        if (asksForKg) {
+            fields.kgFocus.requestFocus()
+            onAskedForKg()
+        }
     }
 
     if (showRpeSheet) {

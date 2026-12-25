@@ -144,4 +144,13 @@ class UntickTest {
         assertEquals("row 2", state.withoutRow(1, "row 1", null).nextRowKey(1))
         assertEquals("row 0", ActiveWorkoutUiState().nextRowKey(1))
     }
+
+    @Test
+    fun `a tick in the bar can be undone there, until its set is unticked`() {
+        val state = emptyRows(3).tick(100.0, 1).tick(110.0, 2)
+        assertEquals(TickedSet(1, setMs = 2, setNumber = 2), state.withTickedInBar(1, "row 1").undo)
+        assertNull(state.withTickedInBar(1, "row 2").undo) // it wasn't logged
+        assertNull(state.withTickedInBar(1, "row 1").untick(2).undo)
+        assertEquals(TickedSet(1, 2, 2), state.withTickedInBar(1, "row 1").untick(1).undo)
+    }
 }

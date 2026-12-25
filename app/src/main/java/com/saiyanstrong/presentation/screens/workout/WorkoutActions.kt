@@ -23,6 +23,8 @@ interface WorkoutActions {
     fun onAddWarmups(exerciseId: Int, warmups: List<WarmupSet>, restSec: Int, settings: WarmupSettings?) {}
     /** [rowKey] = the row it was ticked in. */
     fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
+    /** The same from the bar at the bottom, with Undo for a few seconds. */
+    fun onTickInBar(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
     /** The set is an open row again. [setMs] = its time, [weightKg] and [reps] = what its cells show. */
     fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {}
     fun onEditSet(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}

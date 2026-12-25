@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,9 @@ internal data class ExerciseView(
     /** False in a superset for all but its last exercise: the rest comes after the round. */
     val hasRestLines: Boolean = true,
     /** The rest after its last ticked set is running; in a superset the rest after the round. */
-    val isResting: Boolean = false
+    val isResting: Boolean = false,
+    /** The set that was just ticked in the bar at the bottom ([SetLog.timestampMs]). */
+    val barTickedMs: Long? = null
 ) {
     val id: Int get() = log.exercise.id
 
@@ -110,7 +113,8 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
         pickedStyle = if (id in pickedStyles) PickedStyle(pickedStyles[id]) else null, repeatOf = repeats[id],
         warmupStart = warmupStarts[id], warmupSettings = warmupSettings[id] ?: WarmupSettings(),
         restSeconds = log.exercise.restTimerSec ?: defaultRestSeconds,
-        hasRestLines = id == round.last(), isResting = rest != null && rest.exerciseId in round
+        hasRestLines = id == round.last(), isResting = rest != null && rest.exerciseId in round,
+        barTickedMs = (undo as? TickedSet)?.takeIf { it.exerciseId == id }?.setMs
     )
 }
 
@@ -135,7 +139,10 @@ internal fun ExercisePanel(
     workContext: WorkContext? = null,
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
-    onOpenAnalysis: (Long) -> Unit = {}
+    onOpenAnalysis: (Long) -> Unit = {},
+    /** The row whose kg cell gets the cursor. */
+    askKgIn: String? = null,
+    onAskedForKg: () -> Unit = {}
 ) {
     val colors = LocalManga.current
     val lift = exercise.log.exercise
@@ -174,7 +181,7 @@ internal fun ExercisePanel(
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Notes(exercise, onEdit = { showNoteDialog = true })
-            Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis)
+            Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis, askKgIn, onAskedForKg)
             AddSets(exercise, actions, onWarmup = { showWarmup = true })
         }
     }
@@ -219,13 +226,16 @@ private fun Notes(exercise: ExerciseView, onEdit: () -> Unit) {
 @Composable
 private fun Sets(
     exercise: ExerciseView, inputs: RowInputs, actions: WorkoutActions, restSeconds: () -> Int?, workContext: WorkContext?,
-    analysisSummaries: Map<Long, VideoAnalysisSummary>, onOpenAnalysis: (Long) -> Unit
+    analysisSummaries: Map<Long, VideoAnalysisSummary>, onOpenAnalysis: (Long) -> Unit, askKgIn: String?, onAskedForKg: () -> Unit
 ) = Column {
     val id = exercise.id
     val sets = exercise.log.sets
     val stepKg = exercise.log.exercise.weightStepKg
     // The set just logged here (its place in the list), for the sound word over its row.
     var justLoggedIndex by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(exercise.barTickedMs) {
+        exercise.barTickedMs?.let { ms -> justLoggedIndex = sets.indexOfFirst { it.timestampMs == ms }.takeIf { it >= 0 } }
+    }
     /** The set whose rest is being changed: its place in the list. */
     var restOfPlace by remember { mutableStateOf<Int?>(null) }
     val previousSets = remember(sets, exercise.rows, exercise.previousSets) {
@@ -276,7 +286,8 @@ private fun Sets(
                 onSetType = { actions.onRowType(id, row.key, it) }, onRemove = { actions.onRemoveRow(id, row.key) },
                 onTyping = { actions.onTyping(id) }, targetLabel = if (exercise.repeatOf == null) row.targetLabel() else null,
                 styles = exercise.styles, pickedStyle = row.style ?: exercise.pickedStyle, onSetStyle = { actions.onRowStyle(id, row.key, it) },
-                analysis = row.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis
+                analysis = row.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis,
+                asksForKg = row.key == askKgIn, onAskedForKg = onAskedForKg
             )
             if (index < exercise.rows.lastIndex) {
                 if (exercise.hasRestLines) {

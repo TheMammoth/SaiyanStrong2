@@ -48,7 +48,7 @@ internal fun ActiveWorkoutUiState.nextRowNumber(exerciseId: Int): Int {
     val undoable = when (undo) {
         is DeletedSet -> undo.set.row
         is RemovedRow -> undo.row
-        is FilledRows, is AddedWarmups, null -> null
+        is FilledRows, is AddedWarmups, is TickedSet, null -> null
     }
     val used = rowsOf(exerciseId) + logOf(exerciseId)?.sets.orEmpty().mapNotNull { it.row } + listOfNotNull(undoable)
     return 1 + (used.maxOfOrNull { it.key.substringAfterLast(' ').toIntOrNull() ?: -1 } ?: -1)
@@ -105,13 +105,20 @@ internal fun ActiveWorkoutUiState.withUnticked(exerciseId: Int, setMs: Long, row
     val set = log.sets.firstOrNull { it.timestampMs == setMs } ?: return this
     val row = (set.row ?: OpenRow(rowKey)).copy(setType = set.setType, style = style, analysisId = set.analysisId)
     val left = log.sets.filterNot { it.timestampMs == setMs }.renumbered()
-    return withSets(exerciseId) { left }.withRows(exerciseId) { rows ->
+    val undoLeft = undo.takeUnless { it is TickedSet && it.setMs == setMs }
+    return copy(undo = undoLeft).withSets(exerciseId) { left }.withRows(exerciseId) { rows ->
         val all = listOf(row) + rows
         if (set.setType != SetType.TOP_SET) return@withRows all
         val topSetKg = left.lastOrNull { it.setType == SetType.TOP_SET }?.weightKg
         if (topSetKg != null) all.afterTopSet(topSetKg, log.exercise.weightStepKg)
         else all.asPlanned(targets[exerciseId].orEmpty(), log.exercise.weightStepKg)
     }
+}
+
+/** The set just logged from [rowKey] was ticked in the bar: it can be undone there. */
+internal fun ActiveWorkoutUiState.withTickedInBar(exerciseId: Int, rowKey: String): ActiveWorkoutUiState {
+    val set = logOf(exerciseId)?.sets?.lastOrNull()?.takeIf { it.row?.key == rowKey } ?: return this
+    return copy(undo = TickedSet(exerciseId, set.timestampMs, set.setNumber))
 }
 
 /** Another rest after one set: [rowKey] = an open row, null = the last ticked set. */
@@ -155,6 +162,7 @@ internal fun ActiveWorkoutUiState.withUndone(): ActiveWorkoutUiState {
             rows.filterNot { it.key in undo.newKeys }.map { row -> undo.before.firstOrNull { it.key == row.key } ?: row }
         }
         is AddedWarmups -> state.withRows(undo.exerciseId) { it.withoutAdded(undo) }
+        is TickedSet -> state // unticked by the view model, like a tap on the red tick
     }
 }
 
