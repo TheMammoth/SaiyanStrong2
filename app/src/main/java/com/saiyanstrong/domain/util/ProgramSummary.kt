@@ -29,7 +29,7 @@ object ProgramSummary {
             lifts = MAIN_LIFTS.mapNotNull { (name, exerciseIds) ->
                 val beforeKg = bestKg(before, exerciseIds) ?: return@mapNotNull null
                 val duringKg = bestKg(during, exerciseIds) ?: return@mapNotNull null
-                LiftChange(name, beforeKg, duringKg)
+                LiftChange(name, exerciseIds.first(), beforeKg, duringKg)
             }
         )
     }

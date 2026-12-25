@@ -63,6 +63,6 @@ class ProgramSummaryTest {
             session(startMs - 100 * dayMs, 1, 250.0), session(startMs - dayMs, 1, 180.0), session(startMs + dayMs, 1, 190.0),
             session(startMs + dayMs, 1, 300.0, reps = 15), session(startMs + dayMs, 3, 120.0)
         )
-        assertEquals(listOf(LiftChange("Squat", 180.0, 190.0)), result.lifts)
+        assertEquals(listOf(LiftChange("Squat", 1, 180.0, 190.0)), result.lifts)
     }
 }

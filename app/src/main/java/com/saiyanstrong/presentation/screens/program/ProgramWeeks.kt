@@ -1,5 +1,11 @@
 package com.saiyanstrong.presentation.screens.program
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ColumnScope
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.presentation.components.ExercisePicture
+import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,6 +102,26 @@ private fun DayBoxView(week: Int, box: DayBox, modifier: Modifier) {
             ProgramDayState.OPEN -> FitText("${box.day}", number, colors.ink, centered = true)
         }
     }
+}
+
+/** The number of weeks on a dark tile. */
+@Composable
+internal fun WeeksTile(weeks: Int, modifier: Modifier) = AlwaysNight {
+    Box(modifier.background(LocalManga.current.paper).padding(8.dp), contentAlignment = Alignment.Center) {
+        FitText("$weeks", SaiyanType.Display, LocalManga.current.ink, centered = true)
+    }
+}
+
+/** A line inside a panel: the small dark picture of an exercise with text next to it. */
+@Composable
+internal fun PictureLine(exerciseId: Int, seed: String, modifier: Modifier = Modifier, text: @Composable ColumnScope.() -> Unit) = Row(
+    modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+) {
+    val colors = LocalManga.current
+    ExercisePicture(
+        LiftArt(exerciseId, HeroPose.PLATE), Modifier.size(56.dp, 50.dp).cutBox("$seed picture", colors.panel, colors.ink, 2.dp, clip = true), dark = true
+    )
+    Column(Modifier.weight(1f), content = text)
 }
 
 /** "Week 3, 4 days. Done: 1. Skipped: 2. Today: day 3" */

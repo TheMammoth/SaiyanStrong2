@@ -42,7 +42,7 @@ data class ActiveProgram(
 data class FinishedRun(val id: Long, val program: Program, val startedMs: Long, val finishedMs: Long)
 
 /** Best estimated 1RM of a lift before and during a program. */
-data class LiftChange(val name: String, val beforeKg: Double, val duringKg: Double)
+data class LiftChange(val name: String, val exerciseId: Int, val beforeKg: Double, val duringKg: Double)
 
 data class ProgramResult(val run: FinishedRun, val daysDone: Int, val lifts: List<LiftChange>)
 

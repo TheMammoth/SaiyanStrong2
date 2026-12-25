@@ -1,5 +1,13 @@
 package com.saiyanstrong.presentation.screens.program
 
+import com.saiyanstrong.presentation.components.LiftRow
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.theme.LocalManga
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -32,17 +39,11 @@ import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.domain.repository.BuiltInProgramRepository
 import com.saiyanstrong.domain.repository.ProgramRepository
-import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SectionTitle
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -59,7 +60,9 @@ data class ProgramsUiState(
     val isLoading: Boolean = true,
     val programs: List<Program> = emptyList(),
     val activeProgramId: Long? = null,
-    val builtIns: List<BuiltInProgram> = emptyList()
+    val builtIns: List<BuiltInProgram> = emptyList(),
+    /** A new program is being saved: a long one takes a moment. */
+    val isCreating: Boolean = false
 )
 
 @HiltViewModel
@@ -68,9 +71,11 @@ class ProgramsViewModel @Inject constructor(
     builtInProgramRepository: BuiltInProgramRepository
 ) : ViewModel() {
 
+    private val isCreating = MutableStateFlow(false)
+
     val uiState: StateFlow<ProgramsUiState> = combine(
-        programRepository.getPrograms(), programRepository.getActiveProgram(), flow { emit(builtInProgramRepository.getPrograms()) }
-    ) { programs, active, builtIns -> ProgramsUiState(false, programs, active?.program?.id, builtIns) }
+        programRepository.getPrograms(), programRepository.getActiveProgram(), flow { emit(builtInProgramRepository.getPrograms()) }, isCreating
+    ) { programs, active, builtIns, creating -> ProgramsUiState(false, programs, active?.program?.id, builtIns, creating) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUiState())
 
     private val _createdProgramIds = MutableSharedFlow<Long>(extraBufferCapacity = 1)
@@ -78,7 +83,14 @@ class ProgramsViewModel @Inject constructor(
     val createdProgramIds: SharedFlow<Long> = _createdProgramIds.asSharedFlow()
 
     fun onCreate(name: String, weeks: Int, daysPerWeek: Int) {
-        viewModelScope.launch { _createdProgramIds.emit(programRepository.createProgram(name, weeks, daysPerWeek)) }
+        if (!isCreating.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            try {
+                _createdProgramIds.emit(programRepository.createProgram(name, weeks, daysPerWeek))
+            } finally {
+                isCreating.value = false
+            }
+        }
     }
 }
 
@@ -104,15 +116,15 @@ private fun ProgramsContent(
     onCreate: (String, Int, Int) -> Unit = { _, _, _ -> },
     programCard: @Composable () -> Unit = {}
 ) {
-    var showNew by remember { mutableStateOf(false) }
+    var showNew by rememberSaveable { mutableStateOf(false) }
     if (showNew) ProgramSettingsDialog(program = null, onSave = onCreate, onDismiss = { showNew = false })
+    if (uiState.isCreating) WorkingDialog("Making your program…")
 
+    val colors = LocalManga.current
     Scaffold(
-        containerColor = Void,
+        containerColor = colors.paper,
         bottomBar = {
-            SaiyanButton(onClick = { showNew = true }, modifier = Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen)) {
-                Text("New program", style = SaiyanType.Heading)
-            }
+            MangaButton("New program", { showNew = true }, Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen), enabled = !uiState.isCreating)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -123,33 +135,27 @@ private fun ProgramsContent(
             ) {
                 item { programCard() }
                 if (uiState.programs.isEmpty() && !uiState.isLoading) item {
-                    ArmorCard("no programs") {
-                        Text("No programs yet", style = SaiyanType.Heading, color = TextHigh)
+                    MangaPanel("no programs") {
+                        Text("No programs yet", style = SaiyanType.Heading, color = colors.ink)
                         Text(
                             "A program is a plan of weeks and days. The app shows you the next workout and moves on when you finish it.",
-                            style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp)
+                            style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                 }
                 items(uiState.programs, key = { it.id }) { program ->
-                    ArmorCard("program ${program.id}", onClick = { onOpenProgram(program.id) }) {
-                        Text(program.name, style = SaiyanType.Heading, color = TextHigh)
-                        Text(program.sizeLabel(), style = SaiyanType.Small, color = TextMuted)
-                        if (program.id == uiState.activeProgramId) {
-                            Text("Running now", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
-                        }
-                    }
+                    LiftRow(
+                        "program ${program.id}", program.name, program.sizeLabel(), { onOpenProgram(program.id) },
+                        arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight, over = if (program.id == uiState.activeProgramId) "Running now" else null
+                    ) { WeeksTile(program.weeks, it) }
                 }
                 if (uiState.builtIns.isNotEmpty()) item { SectionTitle("Built-in programs", Modifier.padding(top = 8.dp)) }
                 items(uiState.builtIns, key = { it.key }) { program ->
-                    ArmorCard("built-in ${program.key}", onClick = { onOpenBuiltIn(program.key) }) {
-                        Text(program.name, style = SaiyanType.Heading, color = TextHigh)
-                        Text(
-                            "${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}",
-                            style = SaiyanType.Small, color = LocalSaiyanAccent.current
-                        )
-                        Text(program.goal, style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
-                    }
+                    LiftRow(
+                        "built-in ${program.key}", program.name, program.goal, { onOpenBuiltIn(program.key) },
+                        arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        over = "${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", detailLines = Int.MAX_VALUE
+                    ) { WeeksTile(program.weeks, it) }
                 }
             }
         }

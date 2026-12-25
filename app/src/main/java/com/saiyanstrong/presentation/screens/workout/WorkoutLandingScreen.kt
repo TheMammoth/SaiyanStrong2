@@ -1,7 +1,7 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.presentation.screens.program.WeeksTile
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +51,6 @@ import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.DarkDrawing
 import com.saiyanstrong.presentation.components.ExercisePicture
-import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.LiftRow
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaPanel
@@ -63,7 +62,6 @@ import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.isVeryBigText
 import com.saiyanstrong.presentation.components.panelEnter
-import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -210,11 +208,7 @@ private fun ProgramsRow(active: ActiveProgram?, onClick: () -> Unit, modifier: M
     onClick, modifier, arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight
 ) { tile ->
     if (active == null) DarkDrawing(HeroPose.PLATE, tile)
-    else AlwaysNight {
-        Box(tile.background(LocalManga.current.paper).padding(8.dp), contentAlignment = Alignment.Center) {
-            FitText("${active.program.weeks}", SaiyanType.Display, LocalManga.current.ink, centered = true)
-        }
-    }
+    else WeeksTile(active.program.weeks, tile)
 }
 
 @Composable

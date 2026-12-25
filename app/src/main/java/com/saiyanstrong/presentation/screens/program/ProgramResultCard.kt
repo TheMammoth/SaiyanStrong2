@@ -42,8 +42,10 @@ internal fun ProgramResultCard(result: ProgramResult, onRunAgain: () -> Unit, on
                 modifier = Modifier.padding(top = 8.dp)
             )
             result.lifts.forEach { lift ->
-                Text(lift.name, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
-                Text(lift.label(), style = SaiyanType.Body, color = colors.ink)
+                PictureLine(lift.exerciseId, "result ${lift.exerciseId}", Modifier.padding(top = 8.dp)) {
+                    Text(lift.name, style = SaiyanType.Body, color = colors.ink)
+                    Text(lift.label(), style = SaiyanType.Body, color = colors.ink)
+                }
             }
         }
         Row(
@@ -70,7 +72,7 @@ private fun ProgramResultPreview() {
         ProgramResultCard(
             ProgramResult(
                 FinishedRun(1, previewActiveProgram.program, 0, 1), daysDone = 5,
-                lifts = listOf(LiftChange("Squat", 180.0, 187.5), LiftChange("Bench press", 120.0, 119.0))
+                lifts = listOf(LiftChange("Squat", 1, 180.0, 187.5), LiftChange("Bench press", 3, 120.0, 119.0))
             ),
             onRunAgain = {}, onClose = {}
         )

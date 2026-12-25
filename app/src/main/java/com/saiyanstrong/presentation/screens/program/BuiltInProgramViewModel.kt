@@ -53,7 +53,7 @@ data class BuiltInProgramUiState(
 
 @HiltViewModel
 class BuiltInProgramViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     builtInProgramRepository: BuiltInProgramRepository,
     exerciseRepository: ExerciseRepository,
     getExerciseMaxUseCase: GetExerciseMaxUseCase,
@@ -69,8 +69,9 @@ class BuiltInProgramViewModel @Inject constructor(
         viewModelScope.launch {
             val program = builtInProgramRepository.getPrograms().firstOrNull { it.key == key } ?: return@launch
             val names = exerciseRepository.getAllExercises().first().associate { it.id to it.name }
+            val typed: Map<Int, String> = savedStateHandle.get<HashMap<Int, String>>(TYPED_KG).orEmpty()
             _uiState.update { state ->
-                state.copy(program = program, names = names, startKgInputs = program.startKg.associate { it.id to it.kg.typed() })
+                state.copy(program = program, names = names, startKgInputs = program.startKg.associate { it.id to it.kg.typed() } + typed)
             }
             if (program.maxExerciseIds.isNotEmpty()) {
                 combine(program.maxExerciseIds.map { getExerciseMaxUseCase.execute(it) }) { program.maxExerciseIds.zip(it).toMap() }
@@ -80,8 +81,10 @@ class BuiltInProgramViewModel @Inject constructor(
         }
     }
 
-    fun onStartKgChange(exerciseId: Int, input: String) =
+    fun onStartKgChange(exerciseId: Int, input: String) {
         _uiState.update { it.copy(startKgInputs = it.startKgInputs + (exerciseId to input)) }
+        savedStateHandle[TYPED_KG] = HashMap(_uiState.value.startKgInputs)
+    }
 
     fun onUse() {
         val state = _uiState.value
@@ -93,5 +96,9 @@ class BuiltInProgramViewModel @Inject constructor(
             _uiState.update { it.copy(createdProgramId = programId) }
         }
     }
-}
 
+    private companion object {
+        /** What the user typed, for when Android closes the app in the background. */
+        const val TYPED_KG = "typedKg"
+    }
+}

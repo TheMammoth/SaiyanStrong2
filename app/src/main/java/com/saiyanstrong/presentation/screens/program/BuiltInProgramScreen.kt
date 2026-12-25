@@ -1,22 +1,24 @@
 package com.saiyanstrong.presentation.screens.program
 
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.MangaButton
+import androidx.compose.runtime.mutableStateOf
+import com.saiyanstrong.presentation.screens.template.setLines
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,22 +33,12 @@ import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.BuiltInSets
 import com.saiyanstrong.domain.model.PlannedDay
 import com.saiyanstrong.domain.model.TemplateExercise
-import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.usecase.ExerciseMax
-import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ArmorTextField
-import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.screens.workout.summary
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
 
 /** Every day of a library program, and "Use this program". */
@@ -65,13 +57,13 @@ private fun BuiltInProgramContent(
     onUse: () -> Unit = {}
 ) {
     val program = uiState.program
-    var week by rememberSaveable { mutableIntStateOf(1) }
+    var openWeeks by rememberSaveable { mutableStateOf(listOf(1)) }
+    val colors = LocalManga.current
+    if (uiState.isSaving && uiState.createdProgramId == null) WorkingDialog("Making your program…")
     Scaffold(
-        containerColor = Void,
+        containerColor = colors.paper,
         bottomBar = {
-            SaiyanButton(onClick = onUse, enabled = uiState.canUse, modifier = Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen)) {
-                Text("Use this program", style = SaiyanType.Heading)
-            }
+            MangaButton("Use this program", onUse, Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen), enabled = uiState.canUse)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
@@ -81,22 +73,28 @@ private fun BuiltInProgramContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
-                    Text("${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
-                    Text(program.goal, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.padding(top = 4.dp))
-                    Text(program.details, style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
+                    Text("${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", style = SaiyanType.Small, color = LocalManga.current.muted)
+                    Text(program.goal, style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.padding(top = 4.dp))
+                    Text(program.details, style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp))
                     Text(
                         "\"Use this program\" makes your own copy. You can change every day of it.",
-                        style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 4.dp)
+                        style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp)
                     )
                 }
                 if (program.startKg.isNotEmpty()) item { StartKgCard(program, uiState, onStartKgChange) }
                 if (uiState.maxes.isNotEmpty()) item { MaxCard(uiState) }
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items((1..program.weeks).toList()) { SaiyanChip("Week $it", selected = it == week, onClick = { week = it }) }
+                item { Text("Contents", style = SaiyanType.Title, color = colors.ink, modifier = Modifier.padding(top = 8.dp)) }
+                items((1..program.weeks).toList(), key = { "week_$it" }) { week ->
+                    val isOpen = week in openWeeks
+                    val days = uiState.days.filter { it.position.week == week }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WeekLine(
+                            week, days.map { DayBox(it.position.day) }, isCurrent = false, isOpen = isOpen,
+                            onTap = { openWeeks = if (isOpen) openWeeks - week else openWeeks + week }
+                        )
+                        if (isOpen) days.forEach { DayPlanCard(it) }
                     }
                 }
-                items(uiState.days.filter { it.position.week == week }, key = { it.position.day }) { DayPlanCard(it) }
             }
         }
     }
@@ -104,16 +102,16 @@ private fun BuiltInProgramContent(
 
 @Composable
 private fun StartKgCard(program: BuiltInProgram, uiState: BuiltInProgramUiState, onChange: (Int, String) -> Unit) {
-    ArmorCard("first kg") {
-        Text("Your first kg", style = SaiyanType.Heading, color = TextHigh)
-        Text("Start with a weight you can lift easily for all reps.", style = SaiyanType.Small, color = TextMuted)
+    MangaPanel("first kg") {
+        Text("Your first kg", style = SaiyanType.Heading, color = LocalManga.current.ink)
+        Text("Start with a weight you can lift easily for all reps.", style = SaiyanType.Small, color = LocalManga.current.muted)
         program.startKg.forEach { (id, _) ->
             ArmorTextField(
                 uiState.startKgInputs[id].orEmpty(), { onChange(id, it) }, "${uiState.names[id].orEmpty()}, kg",
                 Modifier.fillMaxWidth().padding(top = 8.dp), keyboardType = KeyboardType.Decimal
             )
             if (id !in uiState.startKg) {
-                Text("Type a kg up to ${WeightFormatter.format(BuiltInProgramUiState.MAX_START_KG)}.", style = SaiyanType.Small, color = Danger)
+                Text("Type a kg up to ${WeightFormatter.format(BuiltInProgramUiState.MAX_START_KG)}.", style = SaiyanType.Small, color = LocalManga.current.redText)
             }
         }
     }
@@ -121,19 +119,19 @@ private fun StartKgCard(program: BuiltInProgram, uiState: BuiltInProgramUiState,
 
 @Composable
 private fun MaxCard(uiState: BuiltInProgramUiState) {
-    ArmorCard("maxes") {
-        Text("Your max", style = SaiyanType.Heading, color = TextHigh)
-        Text("The kg of the main lifts comes from these.", style = SaiyanType.Small, color = TextMuted)
+    MangaPanel("maxes") {
+        Text("Your max", style = SaiyanType.Heading, color = LocalManga.current.ink)
+        Text("The kg of the main lifts comes from these.", style = SaiyanType.Small, color = LocalManga.current.muted)
         uiState.maxes.forEach { (id, max) ->
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(uiState.names[id].orEmpty(), style = SaiyanType.Body, color = TextHigh, modifier = Modifier.weight(1f))
-                Text(max.label(), style = SaiyanType.Body, color = if (max.kg == null) Danger else TextHigh)
+            PictureLine(id, "max $id", Modifier.padding(top = 8.dp)) {
+                Text(uiState.names[id].orEmpty(), style = SaiyanType.Body, color = LocalManga.current.ink)
+                Text(max.label(), style = SaiyanType.Body, color = if (max.kg == null) LocalManga.current.redText else LocalManga.current.ink)
             }
         }
         Text(
             "An automatic max can change during the program. To keep the kg steady, set a fixed one: Exercises, the lift, About, " +
                 "\"Max for %\". Without a max the kg starts empty.",
-            style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 8.dp)
+            style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 8.dp)
         )
     }
 }
@@ -145,26 +143,20 @@ private fun ExerciseMax.label(): String {
 
 @Composable
 private fun DayPlanCard(day: PlannedDay) {
-    ArmorCard("day ${day.position.week} ${day.position.day}") {
-        Text("Day ${day.position.day}", style = SaiyanType.Small, color = TextMuted)
-        Text(day.name, style = SaiyanType.Heading, color = TextHigh)
+    MangaPanel("day ${day.position.week} ${day.position.day}") {
+        Text("Day ${day.position.day}", style = SaiyanType.Small, color = LocalManga.current.muted)
+        Text(day.name, style = SaiyanType.Heading, color = LocalManga.current.ink)
         day.exercises.forEach { exercise ->
-            Text(exercise.name, style = SaiyanType.Body, color = TextHigh, modifier = Modifier.padding(top = 8.dp))
-            exercise.setLines().forEach { Text(it, style = SaiyanType.Small, color = TextMuted) }
+            PictureLine(exercise.exerciseId, "plan ${exercise.exerciseId}", Modifier.padding(top = 10.dp)) {
+                Text(exercise.name, style = SaiyanType.Body, color = LocalManga.current.ink)
+                exercise.setLines().forEach { Text(it, style = SaiyanType.Small, color = LocalManga.current.muted) }
+            }
         }
     }
 }
 
-/** Equal sets in one line: "3 sets: 5 × 80%". */
-private fun TemplateExercise.setLines(): List<String> {
-    val groups = mutableListOf<Pair<TemplateSet, Int>>()
-    sets.forEach { set ->
-        val last = groups.lastOrNull()
-        if (last?.first == set) groups[groups.lastIndex] = set to last.second + 1 else groups += set to 1
-    }
-    return groups.map { (set, count) -> (if (count == 1) "1 set: " else "$count sets: ") + set.summary() } +
-        listOfNotNull(progressionKg?.let { "+${WeightFormatter.format(it)} when all reps are done" })
-}
+private fun TemplateExercise.setLines(): List<String> =
+    sets.setLines() + listOfNotNull(progressionKg?.let { "+${WeightFormatter.format(it)} when all reps are done" })
 
 internal val previewBuiltInProgram = BuiltInProgram(
     key = "preview", name = "First steps", level = "Beginner", goal = "Learn the main lifts and add a little weight often.",
