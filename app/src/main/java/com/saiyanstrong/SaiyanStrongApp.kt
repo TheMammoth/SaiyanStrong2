@@ -46,6 +46,8 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
             runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.RecordingCache.clear(this@SaiyanStrongApp, beforeMs = startedMs) }
+            // Exercise photos from the internet, gone since v0.135.0. Nothing fills this folder any more.
+            runCatching { java.io.File(cacheDir, "image_cache").deleteRecursively() }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

@@ -17,14 +17,11 @@ import javax.inject.Singleton
 
 private const val DATASET_URL =
     "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json"
-private const val IMAGE_BASE_URL =
-    "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
 private const val CACHE_FILE_NAME = "free_exercise_db.json"
 private const val MIN_MATCH_SCORE = 0.75
 
 private data class MediaEntry(
     val tokens: Set<String>,
-    val imageUrls: List<String>,
     val instructions: List<String>
 )
 
@@ -49,7 +46,7 @@ class ExerciseMediaRepositoryImpl @Inject constructor(
                 .maxWithOrNull(compareBy({ it.second }, { -it.first.tokens.size }))
                 ?.first ?: return@withContext null
 
-            ExerciseMedia(imageUrls = best.imageUrls, instructions = best.instructions)
+            ExerciseMedia(instructions = best.instructions)
         }
 
     private suspend fun loadEntries(): List<MediaEntry>? = mutex.withLock {
@@ -84,11 +81,9 @@ class ExerciseMediaRepositoryImpl @Inject constructor(
             val obj = array.getJSONObject(i)
             val name = obj.optString("name")
             if (name.isBlank()) continue
-            val images = obj.optJSONArray("images") ?: continue
             val instructions = obj.optJSONArray("instructions")
             result += MediaEntry(
                 tokens = tokenize(name),
-                imageUrls = (0 until images.length()).map { IMAGE_BASE_URL + images.getString(it) },
                 instructions = instructions?.let { arr ->
                     (0 until arr.length()).map { arr.getString(it) }.filter { it.isNotBlank() }
                 }.orEmpty()

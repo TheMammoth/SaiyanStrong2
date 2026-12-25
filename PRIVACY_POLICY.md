@@ -60,7 +60,7 @@ with it, after you confirm the action.
 
 | Permission | Why |
 |---|---|
-| Internet access | Required for cloud backup/restore, Google Sign-In, and (GitHub-distributed builds only) checking for app updates and loading exercise reference photos. |
+| Internet access | Required for cloud backup/restore, Google Sign-In, and (GitHub-distributed builds only) checking for app updates and loading exercise instructions. |
 | Background work scheduling (via WorkManager) | Used only to run the optional auto-backup job after a workout finishes, and only when you're signed in. |
 | Notifications *(Android 13 and newer, optional)* | Shows the rest timer on the lock screen, and tells you when a recap is ready. The app works without it. |
 | Foreground service (health) and keeping the phone awake | Only while a rest between two sets is running, so the timer ends on time with the phone locked. It reads no health data and no sensors. |

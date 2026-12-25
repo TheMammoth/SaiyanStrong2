@@ -1,8 +1,9 @@
 package com.saiyanstrong.presentation.screens.exercises
 
 import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.LiftPicture
 import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.theme.MangaDay
 import androidx.compose.foundation.layout.width
 import com.saiyanstrong.presentation.components.lastUsedLabel
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -16,17 +17,13 @@ import com.saiyanstrong.presentation.components.StyleFilterRow
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,7 +40,6 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +57,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,9 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
+import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseMedia
-import kotlinx.coroutines.delay
+import com.saiyanstrong.domain.util.poseFor
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
@@ -202,9 +197,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (media != null && media.imageUrls.isNotEmpty()) {
-            item { FlipBookImage(media.imageUrls) }
-        }
+        uiState.exercise?.let { item { ExercisePicture(it) } }
         item { maxCard() }
         item { romCard() }
         if (StyledLift.of(uiState.exercise?.id ?: 0) != null) item { styleCard() }
@@ -241,11 +234,10 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
                                 Row {
                                     Text(
                                         "${index + 1}.",
-                                        color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black,
+                                        style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = LocalManga.current.ink,
                                         modifier = Modifier.padding(end = 8.dp)
                                     )
-                                    Text(step, color = TextHigh, fontSize = 13.sp,
-                                        lineHeight = 19.sp)
+                                    Text(step, style = SaiyanType.Body, color = LocalManga.current.ink)
                                 }
                             }
                         }
@@ -264,29 +256,13 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
     }
 }
 
+/** The same picture as on top of an exercise in the workout. */
 @Composable
-private fun FlipBookImage(imageUrls: List<String>) {
-    var frame by remember { mutableIntStateOf(0) }
-    LaunchedEffect(imageUrls) {
-        if (imageUrls.size < 2) return@LaunchedEffect
-        while (true) {
-            delay(900)
-            frame = (frame + 1) % imageUrls.size
-        }
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(1.5f)
-            .cutBox("exercise pictures", MangaDay.panel, LocalManga.current.ink, clip = true) // the pictures are dark on light, in both editions
-    ) {
-        Crossfade(targetState = frame, animationSpec = tween(350), label = "flipbook") { index ->
-            AsyncImage(
-                model = imageUrls[index],
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+private fun ExercisePicture(exercise: Exercise) {
+    val colors = LocalManga.current
+    Column(Modifier.fillMaxWidth().cutBox("exercise ${exercise.id}", colors.panel, colors.ink, clip = true)) {
+        LiftPicture(poseFor(exercise), "exercise ${exercise.id} name") {
+            FitText(exercise.name, SaiyanType.Title, colors.ink, maxLines = 4)
         }
     }
 }

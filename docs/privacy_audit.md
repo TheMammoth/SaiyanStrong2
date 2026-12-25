@@ -9,7 +9,7 @@ dependencies). Not checked with a network proxy on a phone.
 |---|---|---|---|
 | Update check (GitHub releases API) | `CheckForUpdateUseCase` | A GET with a fixed `User-Agent`. No user data. | App start / Settings, **github build only** (the Play build has no updater) |
 | Update download (GitHub release asset) | `util/UpdateInstaller` | A GET for the APK. No user data. | When the user taps UPDATE |
-| Exercise photos + instructions (free-exercise-db on GitHub) | `ExerciseMediaRepositoryImpl`, Coil `AsyncImage` | GETs for a JSON file and images. No user data. | Opening an exercise's ABOUT tab |
+| Exercise instructions (free-exercise-db on GitHub) | `ExerciseMediaRepositoryImpl` | One GET for a JSON file, then kept on the phone. No images. No user data. | Opening an exercise's page |
 | Google sign-in (Credential Manager) | `util/GoogleSignInHelper` | Google account sign-in (handled by Google Play services) | Only when the user taps SIGN IN WITH GOOGLE |
 | Supabase Auth | `AuthRepositoryImpl` | Google ID token → Supabase session; the account's email is stored by Supabase | Sign-in / app start while signed in |
 | Supabase Storage — cloud backup | `BackupRepositoryImpl`, `BackupWorker` | One JSON file of the user's training data (see below) to the user's private folder | Only when signed in: BACKUP NOW, and automatically after a workout on Wi-Fi |
@@ -22,7 +22,7 @@ dependencies). Not checked with a network proxy on a phone.
 ## SDKs that can send data
 - **Supabase (auth-kt, storage-kt, postgrest-kt, functions-kt) + Ktor**: only the calls above; only after sign-in.
 - **Google Credential Manager / googleid**: sign-in only.
-- **Coil**: loads the exercise images above.
+- **Coil**: shows the video thumbnails saved on the phone. Loads nothing from the internet.
 - **WorkManager**: runs the backup and the daily recap check on the phone; it sends nothing itself.
 - **No analytics, no ads, no remote crash reporting.** `CrashReporter` saves the crash on the phone and shows it on the next launch; it's sent only if the user copies it.
 - CameraX, Media3/ExoPlayer, MediaCodec, OpenCV, Room, DataStore: on-device only.
