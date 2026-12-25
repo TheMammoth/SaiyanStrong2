@@ -9,7 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -84,9 +85,12 @@ internal fun burstPath(size: Size, inset: Float = 0f, points: Int = 18, seed: In
     close()
 }
 
+/** Cuts a drawing off at its edge. Not `clipToBounds`: that is a graphics layer, and those stay empty in a share card (`HiddenShareCard`). */
+internal fun Modifier.clipDrawing(): Modifier = drawWithContent { clipRect { this@drawWithContent.drawContent() } }
+
 @Composable
 fun Halftone(modifier: Modifier = Modifier, color: Color = LocalManga.current.ink) {
-    Spacer(modifier.clipToBounds().drawWithCache {
+    Spacer(modifier.clipDrawing().drawWithCache {
         val dots = halftonePath(size, 8.dp.toPx(), 1.2.dp.toPx())
         onDrawBehind { drawPath(dots, color) }
     })
@@ -94,7 +98,7 @@ fun Halftone(modifier: Modifier = Modifier, color: Color = LocalManga.current.in
 
 @Composable
 fun SpeedLines(modifier: Modifier = Modifier, color: Color = LocalManga.current.ink) {
-    Spacer(modifier.clipToBounds().drawWithCache {
+    Spacer(modifier.clipDrawing().drawWithCache {
         val lines = speedLinesPath(size)
         onDrawBehind { drawPath(lines, color) }
     })

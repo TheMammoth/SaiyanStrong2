@@ -39,6 +39,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import com.saiyanstrong.domain.repository.ProgramRepository
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.domain.util.SessionPrs
+import com.saiyanstrong.domain.util.SetPr
+import com.saiyanstrong.domain.util.artFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
 data class SessionCompleteUiState(
@@ -63,7 +71,20 @@ data class ExerciseRow(
     val totalReps: Int,
     val totalSets: Int,
     val sets: List<SetLog> = emptyList(),
-    val exerciseId: Int = 0
+    val exerciseId: Int = 0,
+    val logId: Long = 0,
+    /** Reps of the set with [bestWeightKg]. */
+    val bestReps: Int = 0,
+    val art: LiftArt = LiftArt(null, HeroPose.PLATE)
+)
+
+/** The place of the workout among the others. Follows every change of a set, also in older workouts. */
+data class Chapter(
+    val number: Int? = null,
+    /** Exercise id → its PR. */
+    val prs: Map<Int, SetPr> = emptyMap(),
+    /** The next day of the running program; only for the last workout. */
+    val nextDay: String? = null
 )
 
 @HiltViewModel
@@ -76,6 +97,7 @@ class SessionCompleteViewModel @Inject constructor(
     private val deleteSessionUseCase: DeleteSessionUseCase,
     private val newStageUseCase: NewStageUseCase,
     private val changeWorkoutTimesUseCase: ChangeWorkoutTimesUseCase,
+    programRepository: ProgramRepository,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
     getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
     liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
@@ -113,6 +135,18 @@ class SessionCompleteViewModel @Inject constructor(
     val workContext: StateFlow<com.saiyanstrong.domain.util.WorkContext?> = getWorkContextUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** null while loading. */
+    val chapter: StateFlow<Chapter?> = combine(sessionRepository.getAllSessions(), programRepository.getActiveProgram()) { sessions, program ->
+        val number = SessionPrs.chapterNumber(sessions, sessionId)
+        Chapter(
+            number = number,
+            prs = SessionPrs.bySession(sessions)[sessionId].orEmpty().associateBy { it.exercise.id },
+            nextDay = program?.today?.template?.name?.takeIf { number == sessions.size && it.isNotBlank() }
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val exerciseRows: StateFlow<List<ExerciseRow>> = _uiState
         .map { state ->
             state.session?.exerciseLogs?.map { log ->
@@ -127,7 +161,10 @@ class SessionCompleteViewModel @Inject constructor(
                     totalReps = log.sets.sumOf { it.reps },
                     totalSets = log.sets.size,
                     sets = log.sets,
-                    exerciseId = log.exercise.id
+                    exerciseId = log.exercise.id,
+                    logId = log.id,
+                    bestReps = best?.reps ?: 0,
+                    art = artFor(log.exercise)
                 )
             } ?: emptyList()
         }

@@ -4,28 +4,14 @@ import androidx.activity.compose.BackHandler
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.presentation.theme.LocalManga
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
-import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SectionGap
-import com.saiyanstrong.presentation.components.SectionTitle
 import com.saiyanstrong.presentation.components.StatRow
 import com.saiyanstrong.presentation.components.StatTile
-import com.saiyanstrong.presentation.theme.Armor
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,15 +34,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
@@ -65,7 +44,6 @@ import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.util.WeightFormatter
 import com.saiyanstrong.util.WorkFormatter
@@ -77,11 +55,22 @@ import com.saiyanstrong.presentation.components.HiddenShareCard
 import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.components.WhyKjSheet
 import com.saiyanstrong.presentation.components.missingSetsNote
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.saiyanstrong.domain.util.PrKind
+import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.StageLine
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.components.splitUnit
 
 @Composable
 fun SessionCompleteScreen(
@@ -104,6 +93,7 @@ fun SessionCompleteScreen(
     val showMeasureBodyCard by viewModel.showMeasureBodyCard.collectAsStateWithLifecycle()
     val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
+    val chapter by viewModel.chapter.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
@@ -122,6 +112,7 @@ fun SessionCompleteScreen(
         session = uiState.session,
         powerLevel = uiState.powerLevel,
         exerciseRows = exerciseRows,
+        chapter = chapter,
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
         workContext = workContext,
@@ -150,6 +141,7 @@ internal fun SessionCompleteContent(
     session: WorkoutSession?,
     powerLevel: PowerLevel?,
     exerciseRows: List<ExerciseRow>,
+    chapter: Chapter? = null,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     workContext: WorkContext? = null,
@@ -175,13 +167,14 @@ internal fun SessionCompleteContent(
     onDeleteSet: (Long) -> Unit = {},
     onShare: () -> Unit = {}
 ) {
-    val accent = LocalSaiyanAccent.current
+    val colors = LocalManga.current
     val work = remember(session, workContext) {
         if (session != null && workContext != null) WorkSummary.of(session.exerciseLogs, workContext) else null
     }
     var showWhyKj by remember { mutableStateOf(false) }
+    var openLogIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     if (showWhyKj) WhyKjSheet(onDismiss = { showWhyKj = false })
-    Column(Modifier.fillMaxSize().background(Void)) {
+    Column(Modifier.fillMaxSize().background(colors.paper)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -189,25 +182,69 @@ internal fun SessionCompleteContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = SaiyanSpacing.Screen)
         ) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
+            FitText("Chapter ${chapter?.number ?: "…"}", SaiyanType.Display, colors.ink)
+            session?.let {
+                Text(
+                    "${DateFormat.getDateInstance(DateFormat.FULL).format(Date(it.dateMs))}, ${formatDuration(it.durationMs)}",
+                    style = SaiyanType.Small, color = colors.muted
+                )
+                Spacer(Modifier.height(10.dp))
+                ChapterPanels(titleInput.ifBlank { automaticName(it.dateMs) }, exerciseRows, chapter?.prs.orEmpty(), chapter?.nextDay)
+            }
 
-            // ── Header: the big moment ──────────────────────────────
-            Text(
-                "SESSION COMPLETE!",
-                style = SaiyanType.Display,
-                color = accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                session?.let { DateFormat.getDateInstance(DateFormat.FULL).format(Date(it.dateMs)) } ?: "",
-                style = SaiyanType.Small,
-                color = TextMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (onRepeat != null) {
+                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                MangaButton("Do it again", onRepeat, Modifier.fillMaxWidth())
+                Text(
+                    "Opens a new workout with the same exercises and all sets filled in.",
+                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
+                )
+            }
 
             Spacer(Modifier.height(SaiyanSpacing.Gap))
+            ResultNumbers(session, powerLevel, work, onWhyKj = { showWhyKj = true })
+
+            if (showMeasureBodyCard) {
+                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                MangaPanel("measure body") {
+                    Text("Measure your body once to see real work instead of tonnage.", style = SaiyanType.Body, color = colors.ink)
+                    Spacer(Modifier.height(10.dp))
+                    TwoButtons(
+                        { SecondaryButton("Not now", onDismissMeasureBody, it) },
+                        { SecondaryButton("Measure now", onMeasureBody, it) }
+                    )
+                }
+            }
+
+            if (exerciseRows.isNotEmpty()) {
+                SectionGap()
+                Text(
+                    "Your sets, ${exerciseRows.size} ${if (exerciseRows.size == 1) "exercise" else "exercises"}",
+                    style = SaiyanType.Title, color = colors.ink
+                )
+                Text(
+                    "Tap a lift to see its sets. Tap a number to change it, hold a set to delete it.",
+                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    exerciseRows.forEach { row ->
+                        key(row.logId) {
+                            ExerciseResultCard(
+                                row = row, isOpen = row.logId in openLogIds,
+                                onToggle = { openLogIds = if (row.logId in openLogIds) openLogIds - row.logId else openLogIds + row.logId },
+                                barPathBySetId = barPathBySetId,
+                                analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
+                                onEditSet = onEditSet, onDeleteSet = onDeleteSet,
+                                workFor = { set -> workContext?.workFor(row.exerciseId, set) },
+                                styles = liftStyles[row.exerciseId].orEmpty(), onSetStyle = onSetStyle
+                            )
+                        }
+                    }
+                }
+            }
+
+            SectionGap()
             MangaTextField(
                 titleInput, onTitleChange, Modifier.fillMaxWidth(), label = "Name",
                 placeholder = session?.let { automaticName(it.dateMs) }
@@ -217,113 +254,15 @@ internal fun SessionCompleteContent(
             Spacer(Modifier.height(8.dp))
             session?.let { StartAndEnd(it, onChangeTimes) }
 
-            if (onRepeat != null) {
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
-                MangaButton("Do it again", onRepeat, Modifier.fillMaxWidth())
-                Text(
-                    "Opens a new workout with the same exercises and all sets filled in.",
-                    style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            Spacer(Modifier.height(SaiyanSpacing.Section))
-
-            // ── Work + power ──────────────────────────────────────
-            ArmorCard("result", highlight = accent) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Work", style = SaiyanType.Small, color = TextMuted)
-                        Text(
-                            work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—",
-                            style = SaiyanType.Number.copy(fontSize = 34.sp, lineHeight = 38.sp), color = TextHigh
-                        )
-                        work?.kilojoules?.let {
-                            Text(WorkFormatter.formatKwh(it, work.estimated), style = SaiyanType.Body, color = TextHigh)
-                        }
-                        work?.let {
-                            Text("${it.hardSets} hard ${if (it.hardSets == 1) "set" else "sets"}", style = SaiyanType.Body, color = TextHigh)
-                        }
-                        Text(
-                            session?.let { "${WeightFormatter.formatVolume(it.totalVolumeKg)} tonnage" } ?: "",
-                            style = SaiyanType.Small, color = TextMuted
-                        )
-                        work?.let { missingSetsNote(it.missingSets) }?.let {
-                            Text(it, style = SaiyanType.Small, color = TextMuted)
-                        }
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Power earned", style = SaiyanType.Small, color = TextMuted)
-                        Text("+%,d".format(session?.powerEarned ?: 0), style = SaiyanType.Number, color = accent)
-                    }
-                }
-                Text(
-                    "Why kJ?", style = SaiyanType.Small, color = accent,
-                    modifier = Modifier.clip(ChipShape).clickable { showWhyKj = true }.padding(vertical = 8.dp)
-                )
-                powerLevel?.let { level ->
-                    Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(level.stage.label, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = accent, modifier = Modifier.weight(1f))
-                        Text("%,d".format(level.current), style = SaiyanType.Small, color = TextMuted)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    StageProgressBar(progress = level.progressToNext, color = accent, modifier = Modifier.fillMaxWidth().height(6.dp))
-                }
-            }
-
-            if (showMeasureBodyCard) {
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
-                ArmorCard("measure body") {
-                    Text("Measure your body once to see real work instead of tonnage.", style = SaiyanType.Body, color = TextHigh)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("Not now", onClick = onDismissMeasureBody, modifier = Modifier.weight(1f))
-                        SecondaryButton("Measure now", onClick = onMeasureBody, modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-
             Spacer(Modifier.height(SaiyanSpacing.Gap))
-            StatRow {
-                StatTile("Duration", session?.let { formatDuration(it.durationMs) } ?: "—", Modifier.weight(1f), valueColor = TextHigh)
-                StatTile("Sets", "${session?.exerciseLogs?.sumOf { it.sets.size } ?: 0}", Modifier.weight(1f), valueColor = TextHigh)
-                StatTile("Exercises", "${session?.exerciseLogs?.size ?: 0}", Modifier.weight(1f), valueColor = TextHigh)
-            }
-
-            // ── Results ─────────────────────────────────────────────
-            if (exerciseRows.isNotEmpty()) {
-                SectionGap()
-                SectionTitle("Results")
-                Text(
-                    "Tap a number to change it. Hold a set to delete it.",
-                    style = SaiyanType.Small, color = TextMuted,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    exerciseRows.forEach { row ->
-                        ExerciseResultCard(
-                            row = row, barPathBySetId = barPathBySetId,
-                            analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
-                            onEditSet = onEditSet, onDeleteSet = onDeleteSet,
-                            workFor = { set -> workContext?.workFor(row.exerciseId, set) },
-                            styles = liftStyles[row.exerciseId].orEmpty(), onSetStyle = onSetStyle
-                        )
-                    }
-                }
-            }
-
-            SectionGap()
-
-            // ── Template + share ────────────────────────────────────
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(
-                    if (isTemplateSaved) "Template saved" else "Save as template",
-                    onClick = onSaveAsTemplate,
-                    enabled = !isTemplateSaved, seed = "template",
-                    modifier = Modifier.weight(1f)
-                )
-                SecondaryButton("Share card", onClick = onShare, modifier = Modifier.weight(1f))
-            }
+            TwoButtons(
+                {
+                    SecondaryButton(
+                        if (isTemplateSaved) "Template saved" else "Save as template", onSaveAsTemplate, it, enabled = !isTemplateSaved, seed = "template"
+                    )
+                },
+                { SecondaryButton("Share card", onShare, it) }
+            )
             Spacer(Modifier.height(SaiyanSpacing.Section))
         }
 
@@ -337,35 +276,64 @@ internal fun SessionCompleteContent(
                 onDismiss = { showDeleteConfirm = false }
             )
         }
+        HorizontalDivider(thickness = 3.dp, color = colors.ink)
         Row(
-            Modifier
-                .fillMaxWidth()
-                .background(Armor)
-                .padding(horizontal = SaiyanSpacing.Screen, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().background(colors.paper).padding(horizontal = SaiyanSpacing.Screen, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = { showDeleteConfirm = true }) {
-                Icon(Icons.Filled.Delete, contentDescription = null, tint = Danger, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Delete", style = SaiyanType.Body, color = Danger)
-            }
-            if (onRepeat != null) SecondaryButton("Done", onDone, Modifier.weight(1f))
-            else SaiyanButton(onClick = onDone, modifier = Modifier.weight(1f)) {
-                Text("Done", style = SaiyanType.Heading)
-            }
+            DeleteButton("Delete", { showDeleteConfirm = true })
+            if (onRepeat != null) SecondaryButton("Done", onDone, Modifier.weight(1f)) else MangaButton("Done", onDone, Modifier.weight(1f))
         }
     }
 }
 
+/** Next to each other, or one under the other with big text. */
 @Composable
-private fun StageProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
-    val track = LocalManga.current.muted.copy(alpha = 0.35f)
-    Canvas(modifier = modifier) {
-        val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(color = track, cornerRadius = radius)
-        val width = size.width * progress.coerceIn(0f, 1f)
-        if (width > 0f) drawRoundRect(color = color, size = Size(width, size.height), cornerRadius = radius)
+private fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (isBigText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f))
+            second(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Work, power and hard sets, the small lines about the work, and the stage. */
+@Composable
+private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, onWhyKj: () -> Unit) {
+    val colors = LocalManga.current
+    val (workNumber, workUnit) = splitUnit(work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—")
+    val sets = session?.exerciseLogs?.sumOf { it.sets.size } ?: 0
+    val tonnage = session?.let { WeightFormatter.formatVolume(it.totalVolumeKg) }
+    val tiles = listOf<@Composable (Modifier) -> Unit>(
+        { StatTile("Work", workNumber, it, unit = workUnit) },
+        { StatTile("Power", "+%,d".format(session?.powerEarned ?: 0), it) },
+        { StatTile("Hard sets", work?.let { w -> "${w.hardSets}" } ?: "—", it, caption = "of $sets") },
+    )
+    if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { tile -> Row(Modifier.height(IntrinsicSize.Min)) { tile(Modifier.fillMaxWidth()) } }
+    } else StatRow { tiles.forEach { tile -> tile(Modifier.weight(1f)) } }
+
+    val details = listOfNotNull(
+        work?.kilojoules?.let { WorkFormatter.formatKwh(it, work.estimated) }, tonnage?.let { "$it tonnage" }, work?.let { missingSetsNote(it.missingSets) }
+    )
+    if (details.isNotEmpty()) Text(details.joinToString(", "), style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
+    SmallButton("Why kJ?", onWhyKj, Modifier.padding(top = 8.dp))
+
+    powerLevel?.let { level ->
+        Spacer(Modifier.height(SaiyanSpacing.Gap))
+        MangaPanel("stage") {
+            Text("Power level", style = SaiyanType.Small, color = colors.muted)
+            FitText("%,d".format(level.current), SaiyanType.Display, colors.ink)
+            Spacer(Modifier.height(8.dp))
+            StageLine(level)
+        }
     }
 }
 
@@ -375,7 +343,8 @@ private fun formatDuration(ms: Long): String {
     else "%dm %02ds".format(s / 60, s % 60)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
 @Composable
 internal fun SessionCompletePreview() {
     SaiyanTheme {
@@ -388,11 +357,8 @@ internal fun SessionCompletePreview() {
                 current = 14_500, stage = SaiyanStage.SSJ1,
                 nextStageThreshold = 50_000, progressToNext = 0.7f
             ),
-            exerciseRows = listOf(
-                ExerciseRow("Bench Press (Barbell)", 100.0, 112.5, 45, 4),
-                ExerciseRow("Squat (Barbell)", 140.0, 155.0, 36, 3),
-                ExerciseRow("Deadlift", 160.0, 176.0, 20, 2)
-            ),
+            exerciseRows = previewRows,
+            chapter = Chapter(47, mapOf(2 to previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)), "Bench day"),
             titleInput = "",
             onTitleChange = {},
             onDone = {},

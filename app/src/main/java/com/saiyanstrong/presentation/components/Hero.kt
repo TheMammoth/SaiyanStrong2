@@ -3,7 +3,6 @@ package com.saiyanstrong.presentation.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -39,7 +38,7 @@ private const val PLATE_MIDDLE_RADIUS = 11f
 @Composable
 fun Hero(pose: HeroPose, stage: SaiyanStage, modifier: Modifier = Modifier, speedLines: Boolean = false) {
     val colors = LocalManga.current
-    Spacer(modifier.clipToBounds().drawWithCache {
+    Spacer(modifier.clipDrawing().drawWithCache {
         val isPlain = stage == SaiyanStage.BASE || stage == SaiyanStage.SSJ1
         val background = backgroundOf(if (speedLines && isPlain) SaiyanStage.SSJ3 else stage, colors, size, 1.dp.toPx())
         val figure = figureColors(stage, colors)
@@ -55,7 +54,7 @@ fun Hero(pose: HeroPose, stage: SaiyanStage, modifier: Modifier = Modifier, spee
 /** A small drawing next to text, dark in both editions. [speedLines] = white lines around it. */
 @Composable
 fun DarkDrawing(pose: HeroPose, modifier: Modifier = Modifier, speedLines: Boolean = false) {
-    Spacer(modifier.clipToBounds().drawWithCache {
+    Spacer(modifier.clipDrawing().drawWithCache {
         val lines = if (speedLines) speedLinesPath(size) else null
         val strokes = strokesOf(pose)
         val shapes = shapePaths(strokes)

@@ -3,22 +3,21 @@ package com.saiyanstrong.presentation.screens.session_complete
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Speed
+import com.saiyanstrong.presentation.components.ExercisePicture
+import com.saiyanstrong.presentation.components.LiftRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ScouterGreen
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +41,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,10 +66,12 @@ import com.saiyanstrong.util.WeightFormatter
 
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
 
-/** Per-exercise card in the RESULTS section: summary header + every logged set, editable inline. */
+/** One exercise: a closed row, a tap opens its sets. Every set can be edited in place. */
 @Composable
 internal fun ExerciseResultCard(
     row: ExerciseRow,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onOpenAnalysis: (Long) -> Unit = {},
@@ -84,25 +84,20 @@ internal fun ExerciseResultCard(
     modifier: Modifier = Modifier
 ) {
     val stepKg = if (row.name.contains("Dumbbell", true) || row.name.contains("Kettlebell", true)) 2.0 else 2.5
+    val focusManager = LocalFocusManager.current
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .cutBox(row.name, LocalManga.current.panel, LocalManga.current.ink)
-            .padding(vertical = 12.dp, horizontal = 12.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                row.name, style = SaiyanType.Heading, color = TextHigh,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-            )
-            Column(horizontalAlignment = Alignment.End) {
-                Text("Best ${WeightFormatter.format(row.bestWeightKg)}", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = LocalSaiyanAccent.current)
-                Text("e1RM ${WeightFormatter.formatOneRm(row.estOneRmKg)}", style = SaiyanType.Small, color = TextMuted)
-            }
-        }
+    Column(modifier.fillMaxWidth()) {
+        LiftRow(
+            seed = "result ${row.logId}", title = row.name,
+            detail = "${row.totalSets} ${if (row.totalSets == 1) "set" else "sets"}, best ${WeightFormatter.format(row.bestWeightKg)} × ${row.bestReps}\n" +
+                "Estimated 1RM ${WeightFormatter.formatOneRm(row.estOneRmKg)}",
+            // Leaving the cell first saves what is typed in it.
+            onClick = { focusManager.clearFocus(); onToggle() },
+            arrow = if (isOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            onClickLabel = if (isOpen) "Hide the sets" else "Show the sets", detailLines = 4
+        ) { ExercisePicture(row.art, it, dark = true) }
 
-        if (row.sets.isNotEmpty()) {
+        if (isOpen) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
                 Text("Set",  style = SaiyanType.Small, color = TextMuted, modifier = Modifier.width(32.dp))
                 Text("kg",   style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
@@ -152,11 +147,18 @@ private fun EditableResultSetRow(
     val repsFocus = remember { FocusRequester() }
     val focusMgr = LocalFocusManager.current
 
-    fun confirm() {
+    fun save() {
         val kg = kgTfv.text.toDoubleOrNull() ?: set.weightKg
         val r = repsTfv.text.toIntOrNull() ?: set.reps
-        onEdit(kg, r, editFail)
-        focusMgr.clearFocus()
+        if (kg != set.weightKg || r != set.reps) onEdit(kg, r, editFail)
+    }
+
+    /** Leaving a cell saves it, so closing the exercise never loses what was typed. */
+    fun onCellFocus(cell: String, isFocused: Boolean) {
+        if (isFocused) focusedCell = cell else if (focusedCell == cell) {
+            focusedCell = null
+            save()
+        }
     }
 
     if (showDeleteConfirm) {
@@ -191,16 +193,16 @@ private fun EditableResultSetRow(
                 keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
                 onImeAction = { repsFocus.requestFocus() },
                 focusRequester = kgFocus,
-                onFocusChanged = { if (it) focusedCell = "kg" else if (focusedCell == "kg") focusedCell = null },
+                onFocusChanged = { onCellFocus("kg", it) },
                 modifier = Modifier.weight(1f)
             )
             SetCell(
                 seed = "set ${set.id} reps",
                 value = repsTfv, onValueChange = { repsTfv = it },
                 keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-                onImeAction = { confirm() },
+                onImeAction = { focusMgr.clearFocus() },
                 focusRequester = repsFocus,
-                onFocusChanged = { if (it) focusedCell = "reps" else if (focusedCell == "reps") focusedCell = null },
+                onFocusChanged = { onCellFocus("reps", it) },
                 modifier = Modifier.weight(1f)
             )
             if (barPathAnalysis != null) {
@@ -256,8 +258,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
         Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clip(ChipShape)
-            .background(Void)
+            .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)

@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -34,13 +33,17 @@ import com.saiyanstrong.domain.model.DrawingTone
 import com.saiyanstrong.domain.model.ExerciseDrawings
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.presentation.theme.FullColour
 import com.saiyanstrong.presentation.theme.LocalManga
+import androidx.compose.ui.graphics.Color
 import com.saiyanstrong.presentation.theme.MangaColors
 import com.saiyanstrong.presentation.theme.MangaNight
 import com.saiyanstrong.presentation.theme.SaiyanType
 
 /** Half of it is outside the shape: the line that keeps an arm apart from the body. */
 private val OUTLINE_STROKE = Stroke(6f, join = StrokeJoin.Round)
+/** The white edge around everything on red. */
+private val RED_EDGE_STROKE = Stroke(12f, join = StrokeJoin.Round)
 private val RING_STROKE = Stroke(2.4f)
 private const val ART_RATIO = ART_WIDTH / ART_HEIGHT
 /** Below this, start and finish stand one under the other. */
@@ -92,7 +95,7 @@ fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSi
         return
     }
     val colors = if (dark) MangaNight else LocalManga.current
-    Spacer(modifier.clipToBounds().drawWithCache {
+    Spacer(modifier.clipDrawing().drawWithCache {
         val lines = if (dark) null else speedLinesPath(size)
         onDrawBehind {
             drawRect(if (dark) colors.paper else colors.panel)
@@ -102,18 +105,59 @@ fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSi
     })
 }
 
-private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colors: MangaColors) = onArt {
+/** [fill] of a part and the [line] around it. */
+private class ToneColors(val fill: Color, val line: Color)
+
+private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colors: MangaColors) = drawLayers(layers) { tone ->
+    when (tone) {
+        DrawingTone.BODY -> ToneColors(colors.ink, colors.panel)
+        DrawingTone.MACHINE -> ToneColors(colors.machine, colors.panel)
+    }
+}
+
+private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colorsOf: (DrawingTone) -> ToneColors) = onArt {
     layers.forEach { layer ->
-        drawPath(layer.path, colors.panel, style = OUTLINE_STROKE)
-        drawPath(
-            layer.path,
-            when (layer.tone) {
-                DrawingTone.BODY -> colors.ink
-                DrawingTone.MACHINE -> colors.machine
-            }
-        )
-        layer.rings.forEach { drawCircle(colors.panel, it.radius, it.center, style = RING_STROKE) }
-        layer.dots.forEach { drawCircle(colors.panel, it.radius, it.center) }
+        val tone = colorsOf(layer.tone)
+        drawPath(layer.path, tone.line, style = OUTLINE_STROKE)
+        drawPath(layer.path, tone.fill)
+        layer.rings.forEach { drawCircle(tone.line, it.radius, it.center, style = RING_STROKE) }
+        layer.dots.forEach { drawCircle(tone.line, it.radius, it.center) }
+    }
+}
+
+/**
+ * The lifter for a red panel, without a background, the same in both editions: black with a white edge. The machine is
+ * white with a black line, because its grey can't be seen on red.
+ */
+@Composable
+fun RedLifter(art: LiftArt, modifier: Modifier = Modifier) {
+    val book = LocalExerciseArt.current
+    val layers = art.exerciseId?.let { book?.layersOf(it, null) }
+    val isLoading = art.exerciseId != null && book == null
+    Spacer(modifier.clipDrawing().drawWithCache {
+        val strokes = strokesOf(art.pose)
+        val shapes = shapePaths(strokes)
+        onDrawBehind {
+            if (layers != null) {
+                onArt { layers.forEach { drawPath(it.path, FullColour.White, style = RED_EDGE_STROKE) } }
+                drawLayers(layers) { tone ->
+                    when (tone) {
+                        DrawingTone.BODY -> ToneColors(FullColour.Line, FullColour.White)
+                        DrawingTone.MACHINE -> ToneColors(FullColour.White, FullColour.Line)
+                    }
+                }
+            } else if (!isLoading) drawHero(strokes, shapes, fill = FullColour.Line, outline = FullColour.White)
+        }
+    })
+}
+
+/** A picture that fills its box: [ExercisePicture], or the red one for a PR. */
+@Composable
+fun LiftScene(art: LiftArt, isPr: Boolean, modifier: Modifier = Modifier) {
+    if (!isPr) return ExercisePicture(art, modifier)
+    Box(modifier.background(LocalManga.current.red)) {
+        SpeedLines(Modifier.matchParentSize(), FullColour.Line)
+        RedLifter(art, Modifier.matchParentSize())
     }
 }
 

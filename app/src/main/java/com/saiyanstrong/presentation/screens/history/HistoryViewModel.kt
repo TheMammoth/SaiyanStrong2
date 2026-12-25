@@ -1,5 +1,8 @@
 package com.saiyanstrong.presentation.screens.history
 
+import com.saiyanstrong.domain.util.SessionPrs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
@@ -58,6 +61,7 @@ class HistoryViewModel @Inject constructor(
         ) { sessions, video, programDays ->
             HistoryUiState(items = buildHistoryItems(sessions, video, programDays), isLoading = false)
         }
+            .flowOn(Dispatchers.Default)
             .onEach { _uiState.value = it }
             .launchIn(viewModelScope)
     }
@@ -72,6 +76,7 @@ class HistoryViewModel @Inject constructor(
             val cal = Calendar.getInstance().apply { timeInMillis = session.dateMs }
             "${cal.get(Calendar.YEAR)}_${cal.get(Calendar.MONTH)}"
         }
+        val prs = SessionPrs.bySession(sessions)
         val result = mutableListOf<HistoryItem>()
         grouped.forEach { (_, groupSessions) ->
             val cal = Calendar.getInstance().apply { timeInMillis = groupSessions.first().dateMs }
@@ -81,28 +86,13 @@ class HistoryViewModel @Inject constructor(
             groupSessions.forEach { session ->
                 result += HistoryItem.SessionCard(
                     session = session,
-                    prCount = computePrCount(session, sessions),
+                    prCount = prs[session.id].orEmpty().size,
                     hasVideo = session.id in withVideo,
                     programDay = programDays[session.programDayId]?.label
                 )
             }
         }
         return result
-    }
-
-    private fun computePrCount(session: WorkoutSession, allSessions: List<WorkoutSession>): Int {
-        val olderSessions = allSessions.filter { it.dateMs < session.dateMs }
-        return session.exerciseLogs.count { exerciseLog ->
-            val sessionBest = exerciseLog.sets.maxOfOrNull { s ->
-                if (s.reps == 1) s.weightKg else s.weightKg * (1.0 + s.reps / 30.0)
-            } ?: return@count false
-            val historicalBest = olderSessions
-                .flatMap { s -> s.exerciseLogs.filter { it.exercise.id == exerciseLog.exercise.id } }
-                .flatMap { it.sets }
-                .maxOfOrNull { s -> if (s.reps == 1) s.weightKg else s.weightKg * (1.0 + s.reps / 30.0) }
-                ?: 0.0
-            sessionBest > historicalBest
-        }
     }
 
     companion object {
