@@ -80,46 +80,88 @@ class SetResultOverlayTest {
         assertEquals(21.0, seg.y1, 0.0)
     }
 
+    /** Fast at first and slow at the top, like a heavy deadlift: 50 cm in 1 s, sampled every 20 ms with 500 ms before and 300 ms after. */
+    private fun liftSeries(liftOff: Long) = (-25..65).map { i ->
+        val s = (i * 0.02).coerceIn(0.0, 1.0)
+        SeriesPoint(liftOff + i * 20L, 0.5 * (1 - (1 - s) * (1 - s)), if (i in 0..50) 1.0 - s else 0.0, 0.0)
+    }
+
+    private fun lift(liftOff: Long, eccStart: Long? = null, eccDuration: Long? = null) =
+        rep(liftOff, liftOff + 1000, eccStart, eccDuration, liftSeries(liftOff)).copy(peakVelocity = VelocityAtHeight(1.0, 0.0, liftOff))
+
     @Test
-    fun `readout shows live speed and height, and the finished rep after its concentric`() {
-        val series = listOf(SeriesPoint(900, 0.0, 0.0, 0.0), SeriesPoint(1200, 0.25, 0.6, 0.0), SeriesPoint(1500, 0.5, 0.0, 0.0))
-        val r = rep(1000, 1500, series = series)
-        val during = readoutAt(1210, listOf(r))
-        assertEquals(0.6, during.speedMs!!, 0.0)
-        assertEquals(25.0, during.heightCm!!, 1e-9)
-        assertNull(during.finished)
-        assertEquals(r, readoutAt(1500, listOf(r)).finished)
-        val outside = readoutAt(5000, listOf(r))
-        assertNull(outside.speedMs)
-        assertEquals(r, outside.finished)
+    fun `the lift's numbers run live and end on the final ones without a jump`() {
+        val r = lift(1000)
+        assertNull(readoutAt(900, listOf(r)).rep)
+        assertNull(readoutAt(1000, listOf(r)).lift)
+        val half = readoutAt(1500, listOf(r)).lift!!
+        assertEquals(0.75, half.averageMs, 1e-6) // 37.5 cm in 0.5 s, higher than the final 0.5
+        assertEquals(1.0, half.peakMs, 1e-9)
+        assertEquals(37.5, half.romCm, 1e-6)
+        val last = readoutAt(1999, listOf(r)).lift!!
+        assertEquals(0.5, last.averageMs, 0.002)
+        assertEquals(1.0, last.powerShare, 0.005)
+        assertEquals(50.0, last.romCm, 0.1)
+        for (tMs in listOf(2000L, 9000L)) {
+            assertEquals(LiftSoFar(r.meanConcentricVelocityMs, 1.0, r.romCm, 1.0), readoutAt(tMs, listOf(r)).lift)
+        }
     }
 
     @Test
-    fun `numbers are never from two reps - the old ones go when the next lowering ends`() {
-        // Bench: each lowering comes before its lift.
-        val first = rep(2000, 3000, eccStart = 1000, eccDuration = 900)
-        val second = rep(5000, 6000, eccStart = 4000, eccDuration = 900)
+    fun `no crazy numbers right after lift-off, and peak and ROM never go down or past the final one`() {
+        val r = lift(1000).copy(romCm = 48.0, peakVelocity = VelocityAtHeight(0.9, 0.0, 1000))
+        val all = (1001L..2000L).map { readoutAt(it, listOf(r)).lift!! }
+        all.forEach { assertTrue(it.averageMs in 0.0..1.05 && it.powerShare in 0.0..3.0) }
+        all.zipWithNext { a, b -> assertTrue(b.peakMs >= a.peakMs && b.romCm >= a.romCm) }
+        assertEquals(0.9, all.maxOf { it.peakMs }, 0.0)
+        assertEquals(48.0, all.maxOf { it.romCm }, 0.0)
+    }
+
+    @Test
+    fun `bench - a rep starts with its lowering, the rep before it stays until then`() {
+        val first = lift(2000, eccStart = 1000, eccDuration = 900)
+        val second = lift(5000, eccStart = 4000, eccDuration = 900)
         val reps = listOf(first, second)
-        assertNull(readoutAt(1800, reps).lowered)
-        assertEquals(first, readoutAt(1900, reps).lowered)
-        assertNull(readoutAt(1900, reps).finished)
-        assertEquals(first, readoutAt(4500, reps).lowered)
-        assertEquals(first, readoutAt(4500, reps).finished)
-        assertEquals(second, readoutAt(4900, reps).lowered)
-        assertNull(readoutAt(4900, reps).finished)
-        assertEquals(second, readoutAt(6000, reps).finished)
+        assertEquals(500L, readoutAt(1500, reps).loweringMs)
+        assertNull(readoutAt(1500, reps).lift)
+        assertEquals(900L, readoutAt(1950, reps).loweringMs)
+        assertEquals(first, readoutAt(3999, reps).rep)
+        assertEquals(50.0, readoutAt(3999, reps).lift!!.romCm, 0.0)
+        val lowering = readoutAt(4100, reps)
+        assertEquals(second, lowering.rep)
+        assertEquals(100L, lowering.loweringMs)
+        assertNull(lowering.lift)
     }
 
     @Test
-    fun `deadlift - the lowering time comes after the lift's numbers and stays during the next lift`() {
-        val first = rep(1000, 2000, eccStart = 2500, eccDuration = 800)
-        val reps = listOf(first, rep(3500, 4500, eccStart = 5000, eccDuration = 800))
-        assertEquals(first, readoutAt(2600, reps).finished)
-        assertNull(readoutAt(2600, reps).lowered)
-        assertEquals(first, readoutAt(4000, reps).finished)
-        assertEquals(first, readoutAt(4000, reps).lowered)
-        assertEquals("Lowering", numberLines(readoutAt(4000, reps), ConfidenceLevel.GREEN).last().first)
-        assertEquals(listOf("Path only" to ""), numberLines(readoutAt(4000, reps), ConfidenceLevel.RED))
+    fun `deadlift - the lowering counts after the lift and starts again with the next lift`() {
+        val first = lift(1000, eccStart = 2500, eccDuration = 800)
+        val reps = listOf(first, lift(3500, eccStart = 5000, eccDuration = 800))
+        assertNull(readoutAt(2400, reps).loweringMs)
+        assertEquals(100L, readoutAt(2600, reps).loweringMs)
+        assertEquals(50.0, readoutAt(2600, reps).lift!!.romCm, 0.0)
+        assertEquals(800L, readoutAt(3400, reps).loweringMs)
+        assertNull(readoutAt(3600, reps).loweringMs)
+        assertTrue(readoutAt(3600, reps).lift!!.romCm < 10.0)
+    }
+
+    @Test
+    fun `a rep without its series waits for the final numbers`() {
+        val r = rep(1000, 2000)
+        assertNull(readoutAt(1500, listOf(r)).lift)
+        assertEquals(50.0, readoutAt(2000, listOf(r)).lift!!.romCm, 0.0)
+    }
+
+    @Test
+    fun `the numbers box has the same lines during the whole video`() {
+        val reps = listOf(lift(2000, eccStart = 1000, eccDuration = 900), lift(5000))
+        val power = mapOf(2000L to 662.0, 5000L to 600.0)
+        fun lines(tMs: Long) = numberLines(readoutAt(tMs, reps), ConfidenceLevel.GREEN, power, hasLowering = true)
+        val names = listOf("Speed", "Height", "Average", "Peak (approx.)", "Average power", "ROM", "Lowering")
+        for (tMs in 0L..7000L step 50) assertEquals(names, lines(tMs).map { it.first })
+        assertTrue(lines(0).all { it.second == "—" })
+        assertEquals("—", lines(5500).last().second) // this rep has no lowering
+        assertEquals(listOf("Path only" to ""), numberLines(readoutAt(4000, reps), ConfidenceLevel.RED, power, hasLowering = true))
     }
 
     @Test
@@ -173,13 +215,12 @@ class SetResultOverlayTest {
     }
 
     @Test
-    fun `average power comes with the finished rep, and never on path only`() {
-        val rep = rep(1000, 2000)
-        val done = readoutAt(2500, listOf(rep))
-        assertTrue("Average power" to "0.90 hp" in numberLines(done, ConfidenceLevel.GREEN, 662.0))
-        assertTrue(numberLines(done, ConfidenceLevel.GREEN, null).none { it.first == "Average power" })
-        assertTrue(numberLines(readoutAt(1500, listOf(rep)), ConfidenceLevel.GREEN, 662.0).none { it.first == "Average power" })
-        assertEquals(listOf("Path only" to ""), numberLines(done, ConfidenceLevel.RED, 662.0))
+    fun `average power ends on the final one, and there is no line without a weight`() {
+        val reps = listOf(lift(1000))
+        val done = readoutAt(2500, reps)
+        assertTrue("Average power" to "0.90 hp" in numberLines(done, ConfidenceLevel.GREEN, mapOf(1000L to 662.0)))
+        assertTrue(numberLines(done, ConfidenceLevel.GREEN).none { it.first == "Average power" })
+        assertTrue(numberLines(done, ConfidenceLevel.GREEN).none { it.first == "Lowering" })
     }
 
     @Test

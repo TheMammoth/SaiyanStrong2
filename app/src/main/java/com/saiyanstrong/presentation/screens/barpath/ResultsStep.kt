@@ -337,7 +337,7 @@ private fun SetResultsSection(reps: List<RepResult>, selectedIndex: Int?, level:
             Text(if (hidden) "—" else "${formatSpeed(rep.analysis.meanConcentricVelocityMs)} m/s", color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1.1f))
             Text(if (hidden) "—" else "≈%.2f".format(rep.analysis.peakVelocityMs), color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.9f))
             Text(if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm), color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.8f))
-            Text(rep.analysis.metrics?.takeIf { !hidden }?.let(::loweringTime) ?: "—", color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.7f))
+            Text(rep.analysis.metrics?.takeIf { !hidden }?.eccentricDurationMs?.let(::loweringTime) ?: "—", color = TextMuted, fontSize = 14.sp, modifier = Modifier.weight(0.7f))
         }
     }
 }

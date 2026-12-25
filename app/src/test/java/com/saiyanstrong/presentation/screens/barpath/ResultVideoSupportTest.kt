@@ -31,8 +31,7 @@ class ResultVideoSupportTest {
 
     @Test
     fun `lowering time has one decimal`() {
-        assertEquals("%.1f s".format(1.2), loweringTime(rep(2000, 3500, 500, 1180)))
-        assertEquals(null, loweringTime(rep(2000, 3500, null, null)))
+        assertEquals("%.2f s".format(1.18), loweringTime(1180))
     }
 
     @Test

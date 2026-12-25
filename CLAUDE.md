@@ -145,17 +145,17 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.138.0)
+## What's next (as of 2026-12-25, v0.138.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.138.0 (horsepower, checklist in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. Orest's phone test of v0.138.1 (live numbers box on the video, checklist in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. `docs/manga_ui_spec.md`, prompt 7 (finished workout, PR, history, exercises), plan first.
+3. `docs/manga_ui_spec.md`, prompt 7 (finished workout, PR, history, exercises): the plan is in `docs/plan_now.md`, waiting for his OK.
 
-Phone test of 2026-12-25: v0.137.0 (templates and programs) is good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
+Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
@@ -171,7 +171,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Horsepower (v0.138.0): Details, the numbers box (small screen, text at 150%, a video on its side), a saved and posted video, sets in the workout and history, best HP, both share cards; no HP on "Path only", without a weight or after the kg was changed.
+- Live numbers box (v0.138.1): every row runs and ends on the number in Details, no jump; squat and bench start with the lowering; same size all the time; scrubbing, slow motion, a saved and posted video; plays smoothly.
 - Rest with the phone locked (v0.131.0, G2): a 5-minute rest with the screen off ends on time, with sound and vibration.
 - New video (v0.134.0): "New video" and Back step by step for a video from Home or an exercise page; a set's video as before.
 - If Samsung ever stops the rest with the phone locked: battery use "Unrestricted".

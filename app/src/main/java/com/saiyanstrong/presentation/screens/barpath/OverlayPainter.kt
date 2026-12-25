@@ -54,9 +54,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
 
     private val samples = scene.samples.sortedBy { it.timestampMs }
     private val segmentInfo = segmentInfo(samples, scene.reps)
-    /** Every line the numbers box can get. Its size follows from these, so the text doesn't change size while the video plays. */
-    private val allLines = (scene.reps.firstOrNull { it.eccentricEndMs != null } ?: scene.reps.firstOrNull())
-        .let { numbersAt(LiveReadout(0.0, 0.0, finished = it, lowered = it)) }
+    private val hasLowering = scene.reps.any { it.eccentricEndMs != null }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.text; fontFeatureSettings = "tnum" }
@@ -176,27 +174,23 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             .also { labelLayout = it; labelKey = key }
     }
 
-    private fun numbersAt(readout: LiveReadout) =
-        numberLines(readout, scene.level, readout.finished?.let { scene.meanPowerWatts[it.liftOffMs] })
-
     /** [wantedUnit] gets smaller when the whole box would cover too much of the picture. */
     private fun drawNumbers(canvas: Canvas, place: OverlayPlace, top: Float, maxHeight: Float, timeMs: Long, wantedUnit: Float) {
-        val lines = numbersAt(readoutAt(timeMs, scene.reps))
-        text.textSize = TEXT_SIZE * wantedUnit
-        val fullWidth = allLines.maxOf { text.measureText(it.first) } + allLines.maxOf { text.measureText(it.second) } + 30f * wantedUnit
-        val fullHeight = ((allLines.size + if (scene.level == ConfidenceLevel.AMBER) 1 else 0) * 18f + 12f) * wantedUnit
-        val unit = wantedUnit * numbersBoxScale(fullWidth, fullHeight, place.width, maxHeight)
-        text.textSize = TEXT_SIZE * unit
+        val lines = numberLines(readoutAt(timeMs, scene.reps), scene.level, scene.meanPowerWatts, hasLowering)
+        val estimated = scene.level == ConfidenceLevel.AMBER
+        val rows = lines.size + if (estimated) 1 else 0
+        // From the names and the widest value there can be, not from the values shown now: the box never changes its size.
+        fun widthAt(unit: Float): Float {
+            text.textSize = TEXT_SIZE * unit
+            val values = if (scene.level == ConfidenceLevel.RED) 0f else ceil(text.measureText(WIDEST_VALUE)) + 10f * unit
+            return ceil(lines.maxOf { text.measureText(it.first) }) + values + 20f * unit
+        }
+        val unit = wantedUnit * numbersBoxScale(widthAt(wantedUnit), (rows * 18f + 12f) * wantedUnit, place.width, maxHeight)
+        val width = widthAt(unit)
         val padX = 10f * unit
         val padY = 6f * unit
         val lineHeight = 18f * unit
-        val names = ceil(lines.maxOf { text.measureText(it.first) })
-        // Wide enough for a speed from the start, so the box doesn't jump.
-        val values = if (scene.level == ConfidenceLevel.RED) 0f
-        else ceil(maxOf(lines.maxOf { text.measureText(it.second) }, text.measureText("0.00 m/s"))) + 10f * unit
-        val estimated = scene.level == ConfidenceLevel.AMBER
-        val width = names + values + 2 * padX
-        val height = (lines.size + if (estimated) 1 else 0) * lineHeight + 2 * padY
+        val height = rows * lineHeight + 2 * padY
         val left = if (scene.numbersOnLeft) place.left else place.left + place.width - width
         fill.color = BOX_ARGB
         canvas.drawRoundRect(left, top, left + width, top + height, 6f * unit, 6f * unit, fill)
@@ -221,6 +215,8 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         const val TEXT_SIZE = 13f
         const val LOWERING_WIDTH = 2.5f
         const val PR_TEXT = "PR!"
+        /** The digits are all equally wide; a bar on its way down has a minus. */
+        const val WIDEST_VALUE = "-0.00 m/s"
         val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
         val LABEL_ARGB = VideoColors.Dark.copy(alpha = 0.6f).toArgb()
         val BOX_ARGB = VideoColors.Dark.copy(alpha = 0.75f).toArgb()
@@ -236,21 +232,28 @@ internal fun numbersBoxScale(width: Float, height: Float, pictureWidth: Float, m
     return minOf(1f, NUMBERS_MAX_WIDTH * pictureWidth / width, maxHeight / height)
 }
 
-/** The lines of the numbers box: name and value. [meanPowerWatts] = of the finished rep; null = no weight, so no power. */
-internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel, meanPowerWatts: Double? = null): List<Pair<String, String>> {
+/**
+ * The lines of the numbers box: name and value, "—" while it isn't known yet. The names are the same during the whole
+ * video. [meanPowerWatts] = the final one of each rep, by its lift-off (ms); empty = no weight, so no power line.
+ * [hasLowering] = a rep in this video has one.
+ */
+internal fun numberLines(
+    readout: LiveReadout, level: ConfidenceLevel, meanPowerWatts: Map<Long, Double> = emptyMap(), hasLowering: Boolean = false,
+): List<Pair<String, String>> {
     if (level == ConfidenceLevel.RED) return listOf("Path only" to "")
-    val lines = mutableListOf(
-        "Speed" to (readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—"),
-        "Height" to (readout.heightCm?.let { "${formatHeightCm(it)} cm" } ?: "—"),
-    )
-    readout.finished?.let { rep ->
-        lines += "Average" to "${formatSpeed(rep.meanConcentricVelocityMs)} m/s"
-        lines += "Peak (approx.)" to "${formatSpeed(rep.peakVelocity.velocityMs)} m/s"
-        meanPowerWatts?.let { lines += "Average power" to PowerFormatter.format(it) }
-        lines += "ROM" to "%.0f cm".format(rep.romCm)
+    val lift = readout.lift
+    val powerWatts = readout.rep?.let { meanPowerWatts[it.liftOffMs] }
+    return buildList {
+        add("Speed" to (readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—"))
+        add("Height" to (readout.heightCm?.let { "${formatHeightCm(it)} cm" } ?: "—"))
+        add("Average" to (lift?.let { "${formatSpeed(it.averageMs)} m/s" } ?: "—"))
+        add("Peak (approx.)" to (lift?.let { "${formatSpeed(it.peakMs)} m/s" } ?: "—"))
+        if (meanPowerWatts.isNotEmpty()) {
+            add("Average power" to (if (lift != null && powerWatts != null) PowerFormatter.format(powerWatts * lift.powerShare) else "—"))
+        }
+        add("ROM" to (lift?.let { "%.0f cm".format(it.romCm) } ?: "—"))
+        if (hasLowering) add("Lowering" to (readout.loweringMs?.let(::loweringTime) ?: "—"))
     }
-    readout.lowered?.let(::loweringTime)?.let { lines += "Lowering" to it }
-    return lines
 }
 
 /** The painter for the result on screen. */

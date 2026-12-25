@@ -18,8 +18,8 @@ internal fun repPlayRange(rep: RepMetrics): LongRange {
     return start..maxOf(rep.liftOffMs, rep.concentricEndMs, rep.eccentricEndMs ?: rep.concentricEndMs)
 }
 
-/** How long the rep's lowering took ("1.2 s"); null without one. */
-internal fun loweringTime(rep: RepMetrics): String? = rep.eccentricDurationMs?.let { "%.1f s".format(it / 1000.0) }
+/** The time of a lowering, as in Details: "1.24 s". */
+internal fun loweringTime(ms: Long): String = "%.2f s".format(ms / 1000.0)
 
 /** 0.25× → 0.5× → 1× → 1.5× → 2× → 0.25×. */
 internal fun nextPlaybackSpeed(current: Float): Float = when {

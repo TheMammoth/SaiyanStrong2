@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
+import com.saiyanstrong.domain.model.SeriesPoint
 import kotlin.math.abs
 
 /**
@@ -23,9 +24,15 @@ data class PathSegment(
     val repPeakMs: Double = 0.0,
 )
 
-/** Live numbers at the playback time: speed/height while inside a rep's series, and what is known by then about
- * ONE rep: [lowered] once its lowering has ended, [finished] (Average / Peak / ROM) once its lift has. */
-data class LiveReadout(val speedMs: Double?, val heightCm: Double?, val finished: RepMetrics?, val lowered: RepMetrics? = null)
+/** The numbers of one rep's lift, from lift-off until some moment of it. [powerShare] × the rep's final average power = the average power until then. */
+data class LiftSoFar(val averageMs: Double, val peakMs: Double, val romCm: Double, val powerShare: Double)
+
+/** Live numbers at the playback time: speed/height while inside a rep's series, and how far [rep] is: the last one
+ * that has started moving. [lift] is null before its lift-off, [loweringMs] before its lowering. */
+data class LiveReadout(
+    val speedMs: Double?, val heightCm: Double?,
+    val rep: RepMetrics? = null, val lift: LiftSoFar? = null, val loweringMs: Long? = null,
+)
 
 /** Inverse of a 3×3 row-major homography; null when singular. */
 internal fun invertHomography(h: DoubleArray): DoubleArray? {
@@ -146,18 +153,65 @@ internal fun overlaySegments(
     return segments
 }
 
-/** Speed / height at [tMs] from the rep series covering it, plus the latest rep that has something finished. As soon
- * as the next rep's lowering ends, the rep before it goes, so the numbers are never from two reps. */
+/** Everything the numbers box shows at [tMs]. Only depends on the time, so it's the same when scrubbing back. A rep
+ * starts with its first movement (the lowering for squat and bench); until then the rep before it stays. */
 internal fun readoutAt(tMs: Long, reps: List<RepMetrics>): LiveReadout {
-    val inSeries = reps.firstOrNull { rep -> rep.series.isNotEmpty() && tMs in rep.series.first().tMs..rep.series.last().tMs }
-    val point = inSeries?.series?.minByOrNull { abs(it.tMs - tMs) }
-    fun isLowered(rep: RepMetrics) = rep.eccentricEndMs?.let { it <= tMs } == true
-    val latest = reps.filter { it.concentricEndMs <= tMs || isLowered(it) }.maxByOrNull { it.liftOffMs }
+    val rep = reps.filter { repPlayRange(it).first <= tMs }.maxByOrNull { repPlayRange(it).first }
+    fun covers(r: RepMetrics) = r.series.isNotEmpty() && tMs in r.series.first().tMs..r.series.last().tMs
+    // The series of two reps overlap: speed and height come from the same rep as the other numbers.
+    val point = (rep?.takeIf(::covers) ?: reps.firstOrNull(::covers))?.series?.minByOrNull { abs(it.tMs - tMs) }
     return LiveReadout(
         point?.velocityMs, point?.heightM?.times(100),
-        finished = latest?.takeIf { it.concentricEndMs <= tMs }, lowered = latest?.takeIf(::isLowered)
+        rep = rep, lift = rep?.let { liftSoFar(it, tMs) }, loweringMs = rep?.let { loweringSoFar(it, tMs) }
     )
 }
+
+/** How long [rep] has been going down at [tMs]; the whole lowering once it's done, null before it. */
+private fun loweringSoFar(rep: RepMetrics, tMs: Long): Long? {
+    val startMs = rep.eccentricStartMs ?: return null
+    val durationMs = rep.eccentricDurationMs ?: return null
+    return if (tMs < startMs) null else minOf(tMs - startMs, durationMs)
+}
+
+/**
+ * [rep]'s lift from lift-off until [tMs]. From the end of the lift on these are exactly the final numbers. Before that
+ * the averages are the final one times (done so far ÷ done at the end), so they run into it without a jump. They can be
+ * higher on the way: a bar that slows down at the top had a higher average before.
+ */
+private fun liftSoFar(rep: RepMetrics, tMs: Long): LiftSoFar? {
+    if (tMs >= rep.concentricEndMs) return LiftSoFar(rep.meanConcentricVelocityMs, rep.peakVelocity.velocityMs, rep.romCm, powerShare = 1.0)
+    if (tMs <= rep.liftOffMs || rep.series.isEmpty()) return null
+    val start = seriesAt(rep.series, rep.liftOffMs)
+    val now = seriesAt(rep.series, tMs)
+    val end = seriesAt(rep.series, rep.concentricEndMs)
+    // Up to the sample that Speed and Height show, so Peak and ROM are never behind them.
+    val shownMs = rep.series.minBy { abs(it.tMs - tMs) }.tMs
+    val lift = rep.series.filter { it.tMs in rep.liftOffMs..shownMs }.ifEmpty { listOf(now) }
+    val timeShare = (tMs - rep.liftOffMs).toDouble() / (rep.concentricEndMs - rep.liftOffMs)
+    fun risen(to: SeriesPoint) = to.heightM - start.heightM
+    /** Work per kg since lift-off: lifting the bar and making it faster. */
+    fun work(to: SeriesPoint) = GRAVITY_MS2 * risen(to) + (to.velocityMs * to.velocityMs - start.velocityMs * start.velocityMs) / 2
+    if (risen(end) <= 0.0 || work(end) <= 0.0) return null
+    return LiftSoFar(
+        averageMs = rep.meanConcentricVelocityMs * (risen(now) / risen(end) / timeShare).coerceAtLeast(0.0),
+        peakMs = minOf(lift.maxOf { it.velocityMs }, rep.peakVelocity.velocityMs),
+        romCm = (lift.maxOf { it.heightM } * 100).coerceIn(0.0, maxOf(0.0, rep.romCm)),
+        powerShare = (work(now) / work(end) / timeShare).coerceAtLeast(0.0),
+    )
+}
+
+/** The series at [tMs], on a straight line between its two samples; the first or last one outside it. */
+private fun seriesAt(series: List<SeriesPoint>, tMs: Long): SeriesPoint {
+    val after = series.firstOrNull { it.tMs >= tMs } ?: return series.last()
+    val before = series.lastOrNull { it.tMs < tMs } ?: return after
+    val share = (tMs - before.tMs).toDouble() / (after.tMs - before.tMs)
+    fun between(from: Double, to: Double) = from + share * (to - from)
+    return SeriesPoint(
+        tMs, between(before.heightM, after.heightM), between(before.velocityMs, after.velocityMs), between(before.xM, after.xM)
+    )
+}
+
+private const val GRAVITY_MS2 = 9.81
 
 /** The numbers box goes on the left when the bar path is, on average, in the right half of the picture (also without a path). */
 internal fun readoutOnLeft(samples: List<BarPathSample>, reps: List<RepMetrics>, videoWidthPx: Int): Boolean {
