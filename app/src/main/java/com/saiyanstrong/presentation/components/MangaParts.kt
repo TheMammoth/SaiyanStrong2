@@ -205,15 +205,17 @@ fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (
 
 /** A line with a switch; the whole line can be tapped. */
 @Composable
-fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+fun SwitchRow(
+    label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, hint: String? = null, enabled: Boolean = true
+) {
     val colors = LocalManga.current
     Row(
-        modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = TouchSize)
+        modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange).heightIn(min = TouchSize)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, style = SaiyanType.Body, color = colors.ink)
+            Text(label, style = SaiyanType.Body, color = if (enabled) colors.ink else colors.muted)
             hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
         }
         MangaSwitch(on, seed = label)

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.VelocityAtHeight
@@ -25,6 +26,15 @@ class ResultDetailsTest {
         val lines = chartLines(values)
         assertEquals(expected.size, lines.size)
         expected.zip(lines).forEach { (e, line) -> assertEquals(e, line, 1e-9) }
+    }
+
+    @Test
+    fun `replay of a saved clip counts from the start of the original video`() {
+        val frames = (0..4).map { TrackedFrame(timestampMs = 10_000L + it * 100, xPx = 0.0, yPx = 0.0, velocityMps = 0.1) }
+        // The clip was cut at 8 s: 2.25 s into the file is 10.25 s in the original.
+        assertEquals(2, replayFrameIndex(frames, playerMs = 2_250, timeOffsetMs = 8_000))
+        assertEquals(2, replayFrameIndex(frames, playerMs = 10_250, timeOffsetMs = 0))
+        assertEquals(0, replayFrameIndex(frames, playerMs = 0, timeOffsetMs = 8_000))
     }
 
     @Test

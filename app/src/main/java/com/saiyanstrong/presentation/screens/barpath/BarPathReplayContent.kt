@@ -2,8 +2,6 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.TextHigh
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
@@ -15,10 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,9 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,27 +46,28 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.TrackedFrame
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
 import java.io.File
 import kotlin.math.abs
 
 /**
- * Post-rep replay: plays the recorded lift back with the tracked bar path overlaid, colour-coded
- * by velocity and synced to playback position. Built as a Compose screen (not the requested
- * Fragment/custom-View — this app is Compose-only) hosting an ExoPlayer PlayerView via AndroidView
- * with a Compose Canvas overlay on top. EPHEMERAL: only usable right after a rep, from the still-
- * cached video + in-memory [frames] — nothing about replay is persisted. Entirely unverified on a
- * real device.
+ * Plays the video with the path of one rep over it: the whole path in grey, coloured by speed up to now. The position is
+ * only read while drawing (and in the line with the speed), so a playing video doesn't build the screen again.
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun BarPathReplayContent(
+internal fun BarPathReplayContent(
     videoPath: String,
-    frames: List<TrackedFrame>,
+    rep: RepResult,
+    /** "Replay", or with the rep when the set has more. */
+    title: String,
+    level: ConfidenceLevel,
     videoWidthPx: Int,
     videoHeightPx: Int,
-    analysis: BarPathAnalysis?,
+    /** Original-video time of the file's t = 0: a saved clip starts at the trim, the path counts from the start of the original. */
+    timeOffsetMs: Long,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -97,72 +95,59 @@ fun BarPathReplayContent(
         }
     }
 
-    val hasOverlay = frames.size >= 2 && videoWidthPx > 0 && videoHeightPx > 0
-    val currentIndex = if (frames.isEmpty()) -1
-        else frames.indexOfLast { it.timestampMs <= playbackMs }.coerceAtLeast(0)
-    val currentFrame = frames.getOrNull(currentIndex)
-
-    Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        ScreenHeader(title = "Replay", onBack = onBack)
-
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+    val frames = rep.trackedFrames
+    val currentIndex = { replayFrameIndex(frames, playbackMs, timeOffsetMs) }
+    Column(Modifier.fillMaxSize().background(LocalManga.current.paper)) {
+        ScreenHeader(title = title, onBack = onBack)
+        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp).pictureFrame()) {
             AndroidView(
                 factory = { PlayerView(it).apply { player = exoPlayer; useController = false } },
                 modifier = Modifier.fillMaxSize()
             )
-            if (hasOverlay) {
-                PathOverlay(
-                    frames = frames,
-                    currentIndex = currentIndex,
-                    videoWidthPx = videoWidthPx,
-                    videoHeightPx = videoHeightPx,
-                    modifier = Modifier.fillMaxSize()
-                )
-                HudBox(
-                    analysis = analysis,
-                    currentVelocity = currentFrame?.velocityMps ?: 0.0,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                )
+            if (frames.size >= 2 && videoWidthPx > 0 && videoHeightPx > 0) {
+                PathOverlay(frames, currentIndex, videoWidthPx, videoHeightPx, showsSpeed = level != ConfidenceLevel.RED, Modifier.fillMaxSize())
+                ReplayNumbers(rep.analysis, level, { frames[currentIndex()].velocityMps }, Modifier.align(Alignment.TopEnd).padding(8.dp))
             }
         }
-
-        // Transport: play/pause + scrub.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
-                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-            }) {
-                Text(if (isPlaying) "❚❚" else "▶", color = NeonGreen, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            }
-            Slider(
-                value = if (durationMs > 0L) (playbackMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
-                onValueChange = { fraction ->
-                    if (durationMs > 0L) {
-                        val target = (fraction * durationMs).toLong()
-                        exoPlayer.seekTo(target)
-                        playbackMs = target
-                    }
-                },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-            )
-        }
+        PlaybackRow(
+            playing = isPlaying, onTogglePlay = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() },
+            fraction = { if (durationMs > 0L) playbackMs.toFloat() / durationMs else 0f },
+            onScrub = { fraction ->
+                if (durationMs > 0L) {
+                    val target = (fraction * durationMs).toLong()
+                    exoPlayer.seekTo(target)
+                    playbackMs = target
+                }
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        )
     }
 }
+
+/** The last frame of the path that was reached when the player is at [playerMs]; the first one before that. */
+internal fun replayFrameIndex(frames: List<TrackedFrame>, playerMs: Long, timeOffsetMs: Long): Int =
+    frames.indexOfLast { it.timestampMs <= playerMs + timeOffsetMs }.coerceAtLeast(0)
 
 /** The path overlay: static ghost + annotations are cached (rebuilt only on frames/size change);
  * the velocity-coloured progress path and cursor redraw every frame. */
 @Composable
 private fun PathOverlay(
     frames: List<TrackedFrame>,
-    currentIndex: Int,
+    /** Read while drawing. */
+    currentIndex: () -> Int,
     videoWidthPx: Int,
     videoHeightPx: Int,
+    /** False = path only: no speed next to "Peak". */
+    showsSpeed: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val labelPaint = remember {
+    val labelSizePx = with(LocalDensity.current) { 14.sp.toPx() }
+    val labelPaint = remember(labelSizePx) {
         android.graphics.Paint().apply {
-            color = android.graphics.Color.WHITE
-            textSize = 28f
+            color = VideoColors.Light.toArgb()
+            textSize = labelSizePx
             isAntiAlias = true
+            setShadowLayer(labelSizePx / 4, 0f, 0f, VideoColors.Dark.toArgb())
         }
     }
     val peakIndex = remember(frames) { frames.indices.maxByOrNull { frames[it].velocityMps } ?: 0 }
@@ -199,8 +184,11 @@ private fun PathOverlay(
                     drawTriangle(startP, 8.dp.toPx(), up = true, color = VideoColors.Light)
                     drawTriangle(endP, 8.dp.toPx(), up = false, color = VideoColors.Light)
                     drawContext.canvas.nativeCanvas.apply {
-                        drawText("Peak ≈ ${formatSpeed(frames[peakIndex].velocityMps)} m/s", peak.x + 14f, peak.y - 14f, labelPaint)
-                        drawText("Sticking Point", sticking.x + 14f, sticking.y + 28f, labelPaint)
+                        // Next to its point, but never past the edge of the picture.
+                        fun label(text: String, at: Offset, y: Float) =
+                            drawText(text, (at.x + 10.dp.toPx()).coerceAtMost(size.width - labelPaint.measureText(text) - 4.dp.toPx()), y, labelPaint)
+                        label(if (showsSpeed) "Peak ≈ ${formatSpeed(frames[peakIndex].velocityMps)} m/s" else "Peak", peak, peak.y - 8.dp.toPx())
+                        label("Sticking Point", sticking, sticking.y + 8.dp.toPx() + labelSizePx)
                     }
                 }
             }
@@ -208,24 +196,25 @@ private fun PathOverlay(
 
     // LAYER 2 (velocity-coloured progress) + LAYER 4 (cursor): dynamic, redraw every frame.
     val peakMps = remember(frames) { frames.maxOfOrNull { abs(it.velocityMps) } ?: 0.0 }
-    Canvas(modifier) {
+    Canvas(modifier.graphicsLayer()) {
+        val now = currentIndex()
         val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
         fun px(i: Int) = Offset(
             rect.left + (pts[i].first.toFloat() / videoWidthPx) * rect.width,
             rect.top + (pts[i].second.toFloat() / videoHeightPx) * rect.height
         )
-        for (i in 1..currentIndex) {
+        for (i in 1..now) {
             drawLine(
                 color = Color(speedColorArgb(frames[i].velocityMps, peakMps)),
                 start = px(i - 1), end = px(i),
                 strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round
             )
         }
-        if (currentIndex in pts.indices) {
-            val c = px(currentIndex)
+        if (now in pts.indices) {
+            val c = px(now)
             drawCircle(VideoColors.Light, radius = 10.dp.toPx() / 2, center = c)
             drawCircle(
-                Color(speedColorArgb(frames[currentIndex].velocityMps, peakMps)),
+                Color(speedColorArgb(frames[now].velocityMps, peakMps)),
                 radius = 10.dp.toPx() / 2, center = c, style = Stroke(width = 3.dp.toPx())
             )
         }
@@ -249,26 +238,31 @@ internal fun smoothedFramePoints(frames: List<TrackedFrame>, window: Int = 9): L
     }
 }
 
+/** The numbers of the rep, and the [speedMs] of this moment. */
 @Composable
-private fun HudBox(analysis: BarPathAnalysis?, currentVelocity: Double, modifier: Modifier = Modifier) {
+private fun ReplayNumbers(analysis: BarPathAnalysis, level: ConfidenceLevel, speedMs: () -> Double, modifier: Modifier = Modifier) {
+    fun shown(value: String) = when (level) {
+        ConfidenceLevel.RED -> "—"
+        ConfidenceLevel.AMBER -> "$value est."
+        ConfidenceLevel.GREEN -> value
+    }
     Column(
-        modifier
-            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.background(VideoColors.Dark.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
-        HudLine("Mean Vel", "${formatSpeed(analysis?.meanConcentricVelocityMs ?: 0.0)} m/s")
-        HudLine("Peak (approx.)", "${formatSpeed(analysis?.peakVelocityMs ?: 0.0)} m/s")
-        HudLine("ROM", "%.2f m".format((analysis?.rangeOfMotionCm ?: 0.0) / 100.0))
-        HudLine("Current", "${formatSpeed(currentVelocity)} m/s")
+        NumberLine("Average") { shown("${formatSpeed(analysis.meanConcentricVelocityMs)} m/s") }
+        NumberLine("Peak (approx.)") { shown("${formatSpeed(analysis.peakVelocityMs)} m/s") }
+        NumberLine("ROM") { shown("${formatHeightCm(analysis.rangeOfMotionCm)} cm") }
+        NumberLine("Speed") { shown("${formatSpeed(speedMs())} m/s") }
     }
 }
 
+/** [value] is read in here, so a running number only builds its own line again. */
 @Composable
-private fun HudLine(label: String, value: String) {
+private fun NumberLine(label: String, value: () -> String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = TextMuted, fontSize = 13.sp)
-        Text(value, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, style = SaiyanType.Small, color = VideoColors.Light)
+        Text(value(), style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = VideoColors.Light)
     }
 }
 

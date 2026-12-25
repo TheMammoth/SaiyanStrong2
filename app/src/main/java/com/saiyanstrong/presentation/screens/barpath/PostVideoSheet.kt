@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,37 +20,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.PostVideoOptions
-import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.components.SaiyanChip
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaIconButton
+import com.saiyanstrong.presentation.components.ProgressBar
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.SegmentedChoice
+import com.saiyanstrong.presentation.components.SwitchRow
 import com.saiyanstrong.presentation.components.SecondaryButton
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
+import com.saiyanstrong.presentation.theme.AlwaysNight
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.VideoGallerySaver
 
 private val SIDE_CHOICES_WIDTH = 340.dp
@@ -90,6 +83,7 @@ internal fun PostVideoSheet(
         onDispose { view.keepScreenOn = false }
     }
 
+    val colors = LocalManga.current
     val choices: @Composable (Modifier) -> Unit = { modifier ->
         Column(
             modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -97,7 +91,7 @@ internal fun PostVideoSheet(
         ) {
             VideoChoices(post, enabled = !running, onOptionsChanged)
             Text(
-                "You get exactly what you see here.", style = SaiyanType.Small, color = TextMuted,
+                "You get exactly what you see here.", style = SaiyanType.Small, color = colors.ink,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
             )
             ExportButtons(post.export, onExport = { share -> onExport(painter, share) }, onCancel = onCancel)
@@ -105,53 +99,39 @@ internal fun PostVideoSheet(
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(MatteBlack).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+        Modifier.fillMaxSize().background(colors.paper).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
     ) {
         val sideways = maxWidth > maxHeight
         val choicesMaxHeight = maxHeight * 0.6f
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(title = "Save video", actions = {
-                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh) }
+                MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(end = 12.dp))
             })
             if (sideways) {
                 Row(Modifier.weight(1f)) {
-                    ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxHeight())
+                    ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, bottom = 12.dp).pictureFrame())
                     choices(Modifier.width(SIDE_CHOICES_WIDTH).fillMaxHeight())
                 }
             } else {
-                ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).pictureFrame())
                 choices(Modifier.fillMaxWidth().heightIn(max = choicesMaxHeight))
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VideoChoices(post: PostVideoState, enabled: Boolean, onChange: (PostVideoOptions) -> Unit) {
     val options = post.options
     post.repNumber?.let { rep ->
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SaiyanChip("Whole clip", selected = options.wholeClip, onClick = { if (enabled) onChange(options.copy(wholeClip = true)) })
-            SaiyanChip("Only rep $rep", selected = !options.wholeClip, onClick = { if (enabled) onChange(options.copy(wholeClip = false)) })
-        }
+        SegmentedChoice(
+            listOf(true to "Whole clip", false to "Only rep $rep"), options.wholeClip, { if (enabled) onChange(options.copy(wholeClip = it)) }
+        )
     }
-    ChoiceRow("Numbers", "Speed and height live, then the results", options.showNumbers, enabled) { onChange(options.copy(showNumbers = it)) }
-    ChoiceRow("Lift and weight", "The line at the top", options.showLabel, enabled) { onChange(options.copy(showLabel = it)) }
-}
-
-@Composable
-private fun ChoiceRow(title: String, explanation: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = SaiyanType.Body, color = TextHigh)
-            Text(explanation, style = SaiyanType.Small, color = TextMuted)
-        }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
+    SwitchRow(
+        "Numbers", options.showNumbers, { onChange(options.copy(showNumbers = it)) }, hint = "Speed and height live, then the results", enabled = enabled
+    )
+    SwitchRow("Lift and weight", options.showLabel, { onChange(options.copy(showLabel = it)) }, hint = "The line at the top", enabled = enabled)
 }
 
 @Composable
@@ -159,15 +139,15 @@ private fun ExportButtons(export: VideoExport, onExport: (share: Boolean) -> Uni
     val context = LocalContext.current
     when (export) {
         is VideoExport.Running -> {
-            Text("Making the video: ${export.percent}%", style = SaiyanType.Body, color = TextHigh)
-            LinearProgressIndicator(progress = { export.percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("Making the video: ${export.percent}%", style = SaiyanType.Body, color = LocalManga.current.ink)
+            ProgressBar(export.percent / 100f, Modifier.fillMaxWidth())
             SecondaryButton("Cancel", onClick = onCancel, modifier = Modifier.fillMaxWidth())
             return
         }
-        is VideoExport.Failed -> MessageRow("The video couldn't be made. Your analysis is still here.", isError = true, action = "Try again") {
-            onExport(export.toShare)
-        }
-        is VideoExport.Saved -> MessageRow("Saved to your gallery", isError = false, action = "Open") {
+        is VideoExport.Failed -> WarningBox(
+            "The video couldn't be made. Your analysis is still here.", "export failed", action = "Try again", onAction = { onExport(export.toShare) }
+        )
+        is VideoExport.Saved -> NoticeBox("Saved to your gallery", "export saved", action = "Open") {
             val open = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(export.uri), "video/mp4")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             runCatching { context.startActivity(open) } // no app that plays videos
@@ -175,17 +155,22 @@ private fun ExportButtons(export: VideoExport, onExport: (share: Boolean) -> Uni
         VideoExport.Idle -> Unit
     }
     if (VideoGallerySaver.isSupported) {
-        SaiyanButton(onClick = { onExport(false) }, modifier = Modifier.fillMaxWidth()) { Text("Save to my phone") }
+        MangaButton("Save to my phone", { onExport(false) }, Modifier.fillMaxWidth())
         SecondaryButton("Share", onClick = { onExport(true) }, modifier = Modifier.fillMaxWidth())
     } else {
-        SaiyanButton(onClick = { onExport(true) }, modifier = Modifier.fillMaxWidth()) { Text("Share") }
+        MangaButton("Share", { onExport(true) }, Modifier.fillMaxWidth())
     }
 }
 
+@Preview(name = "Making the video", widthDp = 360)
+@Preview(name = "Small phone, big text", widthDp = 320, fontScale = 1.5f)
 @Composable
-private fun MessageRow(message: String, isError: Boolean, action: String, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(message, style = SaiyanType.Body, color = if (isError) DangerRed else TextHigh, modifier = Modifier.weight(1f))
-        TextButton(onClick = onAction) { Text(action) }
+private fun SaveVideoPreview() = SaiyanTheme {
+    AlwaysNight {
+        Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VideoChoices(PostVideoState(repNumber = 2), enabled = true, onChange = {})
+            ExportButtons(VideoExport.Running(40), onExport = {}, onCancel = {})
+            ExportButtons(VideoExport.Failed(toShare = false), onExport = {}, onCancel = {})
+        }
     }
 }

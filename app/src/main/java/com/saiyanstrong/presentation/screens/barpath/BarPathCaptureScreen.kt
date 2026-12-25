@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
@@ -127,14 +128,17 @@ private fun CaptureSteps(
     /** The rep Details is about, also after it was closed; null = the best one. New numbers start with the best one again. */
     var selectedRep by rememberSaveable(uiState.repResults) { mutableStateOf<Int?>(null) }
 
-    // Velocity-coloured replay (reached from Details).
-    if (uiState.showReplay && uiState.videoPath != null) {
+    // Replay (reached from Details), of the rep that is chosen there.
+    val replayed = shownRep(uiState.repResults, selectedRep)
+    if (uiState.showReplay && uiState.videoPath != null && replayed != null) {
         BarPathReplayContent(
             videoPath = uiState.videoPath!!,
-            frames = uiState.trackedFrames,
+            rep = replayed,
+            title = if (uiState.repResults.size >= 2) "Replay, rep ${replayed.index}" else "Replay",
+            level = uiState.confidence?.level ?: ConfidenceLevel.GREEN,
             videoWidthPx = uiState.videoWidthPx,
             videoHeightPx = uiState.videoHeightPx,
-            analysis = uiState.analysis,
+            timeOffsetMs = uiState.timeOffsetMs,
             onBack = viewModel::onHideReplay
         )
         return

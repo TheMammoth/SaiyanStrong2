@@ -109,6 +109,19 @@ internal fun WarningBox(text: String, seed: String, modifier: Modifier = Modifie
     }
 }
 
+/** Something that went well or is going on: a panel, with a button in it if there's an [action]. */
+@Composable
+internal fun NoticeBox(text: String, seed: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+    val colors = LocalManga.current
+    Row(
+        modifier.fillMaxWidth().cutBox(seed, colors.panel, colors.ink).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        if (action != null) SmallButton(action, onAction)
+    }
+}
+
 /** The position in a video, 0 to 1. Tap or drag to move it. [fraction] is read while drawing, so only this line is drawn again. */
 @Composable
 internal fun ScrubLine(

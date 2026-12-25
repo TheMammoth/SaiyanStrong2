@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.presentation.components.MangaIconButton
-import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.theme.LocalManga
@@ -180,16 +178,8 @@ internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) =
 
 /** What the change of the exercise did. Without [onDismiss] it's still going on. */
 @Composable
-internal fun LiftNoticeLine(text: String, onDismiss: (() -> Unit)?) {
-    val colors = LocalManga.current
-    Row(
-        Modifier.fillMaxWidth().cutBox("exercise notice", colors.panel, colors.ink).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
-        if (onDismiss != null) SmallButton("OK", onDismiss)
-    }
-}
+internal fun LiftNoticeLine(text: String, onDismiss: (() -> Unit)?) =
+    NoticeBox(text, "exercise notice", action = if (onDismiss != null) "OK" else null, onAction = onDismiss ?: {})
 
 /** The ROM doesn't fit this lift: probably the wrong plate. */
 @Composable
