@@ -45,8 +45,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * stabilisation off. No picture in time, or an error: the camera is closed first, then try 2 is the plain way without
  * those extras, exactly as in v0.124.0. There are no other tries.
  *
- * Two things v0.125.0 did must not come back, the picture stayed black with them: a resolution strategy for the preview
- * (it switches off CameraX's 1080p limit, so the phone can be asked for its biggest picture) and `setPhysicalCameraId`.
+ * The black picture in v0.125.0 and v0.126.0 was "Sensors off" on the phone (camera error 5), not this code. Two things
+ * v0.125.0 did stay out to keep it simple, neither was the cause: a resolution strategy for the preview (it switches off
+ * CameraX's 1080p limit, so the phone can be asked for its biggest picture) and `setPhysicalCameraId`.
  *
  * Main thread only.
  *

@@ -3835,7 +3835,7 @@ _(Claude Code appends here after each completed task)_
   scrub bar and saving one rep start at the lowering. Added to the spec: the top is never higher than the rep's own top. Known gaps: compile check only, tests written (`LoweringTest`) but not run;
   a bench ROM under about 22 cm can still count the rack as a rep. versionCode 168, versionName 0.126.0.
 - [x] Fixes after the phone test of v0.126.0 (`docs/plate_tracking_spec.md` F1, v0.126.1, branch `tracking`, no database change). Camera: default back camera as in v0.124.0 plus 16:9 and no
-  stabilisation; no picture in 3 s or an error = close, then once more with exactly the v0.124.0 code; RECORD waits for the first frame; no picture = message with the reason per try. Likely cause of the
-  black picture: `HIGHEST_AVAILABLE_STRATEGY` switches off CameraX's 1080p preview limit (read in its source, not proven). Plate check: asks about the size once per clip (`SizeQuestion`), "The line is right",
+  stabilisation; no picture in 3 s or an error = close, then once more with exactly the v0.124.0 code; RECORD waits for the first frame; no picture = message with the reason per try. Corrected after the
+  phone check: the black picture was "Sensors off" on Orest's phone (camera error 5), not the app. Camera and deadlift work. Plate check: asks about the size once per clip (`SizeQuestion`), "The line is right",
   tracks again only from 45% of the radius. Lowering never ends below `floorM`; the lift also ends when the bar stays under 0.05 m/s. No "-0"; charts draw one rep at a time.
-  Known gaps: compile check only, new tests not run, camera never seen on a phone; the camera line shows the asked fps, not the measured one. versionCode 169, versionName 0.126.1.
+  Known gaps: new tests not run; the camera line shows the asked fps, not the measured one. versionCode 169, versionName 0.126.1.
