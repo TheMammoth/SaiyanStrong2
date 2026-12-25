@@ -1,6 +1,7 @@
 package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.BarPathSample
+import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Turns a finished track into the numbers on the result screen. */
 internal class BarPathAnalyzer(
@@ -109,10 +111,35 @@ internal class BarPathAnalyzer(
         }.getOrNull()
         if (reps.isNullOrEmpty()) return null
         val metrics = reps.mapNotNull { it.analysis.metrics }
-        val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx, mPerPx)
+        val (confidence, warning) = judge(samples, metrics, mPerPx, state)
+        return Outcome(request, samples, reps, confidence, warning, state.videoPath)
+    }
+
+    /** How far the numbers can be trusted; a ROM that doesn't fit the exercise counts too. */
+    private suspend fun judge(
+        samples: List<BarPathSample>, metrics: List<RepMetrics>, metersPerPixel: Double, state: BarPathCaptureUiState
+    ): Pair<MeasurementConfidence, RomWarning?> {
+        val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx, metersPerPixel)
         // A "Path only" result shows no ROM, so there's nothing to compare.
-        val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(reps.size))
-        return Outcome(request, samples, reps, if (warning != null) measured.withRomFarOff() else measured, warning, state.videoPath)
+        val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(metrics.size))
+        return (if (warning != null) measured.withRomFarOff() else measured) to warning
+    }
+
+    /** The result on screen belongs to another exercise now. Its own numbers stay, what they are compared with is new. */
+    suspend fun onExerciseChanged() {
+        val state = _uiState.value
+        val metrics = state.repResults.mapNotNull { it.analysis.metrics }
+        if (metrics.isEmpty()) return
+        val (confidence, warning) = withContext(Dispatchers.Default) { judge(state.trackedSamples, metrics, session.resultsMetersPerPixel, state) }
+        session.coachSummaryRequested.clear()
+        updateFor(state.videoPath) {
+            it.copy(confidence = confidence, romWarning = warning, changeVsLastTime = null, coachSummaries = emptyMap())
+        }
+        val repMeans = state.repResults.map { it.analysis.meanConcentricVelocityMs }
+        if (!state.isReopened) saver.checkPr()
+        refreshResultLabel()
+        saver.applyVelocityLoss(repMeans, quiet = true)
+        saver.refreshChangeVsLastTime(repMeans.first())
     }
 
     /** Puts [outcome] on the result screen. [corrected] = the plate size of the result on screen was fixed. */

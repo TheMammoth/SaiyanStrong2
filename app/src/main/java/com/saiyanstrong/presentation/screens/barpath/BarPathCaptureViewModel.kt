@@ -112,6 +112,7 @@ class BarPathCaptureViewModel @Inject constructor(
             }
         }
     )
+    private val liftChanger = BarPathLiftChanger(session, viewModelScope, exerciseRepository, liftStyleRepository, trackingRunner, analyzer)
     private val scaleFixer = BarPathScaleFixer(
         session, viewModelScope, platePicker, analyzer, resultStore, userRepository
     )
@@ -172,7 +173,7 @@ class BarPathCaptureViewModel @Inject constructor(
     val tipsDismissed: StateFlow<Boolean> = userRepository.getBarPathTipsDismissed()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
-    /** For "Change" next to the lift. */
+    /** For the list behind the name of the lift. */
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val exerciseUsage: StateFlow<Map<Int, ExerciseUsage>> = exerciseRepository.getExerciseUsage()
@@ -214,25 +215,6 @@ class BarPathCaptureViewModel @Inject constructor(
             } else {
                 videoLoader.loadVideo(path, failureMessage = "Couldn't read the imported video.")
             }
-        }
-    }
-
-    /** The check screen — another lift for a video without a set. Weight, RPE, set type, the plate and the track stay. */
-    fun onLiftChanged(exercise: Exercise) {
-        if (!session.isStandalone || exercise.id == session.exerciseId) return
-        session.changeLift(exercise.id)
-        trackingRunner.onLiftChanged(session.changedLift)
-        _uiState.update { it.copy(liftName = exercise.name, liftStyles = emptyList(), styleChoice = session.routeStyleId) }
-        loadLift()
-    }
-
-    /** The name and the styles of the lift of a video without a set. */
-    private fun loadLift() {
-        val exerciseId = session.exerciseId
-        viewModelScope.launch {
-            val name = exerciseRepository.getExerciseById(exerciseId).first()?.name
-            val styles = liftStyleRepository.getAll().first()[exerciseId].orEmpty().filter { !it.archived || it.id == session.routeStyleId }
-            if (exerciseId == session.exerciseId) _uiState.update { it.copy(liftName = name, liftStyles = styles) }
         }
     }
 
@@ -419,6 +401,8 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onRemoveTap(atMs: Long) = platePicker.onRemoveTap(atMs)
     fun onOutlineByHand(atMs: Long, line: PlateSelectionUi) = platePicker.onOutlineByHand(atMs, line)
     fun onLineIsRight() = platePicker.onLineIsRight()
+    fun onLiftPicked(exercise: Exercise) = liftChanger.onPicked(exercise)
+    fun onDismissLiftNotice() = liftChanger.onDismissNotice()
     fun onFixPlateSize() = scaleFixer.onOpen()
     fun onFixScaleDone() = scaleFixer.onDone()
     fun onFixScaleCancel() = scaleFixer.onCancel()
@@ -444,7 +428,7 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
-        if (session.isStandalone) loadLift()
+        if (session.isStandalone) liftChanger.load()
         if (session.isWorkoutSet) {
             val load = RowValues(session.knownWeightKg, session.knownReps, rpe = null, isFailure = false).text.orEmpty()
             _uiState.update { it.copy(workoutSet = WorkoutSetUi(session.setNumber, exerciseName = null, load, session.isTicked)) }

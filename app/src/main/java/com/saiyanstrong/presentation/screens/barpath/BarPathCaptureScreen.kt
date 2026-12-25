@@ -117,6 +117,8 @@ private fun CaptureSteps(
     val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
     /** Null = a set of the workout or a saved analysis. */
     val newVideo = onNewVideo.takeIf { viewModel.isStandalone }
+    var showLiftPicker by rememberSaveable { mutableStateOf(false) }
+    if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
 
     // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
     if (uiState.showReplay && uiState.videoPath != null) {
@@ -211,6 +213,8 @@ private fun CaptureSteps(
             isSaving = uiState.isSaved,
             onClose = onLeave,
             onNewVideo = newVideo,
+            onChangeLift = { showLiftPicker = true },
+            onDismissLiftNotice = viewModel::onDismissLiftNotice,
             onTrim = viewModel::onReTrim,
             onPost = { viewModel.posting.onOpen(playback.positionMs) },
             onShareCard = viewModel::onShareRep,
@@ -269,9 +273,6 @@ private fun CaptureSteps(
         )
         return
     }
-
-    var showLiftPicker by rememberSaveable { mutableStateOf(false) }
-    if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
 
     Box(Modifier.fillMaxSize().background(MatteBlack)) {
         Column(Modifier.fillMaxSize()) {
@@ -356,7 +357,7 @@ private fun CaptureSteps(
 private fun LiftPicker(viewModel: BarPathCaptureViewModel, onDismiss: () -> Unit) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val usage by viewModel.exerciseUsage.collectAsStateWithLifecycle()
-    ExercisePickerSheet(exercises, usage, onExerciseSelected = { viewModel.onLiftChanged(it); onDismiss() }, onDismiss = onDismiss)
+    ExercisePickerSheet(exercises, usage, onExerciseSelected = { viewModel.onLiftPicked(it); onDismiss() }, onDismiss = onDismiss)
 }
 
 @Composable

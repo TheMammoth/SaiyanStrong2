@@ -126,8 +126,12 @@ data class BarPathCaptureUiState(
     val plateDiameterCm: String = "45",
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
     val scaleLabel: String? = null,
-    /** Name of the lift of a video without a set; null while it's being read. */
+    /** Name of the lift; null while it's being read. Not used for a set of the running workout. */
     val liftName: String? = null,
+    /** The exercise is being changed; Save and Back wait. */
+    val isChangingLift: Boolean = false,
+    /** RESULTS: what the change of the exercise did, until the user taps OK. */
+    val liftNotice: String? = null,
     val weightKgInput: String = "",
     /** Optional RPE picked on the confirm screen (standalone only — a set-linked recording uses the
      * RPE logged on the set). Sent with the Coach summary. */
@@ -229,7 +233,7 @@ internal fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEn
 /** Without the numbers, for a step before the result. The video, the plate and what the user typed stay. */
 internal fun BarPathCaptureUiState.withoutResult() = copy(
     repResults = emptyList(), analysis = null, trackedFrames = emptyList(), trackedSamples = emptyList(), confidence = null, romWarning = null,
-    resultLabel = null, repMismatch = null, velocityLossAlert = false, errorMessage = null
+    resultLabel = null, liftNotice = null, repMismatch = null, velocityLossAlert = false, errorMessage = null
 )
 
 /** How the phone was held at [atMs] of an in-app recording; null for a gallery video or without the sensor. */

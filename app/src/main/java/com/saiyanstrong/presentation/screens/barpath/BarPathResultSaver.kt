@@ -51,7 +51,7 @@ internal class BarPathResultSaver(
      */
     fun onSave() {
         val state = _uiState.value
-        if (state.isSaved || state.isReopened) return
+        if (state.isSaved || state.isReopened || state.isChangingLift) return
         val reps = state.repResults
         val best = reps.maxByOrNull { it.analysis.meanConcentricVelocityMs }?.analysis ?: state.analysis ?: return
         val repCount = reps.size.coerceAtLeast(1)
@@ -162,19 +162,21 @@ internal class BarPathResultSaver(
 
     /** PR check for the set this analysis belongs to (gallery: the set it will create). */
     fun refreshPr() {
+        scope.launch { checkPr() }
+    }
+
+    suspend fun checkPr() {
         val state = _uiState.value
         val weightKg = session.resultsMassKg
         val reps = if (session.isStandalone) state.repResults.size.coerceAtLeast(1) else session.knownReps
         if (weightKg <= 0.0 || reps <= 0) return
-        scope.launch {
-            val kind = if (state.setType == SetType.WARMUP) null else runCatching {
-                checkSetPrUseCase.execute(
-                    session.exerciseId, weightKg, reps, setLogId = session.setLogId.takeIf { session.isLoggedSet },
-                    workoutSetIndex = session.workoutSetIndex.takeIf { session.isWorkoutSet }
-                )
-            }.getOrNull()
-            _uiState.update { it.copy(isPr = kind != null, prKind = kind) }
-        }
+        val kind = if (state.setType == SetType.WARMUP) null else runCatching {
+            checkSetPrUseCase.execute(
+                session.exerciseId, weightKg, reps, setLogId = session.setLogId.takeIf { session.isLoggedSet },
+                workoutSetIndex = session.workoutSetIndex.takeIf { session.isWorkoutSet }
+            )
+        }.getOrNull()
+        _uiState.update { it.copy(isPr = kind != null, prKind = kind) }
     }
 
     /** Speed loss for the set; the first time a fresh result passes the lift's target: vibrate, tone,

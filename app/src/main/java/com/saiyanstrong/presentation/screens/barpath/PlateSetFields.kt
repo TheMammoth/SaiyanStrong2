@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -59,10 +57,8 @@ internal fun LiftFields(
 ) {
     var showRpeSheet by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Lift: ${liftName ?: "…"}", style = SaiyanType.Heading, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
-            SecondaryButton("Change", onChangeLift)
-        }
+        Text("Exercise", style = SaiyanType.Heading, color = LocalManga.current.ink)
+        SecondaryButton(liftName ?: "…", onChangeLift, Modifier.fillMaxWidth(), seed = "exercise")
         MangaTextField(
             weightKgInput, onWeightKgChanged, Modifier.fillMaxWidth(), label = "Weight lifted (kg)",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)

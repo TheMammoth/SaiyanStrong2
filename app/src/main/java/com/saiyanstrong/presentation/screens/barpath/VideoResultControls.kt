@@ -82,6 +82,7 @@ import com.saiyanstrong.presentation.theme.GiOrange
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import kotlinx.coroutines.delay
@@ -165,6 +166,8 @@ internal fun ResultActionRow(
     canPost: Boolean,
     canSave: Boolean,
     isSaving: Boolean,
+    /** The exercise is being changed: a moment without Post, Save, Compare and More. */
+    isBusy: Boolean,
     onDetails: () -> Unit,
     onPost: () -> Unit,
     onSave: () -> Unit,
@@ -176,10 +179,10 @@ internal fun ResultActionRow(
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_BUTTON_FONT_SCALE))) {
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ActionButton(Icons.Filled.BarChart, "Details", main = true, onClick = onDetails)
-            ActionButton(Icons.Filled.Share, "Post", enabled = canPost, onClick = onPost)
-            if (canSave) ActionButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save", enabled = !isSaving, onClick = onSave)
-            ActionButton(Icons.Filled.CompareArrows, "Compare", onClick = onCompare)
-            ActionButton(Icons.Filled.MoreVert, "More", onClick = onMore)
+            ActionButton(Icons.Filled.Share, "Post", enabled = canPost && !isBusy, onClick = onPost)
+            if (canSave) ActionButton(Icons.Filled.Save, if (isSaving) "Saving" else "Save", enabled = !isSaving && !isBusy, onClick = onSave)
+            ActionButton(Icons.Filled.CompareArrows, "Compare", enabled = !isBusy, onClick = onCompare)
+            ActionButton(Icons.Filled.MoreVert, "More", enabled = !isBusy, onClick = onMore)
         }
     }
 }
@@ -211,6 +214,16 @@ internal fun SpeedLossLine(lossFraction: Double, onDismiss: () -> Unit) {
             color = LocalManga.current.onInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onDismiss) { Text("OK", color = LocalManga.current.onInk, fontWeight = FontWeight.Black) }
+    }
+}
+
+/** What the change of the exercise did. Without [onDismiss] it's still going on. */
+@Composable
+internal fun LiftNoticeLine(text: String, onDismiss: (() -> Unit)?) {
+    val colors = LocalManga.current
+    Row(Modifier.fillMaxWidth().background(colors.panel).padding(start = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+        if (onDismiss != null) TextButton(onClick = onDismiss) { Text("OK", style = SaiyanType.Heading, color = colors.ink) }
     }
 }
 

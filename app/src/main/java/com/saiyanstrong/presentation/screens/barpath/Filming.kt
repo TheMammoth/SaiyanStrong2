@@ -87,7 +87,7 @@ internal enum class BackAnswer { LEAVE, WAIT, ASK_STOP, ASK_THROW_AWAY, STEP_BAC
 /** A video without a set (from Home or an exercise page): one step back, and the first step asks before the video is dropped. */
 internal fun standaloneBackAnswer(state: BarPathCaptureUiState): BackAnswer = when {
     state.saveFinished || state.step == CaptureStep.RECORDING || state.step == CaptureStep.ERROR -> BackAnswer.LEAVE
-    state.isSaved || state.analysisPhase != null -> BackAnswer.WAIT // a moment, then it's saved or the numbers are there
+    state.isSaved || state.analysisPhase != null || state.isChangingLift -> BackAnswer.WAIT // a moment, then it's saved or the numbers are there
     state.step == CaptureStep.TRIM || state.step == CaptureStep.PLAYER && state.videoDurationMs <= 0 -> BackAnswer.ASK_NEW_VIDEO
     else -> BackAnswer.STEP_BACK
 }

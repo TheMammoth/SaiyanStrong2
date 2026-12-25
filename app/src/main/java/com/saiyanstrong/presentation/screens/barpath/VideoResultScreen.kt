@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -82,6 +82,9 @@ fun VideoResultScreen(
     postPage: (@Composable () -> Unit)?,
     /** Null = a set of the workout or a saved analysis. With it, [onClose] goes one step back. */
     onNewVideo: (() -> Unit)?,
+    /** Opens the exercise list. */
+    onChangeLift: () -> Unit,
+    onDismissLiftNotice: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
@@ -107,10 +110,15 @@ fun VideoResultScreen(
     val video: @Composable (Modifier) -> Unit = { modifier ->
         if (onNewVideo != null) Column(modifier) {
             // Above the video, or it would cover the numbers on it.
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextHigh) }
-                Spacer(Modifier.weight(1f))
-                NewVideoButton(onNewVideo, enabled = !isSaving)
+                SmallButton(
+                    uiState.liftName ?: "…", onChangeLift, Modifier.weight(1f), enabled = !isSaving && !uiState.isChangingLift, seed = "exercise"
+                )
+                NewVideoButton(onNewVideo, enabled = !isSaving && !uiState.isChangingLift)
             }
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxWidth().weight(1f))
         } else Box(modifier) {
@@ -121,12 +129,14 @@ fun VideoResultScreen(
         }
     }
     val controls: @Composable () -> Unit = {
+        if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
+        else uiState.liftNotice?.let { LiftNoticeLine(it, onDismissLiftNotice) }
         if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
-        uiState.romWarning?.let { RomWarningLine(it, onFixPlateSize) }
+        uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let { RomWarningLine(it, onFixPlateSize) }
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             PlaybackRow(playback, reps, frameMs)
             ResultActionRow(
-                canPost = canShare, canSave = canSave, isSaving = isSaving,
+                canPost = canShare, canSave = canSave, isSaving = isSaving, isBusy = uiState.isChangingLift,
                 onDetails = { showDetails = true }, onPost = onPost, onSave = onSave,
                 onCompare = onDuo, onMore = { showMore = true }
             )
