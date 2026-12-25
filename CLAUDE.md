@@ -143,13 +143,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.134.0)
+## What's next (as of 2026-12-25, v0.135.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone tests: v0.134.0 is new, v0.132.0 works, v0.133.0 isn't fully tested, v0.129.0 to v0.131.0 aren't confirmed (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. Orest's phone tests: v0.135.0 and v0.134.0 are new, v0.132.0 works, v0.133.0 isn't fully tested, v0.129.0 to v0.131.0 aren't confirmed (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
@@ -166,6 +166,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- v0.135.0: exercise page, About: the drawing with the name instead of photos; Day and Night, big text, long names, a narrow phone; instructions still there; video thumbnails on set rows still show.
 - v0.134.0: Google sign-in and backup with the APK from GitHub. The bell on time, music quieter and back again, also locked. GO! over the screen together with the bell, keyboard and typed
   numbers stay; still with "Moving panels" off; not on the video screens. New video and Back step by step for a video from Home or an exercise page; a set's video as before.
 - Chart button and workout menu (v0.133.0, G5): not fully tested yet. The drawing next to two buttons on his phone; back from the exercise page to the same place; name and note after closing the app; start 20 minutes back, finish,
