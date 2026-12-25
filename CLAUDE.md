@@ -150,15 +150,15 @@ Read this when asked "what's next" or "what should we improve". Keep it current:
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.137.0 (checklist in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. Horsepower for sets with a video: the plan is in `docs/plan_now.md` and waits for Orest's OK.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. `docs/manga_ui_spec.md`, prompt 7 (finished workout, PR, history, exercises), plan first.
 
-Phone test of 2026-12-25: everything Orest tried up to v0.136.0 seems to work. Still open: the 5-minute rest with the screen off and the old video checks
+Phone test of 2026-12-25: v0.137.0 (templates and programs) is good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) and 6 (v0.137.0, templates and programs) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; what he tried of them works (2026-12-25), except that the 5-minute rest with the screen off is not confirmed. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) and 6 (v0.137.0, templates and programs; phone check good) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; what he tried of them works (2026-12-25), except that the 5-minute rest with the screen off is not confirmed. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -170,7 +170,6 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Templates and programs (v0.137.0): old programs and templates intact; 1 × 1 and 7 × 52 at 150%; ticks and dashes of this run only; two quick taps make one program; typed text survives turning the phone and another app.
 - Rest with the phone locked (v0.131.0, G2): a 5-minute rest with the screen off ends on time, with sound and vibration.
 - New video (v0.134.0): "New video" and Back step by step for a video from Home or an exercise page; a set's video as before.
 - If Samsung ever stops the rest with the phone locked: battery use "Unrestricted".
