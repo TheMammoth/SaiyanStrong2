@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LastSessionPreview(
+    val id: Long,
     val exerciseNames: List<String>,
     /** The drawing for its first exercise. */
     val pose: HeroPose
@@ -59,7 +60,7 @@ class WorkoutLandingViewModel @Inject constructor(
         .map { sessions ->
             sessions.firstOrNull()?.let { session ->
                 val exercises = session.exerciseLogs.sortedBy { it.orderIndex }.map { it.exercise }
-                LastSessionPreview(exercises.map { it.name }, pose = exercises.firstOrNull()?.let(::poseFor) ?: HeroPose.PLATE)
+                LastSessionPreview(session.id, exercises.map { it.name }, pose = exercises.firstOrNull()?.let(::poseFor) ?: HeroPose.PLATE)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

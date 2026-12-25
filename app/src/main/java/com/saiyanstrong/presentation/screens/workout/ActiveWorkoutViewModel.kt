@@ -7,6 +7,7 @@ import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
+import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise
@@ -161,23 +162,37 @@ class ActiveWorkoutViewModel @Inject constructor(
         draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { rest.start(RunningRest(it.exerciseId, it.endsMs, it.setMs)) }
     }
 
-    /** The exercises of the template, the program's day or the last workout. */
+    /** The exercises of the workout to repeat, the template or the program's day. */
     private suspend fun preload() {
+        val sessionId = idArgument("repeatSessionId")
         val templateId = _start.value.templateId
-        val planned = when {
-            savedStateHandle.get<Boolean>("repeatLast") == true ->
-                sessionRepository.getAllSessions().first().firstOrNull()?.exerciseLogs?.sortedBy { it.orderIndex }
-                    ?.map { TemplateExercise(it.exercise.id, supersetGroup = it.supersetGroup) }.orEmpty()
-            templateId != null -> progressLoadsUseCase.plannedExercises(templateId, _start.value.programDayId)
-            else -> return
+        when {
+            sessionId != null -> repeat(sessionId)
+            templateId != null -> plan(progressLoadsUseCase.plannedExercises(templateId, _start.value.programDayId))
         }
+        _uiState.update { it.copy(exerciseLogs = workoutSupersets.clean(it.exerciseLogs)) }
+    }
+
+    /** All sets of a finished workout. It's a new workout: it doesn't belong to the old one's template or program. */
+    private suspend fun repeat(sessionId: Long) {
+        val session = sessionRepository.getSessionById(sessionId).first() ?: return
+        val exercises = exerciseRepository.getAllExercises().first().associateBy { it.id }
+        session.exerciseLogs.sortedBy { it.orderIndex }.forEach { log ->
+            val exercise = exercises[log.exercise.id] ?: return@forEach
+            addExercise(
+                exercise, sameRows(log.sets, exercise.weightStepKg), supersetGroup = log.supersetGroup,
+                repeatOf = RepeatOf(session.dateMs, log.sets.size).takeIf { log.sets.isNotEmpty() }
+            )
+        }
+    }
+
+    private suspend fun plan(planned: List<TemplateExercise>) {
         val exercises = exerciseRepository.getAllExercises().first().associateBy { it.id }
         planned.forEach { item ->
             val exercise = exercises[item.exerciseId] ?: return@forEach
             val maxKg = if (item.sets.isEmpty()) null else getExerciseMaxUseCase.execute(exercise.id).first().kg
             addExercise(exercise, planRows(item.sets, maxKg, exercise.weightStepKg), item.note, item.supersetGroup)
         }
-        _uiState.update { it.copy(exerciseLogs = workoutSupersets.clean(it.exerciseLogs)) }
     }
 
     /** Writes every change to the file, typed numbers half a second after the last key. */
@@ -193,11 +208,11 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     private suspend fun addExercise(
-        exercise: Exercise, planned: List<OpenRow> = emptyList(), note: String? = null, supersetGroup: Int? = null
+        exercise: Exercise, planned: List<OpenRow> = emptyList(), note: String? = null, supersetGroup: Int? = null, repeatOf: RepeatOf? = null
     ) {
         // First, so the new rows can start from last time's numbers.
         val previousSets = getLastSessionSetsUseCase.execute(exercise.id)
-        _uiState.update { it.withAdded(exercise, planned, note, supersetGroup, previousSets) }
+        _uiState.update { it.withAdded(exercise, planned, note, supersetGroup, previousSets, repeatOf) }
     }
 
     override fun onAddExerciseClicked() = _uiState.update { it.copy(isExercisePickerVisible = true) }
@@ -249,6 +264,11 @@ class ActiveWorkoutViewModel @Inject constructor(
         state.withRows(exerciseId) { it + OpenRow(state.nextRowKey(exerciseId)) }.workingOn(exerciseId)
     }
 
+    override fun onSameAsLastTime(exerciseId: Int) {
+        onUndoGone()
+        _uiState.update { it.withLastTime(exerciseId).workingOn(exerciseId) }
+    }
+
     /** The style a new set gets: the one picked by hand for the set or in this workout, else by rep count. */
     private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int, picked: PickedStyle? = null): Long? = when {
         picked != null -> picked.id
@@ -296,6 +316,11 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     override fun onRowType(exerciseId: Int, rowKey: String, type: SetType) =
         _uiState.update { state -> state.withRow(exerciseId, rowKey) { it.copy(setType = type) } }
+
+    /** As with [onSetStyle], the lift's next sets in this workout get it too. */
+    override fun onRowStyle(exerciseId: Int, rowKey: String, styleId: Long?) = _uiState.update { state ->
+        state.withRow(exerciseId, rowKey) { it.copy(style = PickedStyle(styleId)) }.copy(pickedStyles = state.pickedStyles + (exerciseId to styleId))
+    }
 
     /** Per-exercise rest override, else the user's global default. */
     private fun restSecondsFor(exerciseId: Int): Int = _uiState.value.logOf(exerciseId)?.exercise?.restTimerSec ?: _defaultRestSeconds.value
@@ -395,7 +420,12 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     override fun onUndo() {
-        (_uiState.value.undo as? RemovedRow)?.let { rowInputs[RowId(it.exerciseId, it.row.key)] = it.input }
+        when (val undo = _uiState.value.undo) {
+            is RemovedRow -> rowInputs[RowId(undo.exerciseId, undo.row.key)] = undo.input
+            // Their keys are free again, so a new row must not find what was typed in them.
+            is FilledRows -> undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
+            is DeletedSet, null -> Unit
+        }
         _uiState.update { it.withUndone() }
     }
 
@@ -404,7 +434,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         val analysisId = when (val undo = _uiState.value.undo) {
             is DeletedSet -> undo.set.analysisId
             is RemovedRow -> undo.row.analysisId
-            null -> null
+            is FilledRows, null -> null
         }
         _uiState.update { it.copy(undo = null) }
         analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }

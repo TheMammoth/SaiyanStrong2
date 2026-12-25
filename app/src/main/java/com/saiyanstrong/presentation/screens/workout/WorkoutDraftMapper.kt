@@ -28,7 +28,7 @@ internal fun ActiveWorkoutUiState.toDraft(start: WorkoutStart, typed: Map<RowId,
         val id = log.exercise.id
         DraftExercise(
             exerciseId = id, sets = log.sets, supersetGroup = log.supersetGroup, rows = rowsOf(id),
-            targets = targets[id], templateNote = templateNotes[id],
+            targets = targets[id], templateNote = templateNotes[id], repeatOf = repeats[id],
             typed = typed.filterKeys { it.exerciseId == id }.mapKeys { it.key.key }
         )
     },
@@ -47,6 +47,7 @@ internal fun ActiveWorkoutUiState.withDraft(
     openRows = draft.exercises.associate { it.exerciseId to it.currentRows },
     targets = draft.valuesOf { it.targets },
     templateNotes = draft.valuesOf { it.templateNote },
+    repeats = draft.valuesOf { it.repeatOf },
     pickedStyles = draft.pickedStyles
 )
 

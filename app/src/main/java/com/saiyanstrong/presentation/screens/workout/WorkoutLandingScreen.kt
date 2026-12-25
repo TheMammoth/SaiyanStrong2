@@ -70,7 +70,8 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 fun WorkoutLandingScreen(
     onStartEmpty: () -> Unit,
     onStartTemplate: (Long) -> Unit,
-    onRepeatLast: () -> Unit,
+    /** Starts a new workout with all sets of a finished one. */
+    onRepeat: (sessionId: Long) -> Unit,
     /** null = a new template. */
     onEditTemplate: (Long?) -> Unit,
     onOpenPrograms: () -> Unit = {},
@@ -92,7 +93,7 @@ fun WorkoutLandingScreen(
     }
     WorkoutLandingContent(
         templates, poses, lastSession, activeProgram, pendingPushedTemplates, isAcceptingTemplateId, snackbarHostState,
-        onStartEmpty, onStartTemplate, onRepeatLast, onEditTemplate, onOpenPrograms,
+        onStartEmpty, onStartTemplate, onRepeat, onEditTemplate, onOpenPrograms,
         onDeleteTemplate = viewModel::onDeleteTemplate, onAcceptPushedTemplate = viewModel::onAcceptPushedTemplate,
         programCard = programCard, runningCard = runningCard
     )
@@ -110,7 +111,8 @@ private fun WorkoutLandingContent(
     snackbarHostState: SnackbarHostState,
     onStartEmpty: () -> Unit,
     onStartTemplate: (Long) -> Unit,
-    onRepeatLast: () -> Unit,
+    /** Starts a new workout with all sets of a finished one. */
+    onRepeat: (sessionId: Long) -> Unit,
     onEditTemplate: (Long?) -> Unit,
     onOpenPrograms: () -> Unit,
     onDeleteTemplate: (Long) -> Unit,
@@ -149,7 +151,7 @@ private fun WorkoutLandingContent(
             lastSession?.let { last ->
                 item {
                     LiftRow(
-                        "repeat last", "Repeat last workout", last.exerciseNames.joinToString(", "), onRepeatLast, Modifier.panelEnter(1),
+                        "repeat last", "Repeat last workout", last.exerciseNames.joinToString(", "), { onRepeat(last.id) }, Modifier.panelEnter(1),
                         arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight
                     ) { DarkDrawing(last.pose, it) }
                 }
@@ -287,9 +289,9 @@ private fun WorkoutLandingPreview() = SaiyanTheme {
             template(3, "Pull day", 4 to "Barbell row")
         ),
         poses = mapOf(1 to HeroPose.SQUAT, 2 to HeroPose.DEADLIFT, 3 to HeroPose.BENCH, 5 to HeroPose.OVERHEAD_PRESS),
-        lastSession = LastSessionPreview(listOf("Bench press", "Row", "Dips", "Curl"), HeroPose.BENCH),
+        lastSession = LastSessionPreview(1, listOf("Bench press", "Row", "Dips", "Curl"), HeroPose.BENCH),
         activeProgram = emptyList(), pendingPushedTemplates = emptyList(), isAcceptingTemplateId = null, snackbarHostState = SnackbarHostState(),
-        onStartEmpty = {}, onStartTemplate = {}, onRepeatLast = {}, onEditTemplate = {}, onOpenPrograms = {},
+        onStartEmpty = {}, onStartTemplate = {}, onRepeat = {}, onEditTemplate = {}, onOpenPrograms = {},
         onDeleteTemplate = {}, onAcceptPushedTemplate = {}, programCard = {}, runningCard = null
     )
 }

@@ -15,6 +15,8 @@ interface WorkoutActions {
     /** A kg or reps cell of the exercise has the cursor. */
     fun onTyping(exerciseId: Int) {}
     fun onAddSetClicked(exerciseId: Int) {}
+    /** One row for every set of last time. */
+    fun onSameAsLastTime(exerciseId: Int) {}
     /** [rowKey] = the row it was ticked in. */
     fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
     /** The set is an open row again. [setMs] = its time, [weightKg] and [reps] = what its cells show. */
@@ -25,6 +27,7 @@ interface WorkoutActions {
     fun onDeleteSet(exerciseId: Int, setIndex: Int) {}
     fun onRemoveRow(exerciseId: Int, rowKey: String) {}
     fun onRowType(exerciseId: Int, rowKey: String, type: SetType) {}
+    fun onRowStyle(exerciseId: Int, rowKey: String, styleId: Long?) {}
     fun onUndo() {}
     /** The Undo bar went away by itself. */
     fun onUndoGone() {}

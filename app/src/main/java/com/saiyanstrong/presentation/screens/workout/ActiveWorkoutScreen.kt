@@ -306,9 +306,10 @@ private fun BlankPage(onAddExercise: () -> Unit) {
 private fun ActiveWorkoutUiState.undoText(undo: Undoable): String = when (undo) {
     is DeletedSet -> "Set ${undo.index + 1} deleted"
     is RemovedRow -> "Set ${logOf(undo.exerciseId)?.sets.orEmpty().size + undo.index + 1} removed"
+    is FilledRows -> "${undo.setCount} sets filled in"
 }
 
-/** For a few seconds after a swipe. When it goes away by itself, the set is gone for good. */
+/** For a few seconds after a swipe or "Same as last time". When it goes away by itself, a swiped set is gone for good. */
 @Composable
 private fun UndoBar(undo: Undoable, text: String, actions: WorkoutActions, modifier: Modifier) {
     val accessibility = LocalAccessibilityManager.current

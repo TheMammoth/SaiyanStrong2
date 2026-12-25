@@ -1,6 +1,7 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
 import androidx.activity.compose.BackHandler
+import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.layout.width
@@ -86,6 +87,8 @@ fun SessionCompleteScreen(
     /** With the stage this workout reached, if its page has to be shown. */
     onDone: (newStage: StageStep?) -> Unit,
     onDeleted: () -> Unit,
+    /** Starts a new workout with all sets of this one. */
+    onRepeat: (sessionId: Long) -> Unit = {},
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
     onCompareAnalysis: (analysisId: Long) -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
@@ -127,6 +130,7 @@ fun SessionCompleteScreen(
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
         onDone = viewModel::onDone,
+        onRepeat = uiState.session?.takeIf { !viewModel.isJustFinished && it.exerciseLogs.isNotEmpty() }?.let { { onRepeat(it.id) } },
         onDeleteSession = viewModel::onDeleteSession,
         onSaveAsTemplate = viewModel::onSaveAsTemplate,
         onEditSet = viewModel::onEditSet,
@@ -156,6 +160,8 @@ internal fun SessionCompleteContent(
     isTemplateSaved: Boolean = false,
     onTitleChange: (String) -> Unit,
     onDone: () -> Unit,
+    /** The red button of a workout opened from the history; null = it was just finished, and Done is the red one. */
+    onRepeat: (() -> Unit)? = null,
     onDeleteSession: () -> Unit,
     onSaveAsTemplate: () -> Unit = {},
     onEditSet: (Long, Double, Int, Boolean) -> Unit = { _, _, _, _ -> },
@@ -193,6 +199,15 @@ internal fun SessionCompleteContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (onRepeat != null) {
+                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                MangaButton("Do it again", onRepeat, Modifier.fillMaxWidth())
+                Text(
+                    "Opens a new workout with the same exercises and all sets filled in.",
+                    style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp)
+                )
+            }
 
             Spacer(Modifier.height(SaiyanSpacing.Section))
 
@@ -322,7 +337,8 @@ internal fun SessionCompleteContent(
                 Spacer(Modifier.width(6.dp))
                 Text("Delete", style = SaiyanType.Body, color = Danger)
             }
-            SaiyanButton(onClick = onDone, modifier = Modifier.weight(1f)) {
+            if (onRepeat != null) SecondaryButton("Done", onDone, Modifier.weight(1f))
+            else SaiyanButton(onClick = onDone, modifier = Modifier.weight(1f)) {
                 Text("Done", style = SaiyanType.Heading)
             }
         }

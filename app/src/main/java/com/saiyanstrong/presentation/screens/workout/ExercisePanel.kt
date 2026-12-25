@@ -5,13 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -26,12 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
+import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.weightStepKg
@@ -47,6 +49,7 @@ import com.saiyanstrong.presentation.components.LiftRow
 import com.saiyanstrong.presentation.components.MangaIconButton
 import com.saiyanstrong.presentation.components.MangaMenu
 import com.saiyanstrong.presentation.components.MenuEntry
+import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.SoundWordFlash
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.isBigText
@@ -67,6 +70,10 @@ internal data class ExerciseView(
     /** The user's own note. */
     val note: String? = null,
     val styles: List<LiftStyle> = emptyList(),
+    /** Picked by hand for the exercise in this workout. */
+    val pickedStyle: PickedStyle? = null,
+    /** Its rows are the sets of an earlier workout. */
+    val repeatOf: RepeatOf? = null,
     val restSeconds: Int = REST_DURATION_SECONDS,
     /** False in a superset for all but its last exercise: the rest comes after the round. */
     val hasRestLines: Boolean = true,
@@ -74,6 +81,12 @@ internal data class ExerciseView(
     val isResting: Boolean = false
 ) {
     val id: Int get() = log.exercise.id
+
+    /** "Same as 18 Dec, 8 sets", else last time's sets. */
+    val lastLine: String? get() = repeatOf?.let(::repeatLine) ?: lastTimeLine(previousSets)
+
+    /** An exercise without a plan can start with all sets of last time. */
+    val canFill: Boolean get() = log.sets.isEmpty() && target == null && repeatOf == null && previousSets.size > 1
 }
 
 internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int): ExerciseView {
@@ -83,6 +96,7 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
         log = log, options = workoutSupersets.optionsAt(exerciseLogs, exerciseLogs.indexOf(log)),
         previousSets = previousPerformance[id].orEmpty(), rows = rowsOf(id),
         target = targets[id]?.targetLine(), templateNote = templateNotes[id], note = exerciseNotes[id], styles = styles,
+        pickedStyle = if (id in pickedStyles) PickedStyle(pickedStyles[id]) else null, repeatOf = repeats[id],
         restSeconds = log.exercise.restTimerSec ?: defaultRestSeconds,
         hasRestLines = id == round.last(), isResting = rest != null && rest.exerciseId in round
     )
@@ -92,7 +106,7 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
 @Composable
 internal fun ClosedExercise(exercise: ExerciseView, onOpen: () -> Unit, modifier: Modifier = Modifier) = LiftRow(
     seed = "exercise ${exercise.id}", title = exercise.log.exercise.name,
-    detail = closedLine(exercise.log.sets.size, exercise.rows.size, exercise.target, lastTimeLine(exercise.previousSets)),
+    detail = closedLine(exercise.log.sets.size, exercise.rows.size, exercise.target, exercise.lastLine),
     onClick = onOpen, modifier = modifier, arrow = Icons.Default.KeyboardArrowDown, onClickLabel = "Open"
 ) { DarkDrawing(poseFor(exercise.log.exercise), it) }
 
@@ -124,16 +138,34 @@ internal fun ExercisePanel(
         ) {
             FitText(lift.name, SaiyanType.Title, colors.ink, maxLines = 4)
             exercise.target?.let { Text("Target $it", style = SaiyanType.Small, color = colors.ink) }
-            lastTimeLine(exercise.previousSets)?.let {
+            exercise.lastLine?.let {
                 Text(it, style = SaiyanType.Small, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Notes(exercise, onEdit = { showNoteDialog = true })
-            if (exercise.log.sets.isNotEmpty() || exercise.rows.isNotEmpty()) ColumnTitles()
             Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis)
-            AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, Modifier.fillMaxWidth())
+            AddSets(exercise, actions)
+        }
+    }
+}
+
+@Composable
+private fun AddSets(exercise: ExerciseView, actions: WorkoutActions) {
+    val add = @Composable { modifier: Modifier -> AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, modifier) }
+    val same = @Composable { modifier: Modifier ->
+        SmallButton("Same as last time (${exercise.previousSets.size} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
+    }
+    when {
+        !exercise.canFill -> add(Modifier.fillMaxWidth())
+        isBigText() -> {
+            add(Modifier.fillMaxWidth())
+            same(Modifier.fillMaxWidth())
+        }
+        else -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            add(Modifier.weight(1f).fillMaxHeight())
+            same(Modifier.weight(1.3f).fillMaxHeight())
         }
     }
 }
@@ -151,17 +183,6 @@ private fun Notes(exercise: ExerciseView, onEdit: () -> Unit) {
     }
 }
 
-/** One small line above the sets, with the same widths as the rows. */
-@Composable
-private fun ColumnTitles() = Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-    val muted = LocalManga.current.muted
-    FitText("Set", SaiyanType.Small, muted, Modifier.width(SetNumberWidth), centered = true)
-    if (!isBigText()) FitText("Previous", SaiyanType.Small, muted, Modifier.weight(PREVIOUS_WEIGHT))
-    Text("kg", style = SaiyanType.Small, color = muted, textAlign = TextAlign.Center, modifier = Modifier.weight(KG_WEIGHT))
-    Text("Reps", style = SaiyanType.Small, color = muted, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(REPS_WEIGHT))
-    Spacer(Modifier.width(TickWidth))
-}
-
 /** All rows, with the rest between those that aren't ticked. */
 @Composable
 private fun Sets(
@@ -175,13 +196,20 @@ private fun Sets(
     var justLoggedIndex by remember { mutableStateOf<Int?>(null) }
     /** The set whose rest is being changed: its place in the list. */
     var restOfPlace by remember { mutableStateOf<Int?>(null) }
+    val previousSets = remember(sets, exercise.rows, exercise.previousSets) {
+        matchPrevious(sets.map { it.setType } + exercise.rows.map { it.setType }, exercise.previousSets)
+    }
+    /** The row the user tapped to see its chips; the last ticked set and the next one always show them. */
+    var tappedRow by remember { mutableStateOf<Any?>(null) }
+    fun chipsOf(row: Any, always: Boolean) =
+        if (always) RowChips(isOpen = true, onTap = null) else RowChips(tappedRow == row) { tappedRow = if (tappedRow == row) null else row }
 
     sets.forEachIndexed { index, set ->
         key(set.timestampMs) {
             Box {
                 CompletedSetRow(
                     seed = "exercise $id set ${index + 1}", set = set, setIndex = index,
-                    previousSet = exercise.previousSets.getOrNull(index), stepKg = stepKg,
+                    previousSet = previousSets[index], stepKg = stepKg, rowChips = chipsOf(set.timestampMs, always = index == sets.lastIndex),
                     onEdit = { kg, reps, rpe, isFailure -> actions.onEditSet(id, index, kg, reps, rpe, isFailure) },
                     onUntick = { kg, reps -> actions.onUntickSet(id, set.timestampMs, kg, reps) },
                     onDelete = { actions.onDeleteSet(id, index) }, onTyping = { actions.onTyping(id) },
@@ -191,7 +219,7 @@ private fun Sets(
                 )
                 SoundWordFlash(
                     "ドン", show = justLoggedIndex == index,
-                    big = exercise.previousSets.getOrNull(index)?.let { set.weightKg > it.weightKg } == true,
+                    big = previousSets[index]?.let { set.weightKg > it.weightKg } == true,
                     onDone = { justLoggedIndex = null }, modifier = Modifier.matchParentSize()
                 )
             }
@@ -199,11 +227,11 @@ private fun Sets(
         if (index == sets.lastIndex && exercise.hasRestLines) RestLine(
             set.row?.restSec ?: exercise.restSeconds, isOwn = exercise.isOwnRest(set.row), onClick = { restOfPlace = index },
             running = restSeconds.takeIf { exercise.isResting }
-        ) else if (index < sets.lastIndex || exercise.rows.isNotEmpty()) Spacer(Modifier.height(8.dp))
+        ) else if (index < sets.lastIndex || exercise.rows.isNotEmpty()) Spacer(Modifier.height(6.dp))
     }
     exercise.rows.forEachIndexed { index, row ->
         val place = sets.size + index
-        val previous = exercise.previousSets.getOrNull(place)
+        val previous = previousSets[place]
         key(row.key) {
             PendingSetRow(
                 seed = "exercise $id set ${place + 1}", id = RowId(id, row.key), inputs = inputs, setNumber = place + 1, row = row,
@@ -211,13 +239,14 @@ private fun Sets(
                 // Start from the plan or the set ticked above, else last time's numbers for this set, else the last set.
                 startKg = if (row.isWeightMissing) null else row.weightKg ?: previous?.weightKg ?: sets.lastOrNull()?.weightKg ?: 60.0,
                 startReps = row.target?.repsMin ?: row.reps ?: previous?.reps ?: sets.lastOrNull()?.reps ?: 5,
-                stepKg = stepKg,
+                stepKg = stepKg, rowChips = chipsOf(row.key, always = index == 0),
                 onLogSet = { kg, reps, rpe, isFailure ->
                     justLoggedIndex = sets.size
                     actions.onLogSet(id, row.key, kg, reps, rpe, isFailure)
                 },
                 onSetType = { actions.onRowType(id, row.key, it) }, onRemove = { actions.onRemoveRow(id, row.key) },
-                onTyping = { actions.onTyping(id) },
+                onTyping = { actions.onTyping(id) }, targetLabel = if (exercise.repeatOf == null) row.targetLabel() else null,
+                styles = exercise.styles, pickedStyle = row.style ?: exercise.pickedStyle, onSetStyle = { actions.onRowStyle(id, row.key, it) },
                 analysis = row.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis
             )
             if (index < exercise.rows.lastIndex) {
@@ -293,9 +322,14 @@ internal fun closedLine(setsDone: Int, openRows: Int, target: String?, lastTime:
     else -> target ?: lastTime
 }
 
+private fun shortDate(ms: Long): String = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms))
+
+/** "Same as 18 Dec, 8 sets" */
+internal fun repeatLine(repeatOf: RepeatOf): String =
+    "Same as ${shortDate(repeatOf.dateMs)}, ${repeatOf.setCount} ${if (repeatOf.setCount == 1) "set" else "sets"}"
+
 /** "Last time, 12 Dec: 100 × 5, 100 × 5, 105 × 3" from the previous session's sets, or null. */
 internal fun lastTimeLine(previousSets: List<SetLog>): String? {
     if (previousSets.isEmpty()) return null
-    val date = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(previousSets.first().timestampMs))
-    return "Last time, $date: " + previousSets.joinToString(", ") { "${it.weightKg.fmtKg()} × ${it.reps}" }
+    return "Last time, ${shortDate(previousSets.first().timestampMs)}: " + previousSets.joinToString(", ") { "${it.weightKg.fmtKg()} × ${it.reps}" }
 }

@@ -1,12 +1,16 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.util.TargetWeightCalculator
 import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.util.WeightFormatter
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 internal fun rowKey(number: Int): String = "row $number"
 
@@ -29,7 +33,47 @@ internal fun List<OpenRow>.asPlanned(targets: List<TemplateSet>, stepKg: Double)
 }
 
 /** The kg as a cell shows it, but with all its digits: 101.25 stays 101.25. */
-internal fun Double.kgText(): String = fmtKg().takeIf { it.toNumberOrNull() == this } ?: toString()
+internal fun Double.kgText(): String {
+    val short = fmtKg()
+    val shown = short.toNumberOrNull()
+    return if (shown != null && abs(shown - this) < 0.001) short else "${(this * 1_000).roundToLong() / 1_000.0}"
+}
+
+/**
+ * Last time's set for each set of today, by their [types]: warm-ups go with warm-ups and the other sets with the other sets, both in
+ * order. If last time had no warm-up marked, by number.
+ */
+internal fun matchPrevious(types: List<SetType>, previousSets: List<SetLog>): List<SetLog?> {
+    if (previousSets.none { it.setType == SetType.WARMUP }) return types.indices.map { previousSets.getOrNull(it) }
+    val (warmUps, others) = previousSets.partition { it.setType == SetType.WARMUP }.let { (a, b) -> a.iterator() to b.iterator() }
+    return types.map { type -> (if (type == SetType.WARMUP) warmUps else others).let { if (it.hasNext()) it.next() else null } }
+}
+
+/**
+ * What is set in a row while its chips are hidden: "RPE 8 · Top set"; null = nothing. The letter in front of the row already shows most
+ * set types and "to failure", so they don't get a line of their own.
+ */
+internal fun rowSummary(rpe: Float?, setType: SetType, isFailure: Boolean, styleName: String?, hasVideo: Boolean): String? {
+    val more = listOfNotNull(styleName, "Video".takeIf { hasVideo })
+    val hasLetter = !isFailure && setTypeLetter(setType) != null
+    val type = setType.label.takeIf { setType != SetType.WORK && (rpe != null || more.isNotEmpty() || !hasLetter) }
+    return (listOfNotNull(rpe?.let(::rpeText), type) + more).joinToString(" · ").ifEmpty { null }
+}
+
+internal fun rpeText(rpe: Float): String = "RPE ${rpe.toDouble().fmtKg()}"
+
+/** Shown in place of the set's number; null = the number. */
+internal fun setTypeLetter(type: SetType): String? = when (type) {
+    SetType.WARMUP -> "W"
+    SetType.TOP_SET -> "T"
+    SetType.DROP -> "D"
+    SetType.WORK, SetType.BACKOFF -> null
+}
+
+/** The name of a style that was picked by hand; null = it's the one that goes with [reps], or the lift has no styles. */
+internal fun handPickedStyle(styles: List<LiftStyle>, styleId: Long?, reps: Int): String? =
+    if (styles.isEmpty() || styleId == LiftStyle.forReps(styles, reps)?.id) null
+    else styles.firstOrNull { it.id == styleId }?.name ?: "No style"
 
 private val TemplateSet.repsText: String
     get() = when {

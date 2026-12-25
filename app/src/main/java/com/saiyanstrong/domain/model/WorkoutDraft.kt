@@ -53,7 +53,9 @@ data class DraftExercise(
     /** Row → what the user typed or picked in it. */
     val typed: Map<String, RowInput> = emptyMap(),
     /** Rows not ticked yet, from the top; null = a file of v0.128.0. Read [currentRows]. */
-    val rows: List<OpenRow>? = null
+    val rows: List<OpenRow>? = null,
+    /** Its rows are the sets of an earlier workout; null = they aren't. */
+    val repeatOf: RepeatOf? = null
 ) {
     val currentRows: List<OpenRow>
         get() {
@@ -89,6 +91,10 @@ data class OpenRow(
     /** The plan gives a weight, but what it's a share of isn't known: the kg cell starts empty. */
     val isWeightMissing: Boolean get() = target != null && weightKg == null && target.loadMode != TargetLoad.NONE
 }
+
+/** "Same as 18 Dec, 8 sets" */
+@Serializable
+data class RepeatOf(val dateMs: Long, val setCount: Int)
 
 /** [id] null = "No style". */
 @Serializable

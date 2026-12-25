@@ -167,7 +167,7 @@ fun NavGraph() {
                 WorkoutLandingScreen(
                     onStartEmpty = { workout.start(Screen.ActiveWorkout.createRoute()) },
                     onStartTemplate = { templateId -> workout.start(Screen.ActiveWorkout.createRoute(templateId = templateId)) },
-                    onRepeatLast = { workout.start(Screen.ActiveWorkout.createRoute(repeatLast = true)) },
+                    onRepeat = { sessionId -> workout.start(Screen.ActiveWorkout.createRoute(repeatSessionId = sessionId)) },
                     onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
                     programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
@@ -217,7 +217,7 @@ fun NavGraph() {
                 route = Screen.ActiveWorkout.route,
                 arguments = listOf(
                     navArgument("templateId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("repeatLast") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("repeatSessionId") { type = NavType.LongType; defaultValue = -1L },
                     navArgument("programDayId") { type = NavType.LongType; defaultValue = -1L }
                 )
             ) { entry ->
@@ -287,6 +287,7 @@ fun NavGraph() {
                 )
             ) {
                 SessionCompleteScreen(
+                    onRepeat = { sessionId -> workout.start(Screen.ActiveWorkout.createRoute(repeatSessionId = sessionId)) },
                     onDone = { newStage ->
                         navController.navigate(newStage?.let(Screen.NewStage::createRoute) ?: Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = newStage == null }

@@ -12,16 +12,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
+import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RpeBottomSheet
@@ -42,6 +45,7 @@ internal fun CompletedSetRow(
     setIndex: Int,
     previousSet: SetLog?,
     stepKg: Double,
+    rowChips: RowChips,
     onEdit: (Double, Int, Float?, Boolean) -> Unit,
     /** With the kg and reps in the cells. */
     onUntick: (Double, Int) -> Unit,
@@ -82,7 +86,8 @@ internal fun CompletedSetRow(
     )
     SwipeToDeleteRow(onDelete, modifier) {
         SetRowBox(
-            seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg,
+            seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
+            summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null),
             onKg = { fields.kg = it }, onReps = { fields.reps = it },
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
@@ -122,11 +127,18 @@ internal fun PendingSetRow(
     startKg: Double?,
     startReps: Int,
     stepKg: Double,
+    rowChips: RowChips,
     onLogSet: (Double, Int, Float?, Boolean) -> Unit,
     onSetType: (SetType) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     onTyping: () -> Unit = {},
+    /** What the plan says for this set. */
+    targetLabel: String? = null,
+    styles: List<LiftStyle> = emptyList(),
+    /** Picked by hand for this set or this exercise; null = the style goes with the reps. */
+    pickedStyle: PickedStyle? = null,
+    onSetStyle: (Long?) -> Unit = {},
     analysis: VideoAnalysisSummary? = null,
     onOpenAnalysis: (Long) -> Unit = {}
 ) {
@@ -139,6 +151,9 @@ internal fun PendingSetRow(
     var showRpeSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val tip = remember(previousSet, stepKg) { previousSet?.let { SuggestNextLoadUseCase().execute(it, stepKg) }?.label() }
+    val reps = fields.reps.text.toIntOrNull() ?: startReps
+    val styleId = if (pickedStyle != null) pickedStyle.id else LiftStyle.forReps(styles, reps)?.id
 
     fun save() {
         inputs[id] = RowInput(
@@ -168,14 +183,15 @@ internal fun PendingSetRow(
     }
     SwipeToDeleteRow(onRemove, modifier) {
         SetRowBox(
-            seed, fields, isLogged = false, previousSet = previousSet, stepKg = stepKg,
+            seed, fields, isLogged = false, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
+            summary = rowSummary(rpe, row.setType, isFailure, handPickedStyle(styles, styleId, reps), row.analysisId != null),
             onKg = { val isNew = it.text != fields.kg.text; fields.kg = it; if (isNew) save() },
             onReps = { val isNew = it.text != fields.reps.text; fields.reps = it; if (isNew) save() },
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
                 if (kg != 0) {
-                    val from = fields.kg.text.toNumberOrNull() ?: startKg ?: 0.0
-                    fields.kg = TextFieldValue((from + kg * stepKg).coerceAtLeast(0.0).fmtKg())
+                    val from = fields.kg.text.takeIf { it != autoKg }?.toNumberOrNull() ?: startKg ?: 0.0
+                    fields.kg = TextFieldValue((from + kg * stepKg).coerceAtLeast(0.0).kgText())
                 }
                 if (reps != 0) fields.reps = TextFieldValue("${((fields.reps.text.toIntOrNull() ?: startReps) + reps).coerceAtLeast(1)}")
                 save()
@@ -191,14 +207,18 @@ internal fun PendingSetRow(
         ) {
             RpeChip(rpe, seed) { showRpeSheet = true }
             if (row.setType != SetType.WORK) SetTypeChip(row.setType, seed = "$seed type", onClick = { showMenu = true })
-            row.targetLabel()?.let {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    Text(it, style = SaiyanType.Small, color = LocalManga.current.muted)
-                }
-            }
+            SetStyleChip(styleId, styles, seed = "$seed style", onSelect = onSetStyle)
+            tip?.let { ChipText(it, LocalManga.current.ink) }
+            targetLabel?.let { ChipText(it, LocalManga.current.muted) }
             VideoThumbnail(analysis, onOpenAnalysis)
         }
     }
+}
+
+/** Text between the chips, on the same height. */
+@Composable
+private fun ChipText(text: String, color: Color) = Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+    Text(text, style = SaiyanType.Small, color = color)
 }
 
 @Composable

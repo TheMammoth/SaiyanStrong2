@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
-import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.MangaMenu
 import com.saiyanstrong.presentation.components.MenuEntry
@@ -49,12 +47,11 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.OnInk
 import com.saiyanstrong.presentation.theme.SaiyanType
 
-/** The widths the column titles share with the rows. */
-internal val SetNumberWidth = 34.dp
-internal val TickWidth = 48.dp
-internal const val PREVIOUS_WEIGHT = 1.15f
-internal const val KG_WEIGHT = 1f
-internal const val REPS_WEIGHT = 0.72f
+private val SetNumberWidth = 34.dp
+private val TickWidth = 48.dp
+private const val PREVIOUS_WEIGHT = 1.15f
+private const val KG_WEIGHT = 1f
+private const val REPS_WEIGHT = 0.72f
 
 /** The kg and reps cells of one row. Only the row reads them, so typing redraws nothing else. */
 @Stable
@@ -67,14 +64,17 @@ internal class SetFields(kgText: String, repsText: String) {
     val repsFocus = FocusRequester()
 
     fun set(weightKg: Double, reps: Int) {
-        kg = TextFieldValue(weightKg.fmtKg())
+        kg = TextFieldValue(weightKg.kgText())
         this.reps = TextFieldValue("$reps")
     }
 }
 
+/** Does a row show its chips? [onTap] opens and closes them; null = they always show. */
+internal class RowChips(val isOpen: Boolean, val onTap: (() -> Unit)?)
+
 /**
- * The box both kinds of rows share: number, last time, kg, reps and tick; [chips] under it, with [end] on the right; − and + while
- * a cell has the cursor. With big text last time gets its own line.
+ * The box both kinds of rows share: number, last time, kg, reps and tick. Under it [chips], with [end] on the right, or only [summary]
+ * while they are hidden; − and + while a cell has the cursor. With big text last time gets its own line.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,6 +84,8 @@ internal fun SetRowBox(
     isLogged: Boolean,
     previousSet: SetLog?,
     stepKg: Double,
+    rowChips: RowChips,
+    summary: String?,
     onKg: (TextFieldValue) -> Unit,
     onReps: (TextFieldValue) -> Unit,
     onCopy: (SetLog) -> Unit,
@@ -98,18 +100,26 @@ internal fun SetRowBox(
 ) {
     val page = LocalManga.current
     val isBig = isBigText()
-    val suggestion = remember(previousSet, stepKg) { previousSet?.let { SuggestNextLoadUseCase().execute(it, stepKg) }?.label() }
+    val showsChips = rowChips.isOpen || fields.focused != null
+    // The first tap on last time's numbers opens a small row, the next one copies them.
+    val onPrevious = if (showsChips) previousSet?.let { { onCopy(it) } } else rowChips.onTap
+    val previousLabel = if (showsChips) "Copy" else "Show more"
     fun onCellFocus(cell: String, hasFocus: Boolean) {
         if (hasFocus) fields.focused = cell else if (fields.focused == cell) fields.focused = null
         onFocus(hasFocus)
     }
     Column(
-        Modifier.fillMaxWidth().cutBox(seed, if (isLogged) page.ink else page.panel, page.ink).padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 4.dp)
+        Modifier.fillMaxWidth().cutBox(seed, if (isLogged) page.ink else page.panel, page.ink)
+            .then(
+                if (rowChips.onTap == null) Modifier
+                else Modifier.clickable(null, null, onClickLabel = if (rowChips.isOpen) "Show less" else "Show more", onClick = rowChips.onTap)
+            )
+            .padding(horizontal = 8.dp).padding(top = 7.dp, bottom = if (showsChips) 4.dp else 7.dp)
     ) {
         val content = @Composable {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 number()
-                if (!isBig) PreviousCell(previousSet, suggestion, Modifier.weight(PREVIOUS_WEIGHT), onCopy)
+                if (!isBig) PreviousCell(previousSet, Modifier.weight(PREVIOUS_WEIGHT).tap(previousLabel, onPrevious))
                 SetCell(
                     seed = "$seed kg", value = fields.kg, onValueChange = onKg, hint = "kg",
                     keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next, onImeAction = { fields.repsFocus.requestFocus() },
@@ -122,10 +132,12 @@ internal fun SetRowBox(
                 )
                 Tick("$seed tick", isLogged, onTick)
             }
-            if (isBig) PreviousLine(previousSet, suggestion, onCopy)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isBig && previousSet != null) PreviousLine(previousSet, Modifier.tap(previousLabel, onPrevious))
+            if (showsChips) Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), content = chips)
                 end()
+            } else if (summary != null) {
+                Text(summary, style = SaiyanType.Small, color = LocalManga.current.ink, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
             }
             when (fields.focused) {
                 "kg" -> StepperRow(stepKg.fmtKg()) { onStep(it, 0) }
@@ -152,7 +164,7 @@ private fun Tick(seed: String, isLogged: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The set number. W = warm-up, D = drop set, F = to failure. Tap it for the set menu: set type, failure on or off, delete. */
+/** The set number, or a letter: W = warm-up, T = top set, D = drop set, F = to failure. Tap it for the set menu: set type, failure on or off, delete. */
 @Composable
 internal fun SetNumberCell(
     setNumber: Int,
@@ -165,12 +177,7 @@ internal fun SetNumberCell(
     onToggleFailure: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val label = when {
-        isFailure -> "F"
-        setType == SetType.WARMUP -> "W"
-        setType == SetType.DROP -> "D"
-        else -> "$setNumber"
-    }
+    val label = if (isFailure) "F" else setTypeLetter(setType) ?: "$setNumber"
     Box {
         Box(
             Modifier.width(SetNumberWidth).heightIn(min = 48.dp).clickable(onClickLabel = "Set options", role = Role.Button) { onMenu(true) }
@@ -187,29 +194,25 @@ internal fun SetNumberCell(
 
 private fun SetLog.short() = "${weightKg.fmtKg()} × $reps${if (isFailure) " F" else ""}"
 
-/** Last time's numbers for this set, with a tip for today under them. A tap copies them into the row. */
+/** Last time's numbers for this set, with the RPE under them. */
 @Composable
-private fun PreviousCell(previousSet: SetLog?, suggestion: String?, modifier: Modifier, onCopy: (SetLog) -> Unit) {
-    val colors = LocalManga.current
-    Column(modifier.heightIn(min = 48.dp).copyOnTap(previousSet, onCopy), verticalArrangement = Arrangement.Center) {
-        FitText(previousSet?.short() ?: "—", SaiyanType.Small, colors.muted)
-        suggestion?.let { Text(it, style = SaiyanType.Small, color = colors.ink) }
+private fun PreviousCell(previousSet: SetLog?, modifier: Modifier) {
+    val muted = LocalManga.current.muted
+    Column(modifier.heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
+        FitText(previousSet?.short() ?: "—", SaiyanType.Small, muted)
+        previousSet?.rpe?.let { FitText(rpeText(it), SaiyanType.Small, muted) }
     }
 }
 
 @Composable
-private fun PreviousLine(previousSet: SetLog?, suggestion: String?, onCopy: (SetLog) -> Unit) {
-    if (previousSet == null) return
-    Text(
-        "Last: ${previousSet.short()}" + suggestion?.let { ", ${it.replaceFirstChar(Char::lowercase)}" }.orEmpty(),
-        style = SaiyanType.Small, color = LocalManga.current.ink,
-        modifier = Modifier.fillMaxWidth().copyOnTap(previousSet, onCopy).padding(vertical = 8.dp)
-    )
-}
+private fun PreviousLine(previousSet: SetLog, modifier: Modifier) = Text(
+    "Last: ${previousSet.short()}" + previousSet.rpe?.let { ", ${rpeText(it)}" }.orEmpty(),
+    style = SaiyanType.Small, color = LocalManga.current.ink, modifier = Modifier.fillMaxWidth().then(modifier).padding(vertical = 8.dp)
+)
 
-private fun Modifier.copyOnTap(previousSet: SetLog?, onCopy: (SetLog) -> Unit) =
-    if (previousSet == null) this else clickable(onClickLabel = "Copy", role = Role.Button) { onCopy(previousSet) }
+private fun Modifier.tap(label: String, onClick: (() -> Unit)?) =
+    if (onClick == null) this else clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
 
 @Composable
 internal fun RpeChip(rpe: Float?, rowSeed: String, onClick: () -> Unit) =
-    SetChip(rpe?.let { "RPE ${it.toDouble().fmtKg()}" } ?: "+ RPE", isSet = rpe != null, seed = "$rowSeed RPE", onClick = onClick)
+    SetChip(rpe?.let(::rpeText) ?: "+ RPE", isSet = rpe != null, seed = "$rowSeed RPE", onClick = onClick)

@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.TemplateSet
@@ -22,6 +23,8 @@ data class ActiveWorkoutUiState(
     val openRows: Map<Int, List<OpenRow>> = emptyMap(),
     /** Exercise id → all sets of the template, also the ones already done. */
     val targets: Map<Int, List<TemplateSet>> = emptyMap(),
+    /** Exercise id → the workout its rows come from. */
+    val repeats: Map<Int, RepeatOf> = emptyMap(),
     /** Exercise id → its note in the template. */
     val templateNotes: Map<Int, String> = emptyMap(),
     /** Exercise id → the user's own note, for every exercise that has one. */
@@ -61,5 +64,8 @@ data class DeletedSet(override val exerciseId: Int, val index: Int, val set: Set
 
 /** A row that wasn't ticked, with what was typed in it. */
 data class RemovedRow(override val exerciseId: Int, val index: Int, val row: OpenRow, val input: RowInput?) : Undoable
+
+/** "Same as last time" was tapped: [before] = the rows as they were, [newKeys] = the rows that came with it. */
+data class FilledRows(override val exerciseId: Int, val before: List<OpenRow>, val newKeys: Set<String>, val setCount: Int) : Undoable
 
 internal val workoutSupersets = Supersets<ExerciseLog>({ it.supersetGroup }, { log, group -> log.copy(supersetGroup = group) })

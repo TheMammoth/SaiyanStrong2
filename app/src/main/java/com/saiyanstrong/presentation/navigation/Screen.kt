@@ -8,10 +8,13 @@ sealed class Screen(val route: String) {
     }
     data object Home           : Screen("home")
     data object WorkoutLanding : Screen("workout_landing")
-    data object ActiveWorkout  : Screen("workout?templateId={templateId}&repeatLast={repeatLast}&programDayId={programDayId}") {
-        /** [programDayId] = the program day [templateId] belongs to; -1 = not from a program. */
-        fun createRoute(templateId: Long = -1L, repeatLast: Boolean = false, programDayId: Long = -1L) =
-            "workout?templateId=$templateId&repeatLast=$repeatLast&programDayId=$programDayId"
+    data object ActiveWorkout  : Screen("workout?templateId={templateId}&repeatSessionId={repeatSessionId}&programDayId={programDayId}") {
+        /**
+         * [programDayId] = the program day [templateId] belongs to; -1 = not from a program. [repeatSessionId] = the finished workout
+         * to do again; -1 = none.
+         */
+        fun createRoute(templateId: Long = -1L, repeatSessionId: Long = -1L, programDayId: Long = -1L) =
+            "workout?templateId=$templateId&repeatSessionId=$repeatSessionId&programDayId=$programDayId"
     }
     data object TemplateEditor : Screen("template_editor?templateId={templateId}&programDay={programDay}") {
         /** null = a new template. [programDay] = it's a day of a program. */

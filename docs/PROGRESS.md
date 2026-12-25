@@ -3851,3 +3851,8 @@ _(Claude Code appends here after each completed task)_
   a logged set's kg and reps are saved when the cell loses the cursor; a swipe always deletes the row that was swiped. Known gaps: compile check only, never seen on a screen; new tests (`WorkoutDraftFileTest`,
   `WorkoutDraftRepositoryImplTest`, `UnfinishedWorkoutTest`, `WorkoutDraftMapperTest`, `OpenExercisesTest`, `RowInputsTest`) not run; no PR burst yet (prompt 7).
   versionCode 171, versionName 0.128.0.
+- [x] All sets of last time, and rows that fit (`docs/workout_spec.md` G1, v0.129.0, branch `manga`, no database change). A tap on the red tick makes a set an open row again; a skipped rest has Undo for 10 s; rest lines
+  between the open rows with an own time per set (`RestLineUi`, `WorkoutRest`). Every open row is an `OpenRow` with its own key, also in the draft. "Repeat last workout" and "Do it again" (History) bring all sets, "Same as last
+  time" fills one exercise (`RepeatOf`, `withLastTime`). "Previous" matches warm-ups with warm-ups (`matchPrevious`). Chips only on the next set, the last ticked one and a tapped row, else a short line (`rowSummary`).
+  Fixes: numbers typed in a lower empty row stay when a row above is ticked; 101.25 kg is no longer logged as 101.3. Known gaps: compile check only, never seen on a screen; new tests (`UntickTest`, `WorkoutRestTest`,
+  `RepeatTest`, `OpenRowsTest`) not run; the rest still stops being exact with the phone locked (G2). versionCode 172, versionName 0.129.0.

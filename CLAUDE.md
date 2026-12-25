@@ -96,7 +96,7 @@ user table.
 - **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
   always `SUM(sessions.power_earned)`, never a stored counter. Stages (labels; enum names stay): Sketch 0, Ink 20,000, Tone 50,000,
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
-- **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. It's deleted only after the
+- **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
@@ -140,18 +140,18 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.128.0)
+## What's next (as of 2026-12-25, v0.129.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's gym test of v0.128.0 (the workout, first line of the list below). Ask how it went before building anything.
-2. `docs/workout_spec.md` (accepted), G1 to G7, one prompt per session, plan first. After G3 one real training, then go on.
+1. Orest's phone test of v0.128.0 and v0.129.0 (the workout, first two lines of the list below). Ask how it went before building anything.
+2. `docs/workout_spec.md` (accepted), G2 to G7 (G1 is built), one prompt per session, plan first. After G3 one real training, then go on.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 of `docs/workout_spec.md` (v0.129.0). `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -163,6 +163,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Faster sets (v0.129.0, G1): never seen on a screen. Untick a set (also a top set, and one with a video) and tick it again; Skip, then Undo; rest lines, one set with its own rest, "Start now"; "Do it again" and
+  "Repeat last workout" with supersets and warm-ups; "Same as last time" with Undo; small rows open with a tap; do 8 sets fit; a workout started in v0.128.0 goes on after the update; text at 150%.
 - Workout (v0.128.0): never seen on a screen. A whole workout in the night edition, one-handed; superset; a long name; text at 150%. The running workout comes back after Back, after
   closing the app and after an update, with typed numbers and the rest time; saved once after Finish; "Throw away" asks first. With 4+ exercises the one being done stays in its place when
   others open or close. Typing is as fast as before. Swipe + Undo, − / +, styles, % of top set, filming a set. Exercises list, finished workout and template editor share some parts.

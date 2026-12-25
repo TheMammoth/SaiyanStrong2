@@ -8,6 +8,7 @@ import com.saiyanstrong.domain.model.ExerciseCategory
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.MuscleGroup
 import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
@@ -39,7 +40,9 @@ private val previewState = ActiveWorkoutUiState(
     ) + others.mapIndexed { index, exercise ->
         ExerciseLog(exercise = exercise, sets = emptyList(), orderIndex = index + 1, supersetGroup = if (index < 2) 1 else null)
     },
-    previousPerformance = mapOf(1 to List(3) { SetLog(setNumber = it + 1, weightKg = 200.0, reps = 5, rpe = 7f, timestampMs = START_MS - it) }),
+    previousPerformance = mapOf(1 to List(3) { SetLog(setNumber = it + 1, weightKg = 200.0, reps = 5, rpe = 7f, timestampMs = START_MS - it) }) +
+        (2 to List(3) { SetLog(setNumber = it + 1, weightKg = 90.0, reps = 8, timestampMs = START_MS - it) }),
+    repeats = mapOf(3 to RepeatOf(START_MS, 8)),
     openRows = (2..4).associateWith { listOf(OpenRow("row 0")) } +
         (1 to listOf(OpenRow("row 2", target = target, weightKg = 202.5, maxKg = 235.0), OpenRow("row 3", restSec = 300), OpenRow("row 4"))),
     targets = mapOf(1 to listOf(target, target, target)),
