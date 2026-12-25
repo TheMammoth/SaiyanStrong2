@@ -171,11 +171,15 @@ private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, 
 }
 
 @Composable
-fun MangaIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun MangaIconButton(
+    icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    /** Give one if the description can change. */
+    seed: String = description,
+) {
     val colors = LocalManga.current
     Box(
         modifier.size(TouchSize)
-            .cutBox(description, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, PanelLine)
+            .cutBox(seed, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, PanelLine)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = description, tint = if (enabled) colors.ink else colors.muted) }

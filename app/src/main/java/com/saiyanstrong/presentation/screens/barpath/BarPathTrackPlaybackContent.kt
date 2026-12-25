@@ -2,7 +2,6 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,22 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -49,12 +38,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.components.MangaIconButton
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.VideoColors
 import java.io.File
 
 /**
@@ -114,81 +101,69 @@ fun BarPathTrackPlaybackContent(
 
     var boxSize by remember { mutableStateOf(Size.Zero) }
 
-    Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                TextButton(onClick = { exoPlayer.pause(); onBack() }) {
-                    Text("◀ Trim", color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                }
-            }
-            Text(
-                "Pause near the start, then tap the plate, anywhere on it",
-                color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
-            )
+    val colors = LocalManga.current
+    Column(Modifier.fillMaxSize().background(colors.paper)) {
+        ScreenHeader("Tap the plate", onBack = onBack?.let { { exoPlayer.pause(); it() } }) {
             if (onNewVideo != null) NewVideoButton({ exoPlayer.pause(); onNewVideo() }, Modifier.padding(end = 12.dp))
         }
-
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .onSizeChanged { boxSize = Size(it.width.toFloat(), it.height.toFloat()) }
-                .pointerInput(videoWidthPx, videoHeightPx) {
-                    detectTapGestures { offset ->
-                        val videoPx = screenToVideoPx(
-                            offset.x, offset.y, boxSize.width, boxSize.height, videoWidthPx, videoHeightPx
-                        ) ?: return@detectTapGestures
-                        exoPlayer.pause()
-                        onSegmentTap(videoPx.first, videoPx.second, exoPlayer.currentPosition)
+        VideoStepLayout(
+            top = { Text("Pause near the start, then tap the plate, anywhere on it", style = SaiyanType.Body, color = colors.ink) },
+            picture = { modifier ->
+                Box(
+                    modifier.pictureFrame()
+                        .onSizeChanged { boxSize = Size(it.width.toFloat(), it.height.toFloat()) }
+                        .pointerInput(videoWidthPx, videoHeightPx) {
+                            detectTapGestures { offset ->
+                                val videoPx = screenToVideoPx(
+                                    offset.x, offset.y, boxSize.width, boxSize.height, videoWidthPx, videoHeightPx
+                                ) ?: return@detectTapGestures
+                                exoPlayer.pause()
+                                onSegmentTap(videoPx.first, videoPx.second, exoPlayer.currentPosition)
+                            }
+                        }
+                ) {
+                    AndroidView(
+                        // RESIZE_MODE_FIT = aspect-preserving letterbox, matching screenToVideoPx.
+                        factory = {
+                            PlayerView(it).apply {
+                                player = exoPlayer
+                                useController = false
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (isFindingPlate) Column(
+                        Modifier.align(Alignment.Center).background(colors.paper).padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(color = colors.ink)
+                        Text("Finding the plate…", style = SaiyanType.Body, color = colors.ink)
                     }
+                    else errorMessage?.let { WarningBox(it, "tap message", Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
                 }
-        ) {
-            AndroidView(
-                // RESIZE_MODE_FIT = aspect-preserving letterbox, matching screenToVideoPx.
-                factory = {
-                    PlayerView(it).apply {
-                        player = exoPlayer
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-            if (isFindingPlate) CircularProgressIndicator(color = VideoColors.Gold, modifier = Modifier.align(Alignment.Center))
-            val message = if (isFindingPlate) "Finding the plate…" else errorMessage
-            message?.let {
-                Text(
-                    it, color = if (isFindingPlate) VideoColors.Light else VideoColors.Red, style = SaiyanType.Body,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(12.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+            },
+            middle = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MangaIconButton(
+                        if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "Pause" else "Play",
+                        onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() }, seed = "play"
+                    )
+                    ScrubLine(
+                        fraction = { if (rangeSpan > 0L) (playbackMs - rangeStartMs).toFloat() / rangeSpan else 0f },
+                        onScrub = { fraction ->
+                            if (rangeSpan > 0L) {
+                                exoPlayer.pause()
+                                val target = rangeStartMs + (fraction * rangeSpan).toLong()
+                                exoPlayer.seekTo(target)
+                                playbackMs = target
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
-        }
-
-        // Transport: play/pause + scrub.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
-                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-            }) {
-                Text(if (isPlaying) "❚❚" else "▶", color = NeonGreen, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            }
-            Slider(
-                value = if (rangeSpan > 0L) ((playbackMs - rangeStartMs).toFloat() / rangeSpan).coerceIn(0f, 1f) else 0f,
-                onValueChange = { fraction ->
-                    if (rangeSpan > 0L) {
-                        exoPlayer.pause()
-                        val target = rangeStartMs + (fraction * rangeSpan).toLong()
-                        exoPlayer.seekTo(target)
-                        playbackMs = target
-                    }
-                },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-            )
-        }
+        )
     }
 }
 

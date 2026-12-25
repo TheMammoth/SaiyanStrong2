@@ -126,9 +126,4 @@ internal class BarPathVideoLoader(
         thumbnailJob?.cancel()
         autoTrimJob?.cancel()
     }
-
-    private companion object {
-        /** Shortest trim range (ms). */
-        const val MIN_TRIM_MS = 500L
-    }
 }

@@ -276,6 +276,7 @@ private fun CaptureSteps(
             onRangeChanged = viewModel::onTrimRangeChanged,
             onAuto = viewModel::onAutoTrim,
             onNext = viewModel::onConfirmTrim,
+            onBack = onLeave,
             onNewVideo = newVideo
         )
         return
