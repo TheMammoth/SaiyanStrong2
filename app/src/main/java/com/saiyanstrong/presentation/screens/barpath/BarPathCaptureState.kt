@@ -142,6 +142,8 @@ data class BarPathCaptureUiState(
     val rpe: Float? = null,
     val errorMessage: String? = null,
     val analysis: BarPathAnalysis? = null,
+    /** The rep card while its picture is being made. */
+    val repCard: RepCardData? = null,
     /** Per-rep results for a multi-rep set (empty for a single-rep clip, where [analysis] is used). */
     val repResults: List<RepResult> = emptyList(),
     /** How far the numbers can be trusted (camera shift, rejected frames, inliers in the lift window). */

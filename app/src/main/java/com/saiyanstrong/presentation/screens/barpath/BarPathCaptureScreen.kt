@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.presentation.components.HiddenShareCard
+import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
@@ -66,6 +68,13 @@ fun BarPathCaptureScreen(
     }
     LaunchedEffect(uiState.workoutRepsUpdate) {
         uiState.workoutRepsUpdate?.let { onWorkoutRepsUpdate(it); viewModel.onWorkoutRepsUpdateConsumed() }
+    }
+
+    // Laid out only while its picture is being made.
+    uiState.repCard?.let { card ->
+        val capture = remember(card) { ShareCardCapture() }
+        HiddenShareCard(capture, REP_CARD_WIDTH_PX, REP_CARD_HEIGHT_PX) { RepShareCard(card) }
+        LaunchedEffect(card) { viewModel.onRepCardMade(capture.capture()) }
     }
 
     val film = remember { FilmState() }

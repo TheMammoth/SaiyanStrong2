@@ -210,7 +210,8 @@ class SetResultOverlayTest {
         val withSticking = rep(0, 1000).copy(stickingPoint = VelocityAtHeight(0.3, 34.0, 500))
         val cells = repCardCells(base.copy(metrics = withSticking))
         assertEquals(6, cells.size)
-        assertEquals(Triple("PEAK AT HEIGHT", "20", "cm"), cells[4])
+        assertEquals(Triple("Range of motion", "50", "cm"), cells[2])
+        assertEquals(Triple("Peak at height", "20", "cm"), cells[4])
         assertEquals("34", cells[5].second)
     }
 

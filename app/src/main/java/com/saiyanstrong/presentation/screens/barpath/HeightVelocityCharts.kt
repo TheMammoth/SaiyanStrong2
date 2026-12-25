@@ -140,7 +140,7 @@ private fun Chart(
 }
 
 /** White dot, red star, white square, each with an edge so it stands out on the line. */
-private fun DrawScope.drawChartShape(shape: ChartShape, at: Offset, colors: MangaColors) {
+internal fun DrawScope.drawChartShape(shape: ChartShape, at: Offset, colors: MangaColors) {
     val edge = 2.dp.toPx()
     when (shape) {
         ChartShape.FASTEST -> {

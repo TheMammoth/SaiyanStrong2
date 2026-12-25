@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import android.graphics.Bitmap
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.CoachSummaryRequest
 import com.saiyanstrong.domain.repository.BarPathRepository
@@ -190,10 +191,10 @@ internal class BarPathResultSharing(
         }
     }
 
-    /** Generate the shareable rep card (Canvas drawing on Dispatchers.Default) and open the share
-     * sheet via the existing image-share util (cache PNG + FileProvider + ACTION_SEND). */
+    /** Puts the rep card in the state. The screen lays it out and gives the picture to [onRepCardMade]. */
     fun onShareRep() {
         val state = _uiState.value
+        if (state.repCard != null) return // the picture is being made
         val analysis = state.analysis ?: return
         val frames = state.trackedFrames
         if (frames.isEmpty()) return
@@ -205,8 +206,10 @@ internal class BarPathResultSharing(
             val metrics = analysis.metrics
             val tutSeconds = metrics?.let { (it.concentricEndMs - it.liftOffMs) / 1000.0 }
                 ?: ((frames.last().timestampMs - frames.first().timestampMs) / 1000.0)
-            val bitmap = RepCardGenerator.generateRepCard(
-                RepCardData(
+            // A saved video keeps its own date.
+            val savedMs = session.openedCreatedAtMs.takeIf { state.isReopened && it != Long.MAX_VALUE }
+            _uiState.update {
+                it.copy(repCard = RepCardData(
                     frames = frames,
                     exerciseName = exerciseName,
                     weightKg = weightKg,
@@ -214,7 +217,7 @@ internal class BarPathResultSharing(
                     peakVelocityMps = analysis.peakVelocityMs,
                     romMeters = analysis.rangeOfMotionCm / 100.0,
                     tutSeconds = tutSeconds,
-                    dateMs = System.currentTimeMillis(),
+                    dateMs = savedMs ?: System.currentTimeMillis(),
                     metrics = metrics,
                     confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN,
                     colorBySpeed = state.pathColorBySpeed,
@@ -222,10 +225,15 @@ internal class BarPathResultSharing(
                     meanPowerWatts = analysis.meanPowerWatts.takeIf {
                         state.hasWeight && (weightKg <= 0.0 || isPowerWeight(session.resultsMassKg, weightKg))
                     }
-                )
-            )
-            sessionShareImageSaver.share(bitmap, "saiyanstrong-rep.png")
+                ))
+            }
         }
+    }
+
+    /** null = the picture couldn't be made. */
+    fun onRepCardMade(picture: Bitmap?) {
+        _uiState.update { it.copy(repCard = null) }
+        if (picture != null) scope.launch { sessionShareImageSaver.share(picture, "saiyanstrong-rep.png") }
     }
 
     /** Duo: opens "compare with…" — other saved analyses of this lift, newest first (not this one). */
