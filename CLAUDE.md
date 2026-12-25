@@ -98,7 +98,7 @@ user table.
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
-  the workout goes through `rememberWorkoutStarter`.
+  the workout goes through `rememberWorkoutStarter`. A set is ticked only in `SetTicker` (row, bar, camera).
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
   the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
@@ -142,18 +142,18 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.131.0)
+## What's next (as of 2026-12-25, v0.132.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.131.0 (the rest timer and the bar, first line of the list below; checklist in `docs/phone_test.md`). Ask how it went before building anything.
-2. `docs/workout_spec.md` (accepted), G3, G5, G6, G7 (G1, G2 and G4 are built), one prompt per session, plan first. After G3 one real training, then go on.
+1. Orest's phone test of v0.132.0 (film the next set from the bar, first line of the list below; checklist in `docs/phone_test.md`), then one real training with it. Ask how it went before building anything.
+2. `docs/workout_spec.md` (accepted), G5, G6, G7 (G1 to G4 are built), one prompt per session, plan first. G7 only after G3 works on his phone.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0) and G2 (v0.131.0) of `docs/workout_spec.md`; his phone test of v0.130.0 found no bugs. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0) and G3 (v0.132.0) of `docs/workout_spec.md`; his phone tests of v0.130.0 and v0.131.0 found no bugs (a 5-minute rest with the screen off ended on time). `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -165,8 +165,9 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Rest timer and bar (v0.131.0, G2): never seen on a screen. Phone locked: sound and vibration on time (5 minutes with the screen off, silent, battery saver), also after +30; −30, +30, Skip and "GO!" on the lock
-  screen; swipe the app away during a rest. The bar: tick, Undo, a superset, a missing kg, typed numbers, Open, Finish; the time readable while the light part shrinks; text at 150%. If Samsung stops it: battery use "Unrestricted".
+- Film the next set (v0.132.0, G3): never seen on a screen. The rest starts at STOP, also with the phone locked right after it; the result is on the right set; the set is ticked once; Back before, during and
+  after recording; leave an analysis halfway and film another set: the camera opens, not the old video; a call while it records; the rest line on trim, plate, analysis and result; no gong while recording; a superset.
+- If Samsung ever stops the rest with the phone locked: battery use "Unrestricted".
 - Fixes (v0.126.1): camera and deadlift are confirmed. The black camera was "Sensors off" on Orest's phone (camera error 5), not the app. If it's ever black again: ask for a
   screenshot of the small line (camera id, state, error per try). Not checked: tripod bench still 23/32/32/32 cm, down 1.2/0.6/0.7/1.2 s.
 - The lowering (v0.126.0): the tripod bench is confirmed. Not checked: a squat. Dot always on the bar, also at the rack. "Play this rep" starts at the lowering. Saved video the same. Compare. An old saved bench.

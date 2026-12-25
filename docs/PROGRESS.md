@@ -3866,3 +3866,7 @@ _(Claude Code appends here after each completed task)_
   `WorkoutBar` shows the rest and `barContent` (`NextSet.kt`): next set, next exercise, all done; Undo after a tick in the bar (`TickedSet`); Finish in the bar always asks. `DraftRest` got `totalSec` and `next`. `WorkoutVideoLinks` moved out
   of the view model. Known gaps: compile check only, never seen on a screen; new tests (`RestTimerControllerTest`, `NextSetTest`, additions in `UntickTest`, `WorkoutDraftMapperTest`) not run; Samsung may still stop the app; Play needs a
   form for the service. The film button in the bar comes with G3. versionCode 174, versionName 0.131.0.
+- [x] Film the next set from the bar (`docs/workout_spec.md` G3, v0.132.0, branch `manga`, no database change). Film button in `WorkoutBar` for lifts with `canFilm`; STOP ticks the row through `ActiveWorkoutViewModel.onFilmed`, set and rest
+  count from the tap (`SetTicker`, shared by row, bar and camera; route argument `rowKey`, `BarPathNav.kt`). Back asks while recording and until the result is saved (`backAnswer` in `Filming.kt`); `RestStrip` on the video screens. Fixes: a
+  track left halfway no longer opens for another set; screen stays on and doesn't rotate while recording; no gong while recording; recordings in `cache/bar_path` are deleted after saving, throwing away and at app start (`RecordingCache`).
+  Known gaps: compile check only, never seen on a screen; new tests (`SetTickerTest`, `FilmingTest`) not run; no gallery import for a set that isn't ticked. versionCode 175, versionName 0.132.0.
