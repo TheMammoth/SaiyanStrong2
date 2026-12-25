@@ -20,7 +20,9 @@ data class RecapAnalysis(
     val setType: SetType?,
 )
 
-data class LiftBest(val exerciseName: String, val e1rmKg: Double, /** vs the best before the period; null = first time. */ val changeKg: Double?)
+data class LiftBest(val exercise: Exercise, val e1rmKg: Double, /** vs the best before the period; null = first time. */ val changeKg: Double?) {
+    val exerciseName: String get() = exercise.name
+}
 
 data class FastestRep(val exerciseName: String, /** (weight kg, mean velocity m/s), lightest first. */ val byWeight: List<Pair<Double, Double>>)
 

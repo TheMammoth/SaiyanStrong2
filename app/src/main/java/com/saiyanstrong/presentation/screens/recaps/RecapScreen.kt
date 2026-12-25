@@ -2,14 +2,14 @@ package com.saiyanstrong.presentation.screens.recaps
 
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.components.HiddenShareCard
+import com.saiyanstrong.presentation.components.SHARE_CARD_HEIGHT_PX
+import com.saiyanstrong.presentation.components.SHARE_CARD_WIDTH_PX
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.components.StatTile
 import com.saiyanstrong.presentation.theme.TextHigh
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -49,9 +48,6 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val RECAP_CARD_WIDTH_PX = 1080
-private const val RECAP_CARD_HEIGHT_PX = 1350
-
 @Composable
 fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel()) {
     val recap by viewModel.recap.collectAsStateWithLifecycle()
@@ -59,7 +55,7 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
-    recap?.let { r -> HiddenShareCard(shareCard, RECAP_CARD_WIDTH_PX, RECAP_CARD_HEIGHT_PX) { AlwaysNight { RecapShareCard(r) } } }
+    recap?.let { r -> HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) { RecapShareCard(r) } }
 
     Column(
         Modifier.fillMaxSize().background(MatteBlack)
@@ -149,37 +145,5 @@ private fun LineRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, color = TextHigh, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Text(value, color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** The recap share card: always dark, metric only, no photos — the user's own numbers. */
-@Composable
-private fun RecapShareCard(r: Recap) {
-    Column(Modifier.fillMaxSize().background(MatteBlack).padding(72.dp)) {
-        Text("⚡ SAIYAN STRONG", color = PowerAmber, fontSize = 44.sp, fontWeight = FontWeight.Black)
-        Text(
-            (if (r.period.kind == com.saiyanstrong.domain.model.RecapKind.WEEK) "WEEKLY RECAP" else "MONTHLY RECAP") + " · " + periodLabel(r.period),
-            color = TextHigh, fontSize = 30.sp, modifier = Modifier.padding(top = 12.dp)
-        )
-        Spacer(Modifier.height(56.dp))
-        Text(WeightFormatter.formatVolume(r.volumeKg), color = NeonGreen, fontSize = 110.sp, fontWeight = FontWeight.Black)
-        Text("${r.sessions} sessions · ${r.sets} sets · ${r.prCount} PRs", color = TextHigh, fontSize = 34.sp)
-        Spacer(Modifier.height(48.dp))
-        Column(Modifier.fillMaxWidth().border(3.dp, PowerAmber, RoundedCornerShape(16.dp)).padding(36.dp)) {
-            Text("POWER LEVEL +${"%,d".format(r.power.earned)}", color = PowerAmber, fontSize = 40.sp, fontWeight = FontWeight.Black)
-            Text(powerProgressLabel(r.power), color = TextHigh, fontSize = 30.sp, modifier = Modifier.padding(top = 10.dp))
-            LinearProgressIndicator(
-                progress = { r.power.progress }, color = PowerAmber, trackColor = SaiyanGray,
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(18.dp)
-            )
-        }
-        Spacer(Modifier.height(40.dp))
-        r.liftBests.take(3).forEach { b ->
-            Text("${b.exerciseName}  ${b.e1rmKg.roundToInt()} kg e1RM", color = TextHigh, fontSize = 32.sp, modifier = Modifier.padding(vertical = 4.dp))
-        }
-        r.avgSpeedLoss?.let { Text("Avg speed loss %.0f%%".format(Locale.US, it * 100), color = NeonGreen, fontSize = 32.sp, modifier = Modifier.padding(top = 8.dp)) }
-        r.milestones.take(2).forEach { Text("★ ${it.title}", color = PowerAmber, fontSize = 30.sp, modifier = Modifier.padding(top = 6.dp)) }
-        Spacer(Modifier.weight(1f))
-        Text("Tracked with saiyanstrong", color = TextMuted, fontSize = 26.sp)
     }
 }

@@ -69,7 +69,7 @@ object RecapCalculator {
             val earlier = sessions.filter { it.dateMs < period.startMs }
                 .flatMap { s -> s.exerciseLogs.filter { it.exercise.id == id }.flatMap { it.sets } }
                 .maxOfOrNull { epley(it.weightKg, it.reps) }
-            LiftBest(sets.first().first.name, best, earlier?.let { best - it })
+            LiftBest(sets.first().first, best, earlier?.let { best - it })
         }.sortedByDescending { it.e1rmKg }.take(5)
 
         val periodAnalyses = analyses.filter { it.createdAtMs >= period.startMs && it.createdAtMs < period.endMs }
