@@ -307,6 +307,7 @@ private fun ActiveWorkoutUiState.undoText(undo: Undoable): String = when (undo) 
     is DeletedSet -> "Set ${undo.index + 1} deleted"
     is RemovedRow -> "Set ${logOf(undo.exerciseId)?.sets.orEmpty().size + undo.index + 1} removed"
     is FilledRows -> "${undo.setCount} sets filled in"
+    is AddedWarmups -> if (undo.newKeys.size == 1) "1 warm-up set added" else "${undo.newKeys.size} warm-up sets added"
 }
 
 /** For a few seconds after a swipe or "Same as last time". When it goes away by itself, a swiped set is gone for good. */

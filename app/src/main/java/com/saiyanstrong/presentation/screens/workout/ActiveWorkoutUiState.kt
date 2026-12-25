@@ -68,4 +68,9 @@ data class RemovedRow(override val exerciseId: Int, val index: Int, val row: Ope
 /** "Same as last time" was tapped: [before] = the rows as they were, [newKeys] = the rows that came with it. */
 data class FilledRows(override val exerciseId: Int, val before: List<OpenRow>, val newKeys: Set<String>, val setCount: Int) : Undoable
 
+/** Warm-up sets were added: [before] = the rows as they were, [inputs] = what was typed in those that were replaced. */
+data class AddedWarmups(
+    override val exerciseId: Int, val before: List<OpenRow>, val newKeys: Set<String>, val inputs: Map<String, RowInput>
+) : Undoable
+
 internal val workoutSupersets = Supersets<ExerciseLog>({ it.supersetGroup }, { log, group -> log.copy(supersetGroup = group) })

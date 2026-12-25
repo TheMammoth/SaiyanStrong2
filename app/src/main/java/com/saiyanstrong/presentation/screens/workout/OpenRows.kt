@@ -49,6 +49,21 @@ internal fun matchPrevious(types: List<SetType>, previousSets: List<SetLog>): Li
     return types.map { type -> (if (type == SetType.WARMUP) warmUps else others).let { if (it.hasNext()) it.next() else null } }
 }
 
+/** What a row that isn't ticked shows before anything is typed in it; [kg] null = the cell is empty. */
+internal data class RowStart(val kg: Double?, val reps: Int)
+
+/** From the plan or the set ticked above, else last time's numbers for this set, else the last set. */
+internal fun OpenRow.startFrom(previousSet: SetLog?, lastSet: SetLog?): RowStart = RowStart(
+    kg = if (isWeightMissing) null else weightKg ?: previousSet?.weightKg ?: lastSet?.weightKg ?: 60.0,
+    reps = target?.repsMin ?: reps ?: previousSet?.reps ?: lastSet?.reps ?: 5
+)
+
+/** The same for all [rows] of an exercise, below its ticked [sets]. */
+internal fun rowStarts(sets: List<SetLog>, rows: List<OpenRow>, previousSets: List<SetLog>): List<RowStart> {
+    val previous = matchPrevious(sets.map { it.setType } + rows.map { it.setType }, previousSets).drop(sets.size)
+    return rows.mapIndexed { i, row -> row.startFrom(previous[i], sets.lastOrNull()) }
+}
+
 /**
  * What is set in a row while its chips are hidden: "RPE 8 · Top set"; null = nothing. The letter in front of the row already shows most
  * set types and "to failure", so they don't get a line of their own.

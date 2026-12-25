@@ -85,8 +85,11 @@ internal data class ExerciseView(
     /** "Same as 18 Dec, 8 sets", else last time's sets. */
     val lastLine: String? get() = repeatOf?.let(::repeatLine) ?: lastTimeLine(previousSets)
 
+    /** The sets of last time that "Same as last time" brings: after warm-ups were added only the work sets. */
+    val fillCount: Int get() = if (rows.any { it.isAddedWarmup }) previousSets.count { !it.isWarmup } else previousSets.size
+
     /** An exercise without a plan can start with all sets of last time. */
-    val canFill: Boolean get() = log.sets.isEmpty() && target == null && repeatOf == null && previousSets.size > 1
+    val canFill: Boolean get() = log.sets.isEmpty() && target == null && repeatOf == null && fillCount > 1
 }
 
 internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int): ExerciseView {
@@ -155,7 +158,7 @@ internal fun ExercisePanel(
 private fun AddSets(exercise: ExerciseView, actions: WorkoutActions) {
     val add = @Composable { modifier: Modifier -> AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, modifier) }
     val same = @Composable { modifier: Modifier ->
-        SmallButton("Same as last time (${exercise.previousSets.size} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
+        SmallButton("Same as last time (${exercise.fillCount} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
     }
     when {
         !exercise.canFill -> add(Modifier.fillMaxWidth())
@@ -232,14 +235,11 @@ private fun Sets(
     exercise.rows.forEachIndexed { index, row ->
         val place = sets.size + index
         val previous = previousSets[place]
+        val start = row.startFrom(previous, sets.lastOrNull())
         key(row.key) {
             PendingSetRow(
                 seed = "exercise $id set ${place + 1}", id = RowId(id, row.key), inputs = inputs, setNumber = place + 1, row = row,
-                previousSet = previous,
-                // Start from the plan or the set ticked above, else last time's numbers for this set, else the last set.
-                startKg = if (row.isWeightMissing) null else row.weightKg ?: previous?.weightKg ?: sets.lastOrNull()?.weightKg ?: 60.0,
-                startReps = row.target?.repsMin ?: row.reps ?: previous?.reps ?: sets.lastOrNull()?.reps ?: 5,
-                stepKg = stepKg, rowChips = chipsOf(row.key, always = index == 0),
+                previousSet = previous, startKg = start.kg, startReps = start.reps, stepKg = stepKg, rowChips = chipsOf(row.key, always = index == 0),
                 onLogSet = { kg, reps, rpe, isFailure ->
                     justLoggedIndex = sets.size
                     actions.onLogSet(id, row.key, kg, reps, rpe, isFailure)

@@ -12,6 +12,8 @@ import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.model.WarmupSet
+import com.saiyanstrong.domain.model.WarmupSettings
 import com.saiyanstrong.domain.model.WorkoutDraft
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.repository.BarPathRepository
@@ -70,7 +72,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val barPathRepository: BarPathRepository,
     private val barPathResultStore: BarPathResultStore,
     private val savedStateHandle: SavedStateHandle,
-    userRepository: UserRepository,
+    private val userRepository: UserRepository,
     getWorkContextUseCase: GetWorkContextUseCase,
     liftStyleRepository: LiftStyleRepository
 ) : ViewModel(), WorkoutActions {
@@ -269,6 +271,15 @@ class ActiveWorkoutViewModel @Inject constructor(
         _uiState.update { it.withLastTime(exerciseId).workingOn(exerciseId) }
     }
 
+    override fun onAddWarmups(exerciseId: Int, warmups: List<WarmupSet>, restSec: Int, settings: WarmupSettings?) {
+        onUndoGone()
+        val replaced = _uiState.value.rowsOf(exerciseId).filter { it.isReplaceableWarmup }.map { it.key }
+        val inputs = replaced.mapNotNull { key -> rowInputs[RowId(exerciseId, key)]?.let { key to it } }.toMap()
+        _uiState.update { it.withWarmups(exerciseId, warmups, restSec, inputs).workingOn(exerciseId) }
+        inputs.keys.forEach { rowInputs[RowId(exerciseId, it)] = null }
+        if (settings != null) viewModelScope.launch { userRepository.setWarmupSettings(exerciseId, settings) }
+    }
+
     /** The style a new set gets: the one picked by hand for the set or in this workout, else by rep count. */
     private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int, picked: PickedStyle? = null): Long? = when {
         picked != null -> picked.id
@@ -424,6 +435,10 @@ class ActiveWorkoutViewModel @Inject constructor(
             is RemovedRow -> rowInputs[RowId(undo.exerciseId, undo.row.key)] = undo.input
             // Their keys are free again, so a new row must not find what was typed in them.
             is FilledRows -> undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
+            is AddedWarmups -> {
+                undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
+                undo.inputs.forEach { (key, input) -> rowInputs[RowId(undo.exerciseId, key)] = input }
+            }
             is DeletedSet, null -> Unit
         }
         _uiState.update { it.withUndone() }
@@ -434,7 +449,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         val analysisId = when (val undo = _uiState.value.undo) {
             is DeletedSet -> undo.set.analysisId
             is RemovedRow -> undo.row.analysisId
-            is FilledRows, null -> null
+            is FilledRows, is AddedWarmups, null -> null
         }
         _uiState.update { it.copy(undo = null) }
         analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }

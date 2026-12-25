@@ -3,6 +3,8 @@ package com.saiyanstrong.presentation.screens.workout
 import androidx.compose.runtime.Stable
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.WarmupSet
+import com.saiyanstrong.domain.model.WarmupSettings
 
 /** What can be done in a running workout. The view model does it; a preview uses [NoActions]. */
 @Stable
@@ -17,6 +19,8 @@ interface WorkoutActions {
     fun onAddSetClicked(exerciseId: Int) {}
     /** One row for every set of last time. */
     fun onSameAsLastTime(exerciseId: Int) {}
+    /** Puts [warmups] above the work sets, in the place of those not ticked yet. [settings] = save them for the next time; null = don't. */
+    fun onAddWarmups(exerciseId: Int, warmups: List<WarmupSet>, restSec: Int, settings: WarmupSettings?) {}
     /** [rowKey] = the row it was ticked in. */
     fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
     /** The set is an open row again. [setMs] = its time, [weightKg] and [reps] = what its cells show. */
