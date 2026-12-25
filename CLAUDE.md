@@ -42,7 +42,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 ## Working with Orest
 
 - Plan first and wait for his OK, then build. One prompt or slice at a time.
-- **Every plan and every phone checklist goes into `docs/plan_now.md` first** (replace the old content, choices for him at the end), then show it in the chat. Never commit that file.
+- **Every plan goes into `docs/plan_now.md` first** (choices for him at the end), **every phone checklist into `docs/phone_test.md`**. Replace the old content, but keep what he hasn't tested yet. Then show it in the chat. Never commit these two files.
 - **Don't run tests or the regression video unless he asks** — it costs too many tokens. He tests every
   change on his phone. Still write unit tests for pure logic (`domain/util`), just don't run them.
 - After a task: compile check only, commit, push, then give him a short checklist of what to test on the phone.
@@ -78,7 +78,7 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
 - `presentation/` — `theme/`, `components/` (`SaiyanKit.kt` and shared UI), `navigation/` (`NavGraph`,
   `Screen.kt`, `SaiyanBottomBar`), `screens/<feature>/` (home, workout, session_complete, history, exercises,
   week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
-- `util/` — formatters, updater, share saver, sounds, notifications. `util/barpath/` = video analysis
+- `util/` — formatters, updater, share saver, sounds, notifications. `util/rest/` = rest timer (`RestTimerController`, `RestService`, `RestNotifications`, `RestAlert`). `util/barpath/` = video analysis
   (`PlateFinder`, `PlateEdges`, `PlateFrame`, `PlateEdgeTracker`, `EdgeFollower`, `PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, decoder) and recording (`BarPathVideoRecorder`, `CameraStarter`).
 - `assets/` — `exercise_mechanics.json`, `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
 
@@ -99,6 +99,8 @@ user table.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`.
+- **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
+  the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
@@ -140,18 +142,18 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.130.0)
+## What's next (as of 2026-12-25, v0.131.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.128.0, v0.129.0 and v0.130.0 (the workout, first three lines of the list below). Ask how it went before building anything.
-2. `docs/workout_spec.md` (accepted), G2, G3, G5, G6, G7 (G1 and G4 are built), one prompt per session, plan first. After G3 one real training, then go on.
+1. Orest's phone test of v0.131.0 (the rest timer and the bar, first line of the list below; checklist in `docs/phone_test.md`). Ask how it went before building anything.
+2. `docs/workout_spec.md` (accepted), G3, G5, G6, G7 (G1, G2 and G4 are built), one prompt per session, plan first. After G3 one real training, then go on.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0) and G4 (v0.130.0) of `docs/workout_spec.md`. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0) and G2 (v0.131.0) of `docs/workout_spec.md`; his phone test of v0.130.0 found no bugs. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -163,13 +165,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Warm-up sets (v0.130.0, G4): never seen on a screen. Squat 240 × 1 gives 20, 70, 110, 150, 180, 205, 220; every slider; change one bar; Add, Undo, Replace; the work set keeps its kg after the last
-  warm-up; next workout it's remembered; deadlift from 60 kg; a dumbbell and a cable lift; a superset; not there for pull-ups and planks; text at 150%.
-- Faster sets (v0.129.0, G1): never seen on a screen. Untick a set (also a top set, and one with a video) and tick it again; Skip, then Undo; rest lines, one set with its own rest, "Start now"; "Do it again" and
-  "Repeat last workout" with supersets and warm-ups; "Same as last time" with Undo; small rows open with a tap; do 8 sets fit; a workout started in v0.128.0 goes on after the update; text at 150%.
-- Workout (v0.128.0): never seen on a screen. A whole workout in the night edition, one-handed; superset; a long name; text at 150%. The running workout comes back after Back, after
-  closing the app and after an update, with typed numbers and the rest time; saved once after Finish; "Throw away" asks first. With 4+ exercises the one being done stays in its place when
-  others open or close. Typing is as fast as before. Swipe + Undo, − / +, styles, % of top set, filming a set. Exercises list, finished workout and template editor share some parts.
+- Rest timer and bar (v0.131.0, G2): never seen on a screen. Phone locked: sound and vibration on time (5 minutes with the screen off, silent, battery saver), also after +30; −30, +30, Skip and "GO!" on the lock
+  screen; swipe the app away during a rest. The bar: tick, Undo, a superset, a missing kg, typed numbers, Open, Finish; the time readable while the light part shrinks; text at 150%. If Samsung stops it: battery use "Unrestricted".
 - Fixes (v0.126.1): camera and deadlift are confirmed. The black camera was "Sensors off" on Orest's phone (camera error 5), not the app. If it's ever black again: ask for a
   screenshot of the small line (camera id, state, error per try). Not checked: tripod bench still 23/32/32/32 cm, down 1.2/0.6/0.7/1.2 s.
 - The lowering (v0.126.0): the tripod bench is confirmed. Not checked: a squat. Dot always on the bar, also at the rack. "Play this rep" starts at the lowering. Saved video the same. Compare. An old saved bench.

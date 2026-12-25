@@ -3861,3 +3861,8 @@ _(Claude Code appends here after each completed task)_
   settings (`warmup_settings`) and in the backup. Also: a ticked warm-up no longer changes the work set below it; in a superset warm-ups and work sets count their own rounds; "Same as last time" keeps added warm-ups.
   Known gaps: compile check only, never seen on a screen; new tests (`WarmupPlannerTest`, `WarmupRowsTest`, `WarmupSettingsMapperTest`) not run; warm-ups don't follow when the work kg changes later; without marked
   warm-ups last time "Previous" next to the work sets can be empty. versionCode 173, versionName 0.130.0.
+- [x] Rest that keeps running, and one bar at the bottom (`docs/workout_spec.md` G2, v0.131.0, branch `manga`, no database change). `RestTimerController` (`util/rest/`) replaces `WorkoutRest`; `RestService` (foreground, `health`) with a
+  wake lock whose limit starts again with every new end; notification with −30 s, +30 s, Skip and "GO!"; the app vibrates by itself, like an alarm (a notification can't on silent), with a switch in Settings, not while the camera records.
+  `WorkoutBar` shows the rest and `barContent` (`NextSet.kt`): next set, next exercise, all done; Undo after a tick in the bar (`TickedSet`); Finish in the bar always asks. `DraftRest` got `totalSec` and `next`. `WorkoutVideoLinks` moved out
+  of the view model. Known gaps: compile check only, never seen on a screen; new tests (`RestTimerControllerTest`, `NextSetTest`, additions in `UntickTest`, `WorkoutDraftMapperTest`) not run; Samsung may still stop the app; Play needs a
+  form for the service. The film button in the bar comes with G3. versionCode 174, versionName 0.131.0.

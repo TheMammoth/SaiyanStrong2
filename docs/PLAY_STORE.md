@@ -38,3 +38,6 @@ sprint only prepared the local build/config/docs side):
    (not yet captured — need a device/emulator) + `store/LISTING.md` copy.
 7. Do a real install-and-test pass of a `playRelease` build on a device before
    submitting — this has not been done from Claude Code this session.
+8. Fill in the foreground service form in Play Console (App content): type `health`, for the
+   rest timer that runs while the phone is locked (`util/rest/RestService.kt`). Google asks
+   for a description and a short video of it.

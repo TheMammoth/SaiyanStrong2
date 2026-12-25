@@ -62,6 +62,9 @@ with it, after you confirm the action.
 |---|---|
 | Internet access | Required for cloud backup/restore, Google Sign-In, and (GitHub-distributed builds only) checking for app updates and loading exercise reference photos. |
 | Background work scheduling (via WorkManager) | Used only to run the optional auto-backup job after a workout finishes, and only when you're signed in. |
+| Notifications *(Android 13 and newer, optional)* | Shows the rest timer on the lock screen, and tells you when a recap is ready. The app works without it. |
+| Foreground service (health) and keeping the phone awake | Only while a rest between two sets is running, so the timer ends on time with the phone locked. It reads no health data and no sensors. |
+| Vibration | When a rest is over, if switched on in Settings, and for the bar-speed alert. |
 | Install unknown apps *(GitHub-distributed build only)* | Used only by the in-app updater to install a new APK version you've explicitly downloaded from this app's GitHub Releases page. **This permission is not present in the Play Store build of the app at all** — the Play version relies entirely on Play Store's own update mechanism. |
 
 ## Your choices and control
