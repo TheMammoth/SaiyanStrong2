@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.TrackedFrame
+import com.saiyanstrong.util.PowerFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,7 +37,16 @@ data class RepCardData(
     val confidenceLevel: ConfidenceLevel = ConfidenceLevel.GREEN,
     /** Path coloured by the same single-hue speed ramp as the video (false = one colour). */
     val colorBySpeed: Boolean = true,
+    /** null = no weight, so no power. */
+    val meanPowerWatts: Double? = null,
 )
+
+/** The card's horsepower and the line under it; null when it's hidden. */
+internal fun repCardPower(data: RepCardData): Pair<String, String>? {
+    val watts = data.meanPowerWatts?.takeIf { data.confidenceLevel != ConfidenceLevel.RED } ?: return null
+    return PowerFormatter.format(watts, estimated = data.confidenceLevel == ConfidenceLevel.AMBER) to
+        "${PowerFormatter.formatWatts(watts)} average power"
+}
 
 /** The metric cells on the card: (name, value, unit). Four base cells; six with detail metrics. */
 internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
@@ -197,6 +207,11 @@ object RepCardGenerator {
         val weight = if (data.weightKg > 0.0) formatWeight(data.weightKg) else ""
         if (weight.isNotBlank()) canvas.drawText(weight, cx, 1550f, subPaint)
         canvas.drawText(formatDate(data.dateMs), cx, 1610f, subPaint.apply { alpha = 150 })
+        repCardPower(data)?.let { (horsepower, watts) ->
+            exercisePaint.apply { color = WHITE; textSize = 92f }
+            canvas.drawText(horsepower, cx, 1718f, exercisePaint)
+            canvas.drawText(watts, cx, 1768f, subPaint.apply { alpha = 200; textSize = 34f })
+        }
         canvas.drawText("TRACKED WITH SAIYANSTRONG", cx, 1840f, brandPaint)
     }
 

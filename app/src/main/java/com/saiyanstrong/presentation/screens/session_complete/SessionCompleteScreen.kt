@@ -114,7 +114,7 @@ fun SessionCompleteScreen(
 
     uiState.session?.let { session ->
         HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) {
-            ShareCardContent(session = session, powerLevel = uiState.powerLevel)
+            ShareCardContent(session = session, powerLevel = uiState.powerLevel, analysesBySetId = analysesBySetId)
         }
     }
 

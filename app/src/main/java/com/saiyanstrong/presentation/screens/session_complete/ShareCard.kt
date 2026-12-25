@@ -38,6 +38,11 @@ import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.TelemetryGreen
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.util.SetPower
+import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.domain.util.strongest
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -63,10 +68,17 @@ private fun topLiftsByVolume(exerciseLogs: List<ExerciseLog>): List<TopLift> =
  * regardless of the device's actual screen density).
  */
 @Composable
-fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?) = AlwaysNight { ShareCardNight(session, powerLevel) }
+fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?, analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap()) =
+    AlwaysNight { ShareCardNight(session, powerLevel, analysesBySetId) }
+
+/** The lift with the most average power in one set, from its video. */
+internal fun bestPowerLift(logs: List<ExerciseLog>, analysesBySetId: Map<Long, VideoAnalysisSummary>): Pair<String, SetPower>? =
+    logs.flatMap { log -> log.sets.map { log.exercise.name to it } }
+        .strongest { (_, set) -> powerOf(analysesBySetId[set.id], set.weightKg) }
+        ?.let { (lift, power) -> lift.first to power }
 
 @Composable
-private fun ShareCardNight(session: WorkoutSession, powerLevel: PowerLevel?) {
+private fun ShareCardNight(session: WorkoutSession, powerLevel: PowerLevel?, analysesBySetId: Map<Long, VideoAnalysisSummary>) {
     val topLifts = topLiftsByVolume(session.exerciseLogs)
     val glowColor = VideoColors.accentFor(powerLevel?.stage ?: SaiyanStage.BASE)
 
@@ -208,6 +220,18 @@ private fun ShareCardNight(session: WorkoutSession, powerLevel: PowerLevel?) {
                         )
                     }
                 }
+            }
+
+            bestPowerLift(session.exerciseLogs, analysesBySetId)?.let { (lift, power) ->
+                Spacer(Modifier.height(28.dp))
+                Text(
+                    "Best power ${PowerFormatter.format(power.watts, power.estimated)}, $lift",
+                    color = PowerAmber,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             Spacer(Modifier.weight(1f))

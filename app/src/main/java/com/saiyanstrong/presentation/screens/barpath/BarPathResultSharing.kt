@@ -7,6 +7,7 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
 import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.isPowerWeight
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.barpath.metersPerPixel
 import kotlinx.coroutines.CancellationException
@@ -216,7 +217,11 @@ internal class BarPathResultSharing(
                     dateMs = System.currentTimeMillis(),
                     metrics = metrics,
                     confidenceLevel = state.confidence?.level ?: ConfidenceLevel.GREEN,
-                    colorBySpeed = state.pathColorBySpeed
+                    colorBySpeed = state.pathColorBySpeed,
+                    // Only with the weight on the card: a set can have another one by now.
+                    meanPowerWatts = analysis.meanPowerWatts.takeIf {
+                        state.hasWeight && (weightKg <= 0.0 || isPowerWeight(session.resultsMassKg, weightKg))
+                    }
                 )
             )
             sessionShareImageSaver.share(bitmap, "saiyanstrong-rep.png")

@@ -32,6 +32,7 @@ import com.saiyanstrong.domain.model.LiftType
 import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.domain.util.SetPower
 import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.domain.util.strongest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -79,7 +80,9 @@ data class ExerciseDetailUiState(
     val repMaxRecords: List<RepMaxRecord> = emptyList(),
     val sessionHistory: List<SessionHistoryGroup> = emptyList(),
     /** Set id → its average power; only sets with a video that counts. */
-    val powerBySetId: Map<Long, SetPower> = emptyMap()
+    val powerBySetId: Map<Long, SetPower> = emptyMap(),
+    /** The set with the most power. */
+    val bestPower: Pair<ExerciseSetHistory, SetPower>? = null
 )
 
 /**
@@ -304,7 +307,8 @@ class ExerciseDetailViewModel @Inject constructor(
             velocityChart = velocityChart,
             repMaxRecords = repMaxRecords,
             sessionHistory = sessionHistory,
-            powerBySetId = powerBySetId
+            powerBySetId = powerBySetId,
+            bestPower = history.strongest { powerBySetId[it.setLogId] }
         )
     }
 }

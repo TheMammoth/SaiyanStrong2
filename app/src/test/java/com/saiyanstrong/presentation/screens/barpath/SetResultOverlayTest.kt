@@ -194,6 +194,15 @@ class SetResultOverlayTest {
     }
 
     @Test
+    fun `rep card shows horsepower under the confidence rule`() {
+        val card = RepCardData(emptyList(), "Deadlift", 250.0, 0.27, 0.39, 0.58, 2.0, 0L, meanPowerWatts = 662.0)
+        assertEquals("0.90 hp" to "662 W average power", repCardPower(card))
+        assertEquals("0.90 hp est.", repCardPower(card.copy(confidenceLevel = ConfidenceLevel.AMBER))?.first)
+        assertNull(repCardPower(card.copy(confidenceLevel = ConfidenceLevel.RED)))
+        assertNull(repCardPower(card.copy(meanPowerWatts = null)))
+    }
+
+    @Test
     fun `marker is drawn on its own series sample`() {
         val series = listOf(SeriesPoint(0, 0.0, 0.0, 0.0), SeriesPoint(33, 0.1, 0.30, 0.0), SeriesPoint(67, 0.2, 0.39, 0.0))
         assertEquals(series[2], markerSample(VelocityAtHeight(0.39, 20.0, 67), series))

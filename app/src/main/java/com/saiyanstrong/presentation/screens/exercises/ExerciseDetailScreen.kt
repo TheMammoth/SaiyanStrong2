@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.ExerciseMedia
+import com.saiyanstrong.domain.model.ExerciseSetHistory
+import com.saiyanstrong.domain.util.SetPower
 import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -261,7 +263,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
 
 @Composable
 private fun RecordsTab(uiState: ExerciseDetailUiState) {
-    if (uiState.repMaxRecords.isEmpty()) {
+    if (uiState.repMaxRecords.isEmpty() && uiState.bestPower == null) {
         EmptyTabMessage("No records yet. Log a set to set your first PR.")
         return
     }
@@ -276,6 +278,7 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
         item { RecordRow("Estimated 1RM", WeightFormatter.formatOneRm(uiState.bestE1RmKg)) }
         item { RecordRow("Max weight", WeightFormatter.format(uiState.bestWeightKg)) }
         item { RecordRow("Max session volume", WeightFormatter.formatVolume(uiState.maxSessionVolumeKg)) }
+        uiState.bestPower?.let { (set, power) -> item { BestPowerRow(set, power) } }
 
         item {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
@@ -306,6 +309,25 @@ private fun RecordsTab(uiState: ExerciseDetailUiState) {
                     color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End,
                     modifier = Modifier.weight(0.3f))
             }
+        }
+    }
+}
+
+/** The most average power in one set, from its video. */
+@Composable
+private fun BestPowerRow(set: ExerciseSetHistory, power: SetPower) {
+    val colors = LocalManga.current
+    Row(
+        Modifier.fillMaxWidth().cutBox("Best horsepower", colors.panel, colors.ink, 2.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Best horsepower", style = SaiyanType.Small, color = colors.muted)
+            Text("${WeightFormatter.format(set.weightKg)} × ${set.reps}, ${formatShortDate(set.dateMs)}", style = SaiyanType.Small, color = colors.ink)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(PowerFormatter.format(power.watts, power.estimated), style = SaiyanType.Body, color = colors.ink)
+            Text(PowerFormatter.formatWatts(power.watts), style = SaiyanType.Small, color = colors.muted)
         }
     }
 }
