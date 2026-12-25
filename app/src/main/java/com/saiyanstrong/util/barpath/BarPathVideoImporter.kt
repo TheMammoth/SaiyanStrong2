@@ -20,7 +20,7 @@ class BarPathVideoImporter @Inject constructor(
 ) {
     suspend fun importFromGallery(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val importsDir = File(context.cacheDir, "bar_path").apply { mkdirs() }
+            val importsDir = RecordingCache.dirOf(context).apply { mkdirs() }
             val file = File(importsDir, "imported_${System.currentTimeMillis()}.mp4")
             context.contentResolver.openInputStream(uri)?.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }

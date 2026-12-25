@@ -58,8 +58,6 @@ fun BarPathCaptureScreen(
     viewModel: BarPathCaptureViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
-
     LaunchedEffect(uiState.saveFinished) {
         if (uiState.saveFinished) {
             uiState.workoutLink?.let(onWorkoutLink)
@@ -69,6 +67,45 @@ fun BarPathCaptureScreen(
     LaunchedEffect(uiState.workoutRepsUpdate) {
         uiState.workoutRepsUpdate?.let { onWorkoutRepsUpdate(it); viewModel.onWorkoutRepsUpdateConsumed() }
     }
+
+    val film = remember { FilmState() }
+    val workoutSet = uiState.workoutSet
+    val answer = if (workoutSet == null) BackAnswer.LEAVE else backAnswer(film.phase, uiState)
+    /** What Back asked; it goes away when that isn't the question any more. */
+    var question by remember { mutableStateOf<BackAnswer?>(null) }
+    LaunchedEffect(answer) { if (question != answer) question = null }
+    if (workoutSet != null && question == answer) BackQuestion(
+        answer, workoutSet,
+        onStop = { film.isThrownAway = true; onDone() },
+        onThrowAway = { viewModel.onThrowAway(); onDone() },
+        onDismiss = { question = null }
+    )
+    val onLeave = {
+        when {
+            uiState.showReplay -> viewModel.onHideReplay()
+            answer == BackAnswer.LEAVE -> onDone()
+            else -> question = answer
+        }
+    }
+    // First, so the editors further down take Back before it.
+    BackHandler(enabled = answer != BackAnswer.LEAVE, onBack = onLeave)
+
+    Column(Modifier.fillMaxSize().background(MatteBlack)) {
+        if (workoutSet != null && uiState.step != CaptureStep.RECORDING) RestStrip(viewModel.restSeconds)
+        Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, onFilmed, onOpenDuo, viewModel) }
+    }
+}
+
+@Composable
+private fun CaptureSteps(
+    uiState: BarPathCaptureUiState,
+    film: FilmState,
+    onLeave: () -> Unit,
+    onFilmed: (stoppedMs: Long) -> Unit,
+    onOpenDuo: (analysisB: Long, repA: Int, repB: Int) -> Unit,
+    viewModel: BarPathCaptureViewModel
+) {
+    val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
 
     // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
     if (uiState.showReplay && uiState.videoPath != null) {
@@ -160,7 +197,7 @@ fun BarPathCaptureScreen(
             canShare = uiState.trackedFrames.size >= 2,
             canSave = !uiState.isReopened,
             isSaving = uiState.isSaved,
-            onClose = onDone,
+            onClose = onLeave,
             onTrim = viewModel::onReTrim,
             onPost = { viewModel.posting.onOpen(playback.positionMs) },
             onShareCard = viewModel::onShareRep,
@@ -219,7 +256,6 @@ fun BarPathCaptureScreen(
         return
     }
 
-    val film = remember { FilmState() }
     var showLiftPicker by rememberSaveable { mutableStateOf(false) }
     if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
 
@@ -227,7 +263,7 @@ fun BarPathCaptureScreen(
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
-            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onDone)
+            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave)
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,
@@ -237,8 +273,11 @@ fun BarPathCaptureScreen(
                     workoutSet = uiState.workoutSet,
                     // A plain call, so it also works with the phone locked right after STOP.
                     onFinished = { path, gyro, gravity, camera, videoStartNs, errorDetail ->
-                        if (path != null) onFilmed(film.stoppedMs ?: System.currentTimeMillis())
-                        viewModel.onRecordingFinished(path, gyro, gravity, camera, videoStartNs, errorDetail)
+                        if (film.isThrownAway) viewModel.onRecordingThrownAway(path)
+                        else {
+                            if (path != null) onFilmed(film.stoppedMs ?: System.currentTimeMillis())
+                            viewModel.onRecordingFinished(path, gyro, gravity, camera, videoStartNs, errorDetail)
+                        }
                     },
                     onGalleryVideoPicked = viewModel::onGalleryVideoPicked
                 )
@@ -277,7 +316,7 @@ fun BarPathCaptureScreen(
                     onCancel = viewModel::onBackToPlayer
                 )
                 CaptureStep.RESULTS -> resultsContent(null) {}
-                CaptureStep.ERROR -> ErrorStep(uiState.errorMessage, uiState.workoutSet, onRetry = viewModel::onRetry, onBack = onDone)
+                CaptureStep.ERROR -> ErrorStep(uiState.errorMessage, uiState.workoutSet, onRetry = viewModel::onRetry, onBack = onLeave)
             }
         }
 

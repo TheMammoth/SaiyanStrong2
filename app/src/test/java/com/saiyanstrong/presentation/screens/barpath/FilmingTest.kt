@@ -36,4 +36,27 @@ class FilmingTest {
         film.start(20_000)
         assertNull(film.stoppedMs)
     }
+
+    private fun back(step: CaptureStep, phase: FilmPhase = FilmPhase.READY, change: BarPathCaptureUiState.() -> BarPathCaptureUiState = { this }) =
+        backAnswer(phase, BarPathCaptureUiState(step = step).change())
+
+    @Test
+    fun `back before RECORD, and after a failed recording, just leaves`() {
+        assertEquals(BackAnswer.LEAVE, back(CaptureStep.RECORDING))
+        assertEquals(BackAnswer.LEAVE, back(CaptureStep.ERROR))
+    }
+
+    @Test
+    fun `back during the recording asks, and waits while the video is written`() {
+        assertEquals(BackAnswer.ASK_STOP, back(CaptureStep.RECORDING, FilmPhase.RECORDING))
+        assertEquals(BackAnswer.WAIT, back(CaptureStep.RECORDING, FilmPhase.STOPPING))
+    }
+
+    @Test
+    fun `back after STOP asks on every step until the result is saved`() {
+        assertEquals(BackAnswer.ASK_THROW_AWAY, back(CaptureStep.RECORDING) { copy(isPreparingVideo = true) })
+        (CaptureStep.entries - CaptureStep.RECORDING - CaptureStep.ERROR).forEach { assertEquals(BackAnswer.ASK_THROW_AWAY, back(it)) }
+        assertEquals(BackAnswer.WAIT, back(CaptureStep.RESULTS) { copy(isSaved = true) })
+        assertEquals(BackAnswer.LEAVE, back(CaptureStep.RESULTS) { copy(isSaved = true, saveFinished = true) })
+    }
 }

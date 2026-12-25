@@ -97,7 +97,7 @@ class BarPathVideoRecorder {
     fun startRecording(context: Context, onFinalized: (path: String?, gyroTimeline: GyroTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long, errorDetail: String?) -> Unit) {
       try {
         val capture = videoCapture ?: run { onFinalized(null, null, null, 0L, "camera not ready (bind incomplete)"); return }
-        val outputDir = File(context.cacheDir, "bar_path").apply { mkdirs() }
+        val outputDir = RecordingCache.dirOf(context).apply { mkdirs() }
         val outputFile = File(outputDir, "recording_${System.currentTimeMillis()}.mp4")
 
         startGravity(context)

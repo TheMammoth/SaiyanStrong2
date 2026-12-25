@@ -28,10 +28,12 @@ import com.saiyanstrong.util.barpath.BarPathVideoImporter
 import com.saiyanstrong.util.barpath.MotionEnergyScanner
 import com.saiyanstrong.util.barpath.PlateFinder
 import com.saiyanstrong.util.barpath.PlateFrameReader
+import com.saiyanstrong.util.barpath.RecordingCache
 import com.saiyanstrong.util.barpath.VideoFrames
 import com.saiyanstrong.util.barpath.VideoTimelineThumbnails
 import com.saiyanstrong.util.barpath.metersPerPixel
 import com.saiyanstrong.util.barpath.shiftTrack
+import com.saiyanstrong.util.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +77,13 @@ class BarPathCaptureViewModel @Inject constructor(
     videoGallerySaver: com.saiyanstrong.util.VideoGallerySaver,
     private val isCoachUseCase: com.saiyanstrong.domain.usecase.IsCoachUseCase,
     private val liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
+    private val recordingCache: RecordingCache,
+    rest: RestTimerController,
 ) : ViewModel() {
+
+    /** The rest that runs in the workout. */
+    val restSeconds: StateFlow<Int?> = rest.seconds
+
 
     private val session = BarPathSession(savedStateHandle)
     private val _uiState = session.uiState
@@ -83,7 +91,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private val platePicker = BarPathPlatePicker(session, viewModelScope, plateFinder, plateFrameReader, trackingRunner)
     private val saver = BarPathResultSaver(
         session, viewModelScope, resultStore, trackingRunner, videoFrames, barPathRepository, sessionRepository, userRepository,
-        liftStyleRepository, createVideoAnalysisSetUseCase, checkSetPrUseCase, setAlertFeedback
+        liftStyleRepository, createVideoAnalysisSetUseCase, checkSetPrUseCase, setAlertFeedback, recordingCache
     )
     private val sharing = BarPathResultSharing(
         session, viewModelScope, analyzeVideoSetUseCase, trackingReportBuilder, sessionShareImageSaver, exerciseRepository,
@@ -346,10 +354,19 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.update { it.copy(workoutRepsUpdate = null) }
     }
 
-    fun onRetry() {
+    /** The video and everything worked out from it are gone. */
+    fun onThrowAway() {
         videoLoader.cancelJobs()
         trackingRunner.clear()
         platePicker.reset()
+        recordingCache.delete(_uiState.value.videoPath)
+    }
+
+    /** The user left during the recording; it comes when this view model may already be gone. */
+    fun onRecordingThrownAway(path: String?) = recordingCache.delete(path)
+
+    fun onRetry() {
+        onThrowAway()
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
@@ -367,7 +384,14 @@ class BarPathCaptureViewModel @Inject constructor(
         videoLoader.onBackToTrim()
     }
     fun onSave() = saver.onSave()
-    fun onDeleteAnalysis() = saver.onDeleteAnalysis(::onRetry)
+    fun onDeleteAnalysis() = saver.onDeleteAnalysis(
+        onDiscard = {
+            if (session.isWorkoutSet) { // back to the workout: its set is done
+                onThrowAway()
+                _uiState.update { it.copy(saveFinished = true) }
+            } else onRetry()
+        }
+    )
     fun onDismissVelocityLossAlert() = saver.onDismissVelocityLossAlert()
     fun onChangeVelocityLossTarget(deltaPct: Int) = saver.onChangeVelocityLossTarget(deltaPct)
     fun onReportProblem(includeClip: Boolean) = sharing.onReportProblem(includeClip)
@@ -395,6 +419,9 @@ class BarPathCaptureViewModel @Inject constructor(
         if (session.isStandalone) {
             trackingRunner.state.value.changedLift?.takeIf { it.openedWithId == session.exerciseId }?.let { session.changeLift(it.exerciseId) }
         }
+        // A track that somebody left halfway belongs to another set. It's kept only when Android closed this screen and brings it back.
+        if (session.isWorkoutSet && savedStateHandle.get<Boolean>(WAS_OPEN) != true) trackingRunner.clear()
+        savedStateHandle[WAS_OPEN] = true
         // Mirror/restore the app-scoped tracking pass, so leaving the screen and coming back (or
         // backgrounding) doesn't interrupt a set — a fresh ViewModel restores from the runner.
         viewModelScope.launch { trackingRunner.state.collect { applyTrackState(it) } }
@@ -438,6 +465,8 @@ class BarPathCaptureViewModel @Inject constructor(
     }
 
     private companion object {
+        const val WAS_OPEN = "wasOpen"
+
         fun formatCm(cm: Double): String = if (cm == Math.rint(cm)) cm.toLong().toString() else cm.toString()
     }
 }

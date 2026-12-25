@@ -39,11 +39,13 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
             exerciseDao.insertAll(ExerciseSeeder.DATA)
             liftStyleDao.insertMissing(com.saiyanstrong.data.local.entity.LiftStyleEntity.DEFAULTS)
         }
+        val startedMs = System.currentTimeMillis()
         // Downloaded update APKs are done with once the app starts again: free the space.
         applicationScope.launch(Dispatchers.IO) {
             runCatching { UpdateInstaller.clearDownloadedUpdates(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
+            runCatching { com.saiyanstrong.util.barpath.RecordingCache.clear(this@SaiyanStrongApp, beforeMs = startedMs) }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

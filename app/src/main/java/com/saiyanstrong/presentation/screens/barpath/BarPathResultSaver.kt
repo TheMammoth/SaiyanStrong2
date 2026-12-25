@@ -37,6 +37,7 @@ internal class BarPathResultSaver(
     private val createVideoAnalysisSetUseCase: CreateVideoAnalysisSetUseCase,
     private val checkSetPrUseCase: CheckSetPrUseCase,
     private val setAlertFeedback: SetAlertFeedback,
+    private val recordingCache: com.saiyanstrong.util.barpath.RecordingCache,
 ) {
     private val _uiState = session.uiState
 
@@ -78,6 +79,7 @@ internal class BarPathResultSaver(
             )
             session.savedAnalysisId = analysisId
             if (session.isLoggedSet) sessionRepository.updateSetType(session.setLogId, state.setType)
+            recordingCache.delete(state.videoPath) // the trimmed clip is kept
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update {
                 it.copy(
@@ -95,13 +97,13 @@ internal class BarPathResultSaver(
     }
 
     /**
-     * RESULTS — DELETE (confirmed on screen). Unsaved: discard and go back to record/import. Saved
+     * RESULTS — DELETE (confirmed on screen). Unsaved: [onDiscard]. Saved
      * (reopened): delete the analysis with its clip, thumbnail and track, then close.
      */
-    fun onDeleteAnalysis(onRetry: () -> Unit) {
+    fun onDeleteAnalysis(onDiscard: () -> Unit) {
         val id = session.savedAnalysisId
         if (id <= 0L) {
-            onRetry()
+            onDiscard()
             return
         }
         scope.launch {
