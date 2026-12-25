@@ -216,7 +216,7 @@ internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel): List<Pai
     if (level == ConfidenceLevel.RED) return listOf("Path only" to "")
     val lines = mutableListOf(
         "Speed" to (readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—"),
-        "Height" to (readout.heightCm?.let { "%.0f cm".format(it) } ?: "—"),
+        "Height" to (readout.heightCm?.let { "${formatHeightCm(it)} cm" } ?: "—"),
     )
     readout.finished?.let { rep ->
         lines += "Average" to "${formatSpeed(rep.meanConcentricVelocityMs)} m/s"

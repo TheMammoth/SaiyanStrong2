@@ -41,14 +41,32 @@ data class PlateCheckUi(
     val line: PlateLine,
     /** Null = the app is sure. */
     val warning: PlateWarning?,
+    /** The picture the app asks the user about ([SizeQuestion]); null = it doesn't ask, or not any more. */
+    val askAtMs: Long? = null,
 ) {
     /** The outline that sets the scale. */
     val selection: PlateSelectionUi
         get() = pictures.first().outline.toSelection(angleTrusted = plate.seenAllRound >= PlateFinder.SURE_SEEN)
+}
 
-    /** The picture to tap when the app isn't sure. A plate that isn't completely in the picture isn't helped by a tap. */
-    val weakest: PlatePicture?
-        get() = if (warning == null || warning == PlateWarning.OUT_OF_PICTURE) null else pictures.minBy { it.score }
+/** "Not sure about the size": asked at most once per clip, and never on a picture the user has already tapped or drawn on. */
+internal class SizeQuestion(val videoPath: String) {
+    private val doneByUser = mutableSetOf<Long>()
+    private var wasAsked = false
+
+    /** The user tapped the picture at [atMs] or drew its line. */
+    fun onDoneByUser(atMs: Long) {
+        doneByUser += atMs
+    }
+
+    /**
+     * The picture to ask about: the least clear one of [scores] (its time and how clear the plate is); null = don't ask.
+     * A plate that isn't completely in the picture isn't helped by an answer.
+     */
+    fun next(warning: PlateWarning?, scores: Map<Long, Double>): Long? {
+        if (wasAsked || warning == null || warning == PlateWarning.OUT_OF_PICTURE) return null
+        return scores.filterKeys { it !in doneByUser }.minByOrNull { it.value }?.key?.also { wasAsked = true }
+    }
 }
 
 /** Finds the biggest plate once a clip is tracked and puts it on the pictures the user checks. */
@@ -100,7 +118,7 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
         val found = together ?: finder.clearestAt(used) ?: return Change.NothingThere
         val tapped = used.mapIndexed { i, (frame, tap) -> tappedPlate(frame, tap, found.outlines[i]) }
         val elsewhere = tapped.indexOfFirst { t ->
-            clip.trackedAt(t.tap.timestampMs)?.let { t.outline.isApartFrom(it.xPx, it.yPx, SAME_POINT) } == true
+            clip.trackedAt(t.tap.timestampMs)?.let { t.outline.isElsewhere(it.xPx, it.yPx) } == true
         }
         val plate = FollowedPlate(
             tapped, foundAtEveryTap = together != null && found.foundAtEveryTap,
@@ -114,7 +132,7 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
     /** The outline dragged to [line] on the picture at [atMs]: its size counts from now on. */
     suspend fun byHand(clip: Clip, check: PlateCheckUi, atMs: Long, line: PlateOutline, mayTrackAgain: Boolean): Change {
         val picture = check.pictures.first { it.atMs == atMs }
-        if (mayTrackAgain && line.isApartFrom(picture.outline.x, picture.outline.y, OTHER_PLACE)) {
+        if (mayTrackAgain && line.isElsewhere(picture.outline.x, picture.outline.y)) {
             val tap = PlateTap(atMs, line.x, line.y)
             val tapped = tappedPlate(plateFrame(picture.image, atMs, clip.widthPx), tap, line)
             return Change.FollowedElsewhere(FollowedPlate(listOf(tapped), foundAtEveryTap = true, sizeByHand = true))
@@ -182,14 +200,17 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
     }
 
     companion object {
-        // Shares of the plate's radius.
-        private const val SAME_POINT = 0.15
-        private const val OTHER_PLACE = 0.45
+        /** Share of the plate's radius. */
         private const val PICTURE_PLAY = 0.15
 
         fun tappedPlate(frame: PlateFrame, tap: PlateTap, outline: PlateOutline) =
             TappedPlate(frame.around(outline.x * frame.scale, outline.y * frame.scale), tap, outline)
-
-        private fun PlateOutline.isApartFrom(otherX: Double, otherY: Double, share: Double) = hypot(x - otherX, y - otherY) > share * radius
     }
 }
+
+/** Share of the plate's radius. In a stack the front and the back plate can be over a quarter apart, and it's still the same bar. */
+private const val OTHER_PLACE = 0.45
+
+/** This plate isn't the one that was followed at ([followedX], [followedY]): the clip must be tracked again. */
+internal fun PlateOutline.isElsewhere(followedX: Double, followedY: Double): Boolean =
+    hypot(x - followedX, y - followedY) > OTHER_PLACE * radius

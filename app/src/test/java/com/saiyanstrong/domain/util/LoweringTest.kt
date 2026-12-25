@@ -10,7 +10,7 @@ import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.cos
 
-/** Which way down belongs to which rep, on drawn height curves (m, up positive). */
+/** Which way down belongs to which rep and where the lift ends, on drawn height curves (m, up positive). */
 class LoweringTest {
 
     /** [seconds] long, from the height the curve is at to [to]; the same height = the bar stands still. */
@@ -96,6 +96,35 @@ class LoweringTest {
         val result = analyse(Move(1.0, 0.0), Move(1.0, 0.5), Move(1.0, 0.5), Move(0.8, 0.0), Move(0.5, 0.0))
         assertTrue(result.liftFirst)
         assertLowering(result.reps.single(), startMs = 3000.0, durationMs = 800.0)
+    }
+
+    @Test
+    fun `deadlift - the track drops 6 cm at the end of the clip, the lowering still ends on the floor`() {
+        val result = analyse(
+            Move(1.0, 0.0), Move(1.0, 0.5), Move(1.0, 0.5), Move(1.3, 0.0), Move(3.0, 0.0), Move(0.2, -0.06),
+        )
+        assertTrue(result.liftFirst)
+        assertLowering(result.reps.single(), startMs = 3000.0, durationMs = 1300.0)
+    }
+
+    @Test
+    fun `a slow lockout is not part of the lift and no sticking point`() {
+        val rep = analyse(
+            Move(1.0, 0.0), Move(1.0, 0.47), Move(1.5, 0.5), Move(1.0, 0.5), Move(0.8, 0.0), Move(0.5, 0.0),
+        ).reps.single()
+        assertEquals(2000.0, rep.concentricEndMs.toDouble(), 100.0)
+        assertEquals(47.0, rep.romCm, 1.0)
+        assertNull(rep.stickingPoint)
+    }
+
+    @Test
+    fun `a grind that nearly stops and goes on is one lift`() {
+        val rep = analyse(
+            Move(1.0, 0.0), Move(0.8, 0.3), Move(0.6, 0.31), Move(0.8, 0.5), Move(1.0, 0.5), Move(0.8, 0.0), Move(0.5, 0.0),
+        ).reps.single()
+        assertEquals(3200.0, rep.concentricEndMs.toDouble(), 100.0)
+        assertEquals(50.0, rep.romCm, 1.0)
+        assertEquals(30.5, rep.stickingPoint!!.heightCm, 2.0)
     }
 
     @Test

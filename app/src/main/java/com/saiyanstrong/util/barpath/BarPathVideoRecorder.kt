@@ -33,9 +33,10 @@ class BarPathVideoRecorder {
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: Recording? = null
     private var starter: CameraStarter? = null
-    private var isReleased = false
+    /** The view the camera is for; null = nobody wants it. */
+    private var shownIn: PreviewView? = null
 
-    /** The lens, size and frame rate the camera last reported; null before the first picture. */
+    /** The lens, size and frame rate of the running camera; null before the first picture. */
     private var cameraInUse: CameraInUse? = null
 
     private var sensorManager: SensorManager? = null
@@ -53,41 +54,44 @@ class BarPathVideoRecorder {
     private var lastGyroTimestampNs = 0L
 
     /**
-     * Binds preview + video capture on the main lens ([CameraStarter]). Async: [onBound] fires once [videoCapture] is
-     * usable, so the UI can keep RECORD disabled until then (recording earlier fails with "camera not ready").
+     * Starts the camera ([CameraStarter]). Async: [onReady] fires with the first frame, so the UI can keep RECORD disabled
+     * until then (a camera without a picture records nothing). [onFailed] = no picture; its text says what went wrong.
      */
     fun bindCamera(
         context: Context,
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
-        onError: (String) -> Unit = {},
-        onCameraInUse: (CameraInUse) -> Unit = {},
-        onBound: () -> Unit = {}
+        onReady: (CameraInUse) -> Unit,
+        onFailed: (String) -> Unit,
     ) {
+        shownIn = previewView
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
-            if (isReleased) return@addListener
+            if (shownIn !== previewView) return@addListener // closed meanwhile
             try {
                 starter?.stop()
+                videoCapture = null
                 cameraInUse = null
                 starter = CameraStarter(
                     context, providerFuture.get(), lifecycleOwner, previewView,
-                    onReady = { videoCapture = it; onBound() },
-                    onCameraInUse = { cameraInUse = it; onCameraInUse(it) },
-                    onFailed = { onError("Camera unavailable on this device") }
+                    onReady = { capture, inUse -> videoCapture = capture; cameraInUse = inUse; onReady(inUse) },
+                    onFailed = onFailed
                 ).also { it.start() }
             } catch (t: Throwable) {
                 // Last-resort guard: nothing on the camera provider callback may crash the app.
                 Log.e("BarPathVideoRecorder", "Camera setup failed", t)
-                onError("Camera failed to start")
+                onFailed("Setup: ${(t.cause ?: t).javaClass.simpleName}")
             }
         }, ContextCompat.getMainExecutor(context))
     }
 
-    /** The camera screen is gone: stop looking for a better camera. */
-    fun release() {
-        isReleased = true
+    /** [previewView] is gone: frees the camera, unless another view has it by now. */
+    fun release(previewView: PreviewView) {
+        if (shownIn !== previewView) return
+        shownIn = null
         starter?.stop()
+        starter = null
+        videoCapture = null
     }
 
     fun startRecording(context: Context, onFinalized: (path: String?, gyroTimeline: GyroTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long, errorDetail: String?) -> Unit) {

@@ -50,6 +50,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PlatePictureEditor(
     picture: PlatePicture,
+    /** The app isn't sure about the size on this picture. */
+    isAsked: Boolean,
     videoWidthPx: Int,
     videoHeightPx: Int,
     /** The app is looking for the plate again. */
@@ -72,7 +74,10 @@ internal fun PlatePictureEditor(
     val busy by rememberUpdatedState(isChecking)
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Tap the biggest plate, or drag the line onto its outside edge.", style = SaiyanType.Body, color = colors.ink)
+        Text(
+            if (isAsked) DRAG_THE_LINE else "Tap the biggest plate, or drag the line onto its outside edge.",
+            style = SaiyanType.Body, color = colors.ink
+        )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Canvas(
                 Modifier.fillMaxSize().clipToBounds()

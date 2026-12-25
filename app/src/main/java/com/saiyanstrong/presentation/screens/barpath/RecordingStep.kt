@@ -26,8 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +52,8 @@ import com.saiyanstrong.domain.util.GyroTimeline
 import com.saiyanstrong.domain.util.PhoneTilt
 import com.saiyanstrong.domain.util.StabilityLevel
 import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.LocalManga
@@ -81,7 +81,6 @@ internal fun RecordingStep(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val recorder = remember { BarPathVideoRecorder() }
-    DisposableEffect(recorder) { onDispose { recorder.release() } }
 
     var hasPermission by remember {
         mutableStateOf(
@@ -94,115 +93,119 @@ internal fun RecordingStep(
     LaunchedEffect(Unit) { if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA) }
 
     var isRecording by remember { mutableStateOf(false) }
-    // bindCamera() is async — gate RECORD on real bind completion, not permission alone, so a fast
-    // tap can't fire startRecording() before videoCapture is set and hit a spurious "failed".
-    var isCameraBound by remember { mutableStateOf(false) }
+    /** Null until the first frame is on the screen. RECORD waits for it: a camera without a picture records nothing. */
     var cameraInUse by remember { mutableStateOf<CameraInUse?>(null) }
+    /** Why there is no picture; null = nothing wrong (yet). */
+    var cameraProblem by remember { mutableStateOf<String?>(null) }
     var showCamera by remember { mutableStateOf(!isStandalone) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> uri?.let(onGalleryVideoPicked) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    var snackbarMessage by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
-            snackbarHostState.showSnackbar(it)
-            snackbarMessage = null
-        }
-    }
+    val pickVideo = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
 
-    Box(Modifier.fillMaxSize()) {
-        RecordingLayout(
-            info = {
-                Text(
-                    FILMING_LINE,
-                    color = TextMuted, fontSize = 13.sp,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                if (!tipsDismissed) {
-                    BarPathTipsCard(onDismiss = onDismissTips, modifier = Modifier.padding(bottom = 12.dp))
-                }
-                if (isStandalone) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { showCamera = true },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else TextMuted)
-                        ) { Text("Record", fontSize = 13.sp, fontWeight = FontWeight.Black) }
-                        OutlinedButton(
-                            onClick = {
-                                showCamera = false
-                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else TextMuted)
-                        ) { Text("Import from gallery", fontSize = 13.sp, fontWeight = FontWeight.Black) }
-                    }
-                }
-            },
-            picture = if (!showCamera) null else { modifier ->
-                if (hasPermission) {
-                    Box(modifier) {
-                        AndroidView(
-                            factory = { ctx ->
-                                PreviewView(ctx).also { previewView ->
-                                    // The whole recorded picture, nothing cut off.
-                                    previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
-                                    isCameraBound = false
-                                    cameraInUse = null
-                                    recorder.bindCamera(
-                                        ctx, lifecycleOwner, previewView,
-                                        onError = { snackbarMessage = it },
-                                        onCameraInUse = { cameraInUse = it },
-                                        onBound = { isCameraBound = true }
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        FilmingHints(Modifier.align(Alignment.TopStart).padding(8.dp))
-                    }
-                } else {
-                    Box(modifier.background(SaiyanGray), contentAlignment = Alignment.Center) {
-                        Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
-                    }
-                }
-            },
-            controls = {
-                Text(
-                    // A blank line keeps the place, so the picture doesn't jump when the camera starts.
-                    cameraInUse?.line() ?: " ",
-                    style = SaiyanType.Small, textAlign = TextAlign.Center,
-                    color = if (cameraInUse?.isMainLens == false) LocalManga.current.redText else LocalManga.current.muted,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-                OutlinedButton(
-                    onClick = {
-                        if (!isRecording) {
-                            isRecording = true
-                            recorder.startRecording(context) { path, timeline, camera, startUptime, errorDetail ->
-                                onFinished(path, timeline, recorder.gravity, camera, startUptime, errorDetail)
-                                isRecording = false
-                            }
-                        } else {
-                            recorder.stopRecording()
-                        }
-                    },
-                    enabled = hasPermission && (isRecording || isCameraBound),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
-                ) {
-                    Text(
-                        if (isRecording) "STOP" else if (isCameraBound) "RECORD" else "STARTING CAMERA…",
-                        fontWeight = FontWeight.Black
-                    )
+    RecordingLayout(
+        info = {
+            Text(
+                FILMING_LINE,
+                color = TextMuted, fontSize = 13.sp,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            if (!tipsDismissed) {
+                BarPathTipsCard(onDismiss = onDismissTips, modifier = Modifier.padding(bottom = 12.dp))
+            }
+            if (isStandalone) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { cameraProblem = null; showCamera = true },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (showCamera) NeonGreen else TextMuted)
+                    ) { Text("Record", fontSize = 13.sp, fontWeight = FontWeight.Black) }
+                    OutlinedButton(
+                        onClick = {
+                            showCamera = false
+                            pickVideo()
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !isRecording, // it closes the camera
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!showCamera) NeonGreen else TextMuted)
+                    ) { Text("Import from gallery", fontSize = 13.sp, fontWeight = FontWeight.Black) }
                 }
             }
-        )
+        },
+        picture = if (!showCamera) null else { modifier ->
+            val problem = cameraProblem
+            when {
+                !hasPermission -> Box(modifier.background(SaiyanGray), contentAlignment = Alignment.Center) {
+                    Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
+                }
+                problem != null -> NoPicture(problem, onStartAgain = { cameraProblem = null }, onImport = pickVideo, modifier)
+                else -> Box(modifier) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PreviewView(ctx).also { previewView ->
+                                // The whole recorded picture, nothing cut off.
+                                previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
+                                cameraInUse = null
+                                recorder.bindCamera(
+                                    ctx, lifecycleOwner, previewView,
+                                    onReady = { cameraInUse = it },
+                                    onFailed = { cameraProblem = it }
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = recorder::release
+                    )
+                    FilmingHints(Modifier.align(Alignment.TopStart).padding(8.dp))
+                }
+            }
+        },
+        controls = {
+            Text(
+                // A blank line keeps the place, so the picture doesn't jump when the camera starts.
+                cameraInUse?.line() ?: " ",
+                style = SaiyanType.Small, textAlign = TextAlign.Center,
+                color = if (cameraInUse?.isMainLens == false) LocalManga.current.redText else LocalManga.current.muted,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+            OutlinedButton(
+                onClick = {
+                    if (!isRecording) {
+                        isRecording = true
+                        recorder.startRecording(context) { path, timeline, camera, startUptime, errorDetail ->
+                            onFinished(path, timeline, recorder.gravity, camera, startUptime, errorDetail)
+                            isRecording = false
+                        }
+                    } else {
+                        recorder.stopRecording()
+                    }
+                },
+                enabled = hasPermission && (isRecording || cameraInUse != null),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isRecording) DangerRed else NeonGreen)
+            ) {
+                Text(
+                    if (isRecording) "STOP" else if (cameraInUse != null || cameraProblem != null) "RECORD" else "STARTING CAMERA…",
+                    fontWeight = FontWeight.Black
+                )
+            }
+        }
+    )
+}
 
-        // On top: at the bottom it would cover RECORD.
-        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.TopCenter))
+/** In the picture's place when the camera doesn't work. [problem] is for a screenshot: often the only log there is. */
+@Composable
+private fun NoPicture(problem: String, onStartAgain: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
+    val colors = LocalManga.current
+    Column(
+        modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+    ) {
+        Text("The camera gives no picture.", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center)
+        Text(problem, style = SaiyanType.Small, color = colors.muted, textAlign = TextAlign.Center)
+        MangaButton("Start again", onStartAgain, Modifier.fillMaxWidth())
+        SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
     }
 }
 

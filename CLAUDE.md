@@ -134,13 +134,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.126.0)
+## What's next (as of 2026-12-25, v0.126.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/plate_tracking_spec.md` on branch `tracking` (made from `manga`): T1 (v0.123.0), T2 (v0.124.0), C1 (v0.125.0) and L1 (v0.126.0) are built. Next: Orest's phone
-check of all four. T3 is optional and later (needs a trained model first). After that back to `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
+**Next:** `docs/plate_tracking_spec.md` on branch `tracking` (made from `manga`): T1 (v0.123.0), T2 (v0.124.0), C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, fixes after his
+first check) are built. Next: Orest's phone check of F1. T3 is optional and later (needs a trained model first). After that back to `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a). Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0)
 are in `main`. Prompts 3 (v0.121.0, theme and parts) and 3b (v0.122.0, hand-cut boxes) are built on branch `manga`. Next: Orest's phone check, then prompt 4 on `manga`, plan first. Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -152,15 +152,16 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- The lowering (v0.126.0): tripod bench: light blue down and coloured up for every rep, also rep 1; times about 1.2, 0.5, 0.6, 1.2 s; no blue for putting the bar back. A squat.
-  250 kg deadlift: lowering after the lift. Dot always on the bar, also at the rack. "Play this rep" starts at the lowering. Saved video the same. Compare. An old saved bench.
-- Main camera (v0.125.0): same spot, in the app and with the phone's camera at 1×: same plate size and shape; the line says "Main camera", about 23 to 27 mm, 1080p, 60 fps;
+- Fixes (v0.126.1): the camera shows a picture and a recording goes all the way to the result; close and open the camera screen 3 times, also after "Import from
+  gallery". Still black: ask for a screenshot of the small line (camera id, state, error per try). The cause was read in CameraX's code, never proven on the phone.
+  250 kg deadlift: asks about the size once at most, lowering about 1.3 s, no sticking point at the lockout. Tripod bench: still 23/32/32/32 cm, down 1.2/0.6/0.7/1.2 s.
+- The lowering (v0.126.0): the tripod bench is confirmed. Not checked: a squat. Dot always on the bar, also at the rack. "Play this rep" starts at the lowering. Saved video the same. Compare. An old saved bench.
+- Main camera (v0.125.0): same spot, in the app and with the phone's camera at 1×: same plate size and shape; the line says "Main camera", about 23 to 27 mm, 1080p, up to 60 fps;
   preview = video; RECORD always visible (tips open, big text, phone on its side); a whole analysis of an app recording. The report has `camera`.
 - Follow the plate's edge (v0.124.0): the dot stays in the plate's centre from start to finish, also at the chest; no extra sideways part in a bench path. A side behind the
   rack post: no warning, numbers not "est.". Somebody walks past: the dot waits and comes back. 250 kg deadlift: ROM about 5% smaller than before (tape?). Turned ~20°,
   hand-held, dark. Saved video = player. Time for a 20 s clip; the report has `msPerFrame` and `followedBy`.
-- Right plate and centre (v0.123.0): tripod bench, tap off centre: the dot jumps to the middle; line on the plate's edge in all three pictures; ROM
-  about 32 cm for reps 2–4, rep 2 average about 0.25 m/s, rep 4 goes to the top. 250 kg deadlift, tap on the small grey plate: the line goes to the
+- Right plate and centre (v0.123.0): the tripod bench is confirmed (right plate, ROM 32 cm for reps 2–4). 250 kg deadlift, tap on the small grey plate: the line goes to the
   biggest plate. Plate cut off or covered: warning and "est.". Dark clip. Tap, remove and drag on a picture. Lost plate. Fix plate size, new and saved.
 - Hand-cut boxes (v0.122.0): same shape after closing and opening a screen; nothing jumps when typing or ticking a set; long workout scrolls smoothly;
   no empty strip on top of Home, workout, Settings, History; last button not behind the bar; keyboard in a workout; text at 150%.

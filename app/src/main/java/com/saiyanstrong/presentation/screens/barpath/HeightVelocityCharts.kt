@@ -40,6 +40,19 @@ internal fun chartTimeRange(reps: List<RepMetrics>): LongRange? {
 internal fun markerSample(point: VelocityAtHeight, series: List<SeriesPoint>): SeriesPoint? =
     if (point.tMs < 0) null else series.minByOrNull { abs(it.tMs - point.tMs) }
 
+/** What is drawn of each rep's series: only until the next rep's series starts, or two lines run next to each other. */
+internal fun chartSeries(reps: List<RepMetrics>): List<List<SeriesPoint>> {
+    // Never before the rep's own movement is over: the next series starts half a second before its rep.
+    val ends = reps.zipWithNext { rep, next ->
+        maxOf(rep.concentricEndMs, rep.eccentricEndMs ?: 0L, next.series.firstOrNull()?.tMs ?: 0L)
+    }
+    return reps.mapIndexed { i, rep ->
+        val from = ends.getOrNull(i - 1) ?: Long.MIN_VALUE
+        val until = ends.getOrNull(i) ?: Long.MAX_VALUE
+        rep.series.filter { it.tMs in from..<until }
+    }
+}
+
 /** Y range covering [values] (and 0, so the baseline is always on the chart), padded 5%. */
 internal fun chartValueRange(values: List<Double>): ClosedFloatingPointRange<Double> {
     val lo = minOf(0.0, values.minOrNull() ?: 0.0)
@@ -61,7 +74,7 @@ fun HeightVelocityCharts(reps: List<RepMetrics>, currentMs: Long, estimated: Boo
     val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     Column(modifier) {
         val est = if (estimated) " · est." else ""
-        ChartTitle("HEIGHT (cm)$est", "%.0f … %.0f".format(heights.start, heights.endInclusive))
+        ChartTitle("HEIGHT (cm)$est", "${formatHeightCm(heights.start)} … ${formatHeightCm(heights.endInclusive)}")
         SeriesChart(reps, time, heights, currentMs, line, axis, value = { it.heightM * 100 })
         ChartTitle("VELOCITY (m/s)$est", "${formatSpeed(velocities.start)} … ${formatSpeed(velocities.endInclusive)}")
         SeriesChart(reps, time, velocities, currentMs, line, axis, value = { it.velocityMs })
@@ -91,10 +104,10 @@ private fun SeriesChart(
         fun x(tMs: Long) = ((tMs - time.first).toFloat() / (time.last - time.first)) * size.width
         fun y(v: Double) = (size.height * (1 - (v - range.start) / (range.endInclusive - range.start))).toFloat()
         drawLine(axisColor, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), strokeWidth = 1f)
-        reps.forEach { rep ->
-            if (rep.series.size < 2) return@forEach
+        reps.zip(chartSeries(reps)).forEach { (rep, series) ->
+            if (series.size < 2) return@forEach
             val path = Path()
-            rep.series.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.tMs), y(value(p))) else path.lineTo(x(p.tMs), y(value(p))) }
+            series.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.tMs), y(value(p))) else path.lineTo(x(p.tMs), y(value(p))) }
             drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             // Same colours as the legend below; each marker sits on its own series sample.
             drawMarker(markerSample(rep.peakVelocity, rep.series), VideoColors.Gold, ::x, ::y, value)

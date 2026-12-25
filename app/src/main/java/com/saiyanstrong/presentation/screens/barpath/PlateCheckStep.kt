@@ -52,6 +52,7 @@ internal fun PlateCheckStep(
     onPictureTap: (atMs: Long, videoX: Float, videoY: Float) -> Unit,
     onRemoveTap: (atMs: Long) -> Unit,
     onOutlineByHand: (atMs: Long, PlateSelectionUi) -> Unit,
+    onLineIsRight: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
     onWeightKgChanged: (String) -> Unit,
     onRpeChanged: (Float?) -> Unit,
@@ -66,7 +67,8 @@ internal fun PlateCheckStep(
     val open = check?.pictures?.firstOrNull { it.atMs == openAtMs }
     if (open != null) {
         PlatePictureEditor(
-            picture = open, videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
+            picture = open, isAsked = open.atMs == check.askAtMs,
+            videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
             isChecking = uiState.isCheckingPlate, message = uiState.errorMessage,
             canRemoveTap = open.tap != null && check.followed.tapped.size > 1,
             onTap = { x, y -> onPictureTap(open.atMs, x, y) },
@@ -82,7 +84,10 @@ internal fun PlateCheckStep(
         if (check != null) {
             Text("If not, tap that picture.", style = SaiyanType.Body, color = colors.muted)
             PlatePictures(check, uiState.videoWidthPx, uiState.videoHeightPx, onOpen = { openAtMs = it })
-            check.warning?.let { Text(warningText(it), style = SaiyanType.Body, color = colors.ink) }
+            // Once answered the app doesn't come back to it; a plate that is cut off is always said.
+            check.warning?.takeIf { it == PlateWarning.OUT_OF_PICTURE || check.askAtMs != null }
+                ?.let { Text(warningText(it), style = SaiyanType.Body, color = colors.ink) }
+            if (check.askAtMs != null) SecondaryButton("The line is right", onLineIsRight, Modifier.fillMaxWidth(), enabled = !uiState.isCheckingPlate)
         }
         if (check == null && uiState.errorMessage == null || uiState.isCheckingPlate) {
             Text(if (check == null) "Loading the pictures…" else "Checking the size…", style = SaiyanType.Body, color = colors.muted)
@@ -122,7 +127,7 @@ private fun PlatePictures(check: PlateCheckUi, videoWidthPx: Int, videoHeightPx:
     ) {
         check.pictures.forEach { picture ->
             PlatePictureCard(
-                picture, videoWidthPx, videoHeightPx, isWeakest = picture.atMs == check.weakest?.atMs,
+                picture, videoWidthPx, videoHeightPx, isAsked = picture.atMs == check.askAtMs,
                 modifier = if (fits) Modifier.weight(1f) else Modifier.width(120.dp), onClick = { onOpen(picture.atMs) }
             )
         }
@@ -132,7 +137,7 @@ private fun PlatePictures(check: PlateCheckUi, videoWidthPx: Int, videoHeightPx:
 /** The part of the picture around the plate. */
 @Composable
 private fun PlatePictureCard(
-    picture: PlatePicture, videoWidthPx: Int, videoHeightPx: Int, isWeakest: Boolean, modifier: Modifier, onClick: () -> Unit,
+    picture: PlatePicture, videoWidthPx: Int, videoHeightPx: Int, isAsked: Boolean, modifier: Modifier, onClick: () -> Unit,
 ) {
     val colors = LocalManga.current
     val image = remember(picture.image) { picture.image.asImageBitmap() }
@@ -148,18 +153,20 @@ private fun PlatePictureCard(
                 drawPicture(image, whole)
                 drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx)
             }
-            drawRect(if (isWeakest) colors.redText else colors.ink, style = Stroke((if (isWeakest) 8.dp else 4.dp).toPx()))
+            drawRect(if (isAsked) colors.redText else colors.ink, style = Stroke((if (isAsked) 8.dp else 4.dp).toPx()))
         }
         Text(picture.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-        if (isWeakest) Text("I'm not sure here. Tap the plate.", style = SaiyanType.Small, color = colors.redText)
+        if (isAsked) Text("Not sure", style = SaiyanType.Small, color = colors.redText)
     }
 }
 
 private fun warningText(warning: PlateWarning): String = when (warning) {
     PlateWarning.OUT_OF_PICTURE -> "The whole plate must be in the picture."
-    PlateWarning.HIDDEN -> "Something is in front of the plate."
-    PlateWarning.UNSURE -> "The app isn't sure about this plate."
+    PlateWarning.HIDDEN -> "Something is in front of the plate. $DRAG_THE_LINE"
+    PlateWarning.UNSURE -> "Not sure about the size. $DRAG_THE_LINE"
 } + " You can go on, but the numbers are then marked \"est.\"."
+
+internal const val DRAG_THE_LINE = "Drag the line to the edge of the biggest plate."
 
 /** Half the side of a picture card, in plate radii. */
 private const val AROUND_PLATE = 1.6f
@@ -174,13 +181,13 @@ private fun PlateCheckStepPreview() {
     }
     val check = PlateCheckUi(
         pictures, FollowedPlate(emptyList(), foundAtEveryTap = true), BiggestPlate(0.0, 0.0, 180.0, 176.0, 0.0, 0.8, partHidden = true),
-        line = PlateLine(1.0, 0.0, 0.0), warning = PlateWarning.HIDDEN
+        line = PlateLine(1.0, 0.0, 0.0), warning = PlateWarning.UNSURE, askAtMs = 2L
     )
     AlwaysNight {
         PlateCheckStep(
             BarPathCaptureUiState(plateCheck = check, videoWidthPx = 720, videoHeightPx = 1280), isStandalone = true, isFix = false,
-            onPictureTap = { _, _, _ -> }, onRemoveTap = {}, onOutlineByHand = { _, _ -> }, onPlateDiameterChanged = {}, onWeightKgChanged = {},
-            onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {}, onConfirm = {}, onBack = {}
+            onPictureTap = { _, _, _ -> }, onRemoveTap = {}, onOutlineByHand = { _, _ -> }, onLineIsRight = {}, onPlateDiameterChanged = {},
+            onWeightKgChanged = {}, onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {}, onConfirm = {}, onBack = {}
         )
     }
 }

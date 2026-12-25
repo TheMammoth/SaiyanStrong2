@@ -1,0 +1,48 @@
+package com.saiyanstrong.presentation.screens.barpath
+
+import com.saiyanstrong.util.barpath.PlateOutline
+import com.saiyanstrong.util.barpath.PlateWarning
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlateCheckTest {
+    private val scores = mapOf(1_000L to 0.9, 2_000L to 0.4, 3_000L to 0.6)
+
+    @Test
+    fun `the least clear picture is asked about, once per clip`() {
+        val question = SizeQuestion("clip.mp4")
+        assertNull(question.next(warning = null, scores))
+        assertEquals(2_000L, question.next(PlateWarning.UNSURE, scores))
+        assertNull(question.next(PlateWarning.UNSURE, scores))
+        assertNull(question.next(PlateWarning.HIDDEN, scores))
+    }
+
+    @Test
+    fun `never a picture with a tap or a line set by hand`() {
+        val question = SizeQuestion("clip.mp4")
+        question.onDoneByUser(2_000L)
+        assertEquals(3_000L, question.next(PlateWarning.HIDDEN, scores))
+
+        val allDone = SizeQuestion("clip.mp4")
+        scores.keys.forEach(allDone::onDoneByUser)
+        assertNull(allDone.next(PlateWarning.UNSURE, scores))
+    }
+
+    @Test
+    fun `a plate that is cut off is no question`() {
+        val question = SizeQuestion("clip.mp4")
+        assertNull(question.next(PlateWarning.OUT_OF_PICTURE, scores))
+        assertEquals(2_000L, question.next(PlateWarning.UNSURE, scores))
+    }
+
+    @Test
+    fun `the clip is tracked again only from 45 percent of the radius`() {
+        val plate = PlateOutline(500.0, 800.0, 100.0, 100.0)
+        assertFalse(plate.isElsewhere(500.0, 800.0))
+        assertFalse(plate.isElsewhere(530.0, 830.0)) // 42%: the back plate of the same stack
+        assertTrue(plate.isElsewhere(540.0, 830.0)) // 50%
+    }
+}

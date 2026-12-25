@@ -52,8 +52,8 @@ internal fun repCardCells(data: RepCardData): List<Triple<String, String, String
     )
     val m = data.metrics
     val cells = if (m == null) base else base + listOf(
-        Triple("PEAK AT HEIGHT", "%.0f".format(m.peakVelocity.heightCm), "cm"),
-        m.stickingPoint?.let { Triple("STICKING POINT", "%.0f".format(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") }
+        Triple("PEAK AT HEIGHT", formatHeightCm(m.peakVelocity.heightCm), "cm"),
+        m.stickingPoint?.let { Triple("STICKING POINT", formatHeightCm(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") }
             ?: Triple("STICKING POINT", "—", "none"),
     )
     // AMBER: every number is an estimate.

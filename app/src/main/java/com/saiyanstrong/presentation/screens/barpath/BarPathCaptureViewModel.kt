@@ -350,6 +350,7 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onPictureTap(atMs: Long, videoX: Float, videoY: Float) = platePicker.onPictureTap(atMs, videoX, videoY)
     fun onRemoveTap(atMs: Long) = platePicker.onRemoveTap(atMs)
     fun onOutlineByHand(atMs: Long, line: PlateSelectionUi) = platePicker.onOutlineByHand(atMs, line)
+    fun onLineIsRight() = platePicker.onLineIsRight()
     fun onFixPlateSize() = scaleFixer.onOpen()
     fun onFixScaleDone() = scaleFixer.onDone()
     fun onFixScaleCancel() = scaleFixer.onCancel()

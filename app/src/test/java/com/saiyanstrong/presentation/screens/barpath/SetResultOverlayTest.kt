@@ -189,6 +189,25 @@ class SetResultOverlayTest {
     }
 
     @Test
+    fun `heights show as 0, never -0`() {
+        assertEquals("0", formatHeightCm(-0.4))
+        assertEquals("0", formatHeightCm(0.4))
+        assertEquals("-1", formatHeightCm(-0.6))
+        assertEquals("32", formatHeightCm(31.6))
+    }
+
+    @Test
+    fun `the chart never draws two reps at the same moment, and never cuts off a lift`() {
+        fun series(times: LongProgression) = times.map { SeriesPoint(it, 0.0, 0.0, 0.0) }
+        val first = rep(600, 1500, series = series(100L..1900L step 100))
+        // Starts half a second before its own movement, that's still during the first lift.
+        val second = rep(1800, 3000, series = series(1300L..3300L step 100))
+        val drawn = chartSeries(listOf(first, second)).map { points -> points.first().tMs to points.last().tMs }
+        assertEquals(listOf(100L to 1400L, 1500L to 3300L), drawn)
+        assertEquals(listOf(first.series), chartSeries(listOf(first)))
+    }
+
+    @Test
     fun `overlay breaks at lost points and never leaves the frame`() {
         val rep = RepMetrics(
             liftOffMs = 0, concentricEndMs = 1000, romCm = 50.0, fullLockoutCm = 50.0, meanConcentricVelocityMs = 0.3,

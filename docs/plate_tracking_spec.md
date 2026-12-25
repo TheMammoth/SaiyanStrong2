@@ -1,6 +1,6 @@
 # Plate tracking spec: find the right plate, follow its centre
 
-Status: T1, T2, C1 and L1 built, waiting for Orest's phone check. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (built, v0.125.0), **L1** (built, v0.126.0). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
+Status: T1, T2, C1, L1 and F1 built, waiting for Orest's phone check of F1. Written 2026-12-24 (app at v0.122.0). Order: **T1** (built, v0.123.0), **T2** (built, v0.124.0), **C1** (built, v0.125.0), **L1** (built, v0.126.0), **F1** (built, v0.126.1). **T3** is optional and comes later: Orest films himself and picks good conditions. T3 needs a trained model first (section 6, "Before T3"). Branch `tracking`, made from `manga`.
 Reference code and pictures: `docs/plate_tracking/` (`reference.py`, `test_bench.jpg`, `test_deadlift.jpg`, `test_angled.jpg`).
 
 ## 1. What goes wrong today (measured on Orest's videos)
@@ -198,6 +198,36 @@ Why: `concentricFirst` = "the first movement in the clip is up". Taking the bar 
 
 **Phone check:** the tripod bench: every rep has a light blue line down and a coloured line up, also rep 1 · times about 1.2, 0.5, 0.6 and 1.2 s · no blue line for putting the bar back · a squat · the 250 kg deadlift: the lowering still comes after the lift ·
 the saved video shows the same.
+
+### F1: fixes after the phone test of v0.126.0
+
+Orest's phone, 2026-12-25. The tripod bench is right: big plate, 4 reps, ROM 23/32/32/32 cm, down 1.2/0.6/0.7/1.2 s. Don't change how the plate is found or followed.
+
+**1. The app camera is black (most important).** The picture stays black, RECORD is on, there is no camera line, and a recording fails with "code 8: no valid data". So `CameraStarter` got to its last try and not one frame came in there either. The reason isn't known: there is no log from the phone. v0.124.0 gave a picture on this phone, so go back to what worked and add as little as possible:
+- Start with the default back camera, bound the way v0.124.0 did it. Only added: preview in 16:9, `FIT_CENTER`, stabilisation off. No `HIGHEST_AVAILABLE_STRATEGY`.
+- Never call `setPhysicalCameraId`. A combined camera at zoom 1.0 already uses its main lens. Take another camera only when the default one's own values are outside 20–35 mm and another back camera is inside it.
+- If no frame comes within 3 s, or the camera reports an error: `unbindAll()`, wait until the camera is really closed (`CameraState` CLOSED, at most 2 s), then one more try with exactly the v0.124.0 code. No other tries.
+- RECORD is on only after the first frame, on the last try too.
+- No frame after both tries: say it in the picture's place: "The camera gives no picture.", under it one small line with camera id, try and `CameraState` error code (Orest has no cable, a screenshot is the only log), and the buttons "Start again" and "Import from gallery".
+- Leaving the camera screen unbinds the camera.
+- Say in the plan which difference with v0.124.0 is the most likely cause.
+
+**2. The plate check keeps asking for taps.** On the 250 kg stack: "I'm not sure here. Tap the plate." on the lowest point, after that tap on another picture, then on the lowest one again. Two reasons in the code: `weakest` always marks a picture while there is a warning, also one that is already tapped; and in `retap` a centre 15% of the radius away tracks the whole clip again, but in a stack the front and back plates are further apart than that. A tap can't fix it either, because the app is unsure about the size, not about the place.
+- Ask at most once per clip, and never on a picture that has a tap or a line set by hand.
+- The text says what helps: "Not sure about the size. Drag the line to the edge of the biggest plate." Tapping the picture opens the editor with the line ready to drag.
+- A button "The line is right" under the pictures takes the warning away. The numbers stay "est.", unless he dragged the line.
+- Analyse always works, as today.
+- `retap` tracks again only when the tap is really on something else: 45% of the radius, the same as for a line drawn by hand.
+
+**3. Deadlift lowering 4.70 s, it is about 1.3 s.** The track drops 6 cm in the last frames of the clip, so "within 2 cm of the bottom" is only true at the very end. Rule: when the lift comes first, the bottom is never lower than the rep's own floor (`floorM`), the mirror of the rule for the top. The scrub mark, the blue line and "play this rep" then end there too.
+
+**4. Sticking point 0.01 m/s at 54 cm, at lockout.** The lift ended too late: the bar was already slower than 0.05 m/s but still 2–3 cm under its top. Rule: the lift also ends at the first sample below 0.05 m/s after which the bar doesn't get faster than 0.05 m/s again before the top. A grind that slows down and goes on stays one lift. Average speed gets a little higher and ROM up to 2 cm lower on such lifts; that is right.
+
+**5. Small.** Never show "-0 cm" or "-0.00 m/s". In the height chart two reps draw double lines where they overlap: draw a rep only until the next one starts.
+
+Unit tests for 2 (ask once, 45%), 3 (drop at the end of the clip), 4 (slow lockout, grind that goes on). Don't run them. No database change. v0.126.1.
+
+Phone check: the camera shows a picture, and a recording goes all the way to the result; close and open the camera screen 3 times, also after "Import from gallery"; the 250 kg deadlift asks once at most, lowering about 1.3 s, no sticking point at the lockout; the tripod bench gives the same numbers as above.
 
 ### Before T3: the model (Claude in the chat and Orest, not Claude Code)
 

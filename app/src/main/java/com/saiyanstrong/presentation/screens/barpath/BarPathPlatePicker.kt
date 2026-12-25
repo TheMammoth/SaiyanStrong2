@@ -35,6 +35,9 @@ internal class BarPathPlatePicker(
     /** The clip behind the check on screen. */
     private var clip: PlateChecker.Clip? = null
 
+    /** Kept as long as it's the same video, also when the clip is tracked again. */
+    private var question: SizeQuestion? = null
+
     /** The track the plate was checked on, still at the followed point (see [PlateCheckUi.line]). */
     val trackedSamples: List<BarPathSample> get() = clip?.samples.orEmpty()
 
@@ -149,6 +152,7 @@ internal class BarPathPlatePicker(
 
     /** A tap on the picture at [atMs] (video px). It takes the place of an earlier one on the same picture. */
     fun onPictureTap(atMs: Long, videoX: Float, videoY: Float) = change { clip, check, mayTrackAgain ->
+        question?.onDoneByUser(atMs)
         val others = check.followed.tapped.map { it.tap }.filter { it.timestampMs != atMs }
         checker.retap(clip, check, others + PlateTap(atMs, videoX.toDouble(), videoY.toDouble()), mayTrackAgain)
     }
@@ -162,8 +166,12 @@ internal class BarPathPlatePicker(
 
     /** The outline was dragged on the picture at [atMs]. */
     fun onOutlineByHand(atMs: Long, line: PlateSelectionUi) = change { clip, check, mayTrackAgain ->
+        question?.onDoneByUser(atMs)
         checker.byHand(clip, check, atMs, line.toOutline(), mayTrackAgain)
     }
+
+    /** "The line is right": the app stops asking. It still wasn't sure itself, so the numbers stay estimates. */
+    fun onLineIsRight() = _uiState.update { it.copy(plateCheck = it.plateCheck?.copy(askAtMs = null)) }
 
     private fun change(newCheck: suspend (PlateChecker.Clip, PlateCheckUi, mayTrackAgain: Boolean) -> PlateChecker.Change) {
         val state = _uiState.value
@@ -211,8 +219,16 @@ internal class BarPathPlatePicker(
     // Reading pictures can't be stopped halfway, so a result that comes after [cancel] is thrown away here.
     private val BarPathCaptureUiState.isLooking: Boolean get() = isFindingPlate || isCheckingPlate
 
-    private fun show(check: PlateCheckUi, step: CaptureStep) =
-        _uiState.update { if (it.isLooking) it.copy(step = step, isCheckingPlate = false, plateCheck = check) else it }
+    private fun show(check: PlateCheckUi, step: CaptureStep) {
+        val state = _uiState.value
+        val videoPath = state.videoPath
+        if (!state.isLooking || videoPath == null) return
+        val asks = question?.takeIf { it.videoPath == videoPath } ?: SizeQuestion(videoPath).also { question = it }
+        val askAtMs = asks.next(check.warning, check.pictures.filter { it.tap == null }.associate { it.atMs to it.score })
+        _uiState.update {
+            if (it.isLooking) it.copy(step = step, isCheckingPlate = false, plateCheck = check.copy(askAtMs = askAtMs)) else it
+        }
+    }
 
     private fun say(message: String) =
         _uiState.update { if (it.isLooking) it.copy(isFindingPlate = false, isCheckingPlate = false, errorMessage = message) else it }

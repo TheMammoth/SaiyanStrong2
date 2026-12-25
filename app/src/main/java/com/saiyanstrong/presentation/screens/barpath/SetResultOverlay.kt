@@ -81,6 +81,9 @@ internal fun sampleAt(samples: List<BarPathSample>, tMs: Long): BarPathSample? =
 /** A speed for display: anything under 0.005 m/s either way is "0.00", never "-0.00". */
 internal fun formatSpeed(ms: Double): String = "%.2f".format(if (abs(ms) < 0.005) 0.0 else ms)
 
+/** A height in whole cm for display, never "-0". */
+internal fun formatHeightCm(cm: Double): String = "%.0f".format(if (abs(cm) < 0.5) 0.0 else cm)
+
 /** Puts a sample on the shown frame [current]; raw positions when the samples carry no camera data. */
 private fun shownIn(current: BarPathSample): (BarPathSample) -> Pair<Double, Double> {
     val inverse = current.homography?.let { invertHomography(it) }

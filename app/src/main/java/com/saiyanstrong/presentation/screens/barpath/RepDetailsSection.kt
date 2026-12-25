@@ -63,7 +63,7 @@ fun RepDetailsSection(
     )
 }
 
-private fun VelocityAtHeight.describe() = "%s m/s at %.0f cm".format(formatSpeed(velocityMs), heightCm)
+private fun VelocityAtHeight.describe() = "${formatSpeed(velocityMs)} m/s at ${formatHeightCm(heightCm)} cm"
 
 /** Both horizontal extremes during the lift, each as "X cm towards/away from the body". */
 private fun driftText(m: RepMetrics, facesRight: Boolean): String {

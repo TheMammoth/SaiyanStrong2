@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
 object RepMetricsCalculator {
     /** The concentric ends at the first sample after peak velocity below this (m/s) … */
     const val CONCENTRIC_END_VELOCITY_MS = 0.05
-    /** … that is less than this below the rep's top (m): a grind slows down on the way up and goes on. */
+    /** … that is less than this below the rep's top (m), or after which it stays that slow: a grind slows down on the way up and goes on. */
     const val CONCENTRIC_END_HEIGHT_M = 0.02
     /** The bar is lowering while velocity is below −this (m/s). */
     const val LOWERING_VELOCITY_MS = 0.05
@@ -39,8 +39,9 @@ object RepMetricsCalculator {
         val peakVel = (liftOff..rep.peakIndex).maxBy { v[it] }
         // Everything is searched INSIDE the rep's rise (valley → top), never in the rest of the video.
         val nearTopM = signal.heightM[rep.peakIndex] - CONCENTRIC_END_HEIGHT_M
+        val lastFast = (peakVel..rep.peakIndex).lastOrNull { v[it] > CONCENTRIC_END_VELOCITY_MS } ?: peakVel
         val concentricEnd = ((peakVel + 1)..rep.peakIndex)
-            .firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS && signal.heightM[it] > nearTopM } ?: rep.peakIndex
+            .firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS && (signal.heightM[it] > nearTopM || it > lastFast) } ?: rep.peakIndex
         val rom = height(concentricEnd)
         val loweringAfter = ((concentricEnd + 1)..boundEnd).firstOrNull { v[it] < -LOWERING_VELOCITY_MS }
         val lockoutEnd = loweringAfter?.minus(1) ?: boundEnd
@@ -104,7 +105,8 @@ object RepMetricsCalculator {
         if (h[top] - h[bottom] < VideoRepDetector.LOWERING_FRACTION * (h[rep.peakIndex] - h[rep.valleyIndex])) return null
         // Never higher than the rep's own top: a bar that settles after leaving the rack isn't being lowered yet.
         val nearTopM = min(h[top], h[rep.peakIndex]) - LOWERING_EDGE_M
-        val nearBottomM = h[bottom] + LOWERING_EDGE_M
+        // Never lower than where the lift began: a track that drops at the end of the clip isn't the floor.
+        val nearBottomM = (if (concentricFirst) max(h[bottom], rep.floorM) else h[bottom]) + LOWERING_EDGE_M
         var start = (top..bottom).lastOrNull { h[it] >= nearTopM } ?: top
         var end = (start..bottom).firstOrNull { h[it] <= nearBottomM } ?: bottom
         while (start > top && v[start - 1] < -LOWERING_VELOCITY_MS) start--

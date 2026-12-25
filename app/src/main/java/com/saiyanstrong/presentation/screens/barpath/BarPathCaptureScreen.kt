@@ -228,6 +228,7 @@ fun BarPathCaptureScreen(
                     onPictureTap = viewModel::onPictureTap,
                     onRemoveTap = viewModel::onRemoveTap,
                     onOutlineByHand = viewModel::onOutlineByHand,
+                    onLineIsRight = viewModel::onLineIsRight,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onRpeChanged = viewModel::onRpeChanged,
