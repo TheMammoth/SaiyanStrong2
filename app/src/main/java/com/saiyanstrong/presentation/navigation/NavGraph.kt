@@ -211,7 +211,8 @@ fun NavGraph() {
             ) {
                 ProgramEditorScreen(
                     onBack = { navController.popBackStack() },
-                    onEditDay = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId, programDay = true)) }
+                    onEditDay = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId, programDay = true)) },
+                    todayCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = true, showsProgramName = false) }
                 )
             }
 

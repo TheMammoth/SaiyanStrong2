@@ -21,7 +21,7 @@ data class Program(
     fun daysOfWeek(week: Int): List<ProgramDay> = days.filter { it.position.week == week }
 
     companion object {
-        const val MAX_WEEKS = 20
+        const val MAX_WEEKS = 52
         const val MAX_DAYS_PER_WEEK = 7
     }
 }

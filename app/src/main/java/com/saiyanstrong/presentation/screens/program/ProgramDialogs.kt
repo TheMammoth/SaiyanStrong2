@@ -1,7 +1,15 @@
 package com.saiyanstrong.presentation.screens.program
 
 import androidx.compose.ui.graphics.Color
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.dialogBox
+import com.saiyanstrong.presentation.theme.LocalManga
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -138,3 +146,25 @@ private fun ChangeRow(label: String, options: List<Double>, selected: Double, un
         }
     }
 }
+
+/** Stays until the work is done and can't be closed. A short job never shows it. */
+@Composable
+internal fun WorkingDialog(text: String) {
+    var isVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SHOW_WORKING_AFTER_MS)
+        isVisible = true
+    }
+    if (isVisible) Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        val colors = LocalManga.current
+        Row(
+            Modifier.fillMaxWidth().cutBox("working", colors.panel, colors.ink, 4.dp).padding(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(color = colors.redText)
+            Text(text, style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+private const val SHOW_WORKING_AFTER_MS = 200L

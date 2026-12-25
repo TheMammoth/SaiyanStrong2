@@ -101,17 +101,21 @@ class TodayProgramViewModel @Inject constructor(
 
 /**
  * The day of the running program with Start, Back and Skip. After the last day the result; else nothing.
- * [isMainAction] = Start is the red button of the screen.
+ * [isMainAction] = Start is the red button of the screen. [showsProgramName] = false on the program's own page.
  */
 @Composable
-fun TodayProgramCard(onStart: (ProgramDay) -> Unit, isMainAction: Boolean = false, viewModel: TodayProgramViewModel = hiltViewModel()) {
+fun TodayProgramCard(
+    onStart: (ProgramDay) -> Unit, isMainAction: Boolean = false, showsProgramName: Boolean = true, viewModel: TodayProgramViewModel = hiltViewModel()
+) {
     val activeProgram by viewModel.activeProgram.collectAsStateWithLifecycle()
     val programResult by viewModel.programResult.collectAsStateWithLifecycle()
     val art by viewModel.art.collectAsStateWithLifecycle()
     val active = activeProgram
     val result = programResult
     when {
-        active != null -> TodayProgramContent(active, art, isMainAction, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack)
+        active != null -> TodayProgramContent(
+            active, art, isMainAction, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack, showsProgramName = showsProgramName
+        )
         result != null -> ProgramResultCard(
             result, onRunAgain = { viewModel.onRunAgain(result.run.program.id) }, onClose = { viewModel.onCloseResult(result.run.id) }
         )
@@ -121,7 +125,7 @@ fun TodayProgramCard(onStart: (ProgramDay) -> Unit, isMainAction: Boolean = fals
 @Composable
 private fun TodayProgramContent(
     active: ActiveProgram, art: LiftArt?, isMainAction: Boolean,
-    onStart: (ProgramDay) -> Unit, onSkip: () -> Unit, onBack: () -> Unit,
+    onStart: (ProgramDay) -> Unit, onSkip: () -> Unit, onBack: () -> Unit, showsProgramName: Boolean = true
 ) {
     val colors = LocalManga.current
     val program = active.program
@@ -139,7 +143,7 @@ private fun TodayProgramContent(
     Column(
         Modifier.fillMaxWidth().padding(bottom = SaiyanSpacing.Gap).cutBox("program today", colors.panel, colors.ink, clip = true)
     ) {
-        DayPicture(active, art)
+        DayPicture(active, art, showsProgramName)
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -160,10 +164,10 @@ private fun TodayProgramContent(
 
 /** The day's name on the left, its first lift on the right. */
 @Composable
-private fun DayPicture(active: ActiveProgram, art: LiftArt?) = LiftPicture(art, "program day") {
+private fun DayPicture(active: ActiveProgram, art: LiftArt?, showsProgramName: Boolean) = LiftPicture(art, "program day") {
     val colors = LocalManga.current
     FitText(active.today?.template?.name ?: active.program.name, SaiyanType.Title, colors.ink, maxLines = 4)
-    Text(active.program.name, style = SaiyanType.Small, color = colors.ink)
+    Text(if (showsProgramName) active.program.name else "Today", style = SaiyanType.Small, color = colors.ink)
     Text("Week ${active.position.week}, day ${active.position.day}", style = SaiyanType.Small, color = colors.ink)
 }
 
