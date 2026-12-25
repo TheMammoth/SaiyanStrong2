@@ -6,11 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,22 +27,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.scaleLabel
 
 /**
@@ -99,7 +101,10 @@ fun BarPathCaptureScreen(
     // First, so the editors further down take Back before it.
     BackHandler(enabled = answer != BackAnswer.LEAVE, onBack = onLeave)
 
-    Column(Modifier.fillMaxSize().background(MatteBlack)) {
+    Column(
+        Modifier.fillMaxSize().background(LocalManga.current.paper)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+    ) {
         if (workoutSet != null && uiState.step != CaptureStep.RECORDING) RestStrip(viewModel.restSeconds)
         Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, { asksNewVideo = true }, onFilmed, onOpenDuo, viewModel) }
     }
@@ -342,13 +347,15 @@ private fun CaptureSteps(
 
         if (uiState.isPreparingVideo) {
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.75f)),
+                Modifier.fillMaxSize().background(LocalManga.current.paper.copy(alpha = 0.75f)),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = NeonGreen)
-                    Spacer(Modifier.height(16.dp))
-                    Text("Preparing video…", color = TextMuted, fontSize = 13.sp)
+                Column(
+                    Modifier.cutBox("preparing", LocalManga.current.panel, LocalManga.current.ink).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    CircularProgressIndicator(color = LocalManga.current.ink)
+                    Text("Preparing video…", style = SaiyanType.Heading, color = LocalManga.current.ink)
                 }
             }
         }
