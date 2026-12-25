@@ -24,7 +24,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 1. **Metric units only.** kg, cm, m/s, kJ. The string "lb" must never appear in code or resources. Weight
    columns in Room end in `_kg`.
 2. **One formatter per unit.** Weight only through `util/WeightFormatter.kt`, work only through
-   `util/WorkFormatter.kt`. No screen formats numbers inline.
+   `util/WorkFormatter.kt`, horsepower and watts only through `util/PowerFormatter.kt`. No screen formats numbers inline.
 3. **No hardcoded colours.** Only `MaterialTheme.colorScheme.*` or tokens from `Color.kt` / `SaiyanTheme.kt`.
 4. **StateFlow everywhere.** ViewModels expose `StateFlow<UiState>`; screens use `collectAsStateWithLifecycle()`.
 5. **Room + Flow.** Queries that feed a screen return `Flow<T>`; one-shot writes are `suspend fun`.
@@ -104,6 +104,7 @@ user table.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
+- **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
   compensation) → `PlateChecker` (biggest plate = scale and centre, three pictures the user checks) →
   `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
@@ -144,13 +145,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.137.0)
+## What's next (as of 2026-12-25, v0.138.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Horsepower for sets with a video: the plan is in `docs/plan_now.md` and waits for Orest's OK.
+1. Orest's phone test of v0.138.0 (horsepower, checklist in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. `docs/manga_ui_spec.md`, prompt 7 (finished workout, PR, history, exercises), plan first.
 
@@ -170,6 +171,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Horsepower (v0.138.0): Details, the numbers box (small screen, text at 150%, a video on its side), a saved and posted video, sets in the workout and history, best HP, both share cards; no HP on "Path only", without a weight or after the kg was changed.
 - Rest with the phone locked (v0.131.0, G2): a 5-minute rest with the screen off ends on time, with sound and vibration.
 - New video (v0.134.0): "New video" and Back step by step for a video from Home or an exercise page; a set's video as before.
 - If Samsung ever stops the rest with the phone locked: battery use "Unrestricted".
