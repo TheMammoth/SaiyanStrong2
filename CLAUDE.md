@@ -154,11 +154,11 @@ Read this when asked "what's next" or "what should we improve". Keep it current:
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.141.0 (change the exercise of a video; his squat of 140 kg × 4 that was a bench press comes first), v0.140.0 (two kinds of PR, History, exercises, recap card), v0.139.0 (finished workout, PR page, share cards) and v0.138.1 (live numbers box on the video), checklists in `docs/phone_test.md`. What he finds is fixed first, in its own commit.
+1. `docs/manga_ui_spec.md`, prompt 8 (video flow; prompt 7 is built: v0.139.0 and v0.140.0). The plan is in `docs/plan_now.md`, waiting for Orest's OK.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. `docs/manga_ui_spec.md`, prompt 8 (prompt 7 is built: v0.139.0 and v0.140.0).
+3. Orest's first real training with v0.138.1 to v0.141.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
-Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
+Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and what Orest tried of v0.138.1 to v0.141.0 is OK. He hasn't done a real training with those versions yet, and didn't say which points he tried. Still open: that training, the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
