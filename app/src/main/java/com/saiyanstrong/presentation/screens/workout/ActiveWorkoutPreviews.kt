@@ -13,6 +13,7 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
+import com.saiyanstrong.domain.model.WarmupStart
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 
 private fun exercise(id: Int, name: String, category: ExerciseCategory, muscle: MuscleGroup) =
@@ -47,6 +48,7 @@ private val previewState = ActiveWorkoutUiState(
         (1 to listOf(OpenRow("row 2", target = target, weightKg = 202.5, maxKg = 235.0), OpenRow("row 3", restSec = 300), OpenRow("row 4"))),
     targets = mapOf(1 to listOf(target, target, target)),
     exerciseNotes = mapOf(1 to "Belt on the 3rd hole"),
+    warmupStarts = (1..4).associateWith { WarmupStart.EMPTY_BAR },
     rest = RunningRest(1, START_MS, START_MS + 1), currentExerciseId = 1, openExerciseIds = setOf(1)
 )
 

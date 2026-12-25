@@ -36,6 +36,8 @@ import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
+import com.saiyanstrong.domain.model.WarmupSettings
+import com.saiyanstrong.domain.model.WarmupStart
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.util.Supersets
 import com.saiyanstrong.domain.util.WorkContext
@@ -74,6 +76,9 @@ internal data class ExerciseView(
     val pickedStyle: PickedStyle? = null,
     /** Its rows are the sets of an earlier workout. */
     val repeatOf: RepeatOf? = null,
+    /** null = no warm-up sets for this exercise. */
+    val warmupStart: WarmupStart? = null,
+    val warmupSettings: WarmupSettings = WarmupSettings(),
     val restSeconds: Int = REST_DURATION_SECONDS,
     /** False in a superset for all but its last exercise: the rest comes after the round. */
     val hasRestLines: Boolean = true,
@@ -90,6 +95,9 @@ internal data class ExerciseView(
 
     /** An exercise without a plan can start with all sets of last time. */
     val canFill: Boolean get() = log.sets.isEmpty() && target == null && repeatOf == null && fillCount > 1
+
+    /** There is a work set to warm up for. */
+    val canWarmUp: Boolean get() = warmupStart != null && rows.workRow() != null
 }
 
 internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int): ExerciseView {
@@ -100,6 +108,7 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
         previousSets = previousPerformance[id].orEmpty(), rows = rowsOf(id),
         target = targets[id]?.targetLine(), templateNote = templateNotes[id], note = exerciseNotes[id], styles = styles,
         pickedStyle = if (id in pickedStyles) PickedStyle(pickedStyles[id]) else null, repeatOf = repeats[id],
+        warmupStart = warmupStarts[id], warmupSettings = warmupSettings[id] ?: WarmupSettings(),
         restSeconds = log.exercise.restTimerSec ?: defaultRestSeconds,
         hasRestLines = id == round.last(), isResting = rest != null && rest.exerciseId in round
     )
@@ -134,10 +143,27 @@ internal fun ExercisePanel(
     if (showNoteDialog) {
         ExerciseNoteDialog(lift.name, exercise.note.orEmpty(), onSave = { actions.onSaveNote(exercise.id, it) }, onDismiss = { showNoteDialog = false })
     }
+    var showWarmup by remember { mutableStateOf(false) }
+    if (showWarmup && exercise.warmupStart != null) WarmupSheet(
+        lift.name,
+        // As it is when the sheet opens.
+        goal = remember {
+            warmupGoal(
+                exercise.warmupStart, exercise.log.sets, exercise.rows, exercise.previousSets, typed = { inputs[RowId(exercise.id, it)] },
+                stepKg = lift.weightStepKg
+            )
+        },
+        saved = exercise.warmupSettings, openCount = exercise.rows.count { it.isReplaceableWarmup },
+        onAdd = { sets, restSec, settings -> actions.onAddWarmups(exercise.id, sets, restSec, settings) }, onDismiss = { showWarmup = false }
+    )
     Column(modifier.fillMaxWidth().cutBox("exercise ${exercise.id}", colors.panel, colors.ink, clip = true)) {
         LiftPicture(
             poseFor(lift), "exercise ${exercise.id} name",
-            corner = { ExerciseMenu(exercise, actions, defaultRestSeconds, onNote = { showNoteDialog = true }, onRecordBarPath) }
+            corner = {
+                ExerciseMenu(
+                    exercise, actions, defaultRestSeconds, onNote = { showNoteDialog = true }, onWarmup = { showWarmup = true }, onRecordBarPath
+                )
+            }
         ) {
             FitText(lift.name, SaiyanType.Title, colors.ink, maxLines = 4)
             exercise.target?.let { Text("Target $it", style = SaiyanType.Small, color = colors.ink) }
@@ -149,28 +175,31 @@ internal fun ExercisePanel(
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Notes(exercise, onEdit = { showNoteDialog = true })
             Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis)
-            AddSets(exercise, actions)
+            AddSets(exercise, actions, onWarmup = { showWarmup = true })
         }
     }
 }
 
 @Composable
-private fun AddSets(exercise: ExerciseView, actions: WorkoutActions) {
+private fun AddSets(exercise: ExerciseView, actions: WorkoutActions, onWarmup: () -> Unit) {
     val add = @Composable { modifier: Modifier -> AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, modifier) }
     val same = @Composable { modifier: Modifier ->
         SmallButton("Same as last time (${exercise.fillCount} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
     }
-    when {
-        !exercise.canFill -> add(Modifier.fillMaxWidth())
-        isBigText() -> {
-            add(Modifier.fillMaxWidth())
-            same(Modifier.fillMaxWidth())
-        }
-        else -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            add(Modifier.weight(1f).fillMaxHeight())
-            same(Modifier.weight(1.3f).fillMaxHeight())
-        }
+    val warmup = @Composable { modifier: Modifier -> AddButton("Warm-up", onWarmup, modifier) }
+    // After the first work set it's only in the menu.
+    val hasWarmup = exercise.canWarmUp && exercise.log.sets.all { it.isWarmup }
+    if (isBigText() || (!hasWarmup && !exercise.canFill)) {
+        add(Modifier.fillMaxWidth())
+        if (hasWarmup) warmup(Modifier.fillMaxWidth())
+        if (exercise.canFill) same(Modifier.fillMaxWidth())
+        return
     }
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        add(Modifier.weight(1f).fillMaxHeight())
+        if (hasWarmup) warmup(Modifier.weight(1f).fillMaxHeight()) else same(Modifier.weight(1.3f).fillMaxHeight())
+    }
+    if (hasWarmup && exercise.canFill) same(Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -271,7 +300,7 @@ private fun ExerciseView.isOwnRest(row: OpenRow?): Boolean = row?.restSec != nul
 
 @Composable
 private fun ExerciseMenu(
-    exercise: ExerciseView, actions: WorkoutActions, defaultRestSeconds: Int, onNote: () -> Unit,
+    exercise: ExerciseView, actions: WorkoutActions, defaultRestSeconds: Int, onNote: () -> Unit, onWarmup: () -> Unit,
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit
 ) {
     val id = exercise.id
@@ -286,6 +315,7 @@ private fun ExerciseMenu(
         buildList {
             add(MenuEntry("Start rest") { actions.onStartRest(id, sets.lastOrNull()?.row?.restSec ?: exercise.restSeconds) })
             add(MenuEntry("Rest: ${formatRestLabel(exercise.restSeconds)}") { showRestDialog = true })
+            if (exercise.canWarmUp) add(MenuEntry("Warm-up sets", onClick = onWarmup))
             sets.lastOrNull()?.let { set ->
                 add(MenuEntry("Film the bar (set ${sets.size})") { onRecordBarPath(id, sets.lastIndex, set) })
             }

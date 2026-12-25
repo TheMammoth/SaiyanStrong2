@@ -106,12 +106,12 @@ Board: `warmup_night.png`. "+ Warm-up" next to "Add set", and "Warm-up sets" in 
 7. Not for holds, carries and bodyweight lifts (`ExerciseMechanics`): the button isn't there. Work set not heavier than the start: "Too light for warm-up sets".
 
 **How it's calculated** (pure, `domain/util/WarmupPlanner`). W = work kg, S = start, n = sets:
-- S: 20 kg; 60 kg for a hinge with the bar on the floor (plates of 45 cm); dumbbells: 40% of W.
+- S: 20 kg; 60 kg for a hinge with the bar on the floor (plates of 45 cm); dumbbells, machines, cables and one-arm lifts: 40% of W.
 - n, when he hasn't chosen: `round((W − S) / 35) + 1`, between 1 and 8.
 - Top T: 92% of W for 1–3 work reps, 88% for 4–6, 82% for 7 or more. The last warm-up must not cost strength.
 - Set i of n, p = i / (n − 1): `S + (T − S) × (1 − (1 − p)^c)`, c = 1 for even, 1.5 for a little smaller at the top (default), 2 for smaller at the top.
 - Reps by the share of W: under 50% the start reps, under 65% at most 3, under 80% at most 2, else 1.
-- Rounded to 5 kg from 100 kg up, else 2.5 kg; dumbbells to `weightStepKg`. Leave out a set that isn't heavier than the one before or isn't lighter than W.
+- Rounded by the work set: all its warm-ups to 5 kg when W is 100 kg or more, else to 2.5 kg; dumbbells to `weightStepKg`. Leave out a set that isn't heavier than the one before or isn't lighter than W.
 
 | Work set | Start | Warm-up |
 |---|---|---|

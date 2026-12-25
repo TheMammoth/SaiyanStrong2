@@ -113,8 +113,12 @@ internal fun ShadowButton(
 
 /** The one main action on a screen. */
 @Composable
-fun MangaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    SaiyanButton(onClick, modifier, enabled, seed = text) {
+fun MangaButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    /** Give one if the text can change. */
+    seed: String = text,
+) =
+    SaiyanButton(onClick, modifier, enabled, seed = seed) {
         Text(text.uppercase(), style = SaiyanType.Title.copy(fontSize = SaiyanType.Heading.fontSize), textAlign = TextAlign.Center)
     }
 

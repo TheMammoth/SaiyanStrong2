@@ -8,6 +8,8 @@ import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.TemplateSet
+import com.saiyanstrong.domain.model.WarmupSettings
+import com.saiyanstrong.domain.model.WarmupStart
 import com.saiyanstrong.domain.util.Supersets
 
 internal const val REST_DURATION_SECONDS = 90
@@ -29,6 +31,10 @@ data class ActiveWorkoutUiState(
     val templateNotes: Map<Int, String> = emptyMap(),
     /** Exercise id → the user's own note, for every exercise that has one. */
     val exerciseNotes: Map<Int, String> = emptyMap(),
+    /** Exercise id → where its warm-up starts; not there = it has no warm-up sets. */
+    val warmupStarts: Map<Int, WarmupStart> = emptyMap(),
+    /** Exercise id → what the user picked for its warm-up before. */
+    val warmupSettings: Map<Int, WarmupSettings> = emptyMap(),
     /** Null = no rest is running. */
     val rest: RunningRest? = null,
     /** The rest just ended; true for a few seconds. */

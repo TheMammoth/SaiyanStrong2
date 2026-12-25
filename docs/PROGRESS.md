@@ -3856,3 +3856,8 @@ _(Claude Code appends here after each completed task)_
   time" fills one exercise (`RepeatOf`, `withLastTime`). "Previous" matches warm-ups with warm-ups (`matchPrevious`). Chips only on the next set, the last ticked one and a tapped row, else a short line (`rowSummary`).
   Fixes: numbers typed in a lower empty row stay when a row above is ticked; 101.25 kg is no longer logged as 101.3. Known gaps: compile check only, never seen on a screen; new tests (`UntickTest`, `WorkoutRestTest`,
   `RepeatTest`, `OpenRowsTest`) not run; the rest still stops being exact with the phone locked (G2). versionCode 172, versionName 0.129.0.
+- [x] Warm-up sets (`docs/workout_spec.md` G4, v0.130.0, branch `manga`, no database change; built before G2 and G3). `WarmupPlanner` calculates them, `WarmupSheet` / `WarmupBars` / `MangaSlider` show them, `WarmupRows` puts
+  them above the work sets with Undo. The work set decides the rounding (spec corrected). The start comes from `ExerciseMechanics.warmupFrom` (JSON field `warmupStart` on 14 lifts). Remembered per exercise as JSON in the app
+  settings (`warmup_settings`) and in the backup. Also: a ticked warm-up no longer changes the work set below it; in a superset warm-ups and work sets count their own rounds; "Same as last time" keeps added warm-ups.
+  Known gaps: compile check only, never seen on a screen; new tests (`WarmupPlannerTest`, `WarmupRowsTest`, `WarmupSettingsMapperTest`) not run; warm-ups don't follow when the work kg changes later; without marked
+  warm-ups last time "Previous" next to the work sets can be empty. versionCode 173, versionName 0.130.0.

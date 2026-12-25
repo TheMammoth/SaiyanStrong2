@@ -19,6 +19,7 @@ import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.LiftStyleRepository
+import com.saiyanstrong.domain.repository.MechanicsRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.repository.WorkoutDraftRepository
@@ -73,6 +74,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val barPathResultStore: BarPathResultStore,
     private val savedStateHandle: SavedStateHandle,
     private val userRepository: UserRepository,
+    mechanicsRepository: MechanicsRepository,
     getWorkContextUseCase: GetWorkContextUseCase,
     liftStyleRepository: LiftStyleRepository
 ) : ViewModel(), WorkoutActions {
@@ -132,6 +134,10 @@ class ActiveWorkoutViewModel @Inject constructor(
         exerciseRepository.getExerciseNotes()
             .onEach { notes -> _uiState.update { it.copy(exerciseNotes = notes) } }
             .launchIn(viewModelScope)
+        userRepository.getWarmupSettings().onEach { saved ->
+            val starts = mechanicsRepository.getAll().mapNotNull { (id, lift) -> lift.warmupFrom?.let { id to it } }.toMap()
+            _uiState.update { it.copy(warmupStarts = starts, warmupSettings = saved) }
+        }.launchIn(viewModelScope)
 
         viewModelScope.launch {
             // An unfinished workout always comes first; the app asks before another one is started.
