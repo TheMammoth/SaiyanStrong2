@@ -1,45 +1,23 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
-import com.saiyanstrong.presentation.components.SHARE_CARD_WIDTH_PX
-import com.saiyanstrong.presentation.components.SHARE_CARD_HEIGHT_PX
-import com.saiyanstrong.presentation.theme.VideoColors
-import com.saiyanstrong.presentation.theme.AlwaysNight
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.model.WorkoutSession
-import com.saiyanstrong.presentation.components.ScouterGauge
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TelemetryGreen
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.util.SetPower
 import com.saiyanstrong.domain.util.powerOf
@@ -48,9 +26,27 @@ import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.tooling.preview.Preview
+import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.domain.util.PrKind
+import com.saiyanstrong.domain.util.SetPr
+import com.saiyanstrong.domain.util.artFor
+import com.saiyanstrong.domain.util.automaticName
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.LiftScene
+import com.saiyanstrong.presentation.components.ShareCardPage
+import com.saiyanstrong.presentation.components.SpeedLines
+import com.saiyanstrong.presentation.components.StatTile
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
 
-
-private data class TopLift(val name: String, val bestKg: Double, val bestReps: Int)
+private data class TopLift(val exercise: Exercise, val bestKg: Double, val bestReps: Int)
 
 private fun topLiftsByVolume(exerciseLogs: List<ExerciseLog>): List<TopLift> =
     exerciseLogs
@@ -59,17 +55,8 @@ private fun topLiftsByVolume(exerciseLogs: List<ExerciseLog>): List<TopLift> =
         .take(3)
         .map { log ->
             val best = log.sets.maxBy { it.weightKg }
-            TopLift(name = log.exercise.name, bestKg = best.weightKg, bestReps = best.reps)
+            TopLift(exercise = log.exercise, bestKg = best.weightKg, bestReps = best.reps)
         }
-
-/**
- * Rendered offscreen at exactly [SHARE_CARD_WIDTH_PX]x[SHARE_CARD_HEIGHT_PX] px (caller wraps
- * this in a Density(1f) override so 1.dp == 1px and the captured bitmap comes out pixel-exact
- * regardless of the device's actual screen density).
- */
-@Composable
-fun ShareCardContent(session: WorkoutSession, powerLevel: PowerLevel?, analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap()) =
-    AlwaysNight { ShareCardNight(session, powerLevel, analysesBySetId) }
 
 /** The lift with the most average power in one set, from its video. */
 internal fun bestPowerLift(logs: List<ExerciseLog>, analysesBySetId: Map<Long, VideoAnalysisSummary>): Pair<String, SetPower>? =
@@ -77,177 +64,91 @@ internal fun bestPowerLift(logs: List<ExerciseLog>, analysesBySetId: Map<Long, V
         .strongest { (_, set) -> powerOf(analysesBySetId[set.id], set.weightKg) }
         ?.let { (lift, power) -> lift.first to power }
 
+/** The picture of a workout to share: always the day edition, see [ShareCardPage]. */
 @Composable
-private fun ShareCardNight(session: WorkoutSession, powerLevel: PowerLevel?, analysesBySetId: Map<Long, VideoAnalysisSummary>) {
+internal fun ShareCardContent(
+    session: WorkoutSession, powerLevel: PowerLevel?, prs: Map<Int, SetPr> = emptyMap(), analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap()
+) = ShareCardPage {
+    val colors = LocalManga.current
     val topLifts = topLiftsByVolume(session.exerciseLogs)
-    val glowColor = VideoColors.accentFor(powerLevel?.stage ?: SaiyanStage.BASE)
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MatteBlack)
-    ) {
-        // Subtle background gauge, bleeding off the top-right corner
-        ScouterGauge(
-            powerCurrent = powerLevel?.current ?: 0,
-            stageLabel = "",
-            progressToNext = powerLevel?.progressToNext ?: 0f,
-            aura = false,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 90.dp, y = (-60).dp)
-                .alpha(0.10f)
-        )
-
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(56.dp)
-        ) {
-            // ── Logo header ──────────────────────────────────────
-            Text(
-                "⚡ SAIYAN STRONG",
-                color = PowerAmber,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 4.sp
-            )
-
-            Spacer(Modifier.height(28.dp))
-
-            // ── Title + date ─────────────────────────────────────
-            Text(
-                session.title.ifBlank { "TRAINING SESSION" }.uppercase(),
-                color = Color.White,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                DateFormat.getDateInstance(DateFormat.LONG).format(Date(session.dateMs)),
-                color = Color.White.copy(alpha = 0.5f),
-                fontSize = 16.sp,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Spacer(Modifier.height(48.dp))
-
-            // ── Hero: volume + power earned ──────────────────────
-            Text(
-                "TOTAL VOLUME",
-                color = TelemetryGreen,
-                fontSize = 15.sp,
-                letterSpacing = 3.sp,
-                fontFamily = FontFamily.Monospace
-            )
-            Text(
-                WeightFormatter.format(session.totalVolumeKg),
-                color = NeonGreen,
-                fontSize = 92.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1
-            )
-            Text(
-                "POWER EARNED +${session.powerEarned}",
-                color = PowerAmber,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Spacer(Modifier.height(36.dp))
-
-            // ── Power Level + stage ───────────────────────────────
-            powerLevel?.let { level ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(SaiyanGray, RoundedCornerShape(10.dp))
-                        .border(2.dp, glowColor.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 22.dp, vertical = 18.dp)
-                ) {
+    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("SaiyanStrong", style = SaiyanType.Heading, color = colors.ink)
+            Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(session.dateMs)), style = SaiyanType.Small, color = colors.muted)
+        }
+        // The picture takes the height that the numbers leave.
+        CardTitle(session, prs, topLifts.firstOrNull(), Modifier.fillMaxWidth().weight(1f))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile("Total volume", WeightFormatter.format(session.totalVolumeKg), Modifier.weight(1.2f))
+            StatTile("Power earned", "+%,d".format(session.powerEarned), Modifier.weight(1f))
+        }
+        powerLevel?.let {
+            Row(
+                Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(it.stage.label, style = SaiyanType.Heading, color = colors.ink)
+                Text("Power level ${"%,d".format(it.current)}", style = SaiyanType.Body, color = colors.ink)
+            }
+        }
+        if (topLifts.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
+            Text("Top lifts", style = SaiyanType.Small, color = colors.muted)
+            topLifts.forEach { lift ->
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        level.stage.label.uppercase(),
-                        color = glowColor,
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.sp
+                        lift.exercise.name, style = SaiyanType.Body, color = colors.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        "%,d POWER LEVEL".format(level.current),
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 18.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Text("${WeightFormatter.format(lift.bestKg)} × ${lift.bestReps}", style = SaiyanType.Heading, color = colors.ink)
                 }
             }
-
-            Spacer(Modifier.height(36.dp))
-
-            // ── Top lifts ─────────────────────────────────────────
-            if (topLifts.isNotEmpty()) {
-                Text(
-                    "TOP LIFTS",
-                    color = TelemetryGreen,
-                    fontSize = 14.sp,
-                    letterSpacing = 3.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-                Spacer(Modifier.height(8.dp))
-                topLifts.forEach { lift ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            lift.name.uppercase(),
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            "${WeightFormatter.format(lift.bestKg)} × ${lift.bestReps}",
-                            color = NeonGreen,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                }
-            }
-
-            bestPowerLift(session.exerciseLogs, analysesBySetId)?.let { (lift, power) ->
-                Spacer(Modifier.height(28.dp))
-                Text(
-                    "Best power ${PowerFormatter.format(power.watts, power.estimated)}, $lift",
-                    color = PowerAmber,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            // ── Footer ────────────────────────────────────────────
-            HorizontalDivider(color = Color.White.copy(alpha = 0.15f), thickness = 1.dp)
-            Spacer(Modifier.height(14.dp))
+        }
+        bestPowerLift(session.exerciseLogs, analysesBySetId)?.let { (lift, power) ->
             Text(
-                "TRACKED WITH SAIYANSTRONG",
-                color = TelemetryGreen,
-                fontSize = 14.sp,
-                letterSpacing = 3.sp,
-                fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                "Best power ${PowerFormatter.format(power.watts, power.estimated)}, $lift",
+                style = SaiyanType.Body, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+/** The name of the workout next to its top lift, or next to its biggest PR on red. */
+@Composable
+private fun CardTitle(session: WorkoutSession, prs: Map<Int, SetPr>, topLift: TopLift?, modifier: Modifier) {
+    val colors = LocalManga.current
+    val record = prs.values.maxByOrNull { it.oneRmKg }
+    val isPr = record != null
+    val art = (record?.exercise ?: topLift?.exercise)?.let(::artFor) ?: LiftArt(null, HeroPose.PLATE)
+    Row(modifier.cutBox("card title panel", if (isPr) colors.red else colors.panel, colors.ink, clip = true)) {
+        Box(Modifier.weight(1.4f).fillMaxHeight()) {
+            SpeedLines(Modifier.matchParentSize(), colors.ink)
+            Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                FitText(
+                    session.title.ifBlank { automaticName(session.dateMs) }.uppercase(), SaiyanType.Title, colors.onInk, maxLines = 3,
+                    modifier = Modifier.cutBox("card title", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+                record?.let {
+                    Text(
+                        "PR: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", style = SaiyanType.Heading, color = colors.ink, maxLines = 1,
+                        modifier = Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+        LiftScene(art, isPr, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Preview(name = "Card", widthDp = 360, heightDp = 450)
+@Composable
+private fun ShareCardPreview() = SaiyanTheme {
+    val deadlift = previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.HEAVIEST)
+    val squat = previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)
+    ShareCardContent(
+        WorkoutSession(
+            1, 1_700_000_000_000, 3_720_000, totalVolumeKg = 4250.0, powerEarned = 612, title = "Deadlift night",
+            exerciseLogs = listOf(deadlift, squat).mapIndexed { i, pr -> ExerciseLog(exercise = pr.exercise, sets = listOf(pr.set), orderIndex = i) }
+        ),
+        PowerLevel(14_500, SaiyanStage.BASE, 20_000, 0.7f), mapOf(1 to deadlift)
+    )
 }
