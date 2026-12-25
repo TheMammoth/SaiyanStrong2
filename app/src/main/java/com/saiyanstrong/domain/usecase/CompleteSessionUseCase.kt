@@ -22,6 +22,7 @@ class CompleteSessionUseCase @Inject constructor(
         durationMs: Long,
         exerciseLogs: List<ExerciseLog>,
         notes: String = "",
+        title: String = "",
         /** The program day this workout was started from. */
         programDayId: Long? = null,
         /** The template it was started from, also for a program day. */
@@ -38,6 +39,7 @@ class CompleteSessionUseCase @Inject constructor(
             totalVolumeKg = totalVolumeKg,
             powerEarned = powerEarned,
             notes = notes,
+            title = title,
             programDayId = programDayId
         )
         // All or nothing: a workout that is in the database has also moved its program on.

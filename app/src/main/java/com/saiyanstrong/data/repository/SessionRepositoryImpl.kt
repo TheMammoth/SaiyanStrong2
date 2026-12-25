@@ -75,6 +75,9 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun updateTitle(sessionId: Long, title: String) =
         sessionDao.updateTitle(sessionId, title)
 
+    override suspend fun updateNameAndNote(sessionId: Long, title: String, notes: String) =
+        sessionDao.updateNameAndNote(sessionId, title, notes)
+
     override suspend fun updateSet(sessionId: Long, setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) =
         appDatabase.withTransaction {
             setLogDao.update(setLogId, weightKg, reps, isFailure, weightKg * reps)

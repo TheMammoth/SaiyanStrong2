@@ -244,6 +244,7 @@ fun NavGraph() {
                             popUpTo(Screen.Home.route)
                         }
                     },
+                    onThrownAway = { if (navController.currentDestination?.route == Screen.ActiveWorkout.route) navController.popBackStack() },
                     onMinimise = { navController.navigate(Screen.History.route) },
                     onRecordBarPath = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set) },
                     onOpenExercisePage = { exerciseId -> navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId)) },
@@ -268,6 +269,7 @@ fun NavGraph() {
                             popUpTo(Screen.Home.route) { inclusive = newStage == null }
                         }
                     },
+                    onBack = { navController.popBackStack() },
                     onDeleted = { navController.popBackStack() },
                     onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) },
                     onCompareAnalysis = { analysisId ->

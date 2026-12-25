@@ -130,7 +130,7 @@ private fun StartAnotherDialog(draft: WorkoutDraft, onContinue: () -> Unit, onTh
 }
 
 @Composable
-private fun ThrowAwayDialog(draft: WorkoutDraft, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ThrowAwayDialog(draft: WorkoutDraft, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val videos = draft.analysisIds.size
     val gone = draft.setsText() + when (videos) {
         0 -> ""

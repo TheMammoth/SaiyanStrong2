@@ -16,6 +16,7 @@ interface SessionRepository {
     suspend fun saveSession(session: WorkoutSession): Long
     suspend fun deleteSession(sessionId: Long)
     suspend fun updateTitle(sessionId: Long, title: String)
+    suspend fun updateNameAndNote(sessionId: Long, title: String, notes: String)
     suspend fun updateSet(sessionId: Long, setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean)
     suspend fun deleteSet(sessionId: Long, setLogId: Long)
     /** The RPE logged on [setLogId], or null when none was logged / the set doesn't exist. */

@@ -54,6 +54,7 @@ data class ActiveWorkoutUiState(
     /** The exercise the picker replaces; null = it adds one. */
     val replacingExerciseId: Int? = null,
     val completedSessionId: Long? = null,
+    val isThrownAway: Boolean = false,
     /** What was swiped away, filled in or ticked in the bar last, kept until the Undo bar goes away. */
     val undo: Undoable? = null,
     /** Exercise id → the style the user picked by hand; the lift's next sets in this workout get it too. */

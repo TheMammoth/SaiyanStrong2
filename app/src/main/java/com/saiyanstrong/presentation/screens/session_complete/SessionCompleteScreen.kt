@@ -70,6 +70,7 @@ import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.util.WeightFormatter
 import com.saiyanstrong.util.WorkFormatter
 import com.saiyanstrong.domain.util.StageStep
+import com.saiyanstrong.domain.util.automaticName
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
 import com.saiyanstrong.presentation.components.HiddenShareCard
@@ -86,6 +87,8 @@ import java.util.Date
 fun SessionCompleteScreen(
     /** With the stage this workout reached, if its page has to be shown. */
     onDone: (newStage: StageStep?) -> Unit,
+    /** Back to where it was opened from. */
+    onBack: () -> Unit,
     onDeleted: () -> Unit,
     /** Starts a new workout with all sets of this one. */
     onRepeat: (sessionId: Long) -> Unit = {},
@@ -104,7 +107,8 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
-    BackHandler(enabled = viewModel.isJustFinished, onBack = viewModel::onBack)
+    BackHandler(onBack = viewModel::onBack)
+    LaunchedEffect(uiState.isClosed) { if (uiState.isClosed) onBack() }
     LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone(uiState.newStage) }
     LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) onDeleted() }
 
@@ -126,7 +130,7 @@ fun SessionCompleteScreen(
         onDismissMeasureBody = viewModel::onMeasureBodyCardDone,
         liftStyles = liftStyles, onSetStyle = viewModel::onSetStyle,
         onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
-        titleInput = uiState.titleInput,
+        titleInput = uiState.titleInput, noteInput = uiState.noteInput, onNoteChange = viewModel::onNoteChange,
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
         onDone = viewModel::onDone,
@@ -157,6 +161,8 @@ internal fun SessionCompleteContent(
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     titleInput: String,
+    noteInput: String = "",
+    onNoteChange: (String) -> Unit = {},
     isTemplateSaved: Boolean = false,
     onTitleChange: (String) -> Unit,
     onDone: () -> Unit,
@@ -199,6 +205,14 @@ internal fun SessionCompleteContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            MangaTextField(
+                titleInput, onTitleChange, Modifier.fillMaxWidth(), label = "Name",
+                placeholder = session?.let { automaticName(it.dateMs) }
+            )
+            Spacer(Modifier.height(8.dp))
+            MangaTextField(noteInput, onNoteChange, Modifier.fillMaxWidth(), label = "Note", singleLine = false)
 
             if (onRepeat != null) {
                 Spacer(Modifier.height(SaiyanSpacing.Gap))
@@ -297,11 +311,7 @@ internal fun SessionCompleteContent(
 
             SectionGap()
 
-            // ── Title + template ────────────────────────────────────
-            MangaTextField(
-                value = titleInput, onValueChange = onTitleChange, label = "Session name (optional)", modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            // ── Template + share ────────────────────────────────────
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(
                     if (isTemplateSaved) "Template saved" else "Save as template",

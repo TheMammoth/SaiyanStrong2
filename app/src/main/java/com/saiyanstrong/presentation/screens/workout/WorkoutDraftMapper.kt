@@ -7,23 +7,33 @@ import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutDraft
+import com.saiyanstrong.domain.util.automaticName
 
-/** What stays the same while a workout runs. */
+/** What belongs to the workout as a whole, not to one of its exercises. */
 data class WorkoutStart(
     val startedMs: Long,
     val pausedMs: Long = 0,
     /** null = not from a template. */
     val templateId: Long? = null,
     /** Set when the workout was started from a program. */
-    val programDayId: Long? = null
+    val programDayId: Long? = null,
+    /** Typed by the user; empty = [planName], or "Evening workout". */
+    val title: String = "",
+    val note: String = "",
+    /** The name of the template, the program day or the workout it repeats. */
+    val planName: String = ""
 ) {
+    val name: String get() = title.ifBlank { planName }.ifBlank { automaticName(startedMs) }
+
     fun durationMs(nowMs: Long): Long = nowMs - startedMs - pausedMs
 }
 
-internal val WorkoutDraft.start: WorkoutStart get() = WorkoutStart(startedMs, pausedMs, templateId, programDayId)
+internal val WorkoutDraft.start: WorkoutStart get() = 
+    WorkoutStart(startedMs, pausedMs, templateId, programDayId, title, note, planName)
 
 internal fun ActiveWorkoutUiState.toDraft(start: WorkoutStart, typed: Map<RowId, RowInput>): WorkoutDraft = WorkoutDraft(
     startedMs = start.startedMs, pausedMs = start.pausedMs, templateId = start.templateId, programDayId = start.programDayId,
+    title = start.title, note = start.note, planName = start.planName,
     exercises = exerciseLogs.map { log ->
         val id = log.exercise.id
         DraftExercise(

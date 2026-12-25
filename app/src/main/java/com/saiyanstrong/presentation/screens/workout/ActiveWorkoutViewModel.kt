@@ -22,6 +22,7 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.LiftStyleRepository
 import com.saiyanstrong.domain.repository.MechanicsRepository
 import com.saiyanstrong.domain.repository.SessionRepository
+import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import com.saiyanstrong.domain.usecase.FinishWorkoutUseCase
@@ -69,6 +70,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val progressLoadsUseCase: ProgressLoadsUseCase,
     private val getExerciseMaxUseCase: GetExerciseMaxUseCase,
     private val sessionRepository: SessionRepository,
+    private val templateRepository: TemplateRepository,
     private val workoutDraftRepository: WorkoutDraftRepository,
     private val rest: RestTimerController,
     private val barPathRepository: BarPathRepository,
@@ -145,6 +147,11 @@ class ActiveWorkoutViewModel @Inject constructor(
             val saved = loadRunningWorkoutUseCase.execute()?.resumedAt(System.currentTimeMillis())
             workoutDraftRepository.takeOver(this@ActiveWorkoutViewModel)
             if (saved != null) restore(saved) else preload()
+            // Also for the file of a version that didn't keep it.
+            _start.value.templateId?.takeIf { _start.value.planName.isEmpty() }?.let { id ->
+                val name = templateRepository.getTemplate(id).first()?.name.orEmpty()
+                _start.update { it.copy(planName = name) }
+            }
             _uiState.update { it.withFirstOpen().copy(isLoaded = true) }
             loaded.complete(Unit)
             // A workout nobody touched isn't worth a file: it can be started again the same way.
@@ -188,6 +195,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private suspend fun repeat(sessionId: Long) {
         val session = sessionRepository.getSessionById(sessionId).first() ?: return
         val exercises = exerciseRepository.getAllExercises().first().associateBy { it.id }
+        _start.update { it.copy(planName = session.title) }
         session.exerciseLogs.sortedBy { it.orderIndex }.forEach { log ->
             val exercise = exercises[log.exercise.id] ?: return@forEach
             addExercise(
@@ -211,7 +219,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private suspend fun keepSaved(untouched: WorkoutDraft?) {
         val typed = rowInputs.all.debounce(TYPING_PAUSE_MS).onStart { emit(rowInputs.all.value) }
         // Always with what is typed right now: an unticked set comes with its numbers.
-        combine(_uiState, typed) { state, _ -> state.toDraft(_start.value, rowInputs.all.value) }
+        combine(_uiState, typed, _start) { state, _, start -> state.toDraft(start, rowInputs.all.value) }
             .distinctUntilChanged()
             .dropWhile { it == untouched }
             .conflate()
@@ -445,10 +453,28 @@ class ActiveWorkoutViewModel @Inject constructor(
             val start = _start.value
             val sessionId = finishWorkoutUseCase.execute(
                 startedMs = start.startedMs, durationMs = start.durationMs(System.currentTimeMillis()),
-                exerciseLogs = exerciseLogs, programDayId = start.programDayId, templateId = start.templateId
+                exerciseLogs = exerciseLogs, programDayId = start.programDayId, templateId = start.templateId,
+                title = start.title.ifBlank { start.planName }, notes = start.note
             )
             _uiState.update { it.copy(completedSessionId = sessionId) }
             openVideos.forEach { barPathResultStore.delete(it) } // their sets weren't ticked, and the app asked
+        }
+    }
+
+    override fun onRename(title: String) = _start.update { it.copy(title = title.trim()) }
+
+    override fun onSaveWorkoutNote(note: String) = _start.update { it.copy(note = note.trim()) }
+
+    override fun onThrowAway() {
+        if (isFinishing) return
+        isFinishing = true
+        onUndoGone() // the video of a set swiped away a moment ago goes too
+        rest.stop()
+        val draft = _uiState.value.toDraft(_start.value, emptyMap())
+        viewModelScope.launch {
+            workoutDraftRepository.delete(draft.startedMs)
+            draft.analysisIds.forEach { barPathResultStore.delete(it) }
+            _uiState.update { it.copy(isThrownAway = true) }
         }
     }
 

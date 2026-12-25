@@ -22,7 +22,8 @@ class FinishWorkoutUseCase @Inject constructor(
 
     /** Goes on to the end when the screen closes, and a second tap on Finish waits for the first. */
     suspend fun execute(
-        startedMs: Long, durationMs: Long, exerciseLogs: List<ExerciseLog>, programDayId: Long?, templateId: Long?
+        startedMs: Long, durationMs: Long, exerciseLogs: List<ExerciseLog>, programDayId: Long?, templateId: Long?,
+        title: String, notes: String
     ): Long = withContext(NonCancellable) {
         mutex.withLock {
             finishOnce(
@@ -30,7 +31,8 @@ class FinishWorkoutUseCase @Inject constructor(
                 save = {
                     completeSessionUseCase.execute(
                         dateMs = startedMs, durationMs = durationMs, exerciseLogs = exerciseLogs,
-                        programDayId = programDayId, templateId = templateId
+                        programDayId = programDayId, templateId = templateId,
+                        title = title, notes = notes
                     ).id
                 },
                 deleteDraft = { workoutDraftRepository.delete(startedMs) }

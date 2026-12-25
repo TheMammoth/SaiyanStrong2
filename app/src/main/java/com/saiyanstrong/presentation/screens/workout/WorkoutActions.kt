@@ -54,6 +54,11 @@ interface WorkoutActions {
     fun onUndoSkipRest() {}
     fun onAdjustRestTimer(deltaSec: Int) {}
     fun onFinishWorkout() {}
+    /** Empty = the automatic name again. */
+    fun onRename(title: String) {}
+    fun onSaveWorkoutNote(note: String) {}
+    /** Only after the user said yes: the workout and its videos are gone. */
+    fun onThrowAway() {}
 }
 
 internal object NoActions : WorkoutActions

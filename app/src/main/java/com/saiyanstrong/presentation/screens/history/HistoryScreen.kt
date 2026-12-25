@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.WorkoutSession
+import com.saiyanstrong.domain.util.automaticName
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -182,7 +183,7 @@ internal fun SwipeableSessionRow(
     if (showConfirm) {
         ConfirmDialog(
             title = "Delete session?",
-            message = "\"${session.title.ifBlank { "Workout" }}\" with ${session.exerciseLogs.sumOf { it.sets.size }} sets will be permanently deleted.",
+            message = "\"${session.title.ifBlank { automaticName(session.dateMs) }}\" with ${session.exerciseLogs.sumOf { it.sets.size }} sets will be permanently deleted.",
             onConfirm = onDelete,
             onDismiss = { showConfirm = false }
         )
@@ -217,7 +218,7 @@ internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Bo
     ) {
         // Title (+ video icon) · relative date · duration / volume / PRs
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(session.title.ifBlank { "Workout" }, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f, fill = false))
+            Text(session.title.ifBlank { automaticName(session.dateMs) }, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.weight(1f, fill = false))
             if (hasVideo) {
                 Icon(Icons.Default.Videocam, contentDescription = "Has a video analysis", tint = LocalSaiyanAccent.current,
                     modifier = Modifier.padding(start = 8.dp).size(18.dp))
@@ -225,6 +226,9 @@ internal fun SessionCard(session: WorkoutSession, prCount: Int = 0, hasVideo: Bo
         }
         if (programDay != null) Text(programDay, style = SaiyanType.Small, color = LocalSaiyanAccent.current)
         Text(relativeSessionDate(session.dateMs, System.currentTimeMillis()), style = SaiyanType.Small, color = TextMuted)
+        if (session.notes.isNotBlank()) Text(
+            session.notes.replace('\n', ' '), style = SaiyanType.Small, color = TextHigh, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),

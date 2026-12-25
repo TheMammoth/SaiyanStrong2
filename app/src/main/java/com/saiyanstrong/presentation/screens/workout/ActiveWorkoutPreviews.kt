@@ -55,7 +55,7 @@ internal val barPreviewState = ActiveWorkoutUiState(
 
 @Composable
 private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = SaiyanTheme {
-    ActiveWorkoutContent(uiState, RowInputs(), NoActions, startedMs = START_MS, elapsedSeconds = { 1_471 }, restSeconds = { 84 })
+    ActiveWorkoutContent(uiState, RowInputs(), NoActions, WorkoutStart(START_MS, note = "Slept badly"), elapsedSeconds = { 1_471 }, restSeconds = { 84 })
 }
 
 @PreviewLightDark

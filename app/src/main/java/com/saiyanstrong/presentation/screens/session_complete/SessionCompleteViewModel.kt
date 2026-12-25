@@ -21,12 +21,15 @@ import com.saiyanstrong.domain.util.StageStep
 import com.saiyanstrong.util.SessionShareImageSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -42,6 +45,9 @@ data class SessionCompleteUiState(
     val powerLevel: PowerLevel? = null,
     val isLoading: Boolean = true,
     val titleInput: String = "",
+    val noteInput: String = "",
+    /** Back to where it was opened from. */
+    val isClosed: Boolean = false,
     val isDone: Boolean = false,
     /** A stage reached by this workout and not shown yet; set together with [isDone]. */
     val newStage: StageStep? = null,
@@ -142,31 +148,53 @@ class SessionCompleteViewModel @Inject constructor(
 
     init {
         sessionRepository.getSessionById(sessionId)
-            .combine(getEvolutionStageUseCase.execute()) { session, powerLevel ->
-                val current = _uiState.value
-                current.copy(
-                    session = session,
-                    powerLevel = powerLevel,
-                    isLoading = session == null,
-                    titleInput = if (current.isLoading) session?.title ?: "" else current.titleInput
-                )
+            .combine(getEvolutionStageUseCase.execute()) { session, powerLevel -> session to powerLevel }
+            .onEach { (session, powerLevel) ->
+                _uiState.update { current ->
+                    current.copy(
+                        session = session,
+                        powerLevel = powerLevel,
+                        isLoading = session == null,
+                        titleInput = if (current.isLoading) session?.title.orEmpty() else current.titleInput,
+                        noteInput = if (current.isLoading) session?.notes.orEmpty() else current.noteInput
+                    )
+                }
             }
-            .onEach { state -> _uiState.value = state }
+            .launchIn(viewModelScope)
+        @OptIn(FlowPreview::class)
+        val typed = _uiState.map { it.titleInput to it.noteInput }.distinctUntilChanged().debounce(TYPING_PAUSE_MS)
+        typed
+            .onEach { saveNameAndNote() }
             .launchIn(viewModelScope)
     }
 
     fun onTitleChange(title: String) { _uiState.update { it.copy(titleInput = title) } }
 
-    fun onDone() = leave { sessionRepository.updateTitle(sessionId, _uiState.value.titleInput.trim()) }
+    fun onNoteChange(note: String) { _uiState.update { it.copy(noteInput = note) } }
 
-    /** Back out of a workout that was just finished; as before, the name isn't saved. */
-    fun onBack() = leave {}
+    private suspend fun saveNameAndNote() {
+        val state = _uiState.value
+        val session = state.session ?: return
+        val title = state.titleInput.trim()
+        val note = state.noteInput.trim()
+        if (title != session.title || note != session.notes) sessionRepository.updateNameAndNote(sessionId, title, note)
+    }
 
-    /** Once only: a second tap would find the new stage already taken. */
-    private fun leave(before: suspend () -> Unit) {
+    /** After a workout that was just finished Back does the same as Done. */
+    fun onBack() {
+        if (isJustFinished) return onDone()
         if (leaving != null) return
         leaving = viewModelScope.launch {
-            before()
+            saveNameAndNote()
+            _uiState.update { it.copy(isClosed = true) }
+        }
+    }
+
+    /** Once only: a second tap would find the new stage already taken. */
+    fun onDone() {
+        if (leaving != null) return
+        leaving = viewModelScope.launch {
+            saveNameAndNote()
             val newStage = if (isJustFinished) newStageUseCase.takeStep() else null
             _uiState.update { it.copy(isDone = true, newStage = newStage) }
         }
@@ -214,5 +242,9 @@ class SessionCompleteViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.deleteSet(sessionId, setLogId)
         }
+    }
+
+    private companion object {
+        const val TYPING_PAUSE_MS = 500L
     }
 }

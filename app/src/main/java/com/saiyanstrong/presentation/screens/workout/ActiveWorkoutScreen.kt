@@ -69,7 +69,6 @@ import com.saiyanstrong.presentation.theme.OnInk
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.util.WeightFormatter
 import com.saiyanstrong.util.WorkFormatter
-import java.util.Calendar
 import kotlinx.coroutines.delay
 
 private const val UNDO_MS = 4_000L
@@ -86,6 +85,7 @@ internal fun LoadSuggestion.label(): String = when (this) {
 @Composable
 fun ActiveWorkoutScreen(
     onWorkoutFinished: (Long) -> Unit,
+    onThrownAway: () -> Unit,
     onMinimise: () -> Unit,
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     /** Films a row that isn't ticked: STOP ticks it. [setIndex] = its place in the list, [set] = what it will be. */
@@ -110,6 +110,7 @@ fun ActiveWorkoutScreen(
     val restSeconds = workoutViewModel.restSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.completedSessionId) { uiState.completedSessionId?.let(onWorkoutFinished) }
+    LaunchedEffect(uiState.isThrownAway) { if (uiState.isThrownAway) onThrownAway() }
     val asksForNotification by workoutViewModel.asksForNotification.collectAsStateWithLifecycle()
     // Stays until it's answered, also when the rest ends before that.
     var showNotificationQuestion by remember { mutableStateOf(false) }
@@ -126,7 +127,7 @@ fun ActiveWorkoutScreen(
     }
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
-        startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
+        start = start, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
@@ -141,7 +142,7 @@ internal fun ActiveWorkoutContent(
     uiState: ActiveWorkoutUiState,
     inputs: RowInputs,
     actions: WorkoutActions,
-    startedMs: Long,
+    start: WorkoutStart,
     /** Read only by the clock, so a second redraws nothing else. */
     elapsedSeconds: () -> Int,
     /** The same for the rest: only its bar and its line read it. */
@@ -156,6 +157,7 @@ internal fun ActiveWorkoutContent(
     onFilm: (RowId) -> Unit = {},
     onShowChart: (exerciseId: Int) -> Unit = {}
 ) {
+    val title = @Composable { WorkoutTitle(start, draft = { uiState.toDraft(start, inputs.all.value) }, actions) }
     val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
     // The bar stays behind the keyboard; the time shows at the top then.
     val isTyping = WindowInsets.isImeVisible
@@ -186,7 +188,7 @@ internal fun ActiveWorkoutContent(
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
                 !uiState.isLoaded -> Unit
-                uiState.exerciseLogs.isEmpty() -> BlankPage(actions::onAddExerciseClicked)
+                uiState.exerciseLogs.isEmpty() -> BlankPage(title, actions::onAddExerciseClicked)
                 else -> {
                     // Coming back to a running workout starts at the exercise being done; 0 = the line with the details.
                     val listState = rememberLazyListState(uiState.currentBlock().let { if (it > 0) it + 1 else 0 })
@@ -202,7 +204,7 @@ internal fun ActiveWorkoutContent(
                         Modifier.fillMaxSize(), state = listState,
                         contentPadding = PaddingValues(SaiyanSpacing.Gap), verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
                     ) {
-                        item(key = "details") { WorkoutDetails(uiState, startedMs, work) }
+                        item(key = "details") { WorkoutDetails(title, uiState, work) }
                         itemsIndexed(workoutSupersets.blocks(uiState.exerciseLogs), key = { _, block -> block.first().exercise.id }) { index, block ->
                             val isOpen = uiState.isOpen(block)
                             val move = if (LocalAppearance.current.movingPanels) Modifier.animateItem() else Modifier
@@ -295,11 +297,11 @@ private fun setsLine(uiState: ActiveWorkoutUiState, work: WorkSummary?): String 
     } + work?.kilojoules?.takeIf { sets > 0 }?.let { ", ${WorkFormatter.format(it, work.estimated)}" }.orEmpty()
 }
 
-/** Above the exercises, so it scrolls away: the workout's name, kWh and tonnage. */
+/** Above the exercises, so it scrolls away: the workout's name and note, kWh and tonnage. */
 @Composable
-private fun WorkoutDetails(uiState: ActiveWorkoutUiState, startedMs: Long, work: WorkSummary?) = Column {
+private fun WorkoutDetails(title: @Composable () -> Unit, uiState: ActiveWorkoutUiState, work: WorkSummary?) = Column {
     val colors = LocalManga.current
-    FitText(workoutTitle(startedMs), SaiyanType.Title, colors.ink)
+    title()
     val sets = uiState.exerciseLogs.flatMap { it.sets }
     if (sets.isNotEmpty()) {
         Text(
@@ -332,12 +334,13 @@ private fun SupersetFrame(size: Int, modifier: Modifier, exercises: @Composable 
 }
 
 @Composable
-private fun BlankPage(onAddExercise: () -> Unit) {
+private fun BlankPage(title: @Composable () -> Unit, onAddExercise: () -> Unit) {
     val colors = LocalManga.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
     ) {
+        Column { title() }
         Hero(
             HeroPose.PRESS, SaiyanStage.BASE,
             Modifier.fillMaxWidth().height(260.dp).cutBox("blank page", colors.panel, colors.ink, dashed = true, clip = true)
@@ -375,12 +378,3 @@ private fun UndoBar(undo: Undoable, text: String, actions: WorkoutActions, modif
         }
     }
 }
-
-/** "Evening workout", from the time it started. */
-private fun workoutTitle(startedMs: Long): String =
-    when (Calendar.getInstance().apply { timeInMillis = startedMs }.get(Calendar.HOUR_OF_DAY)) {
-        in 0..4 -> "Night workout"
-        in 5..11 -> "Morning workout"
-        in 12..16 -> "Afternoon workout"
-        else -> "Evening workout"
-    }

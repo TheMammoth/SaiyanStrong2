@@ -19,8 +19,16 @@ data class WorkoutDraft(
     val exercises: List<DraftExercise> = emptyList(),
     /** Exercise id → the style picked by hand. */
     val pickedStyles: Map<Int, Long?> = emptyMap(),
-    val rest: DraftRest? = null
+    val rest: DraftRest? = null,
+    /** Typed by the user; empty = [planName], see [name]. */
+    val title: String = "",
+    val note: String = "",
+    /** The name of the template, the program day or the workout it repeats. */
+    val planName: String = ""
 ) {
+    /** What is saved with the finished workout; empty = it gets no name of its own. */
+    val name: String get() = title.ifBlank { planName }
+
     val setCount: Int get() = exercises.sumOf { it.sets.size }
 
     /** The videos of its sets, also of sets that were unticked. */
