@@ -148,12 +148,12 @@ Read this when asked "what's next" or "what should we improve". Keep it current:
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone tests of v0.129.0 to v0.133.0: none of them is really tested yet (checklists in `docs/phone_test.md`). Build nothing new until he sends his results. What he finds is fixed first, in its own commit.
-2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G7 only after G3 works on his phone.
+1. Orest's phone tests: v0.132.0 works, v0.133.0 isn't fully tested, v0.129.0 to v0.131.0 aren't confirmed (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; v0.129.0 to v0.133.0 are not tested yet, also not the 5-minute rest with the screen off. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; v0.132.0 works on his phone (2026-12-25), v0.133.0 is not fully tested, v0.129.0 to v0.131.0 are not confirmed, also not the 5-minute rest with the screen off. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -165,10 +165,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Chart button and workout menu (v0.133.0, G5): not tested yet. The drawing next to two buttons on his phone; back from the exercise page to the same place; name and note after closing the app; start 20 minutes back, finish,
+- Chart button and workout menu (v0.133.0, G5): not fully tested yet. The drawing next to two buttons on his phone; back from the exercise page to the same place; name and note after closing the app; start 20 minutes back, finish,
   History: once, right time and duration; start and end of a finished workout; just after midnight.
-- Film the next set (v0.132.0, G3): not tested yet. The rest starts at STOP, also with the phone locked right after it; the result is on the right set; the set is ticked once; Back before, during and
-  after recording; leave an analysis halfway and film another set: the camera opens, not the old video; a call while it records; the rest line on trim, plate, analysis and result; no gong while recording; a superset.
 - Rest and bar (v0.131.0, G2): not tested yet. A 5-minute rest with the screen off ends on time, with sound and vibration; −30, +30 and Skip on the lock screen; phone on silent; battery saver; the bar shows the right next set.
 - Warm-up sets (v0.130.0, G4): not tested yet. Squat 240 × 1 gives the seven sets of the spec; every slider; one bar changed; remembered in the next workout.
 - All sets of last time (v0.129.0, G1): not tested yet. Untick a set; Skip, then Undo; repeat a day from History; another rest for one set; close the app and come back.
