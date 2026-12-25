@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,6 +80,8 @@ fun VideoResultScreen(
     onFixPlateSize: () -> Unit,
     /** The "Save video" page, shown instead of the result while it's open. */
     postPage: (@Composable () -> Unit)?,
+    /** Null = a set of the workout or a saved analysis. With it, [onClose] goes one step back. */
+    onNewVideo: (() -> Unit)?,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
@@ -101,7 +105,15 @@ fun VideoResultScreen(
     val scope = rememberCoroutineScope()
 
     val video: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier) {
+        if (onNewVideo != null) Column(modifier) {
+            // Above the video, or it would cover the numbers on it.
+            Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextHigh) }
+                Spacer(Modifier.weight(1f))
+                NewVideoButton(onNewVideo, enabled = !isSaving)
+            }
+            ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxWidth().weight(1f))
+        } else Box(modifier) {
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxSize())
             IconButton(onClick = onClose, modifier = Modifier.padding(4.dp).background(MatteBlack.copy(alpha = 0.6f), CircleShape)) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextHigh)

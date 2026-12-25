@@ -87,6 +87,8 @@ fun TrimStep(
     onRangeChanged: (startMs: Long, endMs: Long) -> Unit,
     onAuto: () -> Unit,
     onNext: () -> Unit,
+    /** Null = no such button. */
+    onNewVideo: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(videoPath) {
@@ -115,7 +117,10 @@ fun TrimStep(
     val duration = durationMs.coerceAtLeast(1L).toFloat()
 
     Column(Modifier.fillMaxSize().background(MatteBlack).padding(horizontal = 16.dp)) {
-        Text("TRIM TO THE LIFT", style = SaiyanType.Title, color = TextHigh, modifier = Modifier.padding(vertical = 12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("TRIM TO THE LIFT", style = SaiyanType.Title, color = TextHigh, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+            if (onNewVideo != null) NewVideoButton(onNewVideo)
+        }
         Text(
             "Drag the handles so only the set is left — a shorter clip analyses faster.",
             color = TextMuted, fontSize = 13.sp

@@ -309,11 +309,17 @@ class BarPathCaptureViewModel @Inject constructor(
         if (_uiState.value.isReopened || _uiState.value.videoDurationMs <= 0) return
         trackingRunner.clear()
         platePicker.reset()
-        _uiState.update {
-            it.copy(
-                step = CaptureStep.TRIM, repResults = emptyList(), analysis = null, trackedFrames = emptyList(),
-                trackedSamples = emptyList(), confidence = null, resultLabel = null, repMismatch = null
-            )
+        _uiState.update { it.withoutResult().copy(step = CaptureStep.TRIM) }
+    }
+
+    /** Back for a video without a set: result → plate check → plate tap → trim. */
+    fun onStepBack() {
+        when (_uiState.value.step) {
+            CaptureStep.RESULTS -> _uiState.update { it.withoutResult().copy(step = CaptureStep.SCALE) }
+            CaptureStep.FIX_SCALE -> onFixScaleCancel()
+            CaptureStep.SCALE, CaptureStep.PROCESSING -> onBackToPlayer()
+            CaptureStep.PLAYER -> onBackToTrim()
+            CaptureStep.RECORDING, CaptureStep.TRIM, CaptureStep.ERROR -> Unit
         }
     }
 
@@ -357,6 +363,7 @@ class BarPathCaptureViewModel @Inject constructor(
     /** The video and everything worked out from it are gone. */
     fun onThrowAway() {
         videoLoader.cancelJobs()
+        analyzer.cancel()
         trackingRunner.clear()
         platePicker.reset()
         recordingCache.delete(_uiState.value.videoPath)
@@ -365,12 +372,17 @@ class BarPathCaptureViewModel @Inject constructor(
     /** The user left during the recording; it comes when this view model may already be gone. */
     fun onRecordingThrownAway(path: String?) = recordingCache.delete(path)
 
+    /** Another video of the same lift. The original in the gallery stays, only the copy goes. */
+    fun onNewVideo() {
+        if (session.isStandalone && !_uiState.value.isSaved) onRetry()
+    }
+
     fun onRetry() {
         onThrowAway()
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
-            setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
+            isCoach = _uiState.value.isCoach, setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
             liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
         )
     }

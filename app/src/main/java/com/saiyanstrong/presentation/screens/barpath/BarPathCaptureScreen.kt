@@ -70,7 +70,11 @@ fun BarPathCaptureScreen(
 
     val film = remember { FilmState() }
     val workoutSet = uiState.workoutSet
-    val answer = if (workoutSet == null) BackAnswer.LEAVE else backAnswer(film.phase, uiState)
+    val answer = when {
+        workoutSet != null -> backAnswer(film.phase, uiState)
+        viewModel.isStandalone -> standaloneBackAnswer(uiState)
+        else -> BackAnswer.LEAVE // a saved analysis
+    }
     /** What Back asked; it goes away when that isn't the question any more. */
     var question by remember { mutableStateOf<BackAnswer?>(null) }
     LaunchedEffect(answer) { if (question != answer) question = null }
@@ -80,10 +84,14 @@ fun BarPathCaptureScreen(
         onThrowAway = { viewModel.onThrowAway(); onDone() },
         onDismiss = { question = null }
     )
+    var asksNewVideo by remember { mutableStateOf(false) }
+    if (asksNewVideo) NewVideoQuestion(onNewVideo = viewModel::onNewVideo, onDismiss = { asksNewVideo = false })
     val onLeave = {
         when {
             uiState.showReplay -> viewModel.onHideReplay()
             answer == BackAnswer.LEAVE -> onDone()
+            answer == BackAnswer.STEP_BACK -> viewModel.onStepBack()
+            answer == BackAnswer.ASK_NEW_VIDEO -> asksNewVideo = true
             else -> question = answer
         }
     }
@@ -92,7 +100,7 @@ fun BarPathCaptureScreen(
 
     Column(Modifier.fillMaxSize().background(MatteBlack)) {
         if (workoutSet != null && uiState.step != CaptureStep.RECORDING) RestStrip(viewModel.restSeconds)
-        Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, onFilmed, onOpenDuo, viewModel) }
+        Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, { asksNewVideo = true }, onFilmed, onOpenDuo, viewModel) }
     }
 }
 
@@ -101,11 +109,14 @@ private fun CaptureSteps(
     uiState: BarPathCaptureUiState,
     film: FilmState,
     onLeave: () -> Unit,
+    onNewVideo: () -> Unit,
     onFilmed: (stoppedMs: Long) -> Unit,
     onOpenDuo: (analysisB: Long, repA: Int, repB: Int) -> Unit,
     viewModel: BarPathCaptureViewModel
 ) {
     val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
+    /** Null = a set of the workout or a saved analysis. */
+    val newVideo = onNewVideo.takeIf { viewModel.isStandalone }
 
     // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
     if (uiState.showReplay && uiState.videoPath != null) {
@@ -131,7 +142,8 @@ private fun CaptureSteps(
             onSegmentTap = viewModel::onSegmentTap,
             rangeStartMs = uiState.trimStartMs,
             rangeEndMs = uiState.trimEndMs,
-            onBack = if (uiState.videoDurationMs > 0) viewModel::onBackToTrim else null
+            onBack = if (uiState.videoDurationMs > 0) viewModel::onBackToTrim else null,
+            onNewVideo = newVideo
         )
         return
     }
@@ -198,6 +210,7 @@ private fun CaptureSteps(
             canSave = !uiState.isReopened,
             isSaving = uiState.isSaved,
             onClose = onLeave,
+            onNewVideo = newVideo,
             onTrim = viewModel::onReTrim,
             onPost = { viewModel.posting.onOpen(playback.positionMs) },
             onShareCard = viewModel::onShareRep,
@@ -251,7 +264,8 @@ private fun CaptureSteps(
             message = uiState.trimMessage,
             onRangeChanged = viewModel::onTrimRangeChanged,
             onAuto = viewModel::onAutoTrim,
-            onNext = viewModel::onConfirmTrim
+            onNext = viewModel::onConfirmTrim,
+            onNewVideo = newVideo
         )
         return
     }
@@ -263,7 +277,10 @@ private fun CaptureSteps(
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
-            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave)
+            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave) {
+                val hasVideo = uiState.step == CaptureStep.SCALE || uiState.step == CaptureStep.PROCESSING || uiState.step == CaptureStep.RESULTS
+                if (newVideo != null && hasVideo) NewVideoButton(newVideo, Modifier.padding(end = 12.dp), enabled = !uiState.isSaved)
+            }
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,

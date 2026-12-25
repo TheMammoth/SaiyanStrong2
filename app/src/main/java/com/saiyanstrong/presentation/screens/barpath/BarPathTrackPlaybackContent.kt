@@ -77,6 +77,8 @@ fun BarPathTrackPlaybackContent(
     rangeEndMs: Long = 0L,
     /** Back to the trim step (null = no back button). */
     onBack: (() -> Unit)? = null,
+    /** Null = no such button. */
+    onNewVideo: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val exoPlayer = remember {
@@ -124,6 +126,7 @@ fun BarPathTrackPlaybackContent(
                 color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp)
             )
+            if (onNewVideo != null) NewVideoButton({ exoPlayer.pause(); onNewVideo() }, Modifier.padding(end = 12.dp))
         }
 
         Box(

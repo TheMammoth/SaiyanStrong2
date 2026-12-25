@@ -13,6 +13,8 @@ import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.util.barpath.scaleLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
@@ -31,6 +33,7 @@ internal class BarPathAnalyzer(
     private val onShown: () -> Unit,
 ) {
     private val _uiState = session.uiState
+    private var job: Job? = null
 
     /** Everything worked out from one track at one scale. */
     class Outcome(
@@ -39,6 +42,8 @@ internal class BarPathAnalyzer(
         val reps: List<RepResult>,
         val confidence: MeasurementConfidence,
         val romWarning: RomWarning?,
+        /** The video it was worked out from. */
+        val videoPath: String?,
     ) {
         /** The best rep (highest mean velocity) drives the velocity replay + share card, and is the one saved. */
         val best: RepResult = reps.maxBy { it.analysis.meanConcentricVelocityMs }
@@ -48,12 +53,15 @@ internal class BarPathAnalyzer(
     /** Track → metres → reps → per-rep metrics (+ power), then RESULTS. */
     fun runAnalysis(request: AnalysisRequest, trackedSamples: List<BarPathSample>) {
         _uiState.update { it.copy(analysisPhase = AnalysisPhase.FINDING_REPS) }
-        scope.launch(Dispatchers.Default) {
-            val outcome = compute(request, trackedSamples)
+        val state = _uiState.value
+        job?.cancel()
+        job = scope.launch(Dispatchers.Default) {
+            val outcome = compute(request, trackedSamples, state)
+            ensureActive()
             if (outcome == null) {
                 session.resultsMassKg = request.massKg
                 session.resultsMetersPerPixel = request.metersPerPixel
-                _uiState.update {
+                updateFor(state.videoPath) {
                     it.copy(
                         step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
                         errorMessage = "No reps found. The bar has to rise at least 10 cm. Is the line on the plate in all three pictures?"
@@ -66,9 +74,20 @@ internal class BarPathAnalyzer(
         }
     }
 
+    /** The user goes on with another video. */
+    fun cancel() {
+        job?.cancel()
+    }
+
+    /** The maths can't be stopped halfway: what comes after [cancel] must not land on the next video. */
+    private fun updateFor(videoPath: String?, change: (BarPathCaptureUiState) -> BarPathCaptureUiState) =
+        _uiState.update { if (it.videoPath == videoPath) change(it) else it }
+
     /** The numbers for [trackedSamples] at the request's scale; null when no reps are found. Changes nothing on screen
-     * but the progress. */
-    suspend fun compute(request: AnalysisRequest, trackedSamples: List<BarPathSample>): Outcome? {
+     * but the progress. [state] = the screen when it started. */
+    suspend fun compute(
+        request: AnalysisRequest, trackedSamples: List<BarPathSample>, state: BarPathCaptureUiState = _uiState.value
+    ): Outcome? {
         val mPerPx = request.metersPerPixel
         // Impossible jumps (> 3 m/s) become LOST before any smoothing — used for the maths AND the overlay.
         val track = trackedSamples.map {
@@ -81,7 +100,7 @@ internal class BarPathAnalyzer(
         // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
         val reps = runCatching {
             analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = request.massKg).also {
-                _uiState.update { st -> st.copy(analysisPhase = AnalysisPhase.CALCULATING) }
+                updateFor(state.videoPath) { it.copy(analysisPhase = AnalysisPhase.CALCULATING) }
             }.map { rep ->
                 val m = rep.analysis.metrics!!
                 val frames = analyzeBarPathUseCase.trackFrames(samples, 1.0 / mPerPx, m.liftOffMs, m.concentricEndMs)
@@ -90,11 +109,10 @@ internal class BarPathAnalyzer(
         }.getOrNull()
         if (reps.isNullOrEmpty()) return null
         val metrics = reps.mapNotNull { it.analysis.metrics }
-        val state = _uiState.value
         val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx, mPerPx)
         // A "Path only" result shows no ROM, so there's nothing to compare.
         val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(reps.size))
-        return Outcome(request, samples, reps, if (warning != null) measured.withRomFarOff() else measured, warning)
+        return Outcome(request, samples, reps, if (warning != null) measured.withRomFarOff() else measured, warning, state.videoPath)
     }
 
     /** Puts [outcome] on the result screen. [corrected] = the plate size of the result on screen was fixed. */
@@ -104,7 +122,7 @@ internal class BarPathAnalyzer(
         session.resultsMassKg = outcome.request.massKg
         session.resultsMetersPerPixel = outcome.request.metersPerPixel
         session.coachSummaryRequested.clear()
-        _uiState.update {
+        updateFor(outcome.videoPath) {
             // Asks once whether the logged set should take the video's rep count.
             val askReps = !it.isReopened && (session.isWorkoutSet || session.isLoggedSet) && session.knownReps > 0 &&
                 reps.size != session.knownReps && !(corrected && reps.size == it.repResults.size)

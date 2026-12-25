@@ -52,6 +52,38 @@ class FilmingTest {
         assertEquals(BackAnswer.WAIT, back(CaptureStep.RECORDING, FilmPhase.STOPPING))
     }
 
+    private fun standaloneBack(step: CaptureStep, change: BarPathCaptureUiState.() -> BarPathCaptureUiState = { this }) =
+        standaloneBackAnswer(BarPathCaptureUiState(step = step, videoDurationMs = 9_000).change())
+
+    @Test
+    fun `a video without a set goes one step back, and asks before it's dropped`() {
+        listOf(CaptureStep.RESULTS, CaptureStep.FIX_SCALE, CaptureStep.SCALE, CaptureStep.PROCESSING, CaptureStep.PLAYER)
+            .forEach { assertEquals(BackAnswer.STEP_BACK, standaloneBack(it)) }
+        assertEquals(BackAnswer.ASK_NEW_VIDEO, standaloneBack(CaptureStep.TRIM))
+        // Without a known length there is no trim step.
+        assertEquals(BackAnswer.ASK_NEW_VIDEO, standaloneBack(CaptureStep.PLAYER) { copy(videoDurationMs = 0) })
+        assertEquals(BackAnswer.LEAVE, standaloneBack(CaptureStep.RECORDING))
+        assertEquals(BackAnswer.LEAVE, standaloneBack(CaptureStep.ERROR))
+    }
+
+    @Test
+    fun `a video without a set waits while it's saved and while the numbers come`() {
+        assertEquals(BackAnswer.WAIT, standaloneBack(CaptureStep.RESULTS) { copy(isSaved = true) })
+        assertEquals(BackAnswer.LEAVE, standaloneBack(CaptureStep.RESULTS) { copy(isSaved = true, saveFinished = true) })
+        assertEquals(BackAnswer.WAIT, standaloneBack(CaptureStep.PROCESSING) { copy(analysisPhase = AnalysisPhase.CALCULATING) })
+    }
+
+    @Test
+    fun `before the result the numbers are gone, and what was typed stays`() {
+        val state = BarPathCaptureUiState(
+            step = CaptureStep.RESULTS, videoPath = "a.mp4", weightKgInput = "250", resultLabel = "Deadlift", velocityLossAlert = true
+        ).withoutResult()
+        assertEquals("a.mp4", state.videoPath)
+        assertEquals("250", state.weightKgInput)
+        assertNull(state.resultLabel)
+        assertFalse(state.velocityLossAlert)
+    }
+
     @Test
     fun `back after STOP asks on every step until the result is saved`() {
         assertEquals(BackAnswer.ASK_THROW_AWAY, back(CaptureStep.RECORDING) { copy(isPreparingVideo = true) })

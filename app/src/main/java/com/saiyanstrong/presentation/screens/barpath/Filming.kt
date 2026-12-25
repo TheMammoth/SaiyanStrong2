@@ -10,9 +10,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.SmallButton
 
 /** STOPPING = STOP was tapped, the phone is still writing the video. */
 internal enum class FilmPhase { READY, RECORDING, STOPPING }
@@ -79,8 +81,27 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** What Back does on the video screens of a set. */
-internal enum class BackAnswer { LEAVE, WAIT, ASK_STOP, ASK_THROW_AWAY }
+/** What Back does on the video screens. STEP_BACK and ASK_NEW_VIDEO are only for a video without a set. */
+internal enum class BackAnswer { LEAVE, WAIT, ASK_STOP, ASK_THROW_AWAY, STEP_BACK, ASK_NEW_VIDEO }
+
+/** A video without a set (from Home or an exercise page): one step back, and the first step asks before the video is dropped. */
+internal fun standaloneBackAnswer(state: BarPathCaptureUiState): BackAnswer = when {
+    state.saveFinished || state.step == CaptureStep.RECORDING || state.step == CaptureStep.ERROR -> BackAnswer.LEAVE
+    state.isSaved || state.analysisPhase != null -> BackAnswer.WAIT // a moment, then it's saved or the numbers are there
+    state.step == CaptureStep.TRIM || state.step == CaptureStep.PLAYER && state.videoDurationMs <= 0 -> BackAnswer.ASK_NEW_VIDEO
+    else -> BackAnswer.STEP_BACK
+}
+
+/** Drops the video of a [standaloneBackAnswer] and starts with another one. */
+@Composable
+internal fun NewVideoQuestion(onNewVideo: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+    title = "Start with another video?", message = "This one isn't saved.",
+    confirmLabel = "New video", dismissLabel = "Keep it", onConfirm = onNewVideo, onDismiss = onDismiss
+)
+
+@Composable
+internal fun NewVideoButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    SmallButton("New video", onClick, modifier, enabled = enabled)
 
 internal fun backAnswer(phase: FilmPhase, state: BarPathCaptureUiState): BackAnswer = when {
     phase == FilmPhase.RECORDING -> BackAnswer.ASK_STOP
@@ -104,6 +125,6 @@ internal fun BackQuestion(answer: BackAnswer, set: WorkoutSetUi, onStop: () -> U
             title = "Throw this video away?", message = staysTicked,
             confirmLabel = "Throw away", dismissLabel = "Keep it", onConfirm = onThrowAway, onDismiss = onDismiss
         )
-        BackAnswer.LEAVE, BackAnswer.WAIT -> Unit
+        else -> Unit
     }
 }

@@ -224,6 +224,12 @@ data class BarPathCaptureUiState(
 internal fun BarPathCaptureUiState.trimStartUs(): Long = trimStartMs * 1000
 internal fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEndMs * 1000 else Long.MAX_VALUE
 
+/** Without the numbers, for a step before the result. The video, the plate and what the user typed stay. */
+internal fun BarPathCaptureUiState.withoutResult() = copy(
+    repResults = emptyList(), analysis = null, trackedFrames = emptyList(), trackedSamples = emptyList(), confidence = null, romWarning = null,
+    resultLabel = null, repMismatch = null, velocityLossAlert = false, errorMessage = null
+)
+
 /** How the phone was held at [atMs] of an in-app recording; null for a gallery video or without the sensor. */
 internal fun BarPathCaptureUiState.phoneLeanAt(atMs: Long): PhoneTilt? =
     if (isImportedVideo || videoStartUptimeNs == 0L) null else gravityTimeline?.tiltAt(videoStartUptimeNs + atMs * 1_000_000)

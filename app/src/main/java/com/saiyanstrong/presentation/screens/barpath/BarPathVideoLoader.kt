@@ -96,7 +96,8 @@ internal class BarPathVideoLoader(
                 AutoTrimDetector.suggest(samples, durationUs)
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
             _uiState.update {
-                if (range != null) {
+                if (it.videoPath != path) it // another video meanwhile
+                else if (range != null) {
                     it.copy(
                         isAutoTrimming = false, trimStartMs = range.startUs / 1000,
                         trimEndMs = (range.endUs / 1000).coerceAtMost(it.videoDurationMs)
