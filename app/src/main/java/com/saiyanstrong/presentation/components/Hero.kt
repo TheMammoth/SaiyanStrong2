@@ -58,17 +58,19 @@ fun DarkDrawing(pose: HeroPose, modifier: Modifier = Modifier, speedLines: Boole
         val lines = if (speedLines) speedLinesPath(size) else null
         val strokes = strokesOf(pose)
         val shapes = shapePaths(strokes)
-        val isPlate = pose == HeroPose.PLATE
         onDrawBehind {
             drawRect(MangaNight.paper)
             lines?.let { drawPath(it, MangaNight.ink) }
-            // The plate is a dark plate with light rings and a red middle, a lifter is light.
-            if (isPlate) {
-                drawHero(strokes, shapes, fill = MangaNight.paper, outline = MangaNight.ink)
-                onArt { drawCircle(MangaNight.red, PLATE_MIDDLE_RADIUS, Offset(0f, PLATE_MIDDLE_Y)) }
-            } else drawHero(strokes, shapes, fill = MangaNight.ink, outline = MangaNight.paper)
+            drawDarkHero(pose, strokes, shapes)
         }
     })
+}
+
+/** On a dark background: the plate is a dark plate with light rings and a red middle, a lifter is light. */
+internal fun DrawScope.drawDarkHero(pose: HeroPose, strokes: List<HeroStroke>, shapes: Map<HeroStroke.Shape, Path>) {
+    if (pose != HeroPose.PLATE) return drawHero(strokes, shapes, fill = MangaNight.ink, outline = MangaNight.paper)
+    drawHero(strokes, shapes, fill = MangaNight.paper, outline = MangaNight.ink)
+    onArt { drawCircle(MangaNight.red, PLATE_MIDDLE_RADIUS, Offset(0f, PLATE_MIDDLE_Y)) }
 }
 
 /** Fill and outline of the figure. */

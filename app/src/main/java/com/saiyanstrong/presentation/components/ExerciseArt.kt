@@ -20,7 +20,18 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.ceil
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,7 +79,25 @@ class ExerciseArtBook(private val drawings: ExerciseDrawings) {
             runCatching { layers.map(::drawnLayer) }.getOrDefault(emptyList())
         }
     }
+
+    private val pictures = object : LinkedHashMap<PictureKey, ImageBitmap>(MAX_PICTURES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PictureKey, ImageBitmap>) = size > MAX_PICTURES
+    }
+
+    /** The finished picture for a card in a long list, drawn once: scrolling only copies it. */
+    internal fun pictureOf(key: PictureKey, density: Density, draw: DrawScope.() -> Unit): ImageBitmap = pictures.getOrPut(key) {
+        // Solid colours only, so half the memory is enough.
+        ImageBitmap(key.widthPx, key.heightPx, ImageBitmapConfig.Rgb565, hasAlpha = false).also { picture ->
+            CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(picture), Size(key.widthPx.toFloat(), key.heightPx.toFloat()), draw)
+        }
+    }
+
+    private companion object {
+        const val MAX_PICTURES = 32
+    }
 }
+
+internal data class PictureKey(val art: LiftArt, val isPr: Boolean, val background: Color, val widthPx: Int, val heightPx: Int)
 
 internal data class DrawnCircle(val center: Offset, val radius: Float)
 
@@ -125,6 +154,16 @@ private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colorsOf: (DrawingTon
     }
 }
 
+private fun DrawScope.drawRedLayers(layers: List<DrawnLayer>) {
+    onArt { layers.forEach { drawPath(it.path, FullColour.White, style = RED_EDGE_STROKE) } }
+    drawLayers(layers) { tone ->
+        when (tone) {
+            DrawingTone.BODY -> ToneColors(FullColour.Line, FullColour.White)
+            DrawingTone.MACHINE -> ToneColors(FullColour.White, FullColour.Line)
+        }
+    }
+}
+
 /**
  * The lifter for a red panel, without a background, the same in both editions: black with a white edge. The machine is
  * white with a black line, because its grey can't be seen on red.
@@ -138,15 +177,7 @@ fun RedLifter(art: LiftArt, modifier: Modifier = Modifier) {
         val strokes = strokesOf(art.pose)
         val shapes = shapePaths(strokes)
         onDrawBehind {
-            if (layers != null) {
-                onArt { layers.forEach { drawPath(it.path, FullColour.White, style = RED_EDGE_STROKE) } }
-                drawLayers(layers) { tone ->
-                    when (tone) {
-                        DrawingTone.BODY -> ToneColors(FullColour.Line, FullColour.White)
-                        DrawingTone.MACHINE -> ToneColors(FullColour.White, FullColour.Line)
-                    }
-                }
-            } else if (!isLoading) drawHero(strokes, shapes, fill = FullColour.Line, outline = FullColour.White)
+            if (layers != null) drawRedLayers(layers) else if (!isLoading) drawHero(strokes, shapes, fill = FullColour.Line, outline = FullColour.White)
         }
     })
 }
@@ -158,6 +189,41 @@ fun LiftScene(art: LiftArt, isPr: Boolean, modifier: Modifier = Modifier) {
     Box(modifier.background(LocalManga.current.red)) {
         SpeedLines(Modifier.matchParentSize(), FullColour.Line)
         RedLifter(art, Modifier.matchParentSize())
+    }
+}
+
+/**
+ * The picture on a card in a long list, the same in both editions: white on black, or black on red with a PR. It's made
+ * once at [width] × [height] and then fills its box, whatever the height of the card; what doesn't fit is cut off.
+ */
+@Composable
+fun CardPicture(art: LiftArt, isPr: Boolean, width: Dp, height: Dp, modifier: Modifier = Modifier) {
+    val book = LocalExerciseArt.current
+    val background = if (isPr) LocalManga.current.red else MangaNight.paper
+    Spacer(modifier.clipDrawing().drawWithCache {
+        val key = PictureKey(art, isPr, background, width.roundToPx(), height.roundToPx())
+        val picture = book?.pictureOf(key, this) { drawCardPicture(art, isPr, background, art.exerciseId?.let { book.layersOf(it, null) }) }
+        onDrawBehind {
+            if (picture == null) return@onDrawBehind drawRect(background)
+            val scale = maxOf(size.width / picture.width, size.height / picture.height)
+            val shown = IntSize(ceil(picture.width * scale).toInt(), ceil(picture.height * scale).toInt())
+            // Cut off at the sides and at the top: the lifter keeps the floor.
+            drawImage(picture, dstOffset = IntOffset(((size.width - shown.width) / 2).toInt(), (size.height - shown.height).toInt()), dstSize = shown)
+        }
+    })
+}
+
+private fun DrawScope.drawCardPicture(art: LiftArt, isPr: Boolean, background: Color, layers: List<DrawnLayer>?) {
+    drawRect(background)
+    drawPath(speedLinesPath(size), if (isPr) FullColour.Line else MangaNight.ink)
+    when {
+        layers == null -> {
+            val strokes = strokesOf(art.pose)
+            val shapes = shapePaths(strokes)
+            if (isPr) drawHero(strokes, shapes, fill = FullColour.Line, outline = FullColour.White) else drawDarkHero(art.pose, strokes, shapes)
+        }
+        isPr -> drawRedLayers(layers)
+        else -> drawLayers(layers, MangaNight)
     }
 }
 
