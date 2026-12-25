@@ -82,6 +82,15 @@ class WorkoutDraftRepositoryImplTest {
     }
 
     @Test
+    fun `a late save can't take the date of a workout that is being finished away`() = runBlocking {
+        val repository = repository().apply { takeOver(screen) }
+        repository.save(screen, draft)
+        repository.saveFinishing(draft.copy(finishDateMs = 1_000))
+        repository.save(screen, draft)
+        assertEquals(1_000L, afterRestart()?.finishDateMs)
+    }
+
+    @Test
     fun `a save that fails keeps the version before and doesn't stop the app`() = runBlocking {
         repository().apply { takeOver(screen) }.save(screen, draft)
         repository(replace = { _, _ -> throw IOException("disk full") }).apply { takeOver(screen) }.save(screen, draft.copy(pausedMs = 3))

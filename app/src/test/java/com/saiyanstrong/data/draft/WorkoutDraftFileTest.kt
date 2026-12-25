@@ -51,7 +51,8 @@ class WorkoutDraftFileTest {
                 )
             )
         ),
-        pickedStyles = mapOf(3 to null, 4 to 5L), rest = DraftRest(3, 5_000, setMs = 2_000)
+        pickedStyles = mapOf(3 to null, 4 to 5L), rest = DraftRest(3, 5_000, setMs = 2_000),
+        title = "Heavy day", note = "Slept badly", planName = "Day 1", pickedStartMs = 900, lastBreakMs = 950, finishDateMs = 901
     )
 
     @Test
@@ -137,6 +138,13 @@ class WorkoutDraftFileTest {
         val read = WorkoutDraftFile(folder).read()
         assertEquals(5L, read?.startedMs)
         assertEquals(100.0, read?.exercises?.single()?.sets?.single()?.weightKg)
+    }
+
+    @Test
+    fun `a file of v0-132-0 has no name, note or picked start`() {
+        saved.writeText("""{"startedMs":5,"pausedMs":2,"savedMs":9,"templateId":7,"exercises":[],"rest":null}""")
+        assertEquals(WorkoutDraft(startedMs = 5, pausedMs = 2, savedMs = 9, templateId = 7), WorkoutDraftFile(folder).read())
+        assertEquals(5L, WorkoutDraftFile(folder).read()?.startMs)
     }
 
     @Test

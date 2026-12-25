@@ -25,8 +25,8 @@ class ProgramSummaryTest {
         startMs, startMs + 10 * dayMs
     )
 
-    private fun session(dateMs: Long, exerciseId: Int, kg: Double, programDayId: Long? = null, reps: Int = 1) = WorkoutSession(
-        dateMs = dateMs, durationMs = 0, totalVolumeKg = 0.0, powerEarned = 0, notes = "", programDayId = programDayId,
+    private fun session(dateMs: Long, exerciseId: Int, kg: Double, programDayId: Long? = null, reps: Int = 1, durationMs: Long = 0) = WorkoutSession(
+        dateMs = dateMs, durationMs = durationMs, totalVolumeKg = 0.0, powerEarned = 0, notes = "", programDayId = programDayId,
         exerciseLogs = listOf(
             ExerciseLog(
                 exercise = Exercise(exerciseId, "", ExerciseCategory.SQUAT, emptyList(), emptyList(), "", ""),
@@ -45,6 +45,17 @@ class ProgramSummaryTest {
         )
         assertEquals(1, result.daysDone)
     }
+
+    @Test
+    fun `the first workout counts when its start was moved to before the program`() {
+        val hour = 3_600_000L
+        val result = summary(session(startMs - hour / 2, 1, 100.0, 1, durationMs = hour), session(startMs - 3 * hour, 1, 100.0, 2, durationMs = hour))
+        assertEquals(1, result.daysDone)
+    }
+
+    @Test
+    fun `the last workout counts when its end was moved to later`() =
+        assertEquals(1, summary(session(run.finishedMs - 10, 1, 100.0, 2, durationMs = 20)).daysDone)
 
     @Test
     fun `best before and during, only for lifts with both`() {

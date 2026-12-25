@@ -96,7 +96,7 @@ user table.
 - **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
   always `SUM(sessions.power_earned)`, never a stored counter. Stages (labels; enum names stay): Sketch 0, Ink 20,000, Tone 50,000,
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
-- **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. It's deleted only after the
+- **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`. A set is ticked only in `SetTicker` (row, bar, camera).
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
@@ -142,18 +142,18 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.132.0)
+## What's next (as of 2026-12-25, v0.133.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.132.0 (film the next set from the bar, first line of the list below; checklist in `docs/phone_test.md`), then one real training with it. Ask how it went before building anything.
-2. `docs/workout_spec.md` (accepted), G5, G6, G7 (G1 to G4 are built), one prompt per session, plan first. G7 only after G3 works on his phone.
+1. Orest's real training with v0.132.0 (at home: no bugs). What he finds is fixed first, in its own commit. Then his phone test of v0.133.0 (checklist in `docs/phone_test.md`).
+2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G7 only after G3 works on his phone.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
 **Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
-parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0) and G3 (v0.132.0) of `docs/workout_spec.md`; his phone tests of v0.130.0 and v0.131.0 found no bugs (a 5-minute rest with the screen off ended on time). `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
+parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; his phone tests of v0.130.0 and v0.131.0 found no bugs (a 5-minute rest with the screen off ended on time). `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
 supersets, notes). P3 is done (v0.114.0: make and run programs; v0.115.0: "+kg when all reps are done", "Program finished" card).
@@ -165,7 +165,9 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Film the next set (v0.132.0, G3): never seen on a screen. The rest starts at STOP, also with the phone locked right after it; the result is on the right set; the set is ticked once; Back before, during and
+- Chart button and workout menu (v0.133.0, G5): never seen on a screen. The drawing next to two buttons on his phone; back from the exercise page to the same place; name and note after closing the app; start 20 minutes back, finish,
+  History: once, right time and duration; start and end of a finished workout; just after midnight.
+- Film the next set (v0.132.0, G3): no bugs at home, not yet in a real training. The rest starts at STOP, also with the phone locked right after it; the result is on the right set; the set is ticked once; Back before, during and
   after recording; leave an analysis halfway and film another set: the camera opens, not the old video; a call while it records; the rest line on trim, plate, analysis and result; no gong while recording; a superset.
 - If Samsung ever stops the rest with the phone locked: battery use "Unrestricted".
 - Fixes (v0.126.1): camera and deadlift are confirmed. The black camera was "Sensors off" on Orest's phone (camera error 5), not the app. If it's ever black again: ask for a

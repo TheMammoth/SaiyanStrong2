@@ -13,6 +13,7 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.model.WorkoutDraft
+import com.saiyanstrong.domain.util.automaticName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -22,7 +23,9 @@ class WorkoutDraftMapperTest {
 
     private val exercises = (1..3).associateWith { Exercise(it, "Exercise $it", ExerciseCategory.SQUAT, emptyList(), emptyList(), "", "") }
     private val previous = mapOf(1 to listOf(SetLog(setNumber = 1, weightKg = 90.0, reps = 5)), 2 to emptyList(), 3 to emptyList())
-    private val start = WorkoutStart(startedMs = 1_000, pausedMs = 5, templateId = 7, programDayId = 8)
+    private val start = WorkoutStart(
+        startedMs = 1_000, pausedMs = 5, templateId = 7, programDayId = 8, title = "Heavy day", note = "Slept badly", planName = "Day 1"
+    )
 
     /** A template exercise with one of two sets done, a superset partner, and an exercise without a plan. */
     private fun running(): ActiveWorkoutUiState {
@@ -105,6 +108,35 @@ class WorkoutDraftMapperTest {
         // Its set doesn't know its row, but it can be unticked all the same.
         val unticked = state.withUnticked(1, setMs = 2_000, rowKey = state.nextRowKey(1), style = null)
         assertEquals(listOf("row 2", "plan 1", "row 0", "row 1"), unticked.rowsOf(1).map { it.key })
+    }
+
+    @Test
+    fun `your own name wins, then the plan's, then the time of day`() {
+        assertEquals("Heavy day", start.name)
+        assertEquals("Day 1", start.copy(title = "").name)
+        assertEquals(automaticName(1_000), start.copy(title = "", planName = "").name)
+        // The automatic one isn't saved.
+        assertEquals("", running().toDraft(start.copy(title = "", planName = ""), emptyMap()).name)
+    }
+
+    @Test
+    fun `a picked start is saved and doesn't change what the app knows the workout by`() {
+        val moved = start.copy(pickedStartMs = 400, lastBreakMs = 700)
+        val draft = running().toDraft(moved, emptyMap())
+        assertEquals(moved, draft.start)
+        assertEquals(1_000L, draft.startedMs)
+        assertEquals(400L, draft.startMs)
+        assertNotEquals(running().toDraft(start, emptyMap()), draft)
+    }
+
+    @Test
+    fun `a break counts only when it was after the start`() {
+        val opened = WorkoutStart(startedMs = 1_000, pausedMs = 8_000, lastBreakMs = 1_500)
+        assertEquals(1_000L, opened.durationMs(nowMs = 10_000))
+        assertEquals(1_500L, opened.copy(pickedStartMs = 500).durationMs(nowMs = 10_000))
+        assertEquals(600L, opened.copy(pickedStartMs = 9_400).durationMs(nowMs = 10_000))
+        // A file of v0.132.0 doesn't know when the break was.
+        assertEquals(0L, opened.copy(pickedStartMs = 9_400, lastBreakMs = null).durationMs(nowMs = 10_000))
     }
 
     @Test

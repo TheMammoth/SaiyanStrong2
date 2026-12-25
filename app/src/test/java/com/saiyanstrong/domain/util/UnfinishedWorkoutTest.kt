@@ -14,6 +14,7 @@ class UnfinishedWorkoutTest {
 
     /** The database and the file; both survive a crash. [crashBefore] = the step the app closes at. */
     private class Phone(var file: WorkoutDraft?) {
+        /** The dates of the workouts; the place is the id. */
         val sessions = mutableListOf<Long>()
         var crashBefore: String? = null
 
@@ -21,11 +22,11 @@ class UnfinishedWorkoutTest {
             if (crashBefore == name) throw Crash()
         }
 
-        private fun find(startedMs: Long): Long? = sessions.indexOf(startedMs).takeIf { it >= 0 }?.toLong()
+        private fun find(dateMs: Long): Long? = sessions.indexOf(dateMs).takeIf { it >= 0 }?.toLong()
 
-        suspend fun finish(startedMs: Long): Long = finishOnce(
-            findSaved = { find(startedMs) },
-            save = { step("save"); sessions += startedMs; sessions.lastIndex.toLong() },
+        suspend fun finish(draft: WorkoutDraft): Long = finishOnce(
+            draft, inFile = file, findSaved = { find(it) }, mark = { step("mark"); file = it },
+            save = { step("save"); sessions += it; sessions.lastIndex.toLong() },
             deleteDraft = { step("delete"); file = null }
         )
 
@@ -34,52 +35,91 @@ class UnfinishedWorkoutTest {
             return stillRunning(file, findSaved = { find(it) }, deleteDraft = { file = null })
         }
 
-        suspend fun finishWithCrash(startedMs: Long, before: String) {
+        suspend fun finishWithCrash(draft: WorkoutDraft, before: String) {
             crashBefore = before
             try {
-                finish(startedMs)
+                finish(draft)
             } catch (expected: Crash) {
             }
         }
     }
 
     private val draft = WorkoutDraft(startedMs = 1_000, savedMs = 2_000)
+    /** The user moved its start. */
+    private val moved = draft.copy(pickedStartMs = 400)
 
     @Test
-    fun `finishing saves once and then deletes the file`() = runBlocking {
-        val phone = Phone(draft)
-        assertEquals(0L, phone.finish(1_000))
-        assertEquals(listOf(1_000L), phone.sessions)
-        assertNull(phone.file)
+    fun `finishing saves once, with the start the user sees, and then deletes the file`() = runBlocking {
+        listOf(draft to 1_000L, moved to 400L).forEach { (workout, dateMs) ->
+            val phone = Phone(workout)
+            assertEquals(0L, phone.finish(workout))
+            assertEquals(listOf(dateMs), phone.sessions)
+            assertNull(phone.file)
+        }
     }
 
     @Test
-    fun `closed before saving, the workout is still running`() = runBlocking {
-        val phone = Phone(draft)
-        phone.finishWithCrash(1_000, before = "save")
-        assertEquals(draft, phone.open())
-        assertEquals(emptyList<Long>(), phone.sessions)
-        phone.finish(1_000)
-        assertEquals(listOf(1_000L), phone.sessions)
+    fun `closed before saving, the workout is still running and is saved once`() = runBlocking {
+        listOf("mark", "save").forEach { step ->
+            val phone = Phone(moved)
+            phone.finishWithCrash(moved, before = step)
+            assertEquals(moved, phone.open()?.copy(finishDateMs = null))
+            assertEquals(emptyList<Long>(), phone.sessions)
+            phone.finish(moved)
+            assertEquals(listOf(400L), phone.sessions)
+        }
     }
 
     @Test
     fun `closed between saving and deleting, it isn't running any more and is saved once`() = runBlocking {
-        val phone = Phone(draft)
-        phone.finishWithCrash(1_000, before = "delete")
-        assertNull(phone.open())
-        assertNull(phone.file)
-        assertEquals(listOf(1_000L), phone.sessions)
+        listOf(draft to 1_000L, moved to 400L).forEach { (workout, dateMs) ->
+            val phone = Phone(workout)
+            phone.finishWithCrash(workout, before = "delete")
+            assertNull(phone.open())
+            assertNull(phone.file)
+            assertEquals(listOf(dateMs), phone.sessions)
+        }
     }
 
     @Test
-    fun `finishing a saved workout again gives the same session`() = runBlocking {
-        val phone = Phone(draft)
-        phone.finishWithCrash(1_000, before = "delete")
+    fun `finishing again before the file is gone gives the same session`() = runBlocking {
+        val phone = Phone(moved)
+        phone.finishWithCrash(moved, before = "delete")
         phone.crashBefore = null
-        assertEquals(0L, phone.finish(1_000))
-        assertEquals(0L, phone.finish(1_000))
-        assertEquals(listOf(1_000L), phone.sessions)
+        assertEquals(0L, phone.finish(moved))
+        assertEquals(listOf(400L), phone.sessions)
+    }
+
+    @Test
+    fun `the start is changed after a crash, and it's still saved once`() = runBlocking {
+        val phone = Phone(moved)
+        phone.finishWithCrash(moved, before = "save")
+        val again = checkNotNull(phone.open()).copy(pickedStartMs = 300)
+        phone.finish(again)
+        assertEquals(listOf(300L), phone.sessions)
+    }
+
+    @Test
+    fun `two workouts with the same picked start are both saved`() = runBlocking {
+        val phone = Phone(moved).apply { sessions += 400L }
+        assertEquals(1L, phone.finish(moved))
+        assertEquals(listOf(400L, 401L), phone.sessions)
+    }
+
+    @Test
+    fun `with the same picked start as another one, a crash still saves it once`() = runBlocking {
+        val phone = Phone(moved).apply { sessions += 400L }
+        assertEquals(moved, phone.open())
+        phone.finishWithCrash(moved, before = "delete")
+        assertNull(phone.open())
+        assertEquals(listOf(400L, 401L), phone.sessions)
+    }
+
+    @Test
+    fun `a file that v0-132-0 left after saving isn't a running workout`() = runBlocking {
+        val phone = Phone(draft).apply { sessions += 1_000L }
+        assertNull(phone.open())
+        assertNull(phone.file)
     }
 
     @Test
