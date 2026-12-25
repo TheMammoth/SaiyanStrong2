@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +26,9 @@ import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SetTypeChips
+import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.StyleChoiceRow
+import com.saiyanstrong.presentation.components.isBigText
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 
@@ -59,11 +65,24 @@ internal fun LiftFields(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Exercise", style = SaiyanType.Heading, color = LocalManga.current.ink)
         SecondaryButton(liftName ?: "…", onChangeLift, Modifier.fillMaxWidth(), seed = "exercise")
-        MangaTextField(
-            weightKgInput, onWeightKgChanged, Modifier.fillMaxWidth(), label = "Weight lifted (kg)",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-        )
-        SaiyanChip(rpe?.let { "RPE ${formatRpe(it)}" } ?: "+ RPE (optional)", selected = rpe != null, onClick = { showRpeSheet = true })
+        val weight: @Composable (Modifier) -> Unit = { modifier ->
+            MangaTextField(
+                weightKgInput, onWeightKgChanged, modifier, label = "Weight lifted (kg)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        }
+        val rpeButton: @Composable (Modifier) -> Unit = { modifier ->
+            SmallButton(
+                rpe?.let { "RPE ${formatRpe(it)}" } ?: "+ RPE (optional)", { showRpeSheet = true }, modifier, solid = rpe != null, seed = "rpe"
+            )
+        }
+        if (isBigText()) {
+            weight(Modifier.fillMaxWidth())
+            rpeButton(Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            weight(Modifier.weight(1f))
+            rpeButton(Modifier.weight(1f).fillMaxHeight())
+        }
     }
     if (showRpeSheet) {
         RpeBottomSheet(rpe, onSelect = { onRpeChanged(it); showRpeSheet = false }, onDismiss = { showRpeSheet = false })

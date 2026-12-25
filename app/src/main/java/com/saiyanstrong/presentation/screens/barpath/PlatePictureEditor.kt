@@ -8,9 +8,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -37,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -74,70 +78,78 @@ internal fun PlatePictureEditor(
     val latestOnTap by rememberUpdatedState(onTap)
     val busy by rememberUpdatedState(isChecking)
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            if (isAsked) DRAG_THE_LINE else "Tap the biggest plate, or drag the line onto its outside edge.",
-            style = SaiyanType.Body, color = colors.ink
-        )
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            Canvas(
-                Modifier.fillMaxSize().clipToBounds()
-                    .semantics { contentDescription = "${picture.label}: the plate with the line around it" }
-                    .pointerInput(picture.atMs, videoWidthPx, videoHeightPx) {
-                        detectTapGestures { tap ->
-                            if (busy) return@detectTapGestures
-                            screenToVideoPx(tap.x, tap.y, size.width.toFloat(), size.height.toFloat(), videoWidthPx, videoHeightPx)
-                                ?.let { (x, y) -> latestOnTap(x, y) }
-                        }
-                    }
-                    .pointerInput(picture, videoWidthPx, videoHeightPx) {
-                        val rect = computeFittedVideoRect(size.width.toFloat(), size.height.toFloat(), videoWidthPx, videoHeightPx)
-                        val toVideo = videoWidthPx / rect.width
-                        var grab: OutlineGrab? = null
-                        detectDragGestures(
-                            onDragStart = { at ->
-                                grab = if (busy) null else outlineGrabAt(
-                                    latestLine, (at.x - rect.left) * toVideo, (at.y - rect.top) * toVideo, HANDLE_REACH_DP.dp.toPx() * toVideo
-                                )
-                            },
-                            onDragEnd = { grab = null },
-                            onDragCancel = { grab = null },
-                            onDrag = { change, delta ->
-                                grab?.let {
-                                    change.consume()
-                                    dragged = dragOutline(
-                                        latestLine, it, (change.position.x - rect.left) * toVideo, (change.position.y - rect.top) * toVideo,
-                                        delta.x * toVideo, delta.y * toVideo
-                                    )
-                                }
+    VideoStepLayout(
+        top = {
+            Text(
+                if (isAsked) DRAG_THE_LINE else "Tap the biggest plate, or drag the line onto its outside edge.",
+                style = SaiyanType.Body, color = colors.ink
+            )
+        },
+        picture = { modifier ->
+            Box(modifier.pictureFrame()) {
+                Canvas(
+                    Modifier.fillMaxSize().clipToBounds()
+                        .semantics { contentDescription = "${picture.label}: the plate with the line around it" }
+                        .pointerInput(picture.atMs, videoWidthPx, videoHeightPx) {
+                            detectTapGestures { tap ->
+                                if (busy) return@detectTapGestures
+                                screenToVideoPx(tap.x, tap.y, size.width.toFloat(), size.height.toFloat(), videoWidthPx, videoHeightPx)
+                                    ?.let { (x, y) -> latestOnTap(x, y) }
                             }
-                        )
-                    }
-            ) {
-                val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-                drawPicture(image, rect)
-                drawPlateOutline(line.toOutline(), rect, videoWidthPx, videoHeightPx, colors.redText, handles = true)
+                        }
+                        .pointerInput(picture, videoWidthPx, videoHeightPx) {
+                            val rect = computeFittedVideoRect(size.width.toFloat(), size.height.toFloat(), videoWidthPx, videoHeightPx)
+                            val toVideo = videoWidthPx / rect.width
+                            var grab: OutlineGrab? = null
+                            detectDragGestures(
+                                onDragStart = { at ->
+                                    grab = if (busy) null else outlineGrabAt(
+                                        latestLine, (at.x - rect.left) * toVideo, (at.y - rect.top) * toVideo, HANDLE_REACH_DP.dp.toPx() * toVideo
+                                    )
+                                },
+                                onDragEnd = { grab = null },
+                                onDragCancel = { grab = null },
+                                onDrag = { change, delta ->
+                                    grab?.let {
+                                        change.consume()
+                                        dragged = dragOutline(
+                                            latestLine, it, (change.position.x - rect.left) * toVideo, (change.position.y - rect.top) * toVideo,
+                                            delta.x * toVideo, delta.y * toVideo
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
+                    drawPicture(image, rect)
+                    drawPlateOutline(line.toOutline(), rect, videoWidthPx, videoHeightPx, colors.redText, handles = true)
+                }
+                if (isChecking) Column(
+                    Modifier.align(Alignment.Center).background(colors.paper).padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(color = colors.ink)
+                    Text("Checking the size…", style = SaiyanType.Body, color = colors.ink)
+                }
             }
-            if (isChecking) Column(
-                Modifier.align(Alignment.Center).background(VideoColors.Dark.copy(alpha = 0.8f)).padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CircularProgressIndicator(color = VideoColors.Gold)
-                Text("Checking the size…", style = SaiyanType.Body, color = VideoColors.Light)
+        },
+        middle = {
+            message?.let { WarningBox(it, "plate error") }
+            if (canRemoveTap && dragged == null) SecondaryButton("Remove this tap", onRemoveTap, Modifier.fillMaxWidth(), enabled = !isChecking)
+        },
+        main = {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val byHand = dragged
+                if (byHand == null) {
+                    SecondaryButton("Back to the pictures", onClose, Modifier.weight(1f).fillMaxHeight())
+                } else {
+                    SecondaryButton("Undo", { dragged = null }, Modifier.weight(1f).fillMaxHeight(), enabled = !isChecking)
+                    MangaButton("Use this line", { onUseLine(byHand) }, Modifier.weight(1f).fillMaxHeight(), enabled = !isChecking)
+                }
             }
         }
-        message?.let { Text(it, style = SaiyanType.Body, color = colors.redText) }
-        if (canRemoveTap && dragged == null) SecondaryButton("Remove this tap", onRemoveTap, Modifier.fillMaxWidth(), enabled = !isChecking)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val byHand = dragged
-            if (byHand == null) {
-                SecondaryButton("Back to the pictures", onClose, Modifier.weight(1f))
-            } else {
-                SecondaryButton("Undo", { dragged = null }, Modifier.weight(1f), enabled = !isChecking)
-                SecondaryButton("Use this line", { onUseLine(byHand) }, Modifier.weight(1f), enabled = !isChecking)
-            }
-        }
-    }
+    )
 }
 
 /** The whole picture in [rect]. */

@@ -21,16 +21,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -87,7 +86,7 @@ internal fun PlateCheckStep(
             PlatePictures(check, uiState.videoWidthPx, uiState.videoHeightPx, onOpen = { openAtMs = it })
             // Once answered the app doesn't come back to it; a plate that is cut off is always said.
             check.warning?.takeIf { it == PlateWarning.OUT_OF_PICTURE || check.askAtMs != null }
-                ?.let { Text(warningText(it), style = SaiyanType.Body, color = colors.ink) }
+                ?.let { WarningBox(warningText(it), "plate warning") }
             if (check.askAtMs != null) SecondaryButton("The line is right", onLineIsRight, Modifier.fillMaxWidth(), enabled = !uiState.isCheckingPlate)
         }
         if (check == null && uiState.errorMessage == null || uiState.isCheckingPlate) {
@@ -104,7 +103,7 @@ internal fun PlateCheckStep(
             )
         }
 
-        uiState.errorMessage?.let { Text(it, style = SaiyanType.Body, color = colors.redText) }
+        uiState.errorMessage?.let { WarningBox(it, "plate error") }
         val ready = check != null && !uiState.isCheckingPlate && !uiState.isFixingScale
         if (isFix) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,8 +144,11 @@ private fun PlatePictureCard(
     val colors = LocalManga.current
     val image = remember(picture.image) { picture.image.asImageBitmap() }
     Column(modifier.clickable(role = Role.Button, onClickLabel = "Open the picture", onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
-            drawRect(VideoColors.Dark)
+        Canvas(
+            Modifier.fillMaxWidth().aspectRatio(1f).cutBox(
+                "plate ${picture.atMs}", VideoColors.Dark, if (isAsked) colors.redText else colors.ink, if (isAsked) 5.dp else 3.dp, clip = true
+            )
+        ) {
             if (videoWidthPx > 0) {
                 val zoom = size.width / (2 * AROUND_PLATE * picture.outline.radius.toFloat())
                 val whole = FittedRect(
@@ -156,10 +158,9 @@ private fun PlatePictureCard(
                 drawPicture(image, whole)
                 drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx, colors.redText)
             }
-            drawRect(if (isAsked) colors.redText else colors.ink, style = Stroke((if (isAsked) 8.dp else 4.dp).toPx()))
         }
         Text(picture.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-        if (isAsked) Text("Not sure", style = SaiyanType.Small, color = colors.redText)
+        if (isAsked) Text("! Not sure", style = SaiyanType.Small, color = colors.redText)
     }
 }
 
@@ -174,7 +175,9 @@ internal const val DRAG_THE_LINE = "Drag the line to the edge of the biggest pla
 /** Half the side of a picture card, in plate radii. */
 private const val AROUND_PLATE = 1.6f
 
-@PreviewLightDark
+@Preview(name = "Small phone", widthDp = 320)
+@Preview(name = "Big text", widthDp = 360, fontScale = 1.5f)
+@Preview(name = "On its side", widthDp = 640, heightDp = 320)
 @Composable
 private fun PlateCheckStepPreview() {
     val image = remember { Bitmap.createBitmap(72, 128, Bitmap.Config.ARGB_8888) }
