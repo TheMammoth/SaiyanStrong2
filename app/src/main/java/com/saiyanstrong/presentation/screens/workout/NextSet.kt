@@ -16,6 +16,15 @@ internal fun rowValues(start: RowStart, input: RowInput?): RowValues = RowValues
     rpe = input?.rpe, isFailure = input?.isFailure == true
 )
 
+/** What [row] is logged with when it's ticked now; null = it isn't an open row. */
+internal fun ActiveWorkoutUiState.valuesOf(row: RowId, typed: Map<RowId, RowInput>): RowValues? {
+    val rows = rowsOf(row.exerciseId)
+    val index = rows.indexOfFirst { it.key == row.key }
+    if (index < 0) return null
+    val sets = logOf(row.exerciseId)?.sets.orEmpty()
+    return rowValues(rowStarts(sets, rows, previousPerformance[row.exerciseId].orEmpty())[index], typed[row])
+}
+
 internal sealed interface BarContent {
     /** [place] = "set 3 of 8" or "warm-up 2 of 7". */
     data class NextSet(val row: RowId, val exerciseName: String, val place: String, val values: RowValues) : BarContent
@@ -56,7 +65,7 @@ private fun ActiveWorkoutUiState.nextSet(log: ExerciseLog, typed: Map<RowId, Row
         // The same number as in the list.
         place = if (rows.first().isWarmup) "warm-up ${warmupsDone + 1} of ${warmupsDone + rows.count { it.isWarmup }}"
         else "set ${log.sets.size + 1} of ${log.sets.size + rows.size}",
-        values = rowValues(rowStarts(log.sets, rows, previousPerformance[id].orEmpty()).first(), typed[row])
+        values = checkNotNull(valuesOf(row, typed))
     )
 }
 

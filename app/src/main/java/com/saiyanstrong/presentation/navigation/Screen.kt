@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.navigation
 
+import android.net.Uri
+
 import com.saiyanstrong.domain.util.StageStep
 
 sealed class Screen(val route: String) {
@@ -50,12 +52,15 @@ sealed class Screen(val route: String) {
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}"
     ) {
-        /** From a set in the active workout (not saved yet — identified by its index). */
-        fun createWorkoutRoute(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?) =
+        /** From a set in the active workout (not saved yet — identified by its index). [rowKey] = it isn't ticked, STOP does that. */
+        fun createWorkoutRoute(
+            exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?, rowKey: String? = null
+        ) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
-                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}"
+                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}" +
+                rowKey?.let { "&rowKey=${Uri.encode(it)}" }.orEmpty()
 
         /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
         fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =

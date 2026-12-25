@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +72,8 @@ internal fun WorkoutBar(
     onFinish: () -> Unit,
     /** To an exercise, and with a row to its empty kg cell. */
     onGoTo: (exerciseId: Int, rowKey: String?) -> Unit,
+    /** The film button. */
+    onFilm: (RowId) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val typed by inputs.all.collectAsState()
@@ -94,6 +97,7 @@ internal fun WorkoutBar(
                         val values = content.values
                         ifNotTooSoon { actions.onTickInBar(content.row.exerciseId, content.row.key, kg, values.reps, values.rpe, values.isFailure) }
                     },
+                    onFilm = { ifNotTooSoon { onFilm(content.row) } }.takeIf { content.row.exerciseId in uiState.filmable },
                     onTypeKg = { ifNotTooSoon { onGoTo(content.row.exerciseId, content.row.key) } }
                 )
                 is BarContent.NextExercise -> TwoLines(content.doneName?.let { "$it is done" }, "Next: ${content.name}") {
@@ -177,7 +181,12 @@ private fun RestTime(seconds: () -> Int?, lightWidth: () -> Float, modifier: Mod
 }
 
 @Composable
-private fun NextSet(content: BarContent.NextSet, restExerciseId: Int?, onTick: (kg: Double) -> Unit, onTypeKg: () -> Unit) {
+private fun NextSet(
+    content: BarContent.NextSet, restExerciseId: Int?, onTick: (kg: Double) -> Unit,
+    /** null = the lift can't be filmed. */
+    onFilm: (() -> Unit)?,
+    onTypeKg: () -> Unit
+) {
     val colors = LocalManga.current
     val isResting = restExerciseId != null
     val kg = content.values.kg
@@ -187,6 +196,11 @@ private fun NextSet(content: BarContent.NextSet, restExerciseId: Int?, onTick: (
         else -> "Next: ${content.exerciseName}, ${content.place}" // the superset goes on with another one
     }
     TwoLines(where, content.values.text ?: "Type the kg", onClick = onTypeKg.takeIf { kg == null }) {
+        if (onFilm != null) Box(
+            Modifier.size(56.dp).cutBox("bar film", colors.panel, colors.ink, 3.dp)
+                .clickable(role = Role.Button) { if (kg == null) onTypeKg() else onFilm() },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Default.Videocam, contentDescription = "Film this set", tint = colors.ink, modifier = Modifier.size(28.dp)) }
         // One red button: while he rests the tick isn't the main thing.
         Box(
             Modifier.size(width = if (isResting) 68.dp else 88.dp, height = 56.dp)
@@ -223,7 +237,7 @@ private fun TwoLines(small: String?, big: String, onClick: (() -> Unit)? = null,
 private fun WorkoutBarPreview() = SaiyanTheme {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val rest = RunningRest(1, 0, null, totalSec = 240)
-        val bar = @Composable { state: ActiveWorkoutUiState, seconds: Int? -> WorkoutBar(state, RowInputs(), { seconds }, NoActions, {}, { _, _ -> }) }
+        val bar = @Composable { state: ActiveWorkoutUiState, seconds: Int? -> WorkoutBar(state, RowInputs(), { seconds }, NoActions, {}, { _, _ -> }, {}) }
         bar(barPreviewState.copy(rest = rest), 139)
         bar(barPreviewState.copy(rest = rest), 20)
         bar(barPreviewState.copy(isRestOver = true), null)

@@ -75,6 +75,9 @@ internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · who
 @Composable
 internal fun RecordingStep(
     isStandalone: Boolean,
+    film: FilmState,
+    /** The set of the running workout that is filmed. */
+    workoutSet: WorkoutSetUi?,
     tipsDismissed: Boolean,
     onDismissTips: () -> Unit,
     onFinished: (String?, GyroTimeline?, GravityTimeline?, CameraInUse?, Long, String?) -> Unit,
@@ -94,7 +97,9 @@ internal fun RecordingStep(
     ) { granted -> hasPermission = granted }
     LaunchedEffect(Unit) { if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA) }
 
-    var isRecording by remember { mutableStateOf(false) }
+    KeepScreenOn()
+    val isRecording = film.phase != FilmPhase.READY
+    LockRotation(isRecording)
     DisposableEffect(isRecording) {
         RestAlert.isCameraRecording = isRecording
         onDispose { RestAlert.isCameraRecording = false }
@@ -113,6 +118,9 @@ internal fun RecordingStep(
 
     RecordingLayout(
         info = {
+            if (workoutSet != null) Text(
+                workoutSet.load, style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp)
+            )
             Text(
                 FILMING_LINE,
                 color = TextMuted, fontSize = 13.sp,
@@ -146,7 +154,11 @@ internal fun RecordingStep(
                 !hasPermission -> Box(modifier.background(SaiyanGray), contentAlignment = Alignment.Center) {
                     Text("Camera permission required", color = TextMuted, fontSize = 13.sp)
                 }
-                problem != null -> NoPicture(problem, onStartAgain = { cameraProblem = null }, onImport = pickVideo, modifier)
+                problem != null -> NoPicture(
+                    problem, onStartAgain = { cameraProblem = null },
+                    // Without STOP nobody knows when a set that isn't ticked was lifted.
+                    onImport = pickVideo.takeIf { workoutSet?.isTicked != false }, modifier
+                )
                 else -> Box(modifier) {
                     AndroidView(
                         factory = { ctx ->
@@ -179,12 +191,12 @@ internal fun RecordingStep(
             OutlinedButton(
                 onClick = {
                     if (!isRecording) {
-                        isRecording = true
+                        film.start(System.currentTimeMillis())
                         recorder.startRecording(context) { path, timeline, camera, startUptime, errorDetail ->
                             onFinished(path, timeline, recorder.gravity, camera, startUptime, errorDetail)
-                            isRecording = false
+                            film.phase = FilmPhase.READY
                         }
-                    } else {
+                    } else if (film.stop(System.currentTimeMillis())) {
                         recorder.stopRecording()
                     }
                 },
@@ -202,7 +214,7 @@ internal fun RecordingStep(
 
 /** In the picture's place when the camera doesn't work. The small line is for a screenshot: often the only log there is. */
 @Composable
-private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
+private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport: (() -> Unit)?, modifier: Modifier) {
     val colors = LocalManga.current
     Column(
         modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,7 +227,7 @@ private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport
         )
         Text(problem.details, style = SaiyanType.Small, color = colors.muted, textAlign = TextAlign.Center)
         MangaButton("Start again", onStartAgain, Modifier.fillMaxWidth())
-        SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
+        if (onImport != null) SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
     }
 }
 

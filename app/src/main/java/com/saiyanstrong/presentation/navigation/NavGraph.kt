@@ -17,7 +17,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
 import com.saiyanstrong.presentation.screens.barpath.DuoCompareScreen
 import com.saiyanstrong.presentation.screens.recaps.RecapScreen
 import com.saiyanstrong.PendingRecapNavigation
@@ -246,49 +245,13 @@ fun NavGraph() {
                         }
                     },
                     onMinimise = { navController.navigate(Screen.History.route) },
-                    onRecordBarPath = { exerciseId, setIndex, set ->
-                        navController.navigate(
-                            Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId)
-                        )
-                    },
+                    onRecordBarPath = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set) },
+                    onFilmRow = { row, setIndex, set -> navController.filmSet(row.exerciseId, setIndex, set, row.key) },
                     onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
                 )
             }
 
-            composable(
-                route = Screen.BarPathCapture.route,
-                arguments = listOf(
-                    navArgument("exerciseId") { type = NavType.IntType; defaultValue = -1 },
-                    navArgument("setLogId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("weightKg") { type = NavType.FloatType; defaultValue = -1f },
-                    navArgument("reps") { type = NavType.IntType; defaultValue = -1 },
-                    navArgument("rpe") { type = NavType.FloatType; defaultValue = -1f },
-                    navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
-                    navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
-                    navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
-                    navArgument("duo") { type = NavType.BoolType; defaultValue = false },
-                    navArgument("styleId") { type = NavType.LongType; defaultValue = -1L }
-                )
-            ) {
-                // The active workout (when it opened this) reads these from its own saved state.
-                val workoutState = navController.previousBackStackEntry?.savedStateHandle
-                AlwaysNight {
-                    BarPathCaptureScreen(
-                        onDone = { navController.popBackStack() },
-                        onOpenDuo = { analysisB, repA, repB ->
-                            navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB))
-                        },
-                        onWorkoutLink = { link ->
-                            workoutState?.set(
-                                BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
-                            )
-                        },
-                        onWorkoutRepsUpdate = { update ->
-                            workoutState?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
-                        }
-                    )
-                }
-            }
+            barPathCapture(navController)
 
             composable(
                 route = Screen.SessionComplete.route,

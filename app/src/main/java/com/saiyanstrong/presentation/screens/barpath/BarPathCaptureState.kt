@@ -89,6 +89,8 @@ data class RepResult(val index: Int, val analysis: BarPathAnalysis, val trackedF
 
 data class BarPathCaptureUiState(
     val step: CaptureStep = CaptureStep.RECORDING,
+    /** The set of the running workout this video is for; null = the video isn't from there. */
+    val workoutSet: WorkoutSetUi? = null,
     val videoPath: String? = null,
     /** Video length (ms); 0 = unknown (the trim step is then skipped). */
     val videoDurationMs: Long = 0L,

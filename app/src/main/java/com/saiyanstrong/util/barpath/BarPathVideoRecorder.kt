@@ -155,6 +155,7 @@ class BarPathVideoRecorder {
                     if (event.hasError()) {
                         val detail = describeRecordError(event.error, event.cause)
                         Log.e("BarPathVideoRecorder", "Recording error: $detail", event.cause)
+                        outputFile.delete()
                         onFinalized(null, null, null, 0L, detail)
                     } else {
                         onFinalized(outputFile.absolutePath, timeline, cameraInUse, videoStartUptimeNs, null)
@@ -211,7 +212,7 @@ class BarPathVideoRecorder {
             VideoRecordEvent.Finalize.ERROR_ENCODING_FAILED -> "encoding failed"
             VideoRecordEvent.Finalize.ERROR_RECORDER_ERROR -> "recorder error"
             VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> "no valid data (clip too short?)"
-            VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE -> "camera source inactive"
+            VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE -> "the camera stopped, for example because of a call or because you left the app"
             VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED -> "duration limit"
             VideoRecordEvent.Finalize.ERROR_RECORDING_GARBAGE_COLLECTED -> "recording was garbage-collected"
             else -> "unknown"

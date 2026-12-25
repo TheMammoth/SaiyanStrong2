@@ -1,0 +1,65 @@
+package com.saiyanstrong.presentation.navigation
+
+import androidx.compose.runtime.remember
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
+import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutViewModel
+import com.saiyanstrong.presentation.screens.workout.RowId
+import com.saiyanstrong.presentation.theme.AlwaysNight
+
+/** Opens the camera for a set of the running workout. [rowKey] = the row it is in, if it isn't ticked yet. */
+internal fun NavHostController.filmSet(exerciseId: Int, setIndex: Int, set: SetLog, rowKey: String? = null) {
+    if (currentDestination?.route != Screen.ActiveWorkout.route) return // the second tap of a double tap
+    navigate(
+        Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId, rowKey)
+    )
+}
+
+internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = composable(
+    route = Screen.BarPathCapture.route,
+    arguments = listOf(
+        navArgument("exerciseId") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("setLogId") { type = NavType.LongType; defaultValue = -1L },
+        navArgument("weightKg") { type = NavType.FloatType; defaultValue = -1f },
+        navArgument("reps") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("rpe") { type = NavType.FloatType; defaultValue = -1f },
+        navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
+        navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
+        navArgument("duo") { type = NavType.BoolType; defaultValue = false },
+        navArgument("styleId") { type = NavType.LongType; defaultValue = -1L },
+        navArgument("rowKey") { type = NavType.StringType; defaultValue = "" }
+    )
+) { entry ->
+    // The running workout under this screen; null = opened from somewhere else. By id: its route has arguments.
+    val workoutEntry = remember(entry) {
+        val workoutId = navController.graph.first { it.route == Screen.ActiveWorkout.route }.id
+        runCatching { navController.getBackStackEntry(workoutId) }.getOrNull()
+    }
+    val rowKey = entry.arguments?.getString("rowKey").orEmpty()
+    // STOP logs the set in the running workout itself. If Android closed the app meanwhile, this reads it from its file again.
+    val workout: ActiveWorkoutViewModel? = if (rowKey.isEmpty() || workoutEntry == null) null else hiltViewModel(workoutEntry)
+    val row = RowId(entry.arguments?.getInt("exerciseId") ?: -1, rowKey)
+    AlwaysNight {
+        BarPathCaptureScreen(
+            onDone = { navController.popBackStack() },
+            onOpenDuo = { analysisB, repA, repB -> navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB)) },
+            onFilmed = { stoppedMs -> workout?.onFilmed(row, stoppedMs) },
+            // The workout reads these from its own saved state.
+            onWorkoutLink = { link ->
+                workoutEntry?.savedStateHandle?.set(
+                    BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
+                )
+            },
+            onWorkoutRepsUpdate = { update ->
+                workoutEntry?.savedStateHandle?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
+            }
+        )
+    }
+}

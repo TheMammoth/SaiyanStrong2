@@ -32,6 +32,12 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
     var knownStyleId: Long? = routeStyleId.takeIf { it > 0L }
     /** Active workout: index of the (not yet saved) set in its exercise. */
     val workoutSetIndex: Int = savedStateHandle.get<Int>("setIndex") ?: -1
+    /** Active workout: the row of a set that isn't ticked yet; STOP ticks it. */
+    private val rowKey: String? = savedStateHandle.get<String>("rowKey")?.takeIf { it.isNotEmpty() }
+    /** Also kept when Android closes the app. */
+    var isTicked: Boolean
+        get() = rowKey == null || savedStateHandle.get<Boolean>("isTicked") == true
+        set(value) { savedStateHandle["isTicked"] = value }
     val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
     val initialSetType: SetType = SetType.fromName(savedStateHandle.get<String>("setType"))
     /** "Set n/N" on the result label. Workout: the set being recorded is the exercise's last one. */

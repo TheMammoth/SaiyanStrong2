@@ -37,6 +37,8 @@ data class ActiveWorkoutUiState(
     val warmupStarts: Map<Int, WarmupStart> = emptyMap(),
     /** Exercise id → what the user picked for its warm-up before. */
     val warmupSettings: Map<Int, WarmupSettings> = emptyMap(),
+    /** The exercises whose bar can be filmed: with a round plate in view. */
+    val filmable: Set<Int> = emptySet(),
     // These three only follow the RestTimerController.
     /** Null = no rest is running. */
     val rest: RunningRest? = null,

@@ -9,7 +9,7 @@ import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
-import com.saiyanstrong.domain.model.RunningRest
+import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ActiveWorkoutViewModel @Inject constructor(
     private val exerciseRepository: ExerciseRepository,
-    private val logSetUseCase: LogSetUseCase,
+    logSetUseCase: LogSetUseCase,
     private val finishWorkoutUseCase: FinishWorkoutUseCase,
     private val loadRunningWorkoutUseCase: LoadRunningWorkoutUseCase,
     private val getLastSessionSetsUseCase: GetLastSessionSetsUseCase,
@@ -95,11 +95,12 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val loaded = CompletableDeferred<Unit>()
     private var isFinishing = false
 
-    private val videoLinks = WorkoutVideoLinks(viewModelScope, _uiState, loaded, barPathResultStore) { state, id, reps -> styleFor(state, id, reps) }
+    private val ticker = SetTicker(
+        _uiState, rowInputs, rest, logSetUseCase, liftStyles = { liftStyles.value }, defaultRestSeconds = { _defaultRestSeconds.value }
+    )
+    private val videoLinks = WorkoutVideoLinks(viewModelScope, _uiState, loaded, barPathResultStore) { state, id, reps -> ticker.styleFor(state, id, reps) }
 
     val restSeconds: StateFlow<Int?> = rest.seconds
-    /** The last time a set was unticked. */
-    private var untickedMs = 0L
 
     private val _elapsedSeconds = MutableStateFlow(0)
     val elapsedSeconds: StateFlow<Int> = _elapsedSeconds.asStateFlow()
@@ -134,8 +135,9 @@ class ActiveWorkoutViewModel @Inject constructor(
             .onEach { notes -> _uiState.update { it.copy(exerciseNotes = notes) } }
             .launchIn(viewModelScope)
         userRepository.getWarmupSettings().onEach { saved ->
-            val starts = mechanicsRepository.getAll().mapNotNull { (id, lift) -> lift.warmupFrom?.let { id to it } }.toMap()
-            _uiState.update { it.copy(warmupStarts = starts, warmupSettings = saved) }
+            val mechanics = mechanicsRepository.getAll()
+            val starts = mechanics.mapNotNull { (id, lift) -> lift.warmupFrom?.let { id to it } }.toMap()
+            _uiState.update { it.copy(warmupStarts = starts, warmupSettings = saved, filmable = mechanics.filterValues { lift -> lift.canFilm }.keys) }
         }.launchIn(viewModelScope)
 
         viewModelScope.launch {
@@ -287,26 +289,21 @@ class ActiveWorkoutViewModel @Inject constructor(
         if (settings != null) viewModelScope.launch { userRepository.setWarmupSettings(exerciseId, settings) }
     }
 
-    /** The style a new set gets: the one picked by hand for the set or in this workout, else by rep count. */
-    private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int, picked: PickedStyle? = null): Long? = when {
-        picked != null -> picked.id
-        exerciseId in state.pickedStyles -> state.pickedStyles[exerciseId]
-        else -> LiftStyle.forReps(liftStyles.value[exerciseId].orEmpty(), reps)?.id
+    override fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) =
+        ticker.onTick(RowId(exerciseId, rowKey), RowValues(weightKg, reps, rpe, isFailure))
+
+    /** For the camera: the set [row] will be, and its place in the list. */
+    fun setToFilm(row: RowId): Pair<Int, SetLog>? {
+        onUndoGone()
+        return ticker.setToFilm(row)
     }
 
-    override fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {
-        val state = _uiState.value
-        val nowMs = System.currentTimeMillis()
-        // Not there any more, or just unticked: the second tap of a double tap.
-        val row = state.rowsOf(exerciseId).firstOrNull { it.key == rowKey } ?: return
-        if (nowMs - untickedMs in 0 until DOUBLE_TAP_MS) return
-        val set = logSetUseCase
-            .execute(setNumber = state.logOf(exerciseId)?.sets.orEmpty().size + 1, weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure)
-            .copy(setType = row.setType, styleId = styleFor(state, exerciseId, reps, row.style), analysisId = row.analysisId)
-        _uiState.update { it.withTicked(exerciseId, row, set).workingOn(exerciseId) }
-        rowInputs[RowId(exerciseId, rowKey)] = null
-        if (_uiState.value.startsRestAfter(exerciseId)) startRest(exerciseId, row.restSec ?: restSecondsFor(exerciseId), set.timestampMs)
-        else rest.stop() // straight on to the next exercise of the superset
+    /** The recording of [row] was stopped at [stoppedMs]. The workout may still be coming back from its file. */
+    fun onFilmed(row: RowId, stoppedMs: Long) {
+        viewModelScope.launch {
+            loaded.await()
+            ticker.onFilmed(row, stoppedMs)
+        }
     }
 
     override fun onTickInBar(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {
@@ -315,20 +312,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _uiState.update { it.withTickedInBar(exerciseId, rowKey) }
     }
 
-    override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {
-        val state = _uiState.value
-        val nowMs = System.currentTimeMillis()
-        if (nowMs - setMs in 0 until DOUBLE_TAP_MS) return
-        val set = state.logOf(exerciseId)?.sets?.firstOrNull { it.timestampMs == setMs } ?: return
-        untickedMs = nowMs
-        val rowKey = set.row?.key ?: state.nextRowKey(exerciseId)
-        // The automatic style follows the rep count, so only a hand-picked one is kept.
-        val style = if (set.styleId == styleFor(state, exerciseId, set.reps)) null else PickedStyle(set.styleId)
-        // First, because the row reads it once, when it appears.
-        rowInputs[RowId(exerciseId, rowKey)] = RowInput(weightKg.kgText(), "$reps", set.rpe, set.isFailure)
-        _uiState.update { it.withUnticked(exerciseId, setMs, rowKey, style).workingOn(exerciseId) }
-        rest.onUnticked(setMs)
-    }
+    override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) = ticker.onUntick(exerciseId, setMs, weightKg, reps)
 
     /** A swipe on a row that isn't logged. */
     override fun onRemoveRow(exerciseId: Int, rowKey: String) {
@@ -346,9 +330,6 @@ class ActiveWorkoutViewModel @Inject constructor(
         state.withRow(exerciseId, rowKey) { it.copy(style = PickedStyle(styleId)) }.copy(pickedStyles = state.pickedStyles + (exerciseId to styleId))
     }
 
-    /** Per-exercise rest override, else the user's global default. */
-    private fun restSecondsFor(exerciseId: Int): Int = _uiState.value.logOf(exerciseId)?.exercise?.restTimerSec ?: _defaultRestSeconds.value
-
     override fun onSetExerciseRestTimer(exerciseId: Int, seconds: Int?) {
         val limited = seconds?.coerceIn(10, 600)
         viewModelScope.launch { exerciseRepository.setRestTimerSec(exerciseId, limited) }
@@ -359,11 +340,8 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    private fun startRest(exerciseId: Int, seconds: Int, setMs: Long?) =
-        rest.start(RunningRest(exerciseId, System.currentTimeMillis() + seconds * 1_000L, setMs, totalSec = seconds))
-
     override fun onStartRest(exerciseId: Int, seconds: Int) =
-        startRest(exerciseId, seconds, _uiState.value.logOf(exerciseId)?.sets?.lastOrNull()?.timestampMs)
+        ticker.startRest(exerciseId, seconds, _uiState.value.logOf(exerciseId)?.sets?.lastOrNull()?.timestampMs)
 
     override fun onSetRest(exerciseId: Int, rowKey: String?, seconds: Int) =
         changeRest(exerciseId) { _uiState.update { it.withOwnRest(exerciseId, rowKey, seconds) } }
@@ -388,7 +366,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 set.copy(
                     weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure, volumeKg = weightKg * reps,
                     // The automatic style follows the rep count; a hand-picked one stays.
-                    styleId = if (set.styleId == styleFor(state, exerciseId, set.reps)) styleFor(state, exerciseId, reps) else set.styleId
+                    styleId = if (set.styleId == ticker.styleFor(state, exerciseId, set.reps)) ticker.styleFor(state, exerciseId, reps) else set.styleId
                 )
             }
             val isTopSet = edited.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.setType == SetType.TOP_SET
@@ -476,7 +454,5 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L
-        /** A second tap this soon doesn't undo the first one. */
-        const val DOUBLE_TAP_MS = 500L
     }
 }

@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,15 +23,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.theme.DangerRed
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
+import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.scaleLabel
 
@@ -42,6 +47,8 @@ import com.saiyanstrong.util.barpath.scaleLabel
 @Composable
 fun BarPathCaptureScreen(
     onDone: () -> Unit,
+    /** Active workout: the recording is there, and STOP was tapped at that time. A set that isn't ticked is logged now. */
+    onFilmed: (stoppedMs: Long) -> Unit = {},
     /** Active workout: the saved analysis for a (not yet saved) set. */
     onWorkoutLink: (WorkoutAnalysisLink) -> Unit = {},
     /** Active workout: the set takes the video's rep count. */
@@ -212,6 +219,7 @@ fun BarPathCaptureScreen(
         return
     }
 
+    val film = remember { FilmState() }
     var showLiftPicker by rememberSaveable { mutableStateOf(false) }
     if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
 
@@ -219,13 +227,19 @@ fun BarPathCaptureScreen(
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
-            ScreenHeader(title = if (fixing) "Fix plate size" else "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onDone)
+            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onDone)
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,
                     tipsDismissed = tipsDismissed,
                     onDismissTips = viewModel::onDismissTips,
-                    onFinished = viewModel::onRecordingFinished,
+                    film = film,
+                    workoutSet = uiState.workoutSet,
+                    // A plain call, so it also works with the phone locked right after STOP.
+                    onFinished = { path, gyro, gravity, camera, videoStartNs, errorDetail ->
+                        if (path != null) onFilmed(film.stoppedMs ?: System.currentTimeMillis())
+                        viewModel.onRecordingFinished(path, gyro, gravity, camera, videoStartNs, errorDetail)
+                    },
                     onGalleryVideoPicked = viewModel::onGalleryVideoPicked
                 )
                 CaptureStep.SCALE, CaptureStep.FIX_SCALE -> PlateCheckStep(
@@ -263,7 +277,7 @@ fun BarPathCaptureScreen(
                     onCancel = viewModel::onBackToPlayer
                 )
                 CaptureStep.RESULTS -> resultsContent(null) {}
-                CaptureStep.ERROR -> ErrorStep(message = uiState.errorMessage, onRetry = viewModel::onRetry)
+                CaptureStep.ERROR -> ErrorStep(uiState.errorMessage, uiState.workoutSet, onRetry = viewModel::onRetry, onBack = onDone)
             }
         }
 
@@ -290,14 +304,19 @@ private fun LiftPicker(viewModel: BarPathCaptureViewModel, onDismiss: () -> Unit
 }
 
 @Composable
-private fun ErrorStep(message: String?, onRetry: () -> Unit) {
+private fun ErrorStep(message: String?, workoutSet: WorkoutSetUi?, onRetry: () -> Unit, onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(message ?: "Something went wrong.", color = DangerRed, fontSize = 13.sp)
+        Text(message ?: "Something went wrong.", style = SaiyanType.Body, color = DangerRed, textAlign = TextAlign.Center)
+        if (workoutSet != null) Text(
+            if (workoutSet.isTicked) "Set ${workoutSet.setNumber} stays ticked." else "The set isn't ticked.",
+            style = SaiyanType.Heading, color = LocalManga.current.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)
+        )
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onRetry) { Text("Try again") }
+        MangaButton("Try again", onRetry, Modifier.fillMaxWidth())
+        if (workoutSet != null) SecondaryButton("Back to the workout", onBack, Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }

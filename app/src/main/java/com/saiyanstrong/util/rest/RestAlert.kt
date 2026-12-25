@@ -19,10 +19,13 @@ class RestAlert @Inject constructor(
     private val userRepository: UserRepository
 ) {
     /** Three seconds before the end. */
-    suspend fun tick() = soundPlayer.playTick(userRepository.getRestTimerSoundsEnabled().first())
+    suspend fun tick() {
+        if (!isCameraRecording) soundPlayer.playTick(userRepository.getRestTimerSoundsEnabled().first())
+    }
 
     suspend fun go() {
-        if (userRepository.getRestVibrationEnabled().first() && !isCameraRecording) vibrate()
+        if (isCameraRecording) return
+        if (userRepository.getRestVibrationEnabled().first()) vibrate()
         soundPlayer.playGong(userRepository.getRestTimerSoundsEnabled().first())
     }
 
@@ -40,7 +43,7 @@ class RestAlert @Inject constructor(
     }
 
     companion object {
-        /** Set by the camera screen: a vibration would shake the video. */
+        /** Set by the camera screen: a vibration would shake the video, and a gong startles somebody in the middle of a lift. */
         @Volatile var isCameraRecording = false
     }
 }

@@ -20,6 +20,8 @@ import com.saiyanstrong.domain.usecase.GetRomBookUseCase
 import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.GravityTimeline
 import com.saiyanstrong.domain.util.GyroTimeline
+import com.saiyanstrong.presentation.screens.workout.RowValues
+import com.saiyanstrong.presentation.screens.workout.text
 import com.saiyanstrong.util.SessionShareImageSaver
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.BarPathVideoImporter
@@ -178,13 +180,15 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     step = CaptureStep.ERROR,
-                    errorMessage = "Recording failed — try again.$detail"
+                    errorMessage = "Recording failed.$detail"
                 )
             }
             return
         }
+        // The workout ticked its row when the recording was there.
+        session.isTicked = true
         _uiState.update { it.copy(
-            isImportedVideo = false, gyroTimeline = gyroTimeline, gravityTimeline = gravityTimeline,
+            workoutSet = it.workoutSet?.copy(isTicked = true), isImportedVideo = false, gyroTimeline = gyroTimeline, gravityTimeline = gravityTimeline,
             recordedWith = camera,
             videoStartUptimeNs = videoStartUptimeNs
         ) }
@@ -349,7 +353,7 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
-            setType = _uiState.value.setType,
+            setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
             liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
         )
     }
@@ -402,6 +406,14 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
         if (session.isStandalone) loadLift()
+        if (session.isWorkoutSet) {
+            val load = RowValues(session.knownWeightKg, session.knownReps, rpe = null, isFailure = false).text.orEmpty()
+            _uiState.update { it.copy(workoutSet = WorkoutSetUi(session.setNumber, exerciseName = null, load, session.isTicked)) }
+            viewModelScope.launch {
+                val name = exerciseRepository.getExerciseById(session.exerciseId).first()?.name
+                _uiState.update { it.copy(workoutSet = it.workoutSet?.copy(exerciseName = name)) }
+            }
+        }
         if (session.isLoggedSet) {
             // Weight, reps, RPE and set type come from the logged set.
             viewModelScope.launch {

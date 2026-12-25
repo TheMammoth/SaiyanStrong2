@@ -87,6 +87,8 @@ fun ActiveWorkoutScreen(
     onWorkoutFinished: (Long) -> Unit,
     onMinimise: () -> Unit,
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
+    /** Films a row that isn't ticked: STOP ticks it. [setIndex] = its place in the list, [set] = what it will be. */
+    onFilmRow: (row: RowId, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
     /** Results from the bar-path screen (see NavGraph), consumed once applied. */
     barPathLink: String? = null,
@@ -119,7 +121,8 @@ fun ActiveWorkoutScreen(
         startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
-        onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis
+        onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
+        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } }
     )
 }
 
@@ -140,7 +143,8 @@ internal fun ActiveWorkoutContent(
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onMinimise: () -> Unit = {},
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
-    onOpenAnalysis: (Long) -> Unit = {}
+    onOpenAnalysis: (Long) -> Unit = {},
+    onFilm: (RowId) -> Unit = {}
 ) {
     val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
     // The bar stays behind the keyboard; the time shows at the top then.
@@ -213,7 +217,8 @@ internal fun ActiveWorkoutContent(
         if (uiState.isLoaded && !isTyping) WorkoutBar(
             uiState, inputs, restSeconds, actions,
             onFinish = { if (uiState.openVideos().isEmpty()) showBarFinishQuestion = true else showFinishQuestion = true },
-            onGoTo = { exerciseId, rowKey -> actions.onOpenExercise(exerciseId); goTo = GoTo(exerciseId, rowKey) }
+            onGoTo = { exerciseId, rowKey -> actions.onOpenExercise(exerciseId); goTo = GoTo(exerciseId, rowKey) },
+            onFilm = onFilm
         )
     }
 
