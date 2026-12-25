@@ -144,7 +144,12 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a) on branch `manga`, prompt 6 (templates and programs), plan first. Prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
+**Next, in this order, all on branch `manga`:**
+1. Orest's gym test of v0.128.0 (the workout, first line of the list below). Ask how it went before building anything.
+2. `docs/workout_spec.md` (accepted), G1 to G7, one prompt per session, plan first. After G3 one real training, then go on.
+3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
+
+**Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
 parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) are on `manga`. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
