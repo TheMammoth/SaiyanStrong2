@@ -139,6 +139,7 @@ class RepeatTest {
         assertEquals("RPE 8 · Top set", rowSummary(8f, SetType.TOP_SET, false, null, false))
         assertEquals("Back-off", rowSummary(null, SetType.BACKOFF, false, null, false))
         assertEquals("High bar · Video", rowSummary(null, SetType.WORK, false, "High bar", true))
+        assertEquals("Video · 0.90 hp", rowSummary(null, SetType.WORK, false, null, true, "0.90 hp"))
         assertNull(rowSummary(null, SetType.WORK, false, null, false))
         // The letter W is enough. With an F in its place it isn't.
         assertNull(rowSummary(null, SetType.WARMUP, false, null, false))

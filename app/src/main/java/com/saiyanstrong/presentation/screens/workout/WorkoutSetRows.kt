@@ -25,6 +25,8 @@ import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
+import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RpeBottomSheet
@@ -63,6 +65,7 @@ internal fun CompletedSetRow(
     var showRpeSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showUntickQuestion by remember { mutableStateOf(false) }
+    val power = powerOf(analysis, set.weightKg)?.let { PowerFormatter.format(it.watts, it.estimated) }
     val focusManager = LocalFocusManager.current
 
     // Untouched text is the set's own kg, which can have more digits than the text shows.
@@ -87,7 +90,7 @@ internal fun CompletedSetRow(
     SwipeToDeleteRow(onDelete, modifier) {
         SetRowBox(
             seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
-            summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null),
+            summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null, power),
             onKg = { fields.kg = it }, onReps = { fields.reps = it },
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
@@ -109,6 +112,7 @@ internal fun CompletedSetRow(
             if (set.setType != SetType.WORK) SetTypeChip(set.setType, seed = "$seed type", onClick = { showMenu = true })
             SetStyleChip(set.styleId, styles, seed = "$seed style", onSelect = onSetStyle)
             VideoThumbnail(analysis, onOpenAnalysis)
+            power?.let { ChipText(it, LocalManga.current.ink) }
         }
     }
 }

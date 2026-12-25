@@ -1,11 +1,19 @@
 package com.saiyanstrong.domain.model
 
-/** What a set row needs to show its video analysis: the thumbnail and the PR flag. */
+import com.saiyanstrong.domain.util.ConfidenceLevel
+
+/** What a set row needs to show its video analysis: the thumbnail, the PR flag and what its power comes from. */
 data class VideoAnalysisSummary(
     val id: Long,
     val setLogId: Long?,
     val thumbnailPath: String?,
     val isPr: Boolean,
+    /** null = saved before the app knew how good a video was. */
+    val confidence: ConfidenceLevel? = null,
+    /** The weight at the time of the video. */
+    val massKg: Double? = null,
+    /** Average power of the fastest rep (see [com.saiyanstrong.domain.util.powerOf]). */
+    val meanPowerWatts: Double? = null,
 )
 
 /** A saved video analysis with everything needed to reopen its result screen. */

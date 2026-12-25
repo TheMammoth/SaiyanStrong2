@@ -69,6 +69,7 @@ import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -353,12 +354,16 @@ private fun HistoryTab(uiState: ExerciseDetailUiState, styleNames: Map<Long, Str
                     val isBest = set === best
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${index + 1}", style = SaiyanType.Body, color = TextMuted, modifier = Modifier.width(28.dp))
-                        Text(
-                            "${WeightFormatter.format(set.weightKg)} × ${set.reps}" + if (set.isFailure) "  F" else "",
-                            style = SaiyanType.Body.copy(fontWeight = if (isBest) FontWeight.Bold else FontWeight.Normal),
-                            color = when { set.isFailure -> Danger; isBest -> TextHigh; else -> TextMuted },
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${WeightFormatter.format(set.weightKg)} × ${set.reps}" + if (set.isFailure) "  F" else "",
+                                style = SaiyanType.Body.copy(fontWeight = if (isBest) FontWeight.Bold else FontWeight.Normal),
+                                color = when { set.isFailure -> Danger; isBest -> TextHigh; else -> TextMuted }
+                            )
+                            uiState.powerBySetId[set.setLogId]?.let {
+                                Text(PowerFormatter.format(it.watts, it.estimated), style = SaiyanType.Small, color = LocalManga.current.ink)
+                            }
+                        }
                         styleNames[set.styleId]?.let {
                             Text(it, style = SaiyanType.Small, color = TextMuted, maxLines = 1, modifier = Modifier.padding(end = 8.dp))
                         }

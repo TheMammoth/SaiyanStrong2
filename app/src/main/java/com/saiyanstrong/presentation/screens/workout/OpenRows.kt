@@ -66,10 +66,10 @@ internal fun rowStarts(sets: List<SetLog>, rows: List<OpenRow>, previousSets: Li
 
 /**
  * What is set in a row while its chips are hidden: "RPE 8 · Top set"; null = nothing. The letter in front of the row already shows most
- * set types and "to failure", so they don't get a line of their own.
+ * set types and "to failure", so they don't get a line of their own. [power] = the horsepower from the video.
  */
-internal fun rowSummary(rpe: Float?, setType: SetType, isFailure: Boolean, styleName: String?, hasVideo: Boolean): String? {
-    val more = listOfNotNull(styleName, "Video".takeIf { hasVideo })
+internal fun rowSummary(rpe: Float?, setType: SetType, isFailure: Boolean, styleName: String?, hasVideo: Boolean, power: String? = null): String? {
+    val more = listOfNotNull(styleName, "Video".takeIf { hasVideo }, power)
     val hasLetter = !isFailure && setTypeLetter(setType) != null
     val type = setType.label.takeIf { setType != SetType.WORK && (rpe != null || more.isNotEmpty() || !hasLetter) }
     return (listOfNotNull(rpe?.let(::rpeText), type) + more).joinToString(" · ").ifEmpty { null }

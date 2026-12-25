@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import androidx.room.withTransaction
 import com.saiyanstrong.data.local.AppDatabase
+import com.saiyanstrong.data.local.dao.AnalysisSummaryRow
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
@@ -12,6 +13,7 @@ import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
+import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
@@ -91,12 +93,12 @@ class BarPathRepositoryImpl @Inject constructor(
 
     override fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>> {
         if (setLogIds.isEmpty()) return flowOf(emptyMap())
-        return videoAnalysisDao.getForSetLogIds(setLogIds).map { list -> list.associate { it.setLogId!! to it.toSummary() } }
+        return videoAnalysisDao.getSummariesForSets(setLogIds).map { list -> list.associate { it.setLogId!! to it.toSummary() } }
     }
 
     override fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>> {
         if (ids.isEmpty()) return flowOf(emptyMap())
-        return videoAnalysisDao.getByIds(ids).map { list -> list.associate { it.id to it.toSummary() } }
+        return videoAnalysisDao.getSummaries(ids).map { list -> list.associate { it.id to it.toSummary() } }
     }
 
     override fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>> =
@@ -169,7 +171,10 @@ class BarPathRepositoryImpl @Inject constructor(
             videoAnalysisDao.getAllMediaPaths().toSet()
         }
 
-    private fun VideoAnalysisEntity.toSummary() = VideoAnalysisSummary(id, setLogId, thumbnailPath, isPr)
+    private fun AnalysisSummaryRow.toSummary() = VideoAnalysisSummary(
+        id, setLogId, thumbnailPath, isPr,
+        confidence = ConfidenceLevel.entries.firstOrNull { it.name == confidence }, massKg = massKg, meanPowerWatts = meanPowerWatts
+    )
 
     override fun getBarPathMetrics(setLogId: Long): Flow<BarPathAnalysis?> =
         barPathMetricsDao.getForSetLog(setLogId).map { entity -> entity?.toDomain() }

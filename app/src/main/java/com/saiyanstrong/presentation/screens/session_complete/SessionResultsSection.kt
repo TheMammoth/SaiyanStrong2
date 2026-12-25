@@ -54,6 +54,14 @@ import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SetCell
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.MetricDisplay
+import com.saiyanstrong.domain.util.MetricKind
+import com.saiyanstrong.domain.util.metricDisplay
+import com.saiyanstrong.domain.util.powerDisplay
+import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.util.WeightFormatter
 
@@ -209,7 +217,14 @@ private fun EditableResultSetRow(
             Box(Modifier.weight(1f).padding(start = 32.dp, top = 3.dp, bottom = 3.dp)) {
                 SetStyleChip(set.styleId, styles, seed = "set ${set.id} style", onSelect = onSetStyle)
             }
-            work?.let { SetWorkLabel(it) }
+            val numbers = @Composable {
+                powerOf(analysis, set.weightKg)?.let {
+                    Text(PowerFormatter.format(it.watts, it.estimated), style = SaiyanType.Small, color = LocalManga.current.ink, maxLines = 1)
+                }
+                work?.let { SetWorkLabel(it) }
+            }
+            if (isBigText()) Column(horizontalAlignment = Alignment.End) { numbers() }
+            else Row(verticalAlignment = Alignment.CenterVertically) { numbers() }
         }
 
         when (focusedCell) {
@@ -226,13 +241,17 @@ private fun EditableResultSetRow(
         }
 
         if (showBarPathDetail && barPathAnalysis != null) {
-            BarPathDetailBlock(barPathAnalysis)
+            BarPathDetailBlock(barPathAnalysis, analysis?.confidence, powerDisplay(analysis, set.weightKg))
         }
     }
 }
 
 @Composable
-private fun BarPathDetailBlock(analysis: BarPathAnalysis) {
+private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel?, power: MetricDisplay) {
+    // Videos from before the app knew how good they were keep showing their speed, as on their own page.
+    fun display(kind: MetricKind) = metricDisplay(kind, level ?: ConfidenceLevel.GREEN)
+    val speed = display(MetricKind.VELOCITY)
+    val height = display(MetricKind.HEIGHT)
     Column(
         Modifier
             .fillMaxWidth()
@@ -241,20 +260,27 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis) {
             .background(Void)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Text(analysis.velocityZone.label, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)
-        BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs))
-        BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs))
-        BarPathStatLine("Peak power", "%.0f W".format(analysis.peakPowerWatts))
-        BarPathStatLine("Mean power", "%.0f W".format(analysis.meanPowerWatts))
-        BarPathStatLine("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm))
-        BarPathStatLine("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm))
+        if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)
+        BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs), speed)
+        BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs), speed)
+        BarPathStatLine("Peak power (approx.)", PowerFormatter.formatBoth(analysis.peakPowerWatts), power)
+        BarPathStatLine("Average power", PowerFormatter.formatBoth(analysis.meanPowerWatts), power)
+        BarPathStatLine("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm), height)
+        BarPathStatLine("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm), height)
     }
 }
 
 @Composable
-private fun BarPathStatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = SaiyanType.Small, color = TextMuted)
-        Text(value, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = ScouterGreen)
+private fun BarPathStatLine(label: String, value: String, display: MetricDisplay) {
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = SaiyanType.Small, color = TextMuted)
+            if (display is MetricDisplay.Hidden) Text(display.reason, style = SaiyanType.Small, color = LocalManga.current.ink)
+        }
+        val shown = when (display) {
+            is MetricDisplay.Hidden -> "—"
+            is MetricDisplay.Shown -> value + if (display.estimated) " est." else ""
+        }
+        Text(shown, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = ScouterGreen)
     }
 }

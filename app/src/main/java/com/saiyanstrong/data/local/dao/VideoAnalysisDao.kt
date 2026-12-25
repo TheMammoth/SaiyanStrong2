@@ -28,11 +28,11 @@ interface VideoAnalysisDao {
     @Query("SELECT * FROM video_analyses WHERE id = :id")
     suspend fun getById(id: Long): VideoAnalysisEntity?
 
-    @Query("SELECT * FROM video_analyses WHERE set_log_id IN (:setLogIds)")
-    fun getForSetLogIds(setLogIds: List<Long>): Flow<List<VideoAnalysisEntity>>
+    @Query(SUMMARY + "FROM video_analyses va WHERE va.set_log_id IN (:setLogIds)")
+    fun getSummariesForSets(setLogIds: List<Long>): Flow<List<AnalysisSummaryRow>>
 
-    @Query("SELECT * FROM video_analyses WHERE id IN (:ids)")
-    fun getByIds(ids: List<Long>): Flow<List<VideoAnalysisEntity>>
+    @Query(SUMMARY + "FROM video_analyses va WHERE va.id IN (:ids)")
+    fun getSummaries(ids: List<Long>): Flow<List<AnalysisSummaryRow>>
 
     @Query("UPDATE video_analyses SET set_log_id = :setLogId WHERE id = :id")
     suspend fun linkToSet(id: Long, setLogId: Long)
@@ -133,6 +133,17 @@ interface VideoAnalysisDao {
     )
     suspend fun getPreviousSameWeight(exerciseId: Int, minKg: Double, maxKg: Double, excludeId: Long, beforeMs: Long): List<PreviousSpeedRow>
 }
+
+/** What set rows show of an analysis, with the power of its stored (fastest) rep. */
+private const val SUMMARY =
+    "SELECT va.id AS id, va.set_log_id AS setLogId, va.thumbnail_path AS thumbnailPath, va.is_pr AS isPr, " +
+        "va.confidence_level AS confidence, va.mass_kg AS massKg, " +
+        "(SELECT MAX(m.mean_power_watts) FROM bar_path_metrics m WHERE m.analysis_id = va.id) AS meanPowerWatts "
+
+data class AnalysisSummaryRow(
+    val id: Long, val setLogId: Long?, val thumbnailPath: String?, val isPr: Boolean,
+    val confidence: String?, val massKg: Double?, val meanPowerWatts: Double?,
+)
 
 data class DuoCandidateRow(val id: Long, val createdAtMs: Long, val massKg: Double?, val meanVelocityMs: Double?)
 

@@ -30,6 +30,8 @@ import com.saiyanstrong.domain.usecase.GetWeakPointUseCase
 import com.saiyanstrong.domain.usecase.exerciseId
 import com.saiyanstrong.domain.model.LiftType
 import com.saiyanstrong.domain.model.StyledLift
+import com.saiyanstrong.domain.util.SetPower
+import com.saiyanstrong.domain.util.powerOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -75,7 +77,9 @@ data class ExerciseDetailUiState(
     val volumeChart: List<ChartPoint> = emptyList(),
     val velocityChart: List<ChartPoint> = emptyList(),
     val repMaxRecords: List<RepMaxRecord> = emptyList(),
-    val sessionHistory: List<SessionHistoryGroup> = emptyList()
+    val sessionHistory: List<SessionHistoryGroup> = emptyList(),
+    /** Set id → its average power; only sets with a video that counts. */
+    val powerBySetId: Map<Long, SetPower> = emptyMap()
 )
 
 /**
@@ -221,10 +225,12 @@ class ExerciseDetailViewModel @Inject constructor(
             val history = if (styleId == null) allHistory else allHistory.filter { it.styleId == styleId }
             combine(
                 barPathRepository.getBarPathMetricsForSets(history.map { it.setLogId }),
-                barPathRepository.getFreestandingAnalysesForExercise(exerciseId)
-            ) { barPathBySetId, freestanding ->
+                barPathRepository.getFreestandingAnalysesForExercise(exerciseId),
+                barPathRepository.getAnalysisSummariesForSets(history.map { it.setLogId })
+            ) { barPathBySetId, freestanding, videos ->
+                val power = history.mapNotNull { set -> powerOf(videos[set.setLogId], set.weightKg)?.let { set.setLogId to it } }.toMap()
                 // Analyses without a set have no style.
-                buildState(exercise, history, barPathBySetId, if (styleId == null) freestanding else emptyList())
+                buildState(exercise, history, barPathBySetId, if (styleId == null) freestanding else emptyList(), power)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())
@@ -243,7 +249,8 @@ class ExerciseDetailViewModel @Inject constructor(
         exercise: Exercise?,
         history: List<ExerciseSetHistory>,
         barPathBySetId: Map<Long, BarPathAnalysis>,
-        freestandingBarPath: List<TimestampedBarPathAnalysis>
+        freestandingBarPath: List<TimestampedBarPathAnalysis>,
+        powerBySetId: Map<Long, SetPower>
     ): ExerciseDetailUiState {
         if (history.isEmpty()) {
             return ExerciseDetailUiState(
@@ -296,7 +303,8 @@ class ExerciseDetailViewModel @Inject constructor(
             volumeChart = volumeChart,
             velocityChart = velocityChart,
             repMaxRecords = repMaxRecords,
-            sessionHistory = sessionHistory
+            sessionHistory = sessionHistory,
+            powerBySetId = powerBySetId
         )
     }
 }
