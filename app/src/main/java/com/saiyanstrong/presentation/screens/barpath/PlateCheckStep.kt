@@ -154,7 +154,7 @@ private fun PlatePictureCard(
                     videoWidthPx * zoom, videoHeightPx * zoom
                 )
                 drawPicture(image, whole)
-                drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx)
+                drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx, colors.redText)
             }
             drawRect(if (isAsked) colors.redText else colors.ink, style = Stroke((if (isAsked) 8.dp else 4.dp).toPx()))
         }

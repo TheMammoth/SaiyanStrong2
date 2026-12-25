@@ -176,7 +176,7 @@ fun AnalysisProgressStep(
                     }
                     drawPath(path, VideoColors.Orange, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                 }
-                outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx) }
+                outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx, VideoColors.Light) }
                 currentPoint?.let { point ->
                     drawMagnifier(toScreen(point), magnifierDiameterPx, magnifierImage, magnifier, ringColor)
                 }

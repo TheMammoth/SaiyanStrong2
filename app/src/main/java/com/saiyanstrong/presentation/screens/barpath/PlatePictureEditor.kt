@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -115,7 +116,7 @@ internal fun PlatePictureEditor(
             ) {
                 val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
                 drawPicture(image, rect)
-                drawPlateOutline(line.toOutline(), rect, videoWidthPx, videoHeightPx, handles = true)
+                drawPlateOutline(line.toOutline(), rect, videoWidthPx, videoHeightPx, colors.redText, handles = true)
             }
             if (isChecking) Column(
                 Modifier.align(Alignment.Center).background(VideoColors.Dark.copy(alpha = 0.8f)).padding(16.dp),
@@ -145,8 +146,10 @@ internal fun DrawScope.drawPicture(image: ImageBitmap, rect: FittedRect) = drawI
     dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt())
 )
 
-/** The yellow line around the plate and the dot in its centre, on a video that fills [rect]. */
-internal fun DrawScope.drawPlateOutline(outline: PlateOutline, rect: FittedRect, videoWidthPx: Int, videoHeightPx: Int, handles: Boolean = false) {
+/** The [line] around the plate and the dot in its centre, on a video that fills [rect]. The dark edge makes it visible on any plate. */
+internal fun DrawScope.drawPlateOutline(
+    outline: PlateOutline, rect: FittedRect, videoWidthPx: Int, videoHeightPx: Int, line: Color, handles: Boolean = false
+) {
     if (videoWidthPx <= 0 || videoHeightPx <= 0) return
     val scaleX = rect.width / videoWidthPx
     val scaleY = rect.height / videoHeightPx
@@ -154,17 +157,23 @@ internal fun DrawScope.drawPlateOutline(outline: PlateOutline, rect: FittedRect,
     val alongX = outline.a.toFloat() * scaleX
     val alongY = outline.b.toFloat() * scaleY
     rotate(Math.toDegrees(outline.rotation).toFloat(), pivot = centre) {
-        drawOval(
-            VideoColors.Gold, topLeft = Offset(centre.x - alongX, centre.y - alongY), size = Size(2 * alongX, 2 * alongY),
-            style = Stroke(width = 2.5.dp.toPx())
-        )
+        val topLeft = Offset(centre.x - alongX, centre.y - alongY)
+        val size = Size(2 * alongX, 2 * alongY)
+        drawOval(VideoColors.Dark, topLeft, size, style = Stroke(width = 6.dp.toPx()))
+        drawOval(line, topLeft, size, style = Stroke(width = 3.dp.toPx()))
         if (handles) {
             listOf(Offset(alongX, 0f), Offset(-alongX, 0f), Offset(0f, alongY), Offset(0f, -alongY)).forEach {
-                drawCircle(VideoColors.Gold, radius = 8.dp.toPx(), center = centre + it)
+                drawDot(centre + it, 8.dp.toPx())
             }
         }
     }
-    drawCircle(VideoColors.Orange, radius = 4.dp.toPx(), center = centre)
+    drawDot(centre, 4.dp.toPx())
+}
+
+/** White with a dark edge. */
+private fun DrawScope.drawDot(centre: Offset, radius: Float) {
+    drawCircle(VideoColors.Dark, radius + 2.dp.toPx(), centre)
+    drawCircle(VideoColors.Light, radius, centre)
 }
 
 /** How close to a dot a drag must start to move it. */
