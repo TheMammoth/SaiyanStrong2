@@ -25,15 +25,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetLog
-import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.util.Supersets
@@ -60,27 +59,32 @@ internal data class ExerciseView(
     val log: ExerciseLog,
     val options: Supersets.Options,
     val previousSets: List<SetLog> = emptyList(),
-    /** Rows not ticked yet; the first ones are [planned]. */
-    val openRows: Int = 0,
-    val planned: List<PlannedSet> = emptyList(),
+    /** Not ticked yet. */
+    val rows: List<OpenRow> = emptyList(),
     /** "3 × 5 at RPE 8" */
     val target: String? = null,
     val templateNote: String? = null,
     /** The user's own note. */
     val note: String? = null,
     val styles: List<LiftStyle> = emptyList(),
-    val restSeconds: Int = REST_DURATION_SECONDS
+    val restSeconds: Int = REST_DURATION_SECONDS,
+    /** False in a superset for all but its last exercise: the rest comes after the round. */
+    val hasRestLines: Boolean = true,
+    /** The rest after its last ticked set is running; in a superset the rest after the round. */
+    val isResting: Boolean = false
 ) {
     val id: Int get() = log.exercise.id
 }
 
 internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int): ExerciseView {
     val id = log.exercise.id
+    val round = workoutSupersets.membersOf(exerciseLogs, exerciseLogs.indexOf(log)).map { it.exercise.id }
     return ExerciseView(
         log = log, options = workoutSupersets.optionsAt(exerciseLogs, exerciseLogs.indexOf(log)),
-        previousSets = previousPerformance[id].orEmpty(), openRows = pendingSetCounts[id] ?: 0, planned = plannedSets[id].orEmpty(),
+        previousSets = previousPerformance[id].orEmpty(), rows = rowsOf(id),
         target = targets[id]?.targetLine(), templateNote = templateNotes[id], note = exerciseNotes[id], styles = styles,
-        restSeconds = log.exercise.restTimerSec ?: defaultRestSeconds
+        restSeconds = log.exercise.restTimerSec ?: defaultRestSeconds,
+        hasRestLines = id == round.last(), isResting = rest != null && rest.exerciseId in round
     )
 }
 
@@ -88,7 +92,7 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
 @Composable
 internal fun ClosedExercise(exercise: ExerciseView, onOpen: () -> Unit, modifier: Modifier = Modifier) = LiftRow(
     seed = "exercise ${exercise.id}", title = exercise.log.exercise.name,
-    detail = closedLine(exercise.log.sets.size, exercise.openRows, exercise.target, lastTimeLine(exercise.previousSets)),
+    detail = closedLine(exercise.log.sets.size, exercise.rows.size, exercise.target, lastTimeLine(exercise.previousSets)),
     onClick = onOpen, modifier = modifier, arrow = Icons.Default.KeyboardArrowDown, onClickLabel = "Open"
 ) { DarkDrawing(poseFor(exercise.log.exercise), it) }
 
@@ -99,6 +103,8 @@ internal fun ExercisePanel(
     inputs: RowInputs,
     actions: WorkoutActions,
     modifier: Modifier = Modifier,
+    /** The seconds left of the rest, read only by its line. */
+    restSeconds: () -> Int? = { null },
     defaultRestSeconds: Int = REST_DURATION_SECONDS,
     workContext: WorkContext? = null,
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
@@ -124,25 +130,24 @@ internal fun ExercisePanel(
         }
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            NotesAndRest(exercise, onEdit = { showNoteDialog = true })
-            if (exercise.log.sets.isNotEmpty() || exercise.openRows > 0) ColumnTitles()
-            Sets(exercise, inputs, actions, workContext, analysisSummaries, onOpenAnalysis)
+            Notes(exercise, onEdit = { showNoteDialog = true })
+            if (exercise.log.sets.isNotEmpty() || exercise.rows.isNotEmpty()) ColumnTitles()
+            Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis)
             AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun NotesAndRest(exercise: ExerciseView, onEdit: () -> Unit) {
+private fun Notes(exercise: ExerciseView, onEdit: () -> Unit) {
     val colors = LocalManga.current
-    Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val notes = listOfNotNull(exercise.templateNote, exercise.note)
-        if (notes.isEmpty()) Spacer(Modifier.weight(1f))
-        else Row(Modifier.weight(1f).clickable(onClickLabel = "Edit note", onClick = onEdit), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.Edit, contentDescription = "Note", tint = colors.ink, modifier = Modifier.size(18.dp))
-            Column { notes.forEach { Text(it, style = SaiyanType.Small, color = colors.ink) } }
-        }
-        Text("Rest ${formatRestLabel(exercise.restSeconds)}", style = SaiyanType.Small, color = colors.muted)
+    val notes = listOfNotNull(exercise.templateNote, exercise.note)
+    if (notes.isNotEmpty()) Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Edit note", onClick = onEdit).padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(Icons.Default.Edit, contentDescription = "Note", tint = colors.ink, modifier = Modifier.size(18.dp))
+        Column { notes.forEach { Text(it, style = SaiyanType.Small, color = colors.ink) } }
     }
 }
 
@@ -157,16 +162,19 @@ private fun ColumnTitles() = Row(Modifier.padding(horizontal = 8.dp), horizontal
     Spacer(Modifier.width(TickWidth))
 }
 
+/** All rows, with the rest between those that aren't ticked. */
 @Composable
 private fun Sets(
-    exercise: ExerciseView, inputs: RowInputs, actions: WorkoutActions, workContext: WorkContext?,
+    exercise: ExerciseView, inputs: RowInputs, actions: WorkoutActions, restSeconds: () -> Int?, workContext: WorkContext?,
     analysisSummaries: Map<Long, VideoAnalysisSummary>, onOpenAnalysis: (Long) -> Unit
-) {
+) = Column {
     val id = exercise.id
     val sets = exercise.log.sets
     val stepKg = exercise.log.exercise.weightStepKg
     // The set just logged here (its place in the list), for the sound word over its row.
     var justLoggedIndex by remember { mutableStateOf<Int?>(null) }
+    /** The set whose rest is being changed: its place in the list. */
+    var restOfPlace by remember { mutableStateOf<Int?>(null) }
 
     sets.forEachIndexed { index, set ->
         key(set.timestampMs) {
@@ -175,6 +183,7 @@ private fun Sets(
                     seed = "exercise $id set ${index + 1}", set = set, setIndex = index,
                     previousSet = exercise.previousSets.getOrNull(index), stepKg = stepKg,
                     onEdit = { kg, reps, rpe, isFailure -> actions.onEditSet(id, index, kg, reps, rpe, isFailure) },
+                    onUntick = { kg, reps -> actions.onUntickSet(id, set.timestampMs, kg, reps) },
                     onDelete = { actions.onDeleteSet(id, index) }, onTyping = { actions.onTyping(id) },
                     analysis = set.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis,
                     onSetType = { actions.onSetType(id, index, it) }, work = workContext?.workFor(id, set),
@@ -187,34 +196,49 @@ private fun Sets(
                 )
             }
         }
+        if (index == sets.lastIndex && exercise.hasRestLines) RestLine(
+            set.row?.restSec ?: exercise.restSeconds, isOwn = exercise.isOwnRest(set.row), onClick = { restOfPlace = index },
+            running = restSeconds.takeIf { exercise.isResting }
+        ) else if (index < sets.lastIndex || exercise.rows.isNotEmpty()) Spacer(Modifier.height(8.dp))
     }
-    repeat(exercise.openRows) { row ->
-        val planned = exercise.planned.getOrNull(row)
-        val place = sets.size + row
+    exercise.rows.forEachIndexed { index, row ->
+        val place = sets.size + index
         val previous = exercise.previousSets.getOrNull(place)
-        // A planned row keeps its own numbers when the rows above it are logged.
-        val rowKey = rowKey(planned?.key, row - exercise.planned.size)
-        key(rowKey) {
+        key(row.key) {
             PendingSetRow(
-                seed = "exercise $id set ${place + 1}", id = RowId(id, rowKey), inputs = inputs, setNumber = place + 1,
+                seed = "exercise $id set ${place + 1}", id = RowId(id, row.key), inputs = inputs, setNumber = place + 1, row = row,
                 previousSet = previous,
-                // Start from the plan, else last time's numbers for this set, else the set above.
-                initialWeightKg = if (planned?.isWeightMissing == true) null
-                else planned?.weightKg ?: previous?.weightKg ?: sets.lastOrNull()?.weightKg ?: 60.0,
-                plannedWeightKg = planned?.weightKg,
-                initialReps = planned?.target?.repsMin ?: previous?.reps ?: sets.lastOrNull()?.reps ?: 5,
+                // Start from the plan or the set ticked above, else last time's numbers for this set, else the last set.
+                startKg = if (row.isWeightMissing) null else row.weightKg ?: previous?.weightKg ?: sets.lastOrNull()?.weightKg ?: 60.0,
+                startReps = row.target?.repsMin ?: row.reps ?: previous?.reps ?: sets.lastOrNull()?.reps ?: 5,
                 stepKg = stepKg,
-                onLogSet = { kg, reps, rpe, isFailure, type ->
+                onLogSet = { kg, reps, rpe, isFailure ->
                     justLoggedIndex = sets.size
-                    actions.onLogSet(id, rowKey, planned?.key, kg, reps, rpe, isFailure, type)
+                    actions.onLogSet(id, row.key, kg, reps, rpe, isFailure)
                 },
-                onRemove = { actions.onRemovePendingSet(id, rowKey, planned?.key) },
-                initialSetType = planned?.target?.setType ?: SetType.WORK,
-                targetLabel = planned?.rowLine(exercise.restSeconds), onTyping = { actions.onTyping(id) }
+                onSetType = { actions.onRowType(id, row.key, it) }, onRemove = { actions.onRemoveRow(id, row.key) },
+                onTyping = { actions.onTyping(id) },
+                analysis = row.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis
             )
+            if (index < exercise.rows.lastIndex) {
+                if (exercise.hasRestLines) {
+                    RestLine(row.restSec ?: exercise.restSeconds, isOwn = exercise.isOwnRest(row), onClick = { restOfPlace = place })
+                } else Spacer(Modifier.height(8.dp))
+            }
         }
     }
+    restOfPlace?.let { place ->
+        val row = if (place < sets.size) sets[place].row else exercise.rows.getOrNull(place - sets.size)
+        val rowKey = if (place < sets.size) null else row?.key
+        RestSheet(
+            setNumber = place + 1, exerciseName = exercise.log.exercise.name, currentSeconds = row?.restSec ?: exercise.restSeconds,
+            onOnlyThisSet = { actions.onSetRest(id, rowKey, it) }, onAllSets = { actions.onSetRestForAll(id, it) },
+            onStart = { actions.onStartRest(id, it) }, onDismiss = { restOfPlace = null }
+        )
+    }
 }
+
+private fun ExerciseView.isOwnRest(row: OpenRow?): Boolean = row?.restSec != null && row.restSec != restSeconds
 
 @Composable
 private fun ExerciseMenu(
@@ -231,6 +255,7 @@ private fun ExerciseMenu(
     MangaIconButton(Icons.Default.MoreVert, "Exercise options", { isOpen = true })
     MangaMenu("exercise menu", isOpen, onDismiss = { isOpen = false }) {
         buildList {
+            add(MenuEntry("Start rest") { actions.onStartRest(id, sets.lastOrNull()?.row?.restSec ?: exercise.restSeconds) })
             add(MenuEntry("Rest: ${formatRestLabel(exercise.restSeconds)}") { showRestDialog = true })
             sets.lastOrNull()?.let { set ->
                 add(MenuEntry("Film the bar (set ${sets.size})") { onRecordBarPath(id, sets.lastIndex, set) })
@@ -238,7 +263,7 @@ private fun ExerciseMenu(
             add(MenuEntry(if (exercise.note == null) "Add note" else "Edit note", onClick = onNote))
             if (exercise.options.canMoveUp) add(MenuEntry("Move up") { actions.onMoveExercise(id, -1) })
             if (exercise.options.canMoveDown) add(MenuEntry("Move down") { actions.onMoveExercise(id, 1) })
-            if (sets.isEmpty()) add(MenuEntry("Replace") { actions.onReplaceExercise(id) })
+            if (sets.isEmpty() && exercise.rows.none { it.analysisId != null }) add(MenuEntry("Replace") { actions.onReplaceExercise(id) })
             if (exercise.options.canLinkNext) add(MenuEntry("Superset with next") { actions.onLinkWithNext(id) })
             if (exercise.options.isLinked) add(MenuEntry("Remove from superset") { actions.onUnlink(id) })
             add(MenuEntry("Remove exercise", isDelete = true) { showRemoveConfirm = true })
@@ -260,10 +285,6 @@ private fun ExerciseMenu(
         )
     }
 }
-
-/** The target of a row, and its rest when the plan gives another one than the rest of the exercise. */
-internal fun PlannedSet.rowLine(exerciseRestSeconds: Int): String =
-    targetLabel() + target.restSec?.takeIf { it != exerciseRestSeconds }?.let { " · rest ${formatRestLabel(it)}" }.orEmpty()
 
 /** The line of a closed exercise: how far it is, else the plan, else last time. */
 internal fun closedLine(setsDone: Int, openRows: Int, target: String?, lastTime: String?): String? = when {

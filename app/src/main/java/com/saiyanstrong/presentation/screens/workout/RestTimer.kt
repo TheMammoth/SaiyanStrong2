@@ -13,7 +13,8 @@ internal class RestTimer(
     private val scope: CoroutineScope,
     private val onSecond: (secondsLeft: Int) -> Unit,
     /** [isLate] = it ended long ago, while the app was asleep: too late for a sound. */
-    private val onEnd: (isLate: Boolean) -> Unit
+    private val onEnd: (isLate: Boolean) -> Unit,
+    private val now: () -> Long = System::currentTimeMillis
 ) {
     private var job: Job? = null
 
@@ -21,13 +22,13 @@ internal class RestTimer(
         job?.cancel()
         job = scope.launch {
             while (true) {
-                val leftMs = endsMs - System.currentTimeMillis()
+                val leftMs = endsMs - now()
                 if (leftMs <= 0) break
                 val seconds = secondsLeft(endsMs, endsMs - leftMs)
                 onSecond(seconds)
                 delay(leftMs - (seconds - 1) * 1_000L)
             }
-            onEnd(System.currentTimeMillis() - endsMs > LATE_MS)
+            onEnd(now() - endsMs > LATE_MS)
         }
     }
 

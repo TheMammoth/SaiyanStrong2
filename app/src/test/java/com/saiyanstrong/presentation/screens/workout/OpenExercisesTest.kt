@@ -3,6 +3,7 @@ package com.saiyanstrong.presentation.screens.workout
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
 import com.saiyanstrong.domain.model.ExerciseLog
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,10 +19,10 @@ class OpenExercisesTest {
                 sets = emptyList(), orderIndex = index, supersetGroup = group
             )
         },
-        pendingSetCounts = groups.indices.associate { it + 1 to 1 }
+        openRows = groups.indices.associate { it + 1 to listOf(OpenRow(rowKey(0))) }
     )
 
-    private fun ActiveWorkoutUiState.allRowsDone(vararg ids: Int) = copy(pendingSetCounts = pendingSetCounts + ids.map { it to 0 })
+    private fun ActiveWorkoutUiState.allRowsDone(vararg ids: Int) = copy(openRows = openRows + ids.map { it to emptyList() })
     private fun ActiveWorkoutUiState.openIds() =
         workoutSupersets.blocks(exerciseLogs).filter { isOpen(it) }.flatten().map { it.exercise.id }
 

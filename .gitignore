@@ -9,3 +9,4 @@ keystore.properties
 play-keystore.properties
 *.iml
 *.apk
+docs/plan_now.md

@@ -30,17 +30,31 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 
-/** At the bottom of the workout, dark in both editions. [secondsRemaining] null = the rest just ended. */
+/** At the bottom of the workout, dark in both editions. [seconds] is only read here, so a second redraws nothing else. */
 @Composable
-internal fun RestBar(secondsRemaining: Int?, onSkip: () -> Unit, onAdjust: (Int) -> Unit, modifier: Modifier = Modifier) = AlwaysNight {
+internal fun RestBar(
+    seconds: () -> Int?,
+    isOver: Boolean,
+    skipped: SkippedRest?,
+    onSkip: () -> Unit,
+    onUndoSkip: () -> Unit,
+    onAdjust: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) = AlwaysNight {
     val colors = LocalManga.current
     Box(
         modifier.fillMaxWidth().background(colors.paper).heightIn(min = 88.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (secondsRemaining == null) {
+        val secondsRemaining = seconds()
+        if (isOver) {
             Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) { Text("GO!", style = SaiyanType.Title, color = colors.ink) }
-        } else {
+        } else if (skipped != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Rest skipped", style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+                if (skipped.canUndo) SmallButton("Undo", onUndoSkip, solid = true)
+            }
+        } else if (secondsRemaining != null) {
             val time = @Composable { timeModifier: Modifier ->
                 Column(timeModifier) {
                     Text("Rest", style = SaiyanType.Body, color = colors.ink)
@@ -112,8 +126,9 @@ internal fun formatRestLabel(seconds: Int): String {
 @Composable
 private fun RestBarPreview() = SaiyanTheme {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        RestBar(84, {}, {})
-        RestBar(600, {}, {})
-        RestBar(null, {}, {})
+        RestBar({ 84 }, isOver = false, skipped = null, {}, {}, {})
+        RestBar({ 600 }, isOver = false, skipped = null, {}, {}, {})
+        RestBar({ null }, isOver = true, skipped = null, {}, {}, {})
+        RestBar({ null }, isOver = false, skipped = SkippedRest(RunningRest(1, 0, null), canUndo = true), {}, {}, {})
     }
 }

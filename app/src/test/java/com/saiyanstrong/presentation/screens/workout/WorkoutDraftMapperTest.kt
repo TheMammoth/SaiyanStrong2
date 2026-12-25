@@ -1,10 +1,17 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.DraftExercise
+import com.saiyanstrong.domain.model.DraftPlannedRow
+import com.saiyanstrong.domain.model.DraftRest
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
+import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateSet
+import com.saiyanstrong.domain.model.WorkoutDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -18,18 +25,19 @@ class WorkoutDraftMapperTest {
 
     /** A template exercise with one of two sets done, a superset partner, and an exercise without a plan. */
     private fun running(): ActiveWorkoutUiState {
-        val plan = planSets(List(2) { TemplateSet(repsMin = 5) }, maxKg = null, stepKg = 2.5)
+        val plan = planRows(List(2) { TemplateSet(repsMin = 5) }, maxKg = null, stepKg = 2.5)
         return ActiveWorkoutUiState()
             .withAdded(exercises.getValue(1), plan, "Slow", 1, previous.getValue(1))
             .withAdded(exercises.getValue(2), emptyList(), null, 1, emptyList())
             .withAdded(exercises.getValue(3), emptyList(), null, null, emptyList())
-            .withSets(1) { listOf(SetLog(setNumber = 1, weightKg = 100.0, reps = 5, timestampMs = 2_000)) }
-            .withoutRow(1, plannedKey = 0)
+            .let { it.withTicked(1, it.rowsOf(1).first(), SetLog(setNumber = 1, weightKg = 100.0, reps = 5, timestampMs = 2_000)) }
+            .withRow(1, "row 1") { it.copy(restSec = 300) }
+            .withRow(2, "row 0") { it.copy(setType = SetType.WARMUP, style = PickedStyle(null), analysisId = 12) }
             .copy(pickedStyles = mapOf(1 to null, 2 to 4L))
     }
 
     private val typed = mapOf(
-        RowId(1, "plan 1") to RowInput(kg = "102.5"), RowId(2, "row 0") to RowInput(reps = "8", isFailure = true), RowId(2, "row 1") to RowInput(rpe = 9f)
+        RowId(1, "row 1") to RowInput(kg = "102.5"), RowId(2, "row 0") to RowInput(reps = "8", isFailure = true), RowId(2, "row 1") to RowInput(rpe = 9f)
     )
 
     @Test
@@ -50,18 +58,52 @@ class WorkoutDraftMapperTest {
 
     @Test
     fun `the rest is saved with its end`() {
-        val draft = running().copy(restTimerForExerciseId = 1, restEndsMs = 9_000).toDraft(start, emptyMap())
-        assertEquals(1, draft.rest?.exerciseId)
-        assertEquals(9_000L, draft.rest?.endsMs)
+        val draft = running().copy(rest = RunningRest(1, 9_000, setMs = 2_000)).toDraft(start, emptyMap())
+        assertEquals(DraftRest(1, 9_000, 2_000), draft.rest)
         assertNull(running().toDraft(start, emptyMap()).rest)
     }
 
     @Test
-    fun `opening an exercise or a passing second isn't a change, typing is`() {
+    fun `opening an exercise or the end of a rest isn't a change, typing is`() {
         val state = running()
         val untouched = state.toDraft(start, emptyMap())
-        assertEquals(untouched, state.withOpened(3).copy(restTimerSecondsRemaining = 4).toDraft(start, emptyMap()))
+        assertEquals(untouched, state.withOpened(3).copy(isRestOver = true).toDraft(start, emptyMap()))
         assertNotEquals(untouched, state.toDraft(start, typed))
+    }
+
+    @Test
+    fun `the video of an unticked set belongs to the workout`() = assertEquals(listOf(12L), running().toDraft(start, emptyMap()).analysisIds)
+
+    @Test
+    fun `a workout of v0-128-0 opens with its rows, and saves in the new form`() {
+        val target = TemplateSet(SetType.TOP_SET, 3, restSec = 240)
+        val old = WorkoutDraft(
+            startedMs = 1_000, rest = DraftRest(1, 9_000),
+            exercises = listOf(
+                DraftExercise(
+                    exerciseId = 1, sets = listOf(SetLog(setNumber = 1, weightKg = 100.0, reps = 5, timestampMs = 2_000)), openRows = 3,
+                    targets = listOf(target, target), plannedRows = listOf(DraftPlannedRow(1, target, 200.0, 220.0)),
+                    typed = mapOf("plan 1" to RowInput(kg = "205"), "row 0" to RowInput(setType = SetType.WARMUP), "row 1" to RowInput(reps = "8", setType = SetType.DROP))
+                ),
+                DraftExercise(exerciseId = 2, openRows = 1)
+            )
+        )
+        val state = ActiveWorkoutUiState().withDraft(old, exercises, previous)
+        assertEquals(
+            listOf(
+                OpenRow("plan 1", SetType.TOP_SET, target, 200.0, maxKg = 220.0, restSec = 240),
+                OpenRow("row 0", SetType.WARMUP), OpenRow("row 1", SetType.DROP)
+            ), state.rowsOf(1)
+        )
+        assertEquals(listOf(OpenRow("row 0")), state.rowsOf(2))
+        assertEquals("row 2", state.nextRowKey(1))
+        assertEquals(mapOf(RowId(1, "plan 1") to RowInput(kg = "205"), RowId(1, "row 1") to RowInput(reps = "8")), old.typedRows())
+
+        val saved = state.toDraft(old.start, old.typedRows())
+        assertEquals(state, ActiveWorkoutUiState().withDraft(saved, exercises, previous))
+        // Its set doesn't know its row, but it can be unticked all the same.
+        val unticked = state.withUnticked(1, setMs = 2_000, rowKey = state.nextRowKey(1), style = null)
+        assertEquals(listOf("row 2", "plan 1", "row 0", "row 1"), unticked.rowsOf(1).map { it.key })
     }
 
     @Test

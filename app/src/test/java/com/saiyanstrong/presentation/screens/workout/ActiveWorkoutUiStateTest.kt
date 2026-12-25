@@ -3,6 +3,7 @@ package com.saiyanstrong.presentation.screens.workout
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
 import com.saiyanstrong.domain.model.ExerciseLog
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
@@ -17,9 +18,11 @@ class ActiveWorkoutUiStateTest {
     private fun log(id: Int, sets: Int, group: Int? = 1) =
         ExerciseLog(exercise = exercise(id), sets = List(sets) { SetLog(setNumber = it + 1, weightKg = 50.0, reps = 5) }, orderIndex = id - 1, supersetGroup = group)
 
+    private fun rows(count: Int) = List(count) { OpenRow(rowKey(it)) }
+
     private fun planned(firstSets: Int, secondSets: Int, secondLeft: Int) = ActiveWorkoutUiState(
         exerciseLogs = listOf(log(1, firstSets), log(2, secondSets)),
-        pendingSetCounts = mapOf(1 to 1, 2 to secondLeft), plannedSets = mapOf(1 to emptyList(), 2 to emptyList())
+        openRows = mapOf(1 to rows(1), 2 to rows(secondLeft)), targets = mapOf(1 to emptyList(), 2 to emptyList())
     )
 
     @Test
@@ -35,7 +38,7 @@ class ActiveWorkoutUiStateTest {
 
     @Test
     fun `without a plan the partner always comes next, even with no open row`() {
-        assertFalse(planned(firstSets = 2, secondSets = 1, secondLeft = 0).copy(plannedSets = emptyMap()).startsRestAfter(1))
+        assertFalse(planned(firstSets = 2, secondSets = 1, secondLeft = 0).copy(targets = emptyMap()).startsRestAfter(1))
     }
 
     @Test
@@ -50,14 +53,14 @@ class ActiveWorkoutUiStateTest {
             TemplateSet(repsMin = 8, loadMode = TargetLoad.PERCENT, targetPercent = 80.0)
         )
         val state = ActiveWorkoutUiState(
-            exerciseLogs = listOf(log(1, 0), log(2, 0)), pendingSetCounts = mapOf(1 to 2), plannedSets = mapOf(1 to planSets(targets, 200.0, 2.5))
+            exerciseLogs = listOf(log(1, 0), log(2, 0)), openRows = mapOf(1 to planRows(targets, 200.0, 2.5))
         ).withReplaced(1, exercise(3), maxKg = 100.0, previousSets = emptyList())
 
         assertEquals(listOf(3, 2), state.exerciseLogs.map { it.exercise.id })
         assertEquals(listOf(1, 1), state.exerciseLogs.map { it.supersetGroup })
-        assertEquals(2, state.pendingSetCounts[3])
-        assertEquals(listOf(null, 80.0), state.plannedSets.getValue(3).map { it.weightKg })
-        assertEquals(TargetLoad.NONE, state.plannedSets.getValue(3).first().target.loadMode)
+        assertEquals(listOf(null, 80.0), state.rowsOf(3).map { it.weightKg })
+        assertEquals(TargetLoad.NONE, state.rowsOf(3).first().target?.loadMode)
+        assertEquals(emptyList<OpenRow>(), state.rowsOf(1))
     }
 
     @Test

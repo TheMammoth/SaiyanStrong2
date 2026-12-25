@@ -23,8 +23,9 @@ data class WorkoutDraft(
 ) {
     val setCount: Int get() = exercises.sumOf { it.sets.size }
 
-    /** The videos of its sets. */
-    val analysisIds: List<Long> get() = exercises.flatMap { exercise -> exercise.sets.mapNotNull { it.analysisId } }
+    /** The videos of its sets, also of sets that were unticked. */
+    val analysisIds: List<Long>
+        get() = exercises.flatMap { exercise -> exercise.sets.mapNotNull { it.analysisId } + exercise.currentRows.mapNotNull { it.analysisId } }
 
     /** The workout goes on at [nowMs]: more than [LONG_BREAK_MS] without a change counts as a break. */
     fun resumedAt(nowMs: Long): WorkoutDraft {
@@ -42,29 +43,74 @@ data class DraftExercise(
     val exerciseId: Int,
     val sets: List<SetLog> = emptyList(),
     val supersetGroup: Int? = null,
-    /** Rows not ticked yet, the planned ones included. */
+    /** Only in a file of v0.128.0: the number of rows not ticked yet, the planned ones included. */
     val openRows: Int = 0,
     /** All sets of the plan, also the ones already done; null = no plan. */
     val targets: List<TemplateSet>? = null,
-    /** The sets of the plan still to do; null = no plan. */
+    /** Only in a file of v0.128.0: the sets of the plan still to do; null = no plan. */
     val plannedRows: List<DraftPlannedRow>? = null,
     val templateNote: String? = null,
     /** Row → what the user typed or picked in it. */
-    val typed: Map<String, RowInput> = emptyMap()
-)
+    val typed: Map<String, RowInput> = emptyMap(),
+    /** Rows not ticked yet, from the top; null = a file of v0.128.0. Read [currentRows]. */
+    val rows: List<OpenRow>? = null
+) {
+    val currentRows: List<OpenRow>
+        get() {
+            if (rows != null) return rows
+            val planned = plannedRows.orEmpty().map {
+                OpenRow("plan ${it.key}", it.target.setType, it.target, it.weightKg, maxKg = it.maxKg, restSec = it.target.restSec)
+            }
+            return (planned + List((openRows - planned.size).coerceAtLeast(0)) { OpenRow("row $it") })
+                .map { row -> typed[row.key]?.setType?.let { row.copy(setType = it) } ?: row }
+        }
+}
+
+/** A set that isn't ticked yet. What is typed in it is a [RowInput]. */
+@Serializable
+data class OpenRow(
+    /** Never changes, and no other row or set of the exercise has it. */
+    val key: String,
+    val setType: SetType = SetType.WORK,
+    /** The set of the template; null = an empty row. */
+    val target: TemplateSet? = null,
+    /** What the row starts with: the kg [target] comes to, or in an empty row the set ticked above it; null = last time's. */
+    val weightKg: Double? = null,
+    /** Only in an empty row, like [weightKg]. */
+    val reps: Int? = null,
+    /** The max [weightKg] was worked out from. */
+    val maxKg: Double? = null,
+    /** The rest after this set; null = the rest of the exercise. */
+    val restSec: Int? = null,
+    /** Of a set that was unticked: its style if it was picked by hand, and its video. */
+    val style: PickedStyle? = null,
+    val analysisId: Long? = null
+) {
+    /** The plan gives a weight, but what it's a share of isn't known: the kg cell starts empty. */
+    val isWeightMissing: Boolean get() = target != null && weightKg == null && target.loadMode != TargetLoad.NONE
+}
+
+/** [id] null = "No style". */
+@Serializable
+data class PickedStyle(val id: Long?)
 
 @Serializable
 data class DraftPlannedRow(val key: Int, val target: TemplateSet, val weightKg: Double? = null, val maxKg: Double? = null)
 
-/** What the user changed in a row that isn't ticked yet; null = as the row started. */
+/** What the user typed in a row that isn't ticked yet; null = as the row started. */
 @Serializable
 data class RowInput(
     val kg: String? = null,
     val reps: String? = null,
     val rpe: Float? = null,
     val isFailure: Boolean = false,
+    /** Only in a file of v0.128.0, now in [OpenRow]. */
     val setType: SetType? = null
 )
 
 @Serializable
-data class DraftRest(val exerciseId: Int, val endsMs: Long)
+data class DraftRest(
+    val exerciseId: Int, val endsMs: Long,
+    /** The set it comes after ([SetLog.timestampMs]). */
+    val setMs: Long? = null
+)

@@ -1,30 +1,35 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.util.TargetWeightCalculator
+import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.util.WeightFormatter
 
-/**
- * A not-yet-logged row that comes from a template. [key] stays the same while other rows are logged or removed.
- * [weightKg] = the weight the row starts with, [maxKg] = the max it was worked out from.
- */
-data class PlannedSet(val key: Int, val target: TemplateSet, val weightKg: Double? = null, val maxKg: Double? = null) {
-    /** The plan gives a weight, but what it's a share of isn't known: the kg cell starts empty. */
-    val isWeightMissing: Boolean get() = weightKg == null && target.loadMode != TargetLoad.NONE
-}
+internal fun rowKey(number: Int): String = "row $number"
 
-internal fun planSets(targets: List<TemplateSet>, maxKg: Double?, stepKg: Double): List<PlannedSet> {
+internal fun planRows(targets: List<TemplateSet>, maxKg: Double?, stepKg: Double): List<OpenRow> {
     val weights = TargetWeightCalculator.weightsKg(targets, maxKg, stepKg)
-    return targets.mapIndexed { i, target -> PlannedSet(i, target, weights[i], maxKg) }
+    return targets.mapIndexed { i, target -> OpenRow(rowKey(i), target.setType, target, weights[i], maxKg = maxKg, restSec = target.restSec) }
 }
 
 /** The rows still to do after a top set was lifted with [topSetKg]: "% of top set" follows the real weight. */
-internal fun List<PlannedSet>.afterTopSet(topSetKg: Double, stepKg: Double): List<PlannedSet> = map {
-    if (it.target.loadMode != TargetLoad.TOP_SET_PERCENT) it
-    else it.copy(weightKg = TargetWeightCalculator.weightKg(it.target, it.maxKg, topSetKg, stepKg))
+internal fun List<OpenRow>.afterTopSet(topSetKg: Double?, stepKg: Double): List<OpenRow> = map { row ->
+    val target = row.target?.takeIf { it.loadMode == TargetLoad.TOP_SET_PERCENT } ?: return@map row
+    row.copy(weightKg = TargetWeightCalculator.weightKg(target, row.maxKg, topSetKg, stepKg))
 }
+
+/** No top set is ticked any more: "% of top set" is again worked out from the top set as [targets] plans it. */
+internal fun List<OpenRow>.asPlanned(targets: List<TemplateSet>, stepKg: Double): List<OpenRow> {
+    val topSet = targets.firstOrNull { it.setType == SetType.TOP_SET }
+    val maxKg = firstNotNullOfOrNull { it.maxKg }
+    return afterTopSet(topSet?.let { TargetWeightCalculator.weightKg(it, maxKg, null, stepKg) }, stepKg)
+}
+
+/** The kg as a cell shows it, but with all its digits: 101.25 stays 101.25. */
+internal fun Double.kgText(): String = fmtKg().takeIf { it.toNumberOrNull() == this } ?: toString()
 
 private val TemplateSet.repsText: String
     get() = when {
@@ -64,8 +69,9 @@ internal fun TemplateSet.summary(): String {
     return if (load == null) "$reps reps" else "$reps $load"
 }
 
-/** The grey line under a planned row: the plan, and where its kg comes from. */
-internal fun PlannedSet.targetLabel(): String {
+/** The grey line under a row of a template: the plan, and where its kg comes from. */
+internal fun OpenRow.targetLabel(): String? {
+    if (target == null) return null
     val source = when (target.loadMode) {
         TargetLoad.NONE, TargetLoad.KG -> null
         TargetLoad.PERCENT -> maxKg?.let { "max ${WeightFormatter.format(it)}" } ?: "no max yet"

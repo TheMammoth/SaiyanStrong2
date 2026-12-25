@@ -42,6 +42,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 ## Working with Orest
 
 - Plan first and wait for his OK, then build. One prompt or slice at a time.
+- **Every plan and every phone checklist goes into `docs/plan_now.md` first** (replace the old content, choices for him at the end), then show it in the chat. Never commit that file.
 - **Don't run tests or the regression video unless he asks** — it costs too many tokens. He tests every
   change on his phone. Still write unit tests for pure logic (`domain/util`), just don't run them.
 - After a task: compile check only, commit, push, then give him a short checklist of what to test on the phone.

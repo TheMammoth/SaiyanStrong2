@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
@@ -10,16 +11,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PlannedSetTest {
+class OpenRowsTest {
 
     private val backOff = TemplateSet(SetType.BACKOFF, 5, loadMode = TargetLoad.TOP_SET_PERCENT, targetPercent = 90.0)
-    private fun label(set: TemplateSet, maxKg: Double? = null) = planSets(listOf(set), maxKg, 2.5).single().targetLabel()
+    private fun label(set: TemplateSet, maxKg: Double? = null) = planRows(listOf(set), maxKg, 2.5).single().targetLabel()
 
     @Test
     fun `a logged set becomes a target with the same kg, reps and type`() {
         val target = SetLog(setNumber = 1, weightKg = 100.0, reps = 5, setType = SetType.TOP_SET).toTemplateSet()
         assertEquals(TemplateSet(SetType.TOP_SET, repsMin = 5, loadMode = TargetLoad.KG, targetKg = 100.0), target)
-        assertEquals(100.0, planSets(listOf(target), null, 2.5).single().weightKg!!, 1e-9)
+        assertEquals(100.0, planRows(listOf(target), null, 2.5).single().weightKg!!, 1e-9)
     }
 
     @Test
@@ -37,14 +38,14 @@ class PlannedSetTest {
     fun `bodyweight and no load show only reps`() {
         assertEquals("Target: 10 reps", label(TemplateSet(repsMin = 10, loadMode = TargetLoad.KG, targetKg = 0.0)))
         assertEquals("Target: 10 reps", label(TemplateSet(repsMin = 10)))
-        assertFalse(planSets(listOf(TemplateSet(repsMin = 10)), null, 2.5).single().isWeightMissing)
-        assertTrue(planSets(listOf(backOff), null, 2.5).single().isWeightMissing)
+        assertFalse(planRows(listOf(TemplateSet(repsMin = 10)), null, 2.5).single().isWeightMissing)
+        assertTrue(planRows(listOf(backOff), null, 2.5).single().isWeightMissing)
     }
 
     @Test
     fun `only back-offs follow the lifted top set`() {
         val fixed = TemplateSet(repsMin = 5, loadMode = TargetLoad.KG, targetKg = 60.0)
-        val rows = planSets(listOf(backOff, fixed), null, 2.5).afterTopSet(topSetKg = 200.0, stepKg = 2.5)
+        val rows = planRows(listOf(backOff, fixed), null, 2.5).afterTopSet(topSetKg = 200.0, stepKg = 2.5)
         assertEquals(listOf(180.0, 60.0), rows.map { it.weightKg })
     }
 
@@ -60,10 +61,23 @@ class PlannedSetTest {
     }
 
     @Test
-    fun `a row shows its rest only when the plan gives another one`() {
-        fun line(restSec: Int?) = planSets(listOf(TemplateSet(repsMin = 10, restSec = restSec)), null, 2.5).single().rowLine(exerciseRestSeconds = 90)
-        assertEquals("Target: 10 reps", line(null))
-        assertEquals("Target: 10 reps", line(90))
-        assertEquals("Target: 10 reps · rest 3:00", line(180))
+    fun `a row takes its rest and type from the plan`() {
+        val rows = planRows(listOf(TemplateSet(SetType.TOP_SET, 3, restSec = 300), TemplateSet(repsMin = 5)), null, 2.5)
+        assertEquals(listOf(300, null), rows.map { it.restSec })
+        assertEquals(listOf(SetType.TOP_SET, SetType.WORK), rows.map { it.setType })
+        assertEquals(listOf("row 0", "row 1"), rows.map { it.key })
+    }
+
+    @Test
+    fun `an empty row has no target`() {
+        assertEquals(null, OpenRow("row 0").targetLabel())
+        assertFalse(OpenRow("row 0").isWeightMissing)
+    }
+
+    @Test
+    fun `kg keep all their digits`() {
+        assertEquals("100", 100.0.kgText())
+        assertEquals("102.5", 102.5.kgText().replace(',', '.'))
+        assertEquals("101.25", 101.25.kgText())
     }
 }

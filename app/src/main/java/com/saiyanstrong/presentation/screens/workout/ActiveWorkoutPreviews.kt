@@ -7,6 +7,7 @@ import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.MuscleGroup
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
@@ -39,16 +40,16 @@ private val previewState = ActiveWorkoutUiState(
         ExerciseLog(exercise = exercise, sets = emptyList(), orderIndex = index + 1, supersetGroup = if (index < 2) 1 else null)
     },
     previousPerformance = mapOf(1 to List(3) { SetLog(setNumber = it + 1, weightKg = 200.0, reps = 5, rpe = 7f, timestampMs = START_MS - it) }),
-    pendingSetCounts = mapOf(1 to 2, 2 to 1, 3 to 1, 4 to 1),
-    plannedSets = mapOf(1 to listOf(PlannedSet(2, target, 202.5, 235.0))),
+    openRows = (2..4).associateWith { listOf(OpenRow("row 0")) } +
+        (1 to listOf(OpenRow("row 2", target = target, weightKg = 202.5, maxKg = 235.0), OpenRow("row 3", restSec = 300), OpenRow("row 4"))),
     targets = mapOf(1 to listOf(target, target, target)),
     exerciseNotes = mapOf(1 to "Belt on the 3rd hole"),
-    restTimerForExerciseId = 1, restTimerSecondsRemaining = 84, currentExerciseId = 1, openExerciseIds = setOf(1)
+    rest = RunningRest(1, START_MS, START_MS + 1), currentExerciseId = 1, openExerciseIds = setOf(1)
 )
 
 @Composable
 private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = SaiyanTheme {
-    ActiveWorkoutContent(uiState, RowInputs(), NoActions, startedMs = START_MS, elapsedSeconds = { 1_471 })
+    ActiveWorkoutContent(uiState, RowInputs(), NoActions, startedMs = START_MS, elapsedSeconds = { 1_471 }, restSeconds = { 84 })
 }
 
 @PreviewLightDark
@@ -59,7 +60,7 @@ private fun ActiveWorkoutPreview() = WorkoutPreviewOf(previewState)
 @Preview(name = "Superset open, a set deleted", heightDp = 1800)
 @Composable
 private fun ActiveWorkoutSupersetPreview() = WorkoutPreviewOf(
-    previewState.copy(currentExerciseId = 2, openExerciseIds = setOf(2, 3), deletedSet = DeletedSet(1, 2, SetLog(setNumber = 3, weightKg = 200.0, reps = 5)))
+    previewState.copy(currentExerciseId = 2, openExerciseIds = setOf(2, 3), undo = DeletedSet(1, 2, SetLog(setNumber = 3, weightKg = 200.0, reps = 5)))
 )
 
 @PreviewLightDark

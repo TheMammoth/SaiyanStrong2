@@ -2,9 +2,14 @@ package com.saiyanstrong.presentation.screens.workout
 
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseLog
+import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
+import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.weightStepKg
+import com.saiyanstrong.domain.util.TargetWeightCalculator
 
 // What a tap changes in the workout. Pure, so it can be tested without a screen.
 
@@ -17,33 +22,110 @@ internal fun ActiveWorkoutUiState.withSets(exerciseId: Int, change: (List<SetLog
 internal fun ActiveWorkoutUiState.withSet(exerciseId: Int, setIndex: Int, change: (SetLog) -> SetLog): ActiveWorkoutUiState =
     withSets(exerciseId) { sets -> sets.mapIndexed { i, set -> if (i == setIndex) change(set) else set } }
 
+internal fun ActiveWorkoutUiState.rowsOf(exerciseId: Int): List<OpenRow> = openRows[exerciseId].orEmpty()
+
+/** Videos of sets that were unticked. */
+internal fun ActiveWorkoutUiState.openVideos(): List<Long> = openRows.values.flatten().mapNotNull { it.analysisId }
+
+/** The rest of the last ticked set: its own, else that of the exercise. */
+internal fun ActiveWorkoutUiState.restAfterLastSet(exerciseId: Int, defaultSeconds: Int): Int {
+    val log = logOf(exerciseId) ?: return defaultSeconds
+    return log.sets.lastOrNull()?.row?.restSec ?: log.exercise.restTimerSec ?: defaultSeconds
+}
+
+internal fun ActiveWorkoutUiState.withRows(exerciseId: Int, change: (List<OpenRow>) -> List<OpenRow>): ActiveWorkoutUiState =
+    copy(openRows = openRows + (exerciseId to change(rowsOf(exerciseId))))
+
+internal fun ActiveWorkoutUiState.withRow(exerciseId: Int, rowKey: String, change: (OpenRow) -> OpenRow): ActiveWorkoutUiState =
+    withRows(exerciseId) { rows -> rows.map { if (it.key == rowKey) change(it) else it } }
+
+/** A key that no row and no set of the exercise has, also not one that Undo can bring back. */
+internal fun ActiveWorkoutUiState.nextRowKey(exerciseId: Int): String {
+    val undoable = when (undo) {
+        is DeletedSet -> undo.set.row
+        is RemovedRow -> undo.row
+        null -> null
+    }
+    val used = rowsOf(exerciseId) + logOf(exerciseId)?.sets.orEmpty().mapNotNull { it.row } + listOfNotNull(undoable)
+    return rowKey(1 + (used.maxOfOrNull { it.key.substringAfterLast(' ').toIntOrNull() ?: -1 } ?: -1))
+}
+
+/** [row] is ticked and becomes [set]. An empty row right below it starts with the same kg and reps, "% of top set" follows a top set. */
+internal fun ActiveWorkoutUiState.withTicked(exerciseId: Int, row: OpenRow, set: SetLog): ActiveWorkoutUiState {
+    val below = rowsOf(exerciseId).dropWhile { it.key != row.key }.drop(1).firstOrNull()
+    val ticked = withSets(exerciseId) { it + set.copy(row = row.copy(style = null, analysisId = null)) }.withRows(exerciseId) { rows ->
+        rows.filterNot { it.key == row.key }
+            .map { if (it.key == below?.key && it.target == null) it.copy(weightKg = set.weightKg, reps = set.reps) else it }
+    }
+    return if (set.setType == SetType.TOP_SET) ticked.withTopSet(exerciseId, set.weightKg) else ticked
+}
+
+internal fun ActiveWorkoutUiState.withTopSet(exerciseId: Int, topSetKg: Double): ActiveWorkoutUiState {
+    val stepKg = logOf(exerciseId)?.exercise?.weightStepKg ?: return this
+    return withRows(exerciseId) { it.afterTopSet(topSetKg, stepKg) }
+}
+
+/**
+ * The set that was logged at [setMs] is an open row again, the first one, with its plan and its own rest. [rowKey] = the row it was
+ * ticked in, or a new one. "% of top set" goes back to the top set before it, or to the plan.
+ */
+internal fun ActiveWorkoutUiState.withUnticked(exerciseId: Int, setMs: Long, rowKey: String, style: PickedStyle?): ActiveWorkoutUiState {
+    val log = logOf(exerciseId) ?: return this
+    val set = log.sets.firstOrNull { it.timestampMs == setMs } ?: return this
+    val row = (set.row ?: OpenRow(rowKey)).copy(setType = set.setType, style = style, analysisId = set.analysisId)
+    val left = log.sets.filterNot { it.timestampMs == setMs }.renumbered()
+    return withSets(exerciseId) { left }.withRows(exerciseId) { rows ->
+        val all = listOf(row) + rows
+        if (set.setType != SetType.TOP_SET) return@withRows all
+        val topSetKg = left.lastOrNull { it.setType == SetType.TOP_SET }?.weightKg
+        if (topSetKg != null) all.afterTopSet(topSetKg, log.exercise.weightStepKg)
+        else all.asPlanned(targets[exerciseId].orEmpty(), log.exercise.weightStepKg)
+    }
+}
+
+/** Another rest after one set: [rowKey] = an open row, null = the last ticked set. */
+internal fun ActiveWorkoutUiState.withOwnRest(exerciseId: Int, rowKey: String?, seconds: Int): ActiveWorkoutUiState {
+    if (rowKey != null) return withRow(exerciseId, rowKey) { it.copy(restSec = seconds) }
+    val newRow = OpenRow(nextRowKey(exerciseId)) // a set of v0.128.0 doesn't know its row
+    return withSet(exerciseId, logOf(exerciseId)?.sets.orEmpty().lastIndex) { it.copy(row = (it.row ?: newRow).copy(restSec = seconds)) }
+}
+
+/** All sets rest as long as the exercise says. */
+internal fun ActiveWorkoutUiState.withoutOwnRest(exerciseId: Int): ActiveWorkoutUiState =
+    withRows(exerciseId) { rows -> rows.map { it.copy(restSec = null) } }
+        .withSets(exerciseId) { sets -> sets.map { set -> set.copy(row = set.row?.copy(restSec = null)) } }
+
 private fun List<SetLog>.renumbered() = mapIndexed { i, set -> set.copy(setNumber = i + 1) }
 
-/** The set goes, but stays in [ActiveWorkoutUiState.deletedSet] for Undo. */
+/** The set goes, but stays in [ActiveWorkoutUiState.undo]. */
 internal fun ActiveWorkoutUiState.withDeletedSet(exerciseId: Int, setIndex: Int): ActiveWorkoutUiState {
     val removed = logOf(exerciseId)?.sets?.getOrNull(setIndex) ?: return this
     return withSets(exerciseId) { sets -> sets.filterIndexed { i, _ -> i != setIndex }.renumbered() }
-        .copy(deletedSet = DeletedSet(exerciseId, setIndex, removed))
+        .copy(undo = DeletedSet(exerciseId, setIndex, removed))
 }
 
-/** Undo: the swiped set back at its old position. */
-internal fun ActiveWorkoutUiState.withRestoredSet(): ActiveWorkoutUiState {
-    val deleted = deletedSet ?: return this
-    return withSets(deleted.exerciseId) { sets ->
-        sets.toMutableList().apply { add(deleted.index.coerceIn(0, size), deleted.set) }.renumbered()
-    }.copy(deletedSet = null)
+/** The row goes, but stays in [ActiveWorkoutUiState.undo] with [input], what was typed in it. */
+internal fun ActiveWorkoutUiState.withoutRow(exerciseId: Int, rowKey: String, input: RowInput?): ActiveWorkoutUiState {
+    val index = rowsOf(exerciseId).indexOfFirst { it.key == rowKey }
+    if (index < 0) return this
+    return withRows(exerciseId) { it.filterIndexed { i, _ -> i != index } }
+        .copy(undo = RemovedRow(exerciseId, index, rowsOf(exerciseId)[index], input))
 }
 
-/** One open row fewer; [plannedKey] = it was this row of the template. */
-internal fun ActiveWorkoutUiState.withoutRow(exerciseId: Int, plannedKey: Int?): ActiveWorkoutUiState = copy(
-    pendingSetCounts = pendingSetCounts + (exerciseId to ((pendingSetCounts[exerciseId] ?: 1) - 1).coerceAtLeast(0)),
-    plannedSets = plannedSets.without(exerciseId, plannedKey)
-)
+/** Undo: back at its old position. */
+internal fun ActiveWorkoutUiState.withUndone(): ActiveWorkoutUiState {
+    val state = copy(undo = null)
+    if (undo == null || logOf(undo.exerciseId) == null) return state
+    fun <T> List<T>.with(index: Int, item: T) = toMutableList().apply { add(index.coerceIn(0, size), item) }
+    return when (undo) {
+        is DeletedSet -> state.withSets(undo.exerciseId) { it.with(undo.index, undo.set).renumbered() }
+        is RemovedRow -> state.withRows(undo.exerciseId) { it.with(undo.index, undo.row) }
+    }
+}
 
 internal fun ActiveWorkoutUiState.withoutExercise(exerciseId: Int): ActiveWorkoutUiState = copy(
     exerciseLogs = workoutSupersets.clean(exerciseLogs.filter { it.exercise.id != exerciseId }).numbered(),
-    pendingSetCounts = pendingSetCounts - exerciseId,
-    plannedSets = plannedSets - exerciseId,
+    openRows = openRows - exerciseId,
     targets = targets - exerciseId,
     templateNotes = templateNotes - exerciseId,
     previousPerformance = previousPerformance - exerciseId,
@@ -52,7 +134,7 @@ internal fun ActiveWorkoutUiState.withoutExercise(exerciseId: Int): ActiveWorkou
 
 /** Does nothing when it's already in the workout, except for its [previousSets]. */
 internal fun ActiveWorkoutUiState.withAdded(
-    exercise: Exercise, planned: List<PlannedSet>, note: String?, supersetGroup: Int?, previousSets: List<SetLog>
+    exercise: Exercise, planned: List<OpenRow>, note: String?, supersetGroup: Int?, previousSets: List<SetLog>
 ): ActiveWorkoutUiState {
     val state = copy(previousPerformance = previousPerformance + (exercise.id to previousSets))
     if (logOf(exercise.id) != null) return state
@@ -60,9 +142,8 @@ internal fun ActiveWorkoutUiState.withAdded(
         exerciseLogs = exerciseLogs + ExerciseLog(
             exercise = exercise, sets = emptyList(), orderIndex = exerciseLogs.size, supersetGroup = supersetGroup
         ),
-        pendingSetCounts = pendingSetCounts + (exercise.id to planned.size.coerceAtLeast(1)), // the plan, or one empty row
-        plannedSets = if (planned.isEmpty()) plannedSets else plannedSets + (exercise.id to planned),
-        targets = if (planned.isEmpty()) targets else targets + (exercise.id to planned.map { it.target }),
+        openRows = openRows + (exercise.id to planned.ifEmpty { listOf(OpenRow(rowKey(0))) }),
+        targets = if (planned.isEmpty()) targets else targets + (exercise.id to planned.mapNotNull { it.target }),
         templateNotes = if (note == null) templateNotes else templateNotes + (exercise.id to note)
     )
 }
@@ -83,17 +164,21 @@ internal fun ActiveWorkoutUiState.withReplaced(
     exerciseId: Int, exercise: Exercise, maxKg: Double?, previousSets: List<SetLog>
 ): ActiveWorkoutUiState {
     val old = logOf(exerciseId) ?: return this
-    if (old.sets.isNotEmpty() || logOf(exercise.id) != null) return this
-    val planned = plannedSets[exerciseId]?.map {
-        if (it.target.loadMode == TargetLoad.KG) it.target.copy(loadMode = TargetLoad.NONE, targetKg = null) else it.target
+    // A row with a video stays with the exercise in the video.
+    if (old.sets.isNotEmpty() || logOf(exercise.id) != null || rowsOf(exerciseId).any { it.analysisId != null }) return this
+    val planned = rowsOf(exerciseId).mapNotNull { it.target }.map {
+        if (it.loadMode == TargetLoad.KG) it.copy(loadMode = TargetLoad.NONE, targetKg = null) else it
+    }
+    val weights = TargetWeightCalculator.weightsKg(planned, maxKg, exercise.weightStepKg)
+    var next = 0
+    val rows = rowsOf(exerciseId).map { row ->
+        if (row.target == null) row.copy(weightKg = null, reps = null, style = null)
+        else row.copy(target = planned[next], weightKg = weights[next++], maxKg = maxKg, style = null)
     }
     return copy(
         exerciseLogs = exerciseLogs.map { if (it.exercise.id == exerciseId) it.copy(exercise = exercise) else it },
-        pendingSetCounts = pendingSetCounts - exerciseId + (exercise.id to (pendingSetCounts[exerciseId] ?: 1)),
-        plannedSets = (plannedSets - exerciseId).let {
-            if (planned == null) it else it + (exercise.id to planSets(planned, maxKg, exercise.weightStepKg))
-        },
-        targets = (targets - exerciseId).let { if (planned == null) it else it + (exercise.id to planned) },
+        openRows = openRows - exerciseId + (exercise.id to rows),
+        targets = (targets - exerciseId).let { if (planned.isEmpty()) it else it + (exercise.id to planned) },
         templateNotes = templateNotes - exerciseId,
         previousPerformance = previousPerformance - exerciseId + (exercise.id to previousSets),
         currentExerciseId = if (currentExerciseId == exerciseId) exercise.id else currentExerciseId,
@@ -113,15 +198,6 @@ internal fun ActiveWorkoutUiState.startsRestAfter(exerciseId: Int): Boolean {
         .dropWhile { it.exercise.id != exerciseId }.drop(1)
         .none { log ->
             val id = log.exercise.id
-            log.sets.size < setsDone && ((pendingSetCounts[id] ?: 0) > 0 || id !in plannedSets)
+            log.sets.size < setsDone && (rowsOf(id).isNotEmpty() || id !in targets)
         }
 }
-
-internal fun Map<Int, List<PlannedSet>>.afterTopSet(state: ActiveWorkoutUiState, exerciseId: Int, topSetKg: Double): Map<Int, List<PlannedSet>> {
-    val rows = this[exerciseId] ?: return this
-    val exercise = state.logOf(exerciseId)?.exercise ?: return this
-    return this + (exerciseId to rows.afterTopSet(topSetKg, exercise.weightStepKg))
-}
-
-internal fun Map<Int, List<PlannedSet>>.without(exerciseId: Int, plannedKey: Int?): Map<Int, List<PlannedSet>> =
-    if (plannedKey == null) this else this + (exerciseId to this[exerciseId].orEmpty().filterNot { it.key == plannedKey })

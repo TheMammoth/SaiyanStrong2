@@ -39,6 +39,6 @@ internal fun ActiveWorkoutUiState.withFirstOpen(): ActiveWorkoutUiState {
 internal fun ActiveWorkoutUiState.currentBlock(): Int =
     workoutSupersets.blocks(exerciseLogs).indexOfFirst { block -> block.any { it.exercise.id == currentExerciseId } }
 
-private fun ActiveWorkoutUiState.hasRowsLeft(block: List<ExerciseLog>) = block.any { (pendingSetCounts[it.exercise.id] ?: 0) > 0 }
+private fun ActiveWorkoutUiState.hasRowsLeft(block: List<ExerciseLog>) = block.any { rowsOf(it.exercise.id).isNotEmpty() }
 
 private fun idsOf(block: List<ExerciseLog>): Set<Int> = block.map { it.exercise.id }.toSet()

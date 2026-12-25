@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise
@@ -88,7 +90,13 @@ class ActiveWorkoutViewModel @Inject constructor(
     private var isFinishing = false
 
     private val restTimerSoundsEnabled = MutableStateFlow(true)
-    private val rest = WorkoutRest(viewModelScope, _uiState, restTimerSoundPlayer, isSoundOn = { restTimerSoundsEnabled.value })
+    private val rest = WorkoutRest(
+        viewModelScope, _uiState, playTick = { restTimerSoundPlayer.playTick(restTimerSoundsEnabled.value) },
+        playGong = { restTimerSoundPlayer.playGong(restTimerSoundsEnabled.value) }
+    )
+    val restSeconds: StateFlow<Int?> = rest.seconds
+    /** The last time a set was unticked. */
+    private var untickedMs = 0L
 
     private val _elapsedSeconds = MutableStateFlow(0)
     val elapsedSeconds: StateFlow<Int> = _elapsedSeconds.asStateFlow()
@@ -104,10 +112,10 @@ class ActiveWorkoutViewModel @Inject constructor(
     val workContext: StateFlow<WorkContext?> = getWorkContextUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Analysis id → thumbnail/PR for sets with a video analysis (recorded during this workout). */
+    /** Analysis id → thumbnail/PR for sets with a video analysis (recorded during this workout), also unticked ones. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val analysisSummaries: StateFlow<Map<Long, VideoAnalysisSummary>> = _uiState
-        .map { state -> state.exerciseLogs.flatMap { log -> log.sets.mapNotNull { it.analysisId } } }
+        .map { state -> state.exerciseLogs.flatMap { log -> log.sets.mapNotNull { it.analysisId } } + state.openVideos() }
         .distinctUntilChanged()
         .flatMapLatest { ids -> barPathRepository.getAnalysisSummaries(ids) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -150,7 +158,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _start.value = draft.start
         rowInputs.setAll(draft.typedRows())
         _uiState.update { it.withDraft(draft, exercises, previousSets) }
-        draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { rest.start(it.exerciseId, it.endsMs) }
+        draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { rest.start(RunningRest(it.exerciseId, it.endsMs, it.setMs)) }
     }
 
     /** The exercises of the template, the program's day or the last workout. */
@@ -167,7 +175,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         planned.forEach { item ->
             val exercise = exercises[item.exerciseId] ?: return@forEach
             val maxKg = if (item.sets.isEmpty()) null else getExerciseMaxUseCase.execute(exercise.id).first().kg
-            addExercise(exercise, planSets(item.sets, maxKg, exercise.weightStepKg), item.note, item.supersetGroup)
+            addExercise(exercise, planRows(item.sets, maxKg, exercise.weightStepKg), item.note, item.supersetGroup)
         }
         _uiState.update { it.copy(exerciseLogs = workoutSupersets.clean(it.exerciseLogs)) }
     }
@@ -176,7 +184,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     @OptIn(FlowPreview::class)
     private suspend fun keepSaved(untouched: WorkoutDraft?) {
         val typed = rowInputs.all.debounce(TYPING_PAUSE_MS).onStart { emit(rowInputs.all.value) }
-        combine(_uiState, typed) { state, rows -> state.toDraft(_start.value, rows) }
+        // Always with what is typed right now: an unticked set comes with its numbers.
+        combine(_uiState, typed) { state, _ -> state.toDraft(_start.value, rowInputs.all.value) }
             .distinctUntilChanged()
             .dropWhile { it == untouched }
             .conflate()
@@ -184,7 +193,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     private suspend fun addExercise(
-        exercise: Exercise, planned: List<PlannedSet> = emptyList(), note: String? = null, supersetGroup: Int? = null
+        exercise: Exercise, planned: List<OpenRow> = emptyList(), note: String? = null, supersetGroup: Int? = null
     ) {
         // First, so the new rows can start from last time's numbers.
         val previousSets = getLastSessionSetsUseCase.execute(exercise.id)
@@ -231,49 +240,62 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     override fun onRemoveExercise(exerciseId: Int) {
-        if (_uiState.value.restTimerForExerciseId == exerciseId) onSkipRest()
+        rest.onExerciseRemoved(exerciseId)
         _uiState.update { it.withoutExercise(exerciseId) }
         rowInputs.forget(exerciseId)
     }
 
     override fun onAddSetClicked(exerciseId: Int) = _uiState.update { state ->
-        state.copy(pendingSetCounts = state.pendingSetCounts + (exerciseId to (state.pendingSetCounts[exerciseId] ?: 0) + 1)).workingOn(exerciseId)
+        state.withRows(exerciseId) { it + OpenRow(state.nextRowKey(exerciseId)) }.workingOn(exerciseId)
     }
 
-    /** The style a new set gets: the one picked by hand in this workout, else by rep count. */
-    private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int): Long? =
-        if (exerciseId in state.pickedStyles) state.pickedStyles[exerciseId]
-        else LiftStyle.forReps(liftStyles.value[exerciseId].orEmpty(), reps)?.id
-
-    override fun onLogSet(
-        exerciseId: Int, rowKey: String, plannedKey: Int?, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean, setType: SetType
-    ) {
-        val planned = _uiState.value.plannedSets[exerciseId]?.firstOrNull { it.key == plannedKey }
-        val restSeconds = planned?.target?.restSec ?: restSecondsFor(exerciseId)
-        _uiState.update { state ->
-            val logged = state.withSets(exerciseId) { sets ->
-                sets + logSetUseCase.execute(setNumber = sets.size + 1, weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure)
-                    .copy(setType = setType, styleId = styleFor(state, exerciseId, reps))
-            }.withoutRow(exerciseId, plannedKey)
-            val plans = if (setType == SetType.TOP_SET) logged.plannedSets.afterTopSet(state, exerciseId, weightKg) else logged.plannedSets
-            logged.copy(plannedSets = plans).workingOn(exerciseId)
-        }
-        onRowGone(exerciseId, rowKey, logged = RowInput(kg = weightKg.fmtKg(), reps = "$reps"))
-        if (_uiState.value.startsRestAfter(exerciseId)) rest.start(exerciseId, System.currentTimeMillis() + restSeconds * 1_000L)
-        else onSkipRest() // straight on to the next exercise of the superset
+    /** The style a new set gets: the one picked by hand for the set or in this workout, else by rep count. */
+    private fun styleFor(state: ActiveWorkoutUiState, exerciseId: Int, reps: Int, picked: PickedStyle? = null): Long? = when {
+        picked != null -> picked.id
+        exerciseId in state.pickedStyles -> state.pickedStyles[exerciseId]
+        else -> LiftStyle.forReps(liftStyles.value[exerciseId].orEmpty(), reps)?.id
     }
 
-    /** A swipe on a row that isn't logged: just one fewer row. */
-    override fun onRemovePendingSet(exerciseId: Int, rowKey: String, plannedKey: Int?) {
-        _uiState.update { it.withoutRow(exerciseId, plannedKey) }
-        onRowGone(exerciseId, rowKey, logged = null)
-    }
-
-    private fun onRowGone(exerciseId: Int, rowKey: String, logged: RowInput?) {
+    override fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {
         val state = _uiState.value
-        val freeRowsLeft = (state.pendingSetCounts[exerciseId] ?: 0) - state.plannedSets[exerciseId].orEmpty().size
-        rowInputs.onRowGone(RowId(exerciseId, rowKey), freeRowsLeft, logged)
+        val nowMs = System.currentTimeMillis()
+        // Not there any more, or just unticked: the second tap of a double tap.
+        val row = state.rowsOf(exerciseId).firstOrNull { it.key == rowKey } ?: return
+        if (nowMs - untickedMs in 0 until DOUBLE_TAP_MS) return
+        val set = logSetUseCase
+            .execute(setNumber = state.logOf(exerciseId)?.sets.orEmpty().size + 1, weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure)
+            .copy(setType = row.setType, styleId = styleFor(state, exerciseId, reps, row.style), analysisId = row.analysisId)
+        _uiState.update { it.withTicked(exerciseId, row, set).workingOn(exerciseId) }
+        rowInputs[RowId(exerciseId, rowKey)] = null
+        if (_uiState.value.startsRestAfter(exerciseId)) startRest(exerciseId, row.restSec ?: restSecondsFor(exerciseId), set.timestampMs)
+        else rest.stop() // straight on to the next exercise of the superset
     }
+
+    override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {
+        val state = _uiState.value
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - setMs in 0 until DOUBLE_TAP_MS) return
+        val set = state.logOf(exerciseId)?.sets?.firstOrNull { it.timestampMs == setMs } ?: return
+        untickedMs = nowMs
+        val rowKey = set.row?.key ?: state.nextRowKey(exerciseId)
+        // The automatic style follows the rep count, so only a hand-picked one is kept.
+        val style = if (set.styleId == styleFor(state, exerciseId, set.reps)) null else PickedStyle(set.styleId)
+        // First, because the row reads it once, when it appears.
+        rowInputs[RowId(exerciseId, rowKey)] = RowInput(weightKg.kgText(), "$reps", set.rpe, set.isFailure)
+        _uiState.update { it.withUnticked(exerciseId, setMs, rowKey, style).workingOn(exerciseId) }
+        rest.onUnticked(setMs)
+    }
+
+    /** A swipe on a row that isn't logged. */
+    override fun onRemoveRow(exerciseId: Int, rowKey: String) {
+        onUndoGone()
+        val id = RowId(exerciseId, rowKey)
+        _uiState.update { it.withoutRow(exerciseId, rowKey, rowInputs[id]) }
+        rowInputs[id] = null
+    }
+
+    override fun onRowType(exerciseId: Int, rowKey: String, type: SetType) =
+        _uiState.update { state -> state.withRow(exerciseId, rowKey) { it.copy(setType = type) } }
 
     /** Per-exercise rest override, else the user's global default. */
     private fun restSecondsFor(exerciseId: Int): Int = _uiState.value.logOf(exerciseId)?.exercise?.restTimerSec ?: _defaultRestSeconds.value
@@ -288,6 +310,29 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
+    private fun startRest(exerciseId: Int, seconds: Int, setMs: Long?) =
+        rest.start(RunningRest(exerciseId, System.currentTimeMillis() + seconds * 1_000L, setMs))
+
+    override fun onStartRest(exerciseId: Int, seconds: Int) =
+        startRest(exerciseId, seconds, _uiState.value.logOf(exerciseId)?.sets?.lastOrNull()?.timestampMs)
+
+    override fun onSetRest(exerciseId: Int, rowKey: String?, seconds: Int) =
+        changeRest(exerciseId) { _uiState.update { it.withOwnRest(exerciseId, rowKey, seconds) } }
+
+    override fun onSetRestForAll(exerciseId: Int, seconds: Int) = changeRest(exerciseId) {
+        onSetExerciseRestTimer(exerciseId, seconds)
+        _uiState.update { it.withoutOwnRest(exerciseId) }
+    }
+
+    /** When the rest that is running gets another length, its end moves too. */
+    private fun changeRest(exerciseId: Int, change: () -> Unit) {
+        fun seconds() = _uiState.value.restAfterLastSet(exerciseId, _defaultRestSeconds.value)
+        val before = seconds()
+        change()
+        val lastSetMs = _uiState.value.logOf(exerciseId)?.sets?.lastOrNull()?.timestampMs
+        if (seconds() != before && lastSetMs != null && _uiState.value.rest?.setMs == lastSetMs) rest.adjust(seconds() - before)
+    }
+
     override fun onEditSet(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) =
         _uiState.update { state ->
             val edited = state.withSet(exerciseId, setIndex) { set ->
@@ -298,7 +343,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 )
             }
             val isTopSet = edited.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.setType == SetType.TOP_SET
-            if (isTopSet) edited.copy(plannedSets = state.plannedSets.afterTopSet(state, exerciseId, weightKg)) else edited
+            if (isTopSet) edited.withTopSet(exerciseId, weightKg) else edited
         }
 
     /** A set's type (warm-up / work / top set / back-off). */
@@ -345,20 +390,29 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** Swipe-delete. The set's video analysis (if any) is only deleted once the Undo bar is gone. */
     override fun onDeleteSet(exerciseId: Int, setIndex: Int) {
-        onDeleteCommitted() // an earlier delete whose Undo bar was replaced is now final
+        onUndoGone() // an earlier delete whose Undo bar was replaced is now final
         _uiState.update { it.withDeletedSet(exerciseId, setIndex) }
     }
 
-    override fun onUndoDelete() = _uiState.update { it.withRestoredSet() }
+    override fun onUndo() {
+        (_uiState.value.undo as? RemovedRow)?.let { rowInputs[RowId(it.exerciseId, it.row.key)] = it.input }
+        _uiState.update { it.withUndone() }
+    }
 
     /** The Undo bar went away without Undo: the delete is final. */
-    override fun onDeleteCommitted() {
-        val deleted = _uiState.value.deletedSet ?: return
-        _uiState.update { it.copy(deletedSet = null) }
-        deleted.set.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
+    override fun onUndoGone() {
+        val analysisId = when (val undo = _uiState.value.undo) {
+            is DeletedSet -> undo.set.analysisId
+            is RemovedRow -> undo.row.analysisId
+            null -> null
+        }
+        _uiState.update { it.copy(undo = null) }
+        analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
     }
 
     override fun onSkipRest() = rest.skip()
+
+    override fun onUndoSkipRest() = rest.undoSkip()
 
     override fun onAdjustRestTimer(deltaSec: Int) = rest.adjust(deltaSec)
 
@@ -366,7 +420,8 @@ class ActiveWorkoutViewModel @Inject constructor(
         val exerciseLogs = workoutSupersets.clean(_uiState.value.exerciseLogs.filter { it.sets.isNotEmpty() })
         if (exerciseLogs.isEmpty() || isFinishing) return
         isFinishing = true
-        onSkipRest()
+        rest.stop()
+        val openVideos = _uiState.value.openVideos()
         viewModelScope.launch {
             val start = _start.value
             val sessionId = finishWorkoutUseCase.execute(
@@ -374,10 +429,13 @@ class ActiveWorkoutViewModel @Inject constructor(
                 exerciseLogs = exerciseLogs, programDayId = start.programDayId, templateId = start.templateId
             )
             _uiState.update { it.copy(completedSessionId = sessionId) }
+            openVideos.forEach { barPathResultStore.delete(it) } // their sets weren't ticked, and the app asked
         }
     }
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L
+        /** A second tap this soon doesn't undo the first one. */
+        const val DOUBLE_TAP_MS = 500L
     }
 }

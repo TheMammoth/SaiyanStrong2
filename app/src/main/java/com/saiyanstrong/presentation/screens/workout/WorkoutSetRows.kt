@@ -16,12 +16,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
+import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetTypeChip
@@ -41,6 +43,8 @@ internal fun CompletedSetRow(
     previousSet: SetLog?,
     stepKg: Double,
     onEdit: (Double, Int, Float?, Boolean) -> Unit,
+    /** With the kg and reps in the cells. */
+    onUntick: (Double, Int) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onTyping: () -> Unit = {},
@@ -54,6 +58,7 @@ internal fun CompletedSetRow(
     val fields = remember(set.id, setIndex) { SetFields(set.weightKg.fmtKg(), "${set.reps}") }
     var showRpeSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    var showUntickQuestion by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     // Untouched text is the set's own kg, which can have more digits than the text shows.
@@ -71,6 +76,10 @@ internal fun CompletedSetRow(
     if (showRpeSheet) {
         RpeBottomSheet(set.rpe, onSelect = { save(rpe = it); showRpeSheet = false }, onDismiss = { showRpeSheet = false })
     }
+    if (showUntickQuestion) ConfirmDialog(
+        title = "Untick this set?", message = "Its video stays with it and is there again when you tick it.", confirmLabel = "Untick",
+        onConfirm = { onUntick(currentKg(), currentReps()) }, onDismiss = { showUntickQuestion = false }
+    )
     SwipeToDeleteRow(onDelete, modifier) {
         SetRowBox(
             seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg,
@@ -80,7 +89,8 @@ internal fun CompletedSetRow(
                 fields.set((currentKg() + kg * stepKg).coerceAtLeast(0.0), (currentReps() + reps).coerceAtLeast(1))
                 save()
             },
-            onDone = { save(); focusManager.clearFocus() }, onTick = null,
+            onDone = { save(); focusManager.clearFocus() },
+            onTick = { if (set.analysisId != null) showUntickQuestion = true else onUntick(currentKg(), currentReps()) },
             onFocus = { hasFocus -> if (hasFocus) onTyping() else saveIfChanged() },
             number = {
                 SetNumberCell(
@@ -93,11 +103,7 @@ internal fun CompletedSetRow(
             RpeChip(set.rpe, seed) { showRpeSheet = true }
             if (set.setType != SetType.WORK) SetTypeChip(set.setType, seed = "$seed type", onClick = { showMenu = true })
             SetStyleChip(set.styleId, styles, seed = "$seed style", onSelect = onSetStyle)
-            analysis?.let {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    AnalysisThumbnail(it.thumbnailPath, it.isPr, onClick = { onOpenAnalysis(it.id) })
-                }
-            }
+            VideoThumbnail(analysis, onOpenAnalysis)
         }
     }
 }
@@ -110,54 +116,50 @@ internal fun PendingSetRow(
     id: RowId,
     inputs: RowInputs,
     setNumber: Int,
+    row: OpenRow,
     previousSet: SetLog?,
-    /** null = the cell starts empty. */
-    initialWeightKg: Double?,
-    /** From a template; when it changes, a weight the user hasn't touched follows it. */
-    plannedWeightKg: Double?,
-    initialReps: Int,
+    /** What the row has by itself; a cell the user hasn't touched follows it. null = the kg cell starts empty. */
+    startKg: Double?,
+    startReps: Int,
     stepKg: Double,
-    onLogSet: (Double, Int, Float?, Boolean, SetType) -> Unit,
+    onLogSet: (Double, Int, Float?, Boolean) -> Unit,
+    onSetType: (SetType) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
-    initialSetType: SetType = SetType.WORK,
-    targetLabel: String? = null,
-    onTyping: () -> Unit = {}
+    onTyping: () -> Unit = {},
+    analysis: VideoAnalysisSummary? = null,
+    onOpenAnalysis: (Long) -> Unit = {}
 ) {
     val saved = remember { inputs[id] }
-    val startReps = remember { "$initialReps" }
-    /** The kg the row has by itself. */
-    var autoKg by remember { mutableStateOf(initialWeightKg?.fmtKg().orEmpty()) }
-    val fields = remember { SetFields(saved?.kg ?: autoKg, saved?.reps ?: startReps) }
+    var autoKg by remember { mutableStateOf(startKg?.fmtKg().orEmpty()) }
+    var autoReps by remember { mutableStateOf("$startReps") }
+    val fields = remember { SetFields(saved?.kg ?: autoKg, saved?.reps ?: autoReps) }
     var rpe by remember { mutableStateOf(saved?.rpe) }
     var isFailure by remember { mutableStateOf(saved?.isFailure == true) }
-    var setType by remember { mutableStateOf(saved?.setType ?: initialSetType) }
     var showRpeSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     fun save() {
         inputs[id] = RowInput(
-            kg = fields.kg.text.takeIf { it != autoKg }, reps = fields.reps.text.takeIf { it != startReps },
-            rpe = rpe, isFailure = isFailure, setType = setType.takeIf { it != initialSetType }
+            kg = fields.kg.text.takeIf { it != autoKg }, reps = fields.reps.text.takeIf { it != autoReps }, rpe = rpe, isFailure = isFailure
         )
     }
 
-    LaunchedEffect(plannedWeightKg) {
-        val text = plannedWeightKg?.fmtKg() ?: return@LaunchedEffect
-        if (fields.kg.text == autoKg) fields.kg = TextFieldValue(text)
-        autoKg = text
+    LaunchedEffect(startKg, startReps) {
+        val kg = startKg?.fmtKg().orEmpty()
+        if (fields.kg.text == autoKg && kg != autoKg) fields.kg = TextFieldValue(kg)
+        if (fields.reps.text == autoReps && "$startReps" != autoReps) fields.reps = TextFieldValue("$startReps")
+        autoKg = kg
+        autoReps = "$startReps"
     }
 
     fun logSet() {
-        // No weight typed and none planned: ask for it instead of logging a guess.
-        val kg = fields.kg.text.toNumberOrNull() ?: plannedWeightKg ?: initialWeightKg ?: return fields.kgFocus.requestFocus()
-        val reps = (fields.reps.text.toIntOrNull() ?: initialReps).coerceAtLeast(1)
-        onLogSet(kg.coerceAtLeast(0.0), reps, rpe, isFailure, setType)
-        // The next empty row takes this one's place, with its kg and reps only.
-        rpe = null
-        isFailure = false
-        setType = initialSetType
+        // An untouched cell means exactly the start weight, which can have more digits than the text shows. No weight typed and none
+        // to start from: ask for it instead of logging a guess.
+        val typedKg = fields.kg.text.takeIf { it != autoKg }?.toNumberOrNull()
+        val kg = typedKg ?: startKg ?: return fields.kgFocus.requestFocus()
+        onLogSet(kg.coerceAtLeast(0.0), (fields.reps.text.toIntOrNull() ?: startReps).coerceAtLeast(1), rpe, isFailure)
         focusManager.clearFocus()
     }
 
@@ -172,28 +174,36 @@ internal fun PendingSetRow(
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
                 if (kg != 0) {
-                    val from = fields.kg.text.toNumberOrNull() ?: plannedWeightKg ?: initialWeightKg ?: 0.0
+                    val from = fields.kg.text.toNumberOrNull() ?: startKg ?: 0.0
                     fields.kg = TextFieldValue((from + kg * stepKg).coerceAtLeast(0.0).fmtKg())
                 }
-                if (reps != 0) fields.reps = TextFieldValue("${((fields.reps.text.toIntOrNull() ?: initialReps) + reps).coerceAtLeast(1)}")
+                if (reps != 0) fields.reps = TextFieldValue("${((fields.reps.text.toIntOrNull() ?: startReps) + reps).coerceAtLeast(1)}")
                 save()
             },
             onDone = ::logSet, onTick = ::logSet,
             onFocus = { hasFocus -> if (hasFocus) onTyping() },
             number = {
                 SetNumberCell(
-                    setNumber, setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
-                    onSetType = { setType = it; save() }, onToggleFailure = { isFailure = !isFailure; save() }, onDelete = onRemove
+                    setNumber, row.setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
+                    onSetType = onSetType, onToggleFailure = { isFailure = !isFailure; save() }, onDelete = onRemove
                 )
             }
         ) {
             RpeChip(rpe, seed) { showRpeSheet = true }
-            if (setType != SetType.WORK) SetTypeChip(setType, seed = "$seed type", onClick = { showMenu = true })
-            targetLabel?.let {
+            if (row.setType != SetType.WORK) SetTypeChip(row.setType, seed = "$seed type", onClick = { showMenu = true })
+            row.targetLabel()?.let {
                 Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     Text(it, style = SaiyanType.Small, color = LocalManga.current.muted)
                 }
             }
+            VideoThumbnail(analysis, onOpenAnalysis)
         }
+    }
+}
+
+@Composable
+private fun VideoThumbnail(analysis: VideoAnalysisSummary?, onOpen: (Long) -> Unit) {
+    if (analysis != null) Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+        AnalysisThumbnail(analysis.thumbnailPath, analysis.isPr, onClick = { onOpen(analysis.id) })
     }
 }

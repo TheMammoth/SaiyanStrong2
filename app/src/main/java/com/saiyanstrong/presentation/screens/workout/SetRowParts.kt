@@ -90,7 +90,7 @@ internal fun SetRowBox(
     /** Steps of kg and of reps, one of them 0. */
     onStep: (kg: Int, reps: Int) -> Unit,
     onDone: () -> Unit,
-    onTick: (() -> Unit)?,
+    onTick: () -> Unit,
     onFocus: (Boolean) -> Unit,
     number: @Composable () -> Unit,
     end: @Composable () -> Unit = {},
@@ -120,7 +120,7 @@ internal fun SetRowBox(
                     keyboardType = KeyboardType.Number, imeAction = ImeAction.Done, onImeAction = onDone,
                     focusRequester = fields.repsFocus, onFocusChanged = { onCellFocus("reps", it) }, modifier = Modifier.weight(REPS_WEIGHT)
                 )
-                Tick("$seed tick", onTick)
+                Tick("$seed tick", isLogged, onTick)
             }
             if (isBig) PreviousLine(previousSet, suggestion, onCopy)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,18 +136,18 @@ internal fun SetRowBox(
     }
 }
 
-/** Red once the set is logged; [onClick] = not logged yet. */
+/** Red once the set is logged. Then a tap makes it an open row again. */
 @Composable
-private fun Tick(seed: String, onClick: (() -> Unit)?) {
+private fun Tick(seed: String, isLogged: Boolean, onClick: () -> Unit) {
     val colors = LocalManga.current
     Box(
-        Modifier.size(TickWidth).cutBox(seed, if (onClick == null) colors.red else colors.panel, colors.ink)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        Modifier.size(TickWidth).cutBox(seed, if (isLogged) colors.red else colors.panel, colors.ink)
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Default.Check, contentDescription = if (onClick == null) "Logged" else "Log set",
-            tint = if (onClick == null) colors.onRed else colors.ink, modifier = Modifier.size(28.dp)
+            Icons.Default.Check, contentDescription = if (isLogged) "Logged. Tap to undo" else "Log set",
+            tint = if (isLogged) colors.onRed else colors.ink, modifier = Modifier.size(28.dp)
         )
     }
 }

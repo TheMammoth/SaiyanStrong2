@@ -18,5 +18,7 @@ data class SetLog(
      * session exists; linked to the set when the session is saved. */
     val analysisId: Long? = null,
     /** How the lift was done ([LiftStyle.id]); null = not tagged. */
-    val styleId: Long? = null
+    val styleId: Long? = null,
+    /** Active workout only: the row this set was ticked in, so it can be unticked. */
+    val row: OpenRow? = null
 )

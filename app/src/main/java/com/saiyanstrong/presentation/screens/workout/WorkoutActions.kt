@@ -15,17 +15,19 @@ interface WorkoutActions {
     /** A kg or reps cell of the exercise has the cursor. */
     fun onTyping(exerciseId: Int) {}
     fun onAddSetClicked(exerciseId: Int) {}
-    /** [rowKey] = the row it was ticked in, [plannedKey] = that row's key in the template, if it has one. */
-    fun onLogSet(
-        exerciseId: Int, rowKey: String, plannedKey: Int?, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean, setType: SetType
-    ) {}
+    /** [rowKey] = the row it was ticked in. */
+    fun onLogSet(exerciseId: Int, rowKey: String, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
+    /** The set is an open row again. [setMs] = its time, [weightKg] and [reps] = what its cells show. */
+    fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {}
     fun onEditSet(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {}
     fun onSetType(exerciseId: Int, setIndex: Int, type: SetType) {}
     fun onSetStyle(exerciseId: Int, setIndex: Int, styleId: Long?) {}
     fun onDeleteSet(exerciseId: Int, setIndex: Int) {}
-    fun onUndoDelete() {}
-    fun onDeleteCommitted() {}
-    fun onRemovePendingSet(exerciseId: Int, rowKey: String, plannedKey: Int?) {}
+    fun onRemoveRow(exerciseId: Int, rowKey: String) {}
+    fun onRowType(exerciseId: Int, rowKey: String, type: SetType) {}
+    fun onUndo() {}
+    /** The Undo bar went away by itself. */
+    fun onUndoGone() {}
     fun onRemoveExercise(exerciseId: Int) {}
     fun onReplaceExercise(exerciseId: Int) {}
     /** [by] = -1 up, 1 down; a superset moves as one. */
@@ -34,7 +36,13 @@ interface WorkoutActions {
     fun onUnlink(exerciseId: Int) {}
     fun onSaveNote(exerciseId: Int, note: String) {}
     fun onSetExerciseRestTimer(exerciseId: Int, seconds: Int?) {}
+    /** The rest after one set: [rowKey] = an open row, null = the last ticked set. */
+    fun onSetRest(exerciseId: Int, rowKey: String?, seconds: Int) {}
+    /** The rest after all sets of the exercise, also those with their own time. */
+    fun onSetRestForAll(exerciseId: Int, seconds: Int) {}
+    fun onStartRest(exerciseId: Int, seconds: Int) {}
     fun onSkipRest() {}
+    fun onUndoSkipRest() {}
     fun onAdjustRestTimer(deltaSec: Int) {}
     fun onFinishWorkout() {}
 }

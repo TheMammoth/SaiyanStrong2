@@ -30,7 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,6 +51,7 @@ import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.util.HeroPose
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
+import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.Hero
 import com.saiyanstrong.presentation.components.MangaButton
@@ -100,11 +103,13 @@ fun ActiveWorkoutScreen(
     val uiState by workoutViewModel.uiState.collectAsStateWithLifecycle()
     val start by workoutViewModel.start.collectAsStateWithLifecycle()
     val elapsedSeconds = workoutViewModel.elapsedSeconds.collectAsStateWithLifecycle()
+    val restSeconds = workoutViewModel.restSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.completedSessionId) { uiState.completedSessionId?.let(onWorkoutFinished) }
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
-        startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, defaultRestSeconds = defaultRestSeconds,
+        startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
+        defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis
     )
@@ -119,6 +124,8 @@ internal fun ActiveWorkoutContent(
     startedMs: Long,
     /** Read only by the clock, so a second redraws nothing else. */
     elapsedSeconds: () -> Int,
+    /** The same for the rest: only its bar and its line read it. */
+    restSeconds: () -> Int? = { null },
     defaultRestSeconds: Int = REST_DURATION_SECONDS,
     workContext: WorkContext? = null,
     liftStyles: Map<Int, List<LiftStyle>> = emptyMap(),
@@ -130,13 +137,19 @@ internal fun ActiveWorkoutContent(
     val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
     // The bar stays behind the keyboard; the time shows at the top then.
     val isTyping = WindowInsets.isImeVisible
-    val restSeconds = uiState.restTimerSecondsRemaining
+    var showFinishQuestion by remember { mutableStateOf(false) }
+    if (showFinishQuestion) ConfirmDialog(
+        title = "Finish without this set?",
+        message = "A set with a video isn't ticked. If you finish now, the set and its video are gone.",
+        confirmLabel = "Finish", dismissLabel = "Go back", onConfirm = actions::onFinishWorkout, onDismiss = { showFinishQuestion = false }
+    )
 
     Column(Modifier.fillMaxSize().background(LocalManga.current.paper).imePadding()) {
         WorkoutTopBar(
             elapsedSeconds,
-            status = if (isTyping && restSeconds != null) "Rest ${formatElapsed(restSeconds)}" else setsLine(uiState, work),
-            canFinish = uiState.exerciseLogs.any { it.sets.isNotEmpty() }, onMinimise = onMinimise, onFinish = actions::onFinishWorkout
+            status = { restSeconds()?.takeIf { isTyping }?.let { "Rest ${formatElapsed(it)}" } ?: setsLine(uiState, work) },
+            canFinish = uiState.exerciseLogs.any { it.sets.isNotEmpty() }, onMinimise = onMinimise,
+            onFinish = { if (uiState.openVideos().isEmpty()) actions.onFinishWorkout() else showFinishQuestion = true }
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
@@ -159,7 +172,7 @@ internal fun ActiveWorkoutContent(
                                 block.forEach { log ->
                                     val exercise = uiState.viewOf(log, liftStyles[log.exercise.id].orEmpty(), defaultRestSeconds)
                                     if (isOpen) ExercisePanel(
-                                        exercise, inputs, actions, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
+                                        exercise, inputs, actions, restSeconds = restSeconds, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
                                         analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis
                                     ) else ClosedExercise(exercise, onOpen = { actions.onOpenExercise(exercise.id) })
                                 }
@@ -169,11 +182,12 @@ internal fun ActiveWorkoutContent(
                     }
                 }
             }
-            uiState.deletedSet?.let { UndoBar(it, actions, Modifier.align(Alignment.BottomCenter)) }
+            uiState.undo?.let { UndoBar(it, uiState.undoText(it), actions, Modifier.align(Alignment.BottomCenter)) }
         }
-        if ((restSeconds != null || uiState.isRestOver) && !isTyping) {
-            RestBar(restSeconds, onSkip = actions::onSkipRest, onAdjust = actions::onAdjustRestTimer)
-        }
+        if ((uiState.rest != null || uiState.isRestOver || uiState.skippedRest != null) && !isTyping) RestBar(
+            restSeconds, isOver = uiState.isRestOver, skipped = uiState.skippedRest,
+            onSkip = actions::onSkipRest, onUndoSkip = actions::onUndoSkipRest, onAdjust = actions::onAdjustRestTimer
+        )
     }
 
     if (uiState.isExercisePickerVisible) {
@@ -204,7 +218,7 @@ private fun KeepInPlace(listState: LazyListState, uiState: ActiveWorkoutUiState)
 }
 
 @Composable
-private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: String, canFinish: Boolean, onMinimise: () -> Unit, onFinish: () -> Unit) {
+private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: () -> String, canFinish: Boolean, onMinimise: () -> Unit, onFinish: () -> Unit) {
     val colors = LocalManga.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Gap).padding(top = 8.dp, bottom = 6.dp),
@@ -213,7 +227,7 @@ private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: String, canFinish: 
         MangaIconButton(Icons.Default.KeyboardArrowDown, "Minimise", onMinimise)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Clock(elapsedSeconds)
-            Text(status, style = SaiyanType.Small, color = colors.ink, textAlign = TextAlign.Center)
+            Status(status)
         }
         SmallButton("Finish", onFinish, enabled = canFinish)
     }
@@ -222,6 +236,9 @@ private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: String, canFinish: 
 @Composable
 private fun Clock(elapsedSeconds: () -> Int) =
     FitText(formatElapsed(elapsedSeconds()), SaiyanType.MovingNumber.copy(fontSize = 24.sp, lineHeight = 30.sp), LocalManga.current.ink, centered = true)
+
+@Composable
+private fun Status(text: () -> String) = Text(text(), style = SaiyanType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center)
 
 /** "2 sets, 8.4 kJ" */
 private fun setsLine(uiState: ActiveWorkoutUiState, work: WorkSummary?): String {
@@ -286,13 +303,18 @@ private fun BlankPage(onAddExercise: () -> Unit) {
     }
 }
 
+private fun ActiveWorkoutUiState.undoText(undo: Undoable): String = when (undo) {
+    is DeletedSet -> "Set ${undo.index + 1} deleted"
+    is RemovedRow -> "Set ${logOf(undo.exerciseId)?.sets.orEmpty().size + undo.index + 1} removed"
+}
+
 /** For a few seconds after a swipe. When it goes away by itself, the set is gone for good. */
 @Composable
-private fun UndoBar(deleted: DeletedSet, actions: WorkoutActions, modifier: Modifier) {
+private fun UndoBar(undo: Undoable, text: String, actions: WorkoutActions, modifier: Modifier) {
     val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(deleted) {
+    LaunchedEffect(undo) {
         delay(accessibility?.calculateRecommendedTimeoutMillis(UNDO_MS, containsText = true, containsControls = true) ?: UNDO_MS)
-        actions.onDeleteCommitted()
+        actions.onUndoGone()
     }
     val ink = LocalManga.current.ink
     OnInk {
@@ -300,8 +322,8 @@ private fun UndoBar(deleted: DeletedSet, actions: WorkoutActions, modifier: Modi
             modifier.fillMaxWidth().padding(8.dp).background(ink).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Set ${deleted.index + 1} deleted", style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
-            SmallButton("Undo", actions::onUndoDelete)
+            Text(text, style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
+            SmallButton("Undo", actions::onUndo)
         }
     }
 }

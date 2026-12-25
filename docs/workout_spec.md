@@ -11,6 +11,7 @@ Build it on branch `manga`, after his gym test of v0.128.0 and before prompt 6 o
 | The rest timer lives in the screen's ViewModel, there is no notification | Phone locked or another app open: the sound can come late or not at all |
 | No warm-up sets | He works them out in his head |
 | The rest of one set can't be changed | 4 minutes after a light set, 4 minutes after a heavy single |
+| A set can't be unticked, and a skipped rest can't come back | One wrong tap: delete the row and type it again |
 | Filming a set is in the ⋮ menu, and only for a set that is already logged | Bar speed is the best part of the app, and it's hidden |
 | Every open row shows a line with chips | With 8 rows only 4 fit on the screen |
 
@@ -44,9 +45,17 @@ Board: `workout_sets_night.png`.
    - A tap opens the sheet on `workout_bar_night.png`: −15 / +15 s, five times to pick from, then "Only this set" or "All sets of <exercise>" (what the ⋮ menu changes today). A set with its own rest has a small pencil next to the time.
    - It's kept in the draft per row and moves with its row.
    - The small "Rest 4:00" at the top of the exercise goes away.
+6. **Untick a set.** Today the red tick does nothing. A tap on it makes the set an open row again.
+   - It keeps its kg, reps, RPE, set type, failure and style, and what it was in the plan (target, own rest). It becomes the first row that isn't ticked, right under the ticked ones. After ticking the last set by accident, it stays exactly where it was.
+   - No question, because one more tap logs it again with the same numbers. A set with a video asks first; the video stays with the row and is there again after ticking.
+   - The rest that this set started stops, and an older rest doesn't come back. "% of top set" goes back to what it was before the top set was ticked. kJ and the number of sets follow.
+   - TalkBack: "Logged. Tap to undo".
+7. **A skipped rest can come back.** After Skip the bar stays for 10 seconds: "Rest skipped" with "Undo". Undo goes on with the same end time, so the seconds in between count. If the end time has passed, the button isn't there.
+   - Later, or if no rest is running: the line under the last ticked set shows its time in grey. A tap opens the rest sheet with "Start now", which starts the full rest. The same button is in the sheet of any rest line, and "Start rest" is in the ⋮ menu of the exercise.
+   - The skipped rest and its 10 seconds don't have to survive closing the app.
 
-**Tests:** repeat with warm-ups, a superset and a top set; matching of "Previous" with and without marked warm-ups; the rest per row after ticking, swiping and undo; a draft of v0.128.0.
-**Phone check:** repeat the last deadlift day from History · tick 3 sets · change the rest of one set · close the app and come back.
+**Tests:** untick (last set, a set in the middle, a planned one, a top set, one with a video) and tick again; undo of Skip before and after the end time; repeat with warm-ups, a superset and a top set; matching of "Previous" with and without marked warm-ups; the rest per row after ticking, swiping and undo; a draft of v0.128.0.
+**Phone check:** tick a set and untick it · Skip, then Undo · start a rest again later · repeat the last deadlift day from History · tick 3 sets · change the rest of one set · close the app and come back.
 
 ### G2: rest that keeps running, and one bar at the bottom
 

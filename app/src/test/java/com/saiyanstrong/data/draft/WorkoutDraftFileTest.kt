@@ -3,6 +3,8 @@ package com.saiyanstrong.data.draft
 import com.saiyanstrong.domain.model.DraftExercise
 import com.saiyanstrong.domain.model.DraftPlannedRow
 import com.saiyanstrong.domain.model.DraftRest
+import com.saiyanstrong.domain.model.OpenRow
+import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
@@ -40,9 +42,16 @@ class WorkoutDraftFileTest {
                 supersetGroup = 1, openRows = 2, targets = listOf(target, target), plannedRows = listOf(DraftPlannedRow(1, target, 195.0, 240.0)),
                 templateNote = "Belt", typed = mapOf("plan 1" to RowInput(kg = "197,5", rpe = 8f), "row 0" to RowInput(setType = SetType.WARMUP))
             ),
-            DraftExercise(exerciseId = 4)
+            DraftExercise(
+                exerciseId = 4,
+                sets = listOf(SetLog(setNumber = 1, weightKg = 80.0, reps = 5, timestampMs = 2_500, row = OpenRow("row 0", target = target, weightKg = 80.0))),
+                rows = listOf(
+                    OpenRow("row 1", SetType.BACKOFF, target, 70.0, maxKg = 100.0, restSec = 300, style = PickedStyle(null), analysisId = 45),
+                    OpenRow("row 2", weightKg = 80.0, reps = 5)
+                )
+            )
         ),
-        pickedStyles = mapOf(3 to null, 4 to 5L), rest = DraftRest(3, 5_000)
+        pickedStyles = mapOf(3 to null, 4 to 5L), rest = DraftRest(3, 5_000, setMs = 2_000)
     )
 
     @Test
