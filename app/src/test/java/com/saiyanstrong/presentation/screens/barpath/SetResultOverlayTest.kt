@@ -173,6 +173,27 @@ class SetResultOverlayTest {
     }
 
     @Test
+    fun `average power comes with the finished rep, and never on path only`() {
+        val rep = rep(1000, 2000)
+        val done = readoutAt(2500, listOf(rep))
+        assertTrue("Average power" to "0.90 hp" in numberLines(done, ConfidenceLevel.GREEN, 662.0))
+        assertTrue(numberLines(done, ConfidenceLevel.GREEN, null).none { it.first == "Average power" })
+        assertTrue(numberLines(readoutAt(1500, listOf(rep)), ConfidenceLevel.GREEN, 662.0).none { it.first == "Average power" })
+        assertEquals(listOf("Path only" to ""), numberLines(done, ConfidenceLevel.RED, 662.0))
+    }
+
+    @Test
+    fun `numbers box gets smaller only when it covers too much`() {
+        assertEquals(1f, numbersBoxScale(width = 177f, height = 156f, pictureWidth = 374f, maxHeight = 600f), 0f)
+        // Text at 150% on a small phone: 60% of the picture's width, no more.
+        val narrow = numbersBoxScale(width = 245f, height = 216f, pictureWidth = 248f, maxHeight = 400f)
+        assertEquals(0.6f * 248f, 245f * narrow, 0.01f)
+        // A video on its side: the last line stays in the picture.
+        val low = numbersBoxScale(width = 245f, height = 216f, pictureWidth = 338f, maxHeight = 130f)
+        assertEquals(130f, 216f * low, 0.01f)
+    }
+
+    @Test
     fun `marker is drawn on its own series sample`() {
         val series = listOf(SeriesPoint(0, 0.0, 0.0, 0.0), SeriesPoint(33, 0.1, 0.30, 0.0), SeriesPoint(67, 0.2, 0.39, 0.0))
         assertEquals(series[2], markerSample(VelocityAtHeight(0.39, 20.0, 67), series))

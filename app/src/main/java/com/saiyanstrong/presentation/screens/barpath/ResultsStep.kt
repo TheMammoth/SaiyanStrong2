@@ -59,6 +59,7 @@ import com.saiyanstrong.presentation.theme.PowerAmber
 import com.saiyanstrong.presentation.theme.SaiyanGray
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.util.barpath.scaleLabel
 
 @Composable
@@ -201,13 +202,13 @@ internal fun ResultsStep(
                 fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
+        HorsepowerBox(analysis.meanPowerWatts, level, hasWeight, isSet, Modifier.padding(top = 4.dp, bottom = 8.dp))
         ConfidenceMetricRow("Peak velocity (approx.)", "${formatSpeed(analysis.peakVelocityMs)} m/s", MetricKind.VELOCITY, level)
         ConfidenceMetricRow(
             "Mean concentric velocity", "${formatSpeed(analysis.meanConcentricVelocityMs)} m/s", MetricKind.VELOCITY, level
         )
         ConfidenceMetricRow("Zone", analysis.velocityZone.label, MetricKind.VELOCITY, level)
-        ConfidenceMetricRow("Peak power", "%.0f W".format(analysis.peakPowerWatts), MetricKind.POWER, level, hasWeight)
-        ConfidenceMetricRow("Mean power", "%.0f W".format(analysis.meanPowerWatts), MetricKind.POWER, level, hasWeight)
+        ConfidenceMetricRow("Peak power (approx.)", PowerFormatter.formatBoth(analysis.peakPowerWatts), MetricKind.POWER, level, hasWeight)
         ConfidenceMetricRow("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm), MetricKind.HEIGHT, level)
         ConfidenceMetricRow("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm), MetricKind.HEIGHT, level)
         (selected?.analysis ?: analysis).metrics?.let { metrics ->

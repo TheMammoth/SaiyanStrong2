@@ -19,6 +19,7 @@ import com.saiyanstrong.R
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.util.PowerFormatter
 import kotlin.math.ceil
 
 /** Everything drawn over an analysed video, apart from the time. */
@@ -38,6 +39,8 @@ internal data class OverlayScene(
     val isPr: Boolean,
     val liftArgb: Int,
     val loweringArgb: Int,
+    /** Average power (W) of each rep, by its lift-off (ms). Empty without a weight. */
+    val meanPowerWatts: Map<Long, Double> = emptyMap(),
 )
 
 internal class OverlayFonts(val text: Typeface?, val display: Typeface?)
@@ -51,6 +54,9 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
 
     private val samples = scene.samples.sortedBy { it.timestampMs }
     private val segmentInfo = segmentInfo(samples, scene.reps)
+    /** Every line the numbers box can get. Its size follows from these, so the text doesn't change size while the video plays. */
+    private val allLines = (scene.reps.firstOrNull { it.eccentricEndMs != null } ?: scene.reps.firstOrNull())
+        .let { numbersAt(LiveReadout(0.0, 0.0, finished = it, lowered = it)) }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.text; fontFeatureSettings = "tnum" }
@@ -120,7 +126,8 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         val rowHeight = maxOf(drawLabelRow(canvas, place, unit, draw = false), place.labelMinHeight)
         if (rowHeight > 0f) drawLabelRow(canvas, place, unit, draw = true, rowHeight = rowHeight)
         if (scene.showNumbers) {
-            drawNumbers(canvas, place, place.top + if (rowHeight > 0f) rowHeight + inset else 0f, timeMs, unit)
+            val top = place.top + if (rowHeight > 0f) rowHeight + inset else 0f
+            drawNumbers(canvas, place, top, picture.top + picture.height - inset - top, timeMs, unit)
         }
     }
 
@@ -169,8 +176,17 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             .also { labelLayout = it; labelKey = key }
     }
 
-    private fun drawNumbers(canvas: Canvas, place: OverlayPlace, top: Float, timeMs: Long, unit: Float) {
-        val lines = numberLines(readoutAt(timeMs, scene.reps), scene.level)
+    private fun numbersAt(readout: LiveReadout) =
+        numberLines(readout, scene.level, readout.finished?.let { scene.meanPowerWatts[it.liftOffMs] })
+
+    /** [wantedUnit] gets smaller when the whole box would cover too much of the picture. */
+    private fun drawNumbers(canvas: Canvas, place: OverlayPlace, top: Float, maxHeight: Float, timeMs: Long, wantedUnit: Float) {
+        val lines = numbersAt(readoutAt(timeMs, scene.reps))
+        text.textSize = TEXT_SIZE * wantedUnit
+        val fullWidth = allLines.maxOf { text.measureText(it.first) } + allLines.maxOf { text.measureText(it.second) } + 30f * wantedUnit
+        val fullHeight = ((allLines.size + if (scene.level == ConfidenceLevel.AMBER) 1 else 0) * 18f + 12f) * wantedUnit
+        val unit = wantedUnit * numbersBoxScale(fullWidth, fullHeight, place.width, maxHeight)
+        text.textSize = TEXT_SIZE * unit
         val padX = 10f * unit
         val padY = 6f * unit
         val lineHeight = 18f * unit
@@ -211,8 +227,17 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     }
 }
 
-/** The lines of the numbers box: name and value. */
-internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel): List<Pair<String, String>> {
+/** The numbers box takes at most this share of the picture's width, whatever the text size of the phone. */
+private const val NUMBERS_MAX_WIDTH = 0.6f
+
+/** How much smaller the numbers box has to be to leave the lift free and to fit above the bottom of the picture; 1 = as it is. */
+internal fun numbersBoxScale(width: Float, height: Float, pictureWidth: Float, maxHeight: Float): Float {
+    if (width <= 0f || height <= 0f || pictureWidth <= 0f || maxHeight <= 0f) return 1f
+    return minOf(1f, NUMBERS_MAX_WIDTH * pictureWidth / width, maxHeight / height)
+}
+
+/** The lines of the numbers box: name and value. [meanPowerWatts] = of the finished rep; null = no weight, so no power. */
+internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel, meanPowerWatts: Double? = null): List<Pair<String, String>> {
     if (level == ConfidenceLevel.RED) return listOf("Path only" to "")
     val lines = mutableListOf(
         "Speed" to (readout.speedMs?.let { "${formatSpeed(it)} m/s" } ?: "—"),
@@ -221,6 +246,7 @@ internal fun numberLines(readout: LiveReadout, level: ConfidenceLevel): List<Pai
     readout.finished?.let { rep ->
         lines += "Average" to "${formatSpeed(rep.meanConcentricVelocityMs)} m/s"
         lines += "Peak (approx.)" to "${formatSpeed(rep.peakVelocity.velocityMs)} m/s"
+        meanPowerWatts?.let { lines += "Average power" to PowerFormatter.format(it) }
         lines += "ROM" to "%.0f cm".format(rep.romCm)
     }
     readout.lowered?.let(::loweringTime)?.let { lines += "Lowering" to it }
@@ -235,13 +261,18 @@ internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<R
     val numbersOnLeft = remember(uiState.trackedSamples, reps, uiState.videoWidthPx) {
         readoutOnLeft(uiState.trackedSamples, reps, uiState.videoWidthPx)
     }
+    val meanPowerWatts = remember(uiState.repResults, uiState.hasWeight) {
+        if (!uiState.hasWeight) emptyMap()
+        else uiState.repResults.mapNotNull { rep -> rep.analysis.metrics?.let { it.liftOffMs to rep.analysis.meanPowerWatts } }.toMap()
+    }
     val scene = OverlayScene(
         samples = uiState.trackedSamples, reps = reps,
         videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
         level = uiState.confidence?.level ?: ConfidenceLevel.GREEN, colorBySpeed = uiState.pathColorBySpeed,
         showNumbers = showNumbers, numbersOnLeft = numbersOnLeft,
         label = uiState.resultLabel.takeIf { showLabel }, isPr = uiState.isPr && showLabel,
-        liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb()
+        liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb(),
+        meanPowerWatts = meanPowerWatts
     )
     return remember(scene, fonts) { OverlayPainter(scene, fonts) }
 }
