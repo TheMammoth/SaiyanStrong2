@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,11 +31,17 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import java.io.File
 
-/** One chip per set type; the selected one is lit. */
-
+/** One chip per set type; the selected one is lit. With big text they go on to a new line. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
+    if (isBigText()) {
+        FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SetType.entries.forEach { type -> SaiyanChip(type.label, type == selected, { onSelect(type) }) }
+        }
+        return
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SetType.entries.forEach { type ->
             val on = type == selected

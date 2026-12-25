@@ -1,5 +1,17 @@
 package com.saiyanstrong.presentation.screens.template
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextAlign
+import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.theme.LocalManga
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import com.saiyanstrong.presentation.components.MangaSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,12 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,22 +38,18 @@ import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.presentation.components.ArmorTextField
-import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.SetTypeChips
 import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.presentation.screens.workout.fmtKg
 import com.saiyanstrong.presentation.screens.workout.formatRestLabel
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 
 private val RPE_CHOICES = (12..20).map { it / 2f }
 private const val DEFAULT_REST_SEC = 120
 
 /** What the user typed for one set; [toTarget] is null while something is missing or out of range. */
+@Serializable
 internal data class SetTargetInput(
     val setType: SetType,
     val repsMin: String,
@@ -79,18 +85,21 @@ internal fun SetTargetSheet(
     exerciseName: String,
     /** Another set of this exercise is marked as top set. */
     hasOtherTopSet: Boolean,
+    /** What a % or an RPE means in kg: "About 172.5 kg from your max of 200 kg". */
+    meaningOf: (TemplateSet) -> String?,
     onSave: (TemplateSet) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var input by remember { mutableStateOf(SetTargetInput.of(initial)) }
+    var input by rememberSaveable(stateSaver = SetTargetInputSaver) { mutableStateOf(SetTargetInput.of(initial)) }
+    val isBig = isBigText()
     val target = input.toTarget()
     MangaSheet("set target", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(exerciseName, style = SaiyanType.Heading, color = TextHigh)
+            Text(exerciseName, style = SaiyanType.Title, color = LocalManga.current.ink)
             SetTypeChips(input.setType, { input = input.copy(setType = it) })
 
             Label("Reps")
@@ -99,8 +108,9 @@ internal fun SetTargetSheet(
                 if (!input.isAmrap) {
                     ArmorTextField(input.repsMax, { input = input.copy(repsMax = it) }, "To (optional)", Modifier.weight(1f), KeyboardType.Number)
                 }
-                SaiyanChip("Or more", input.isAmrap, { input = input.copy(isAmrap = !input.isAmrap) })
+                if (!isBig) OrMoreChip(input.isAmrap) { input = input.copy(isAmrap = it) }
             }
+            if (isBig) OrMoreChip(input.isAmrap) { input = input.copy(isAmrap = it) }
 
             Label("Weight")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,30 +129,35 @@ internal fun SetTargetSheet(
                 }
             }
 
-            Label("Rest after this set")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val rest = input.restSec
-                TextButton(onClick = { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) - 15).coerceAtLeast(10)) }) {
-                    Text("−15 s", style = SaiyanType.Body, color = TextHigh)
-                }
-                Text(rest?.let(::formatRestLabel) ?: "Default", style = SaiyanType.Body, color = TextHigh)
-                TextButton(onClick = { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) + 15).coerceAtMost(600)) }) {
-                    Text("+15 s", style = SaiyanType.Body, color = TextHigh)
-                }
-                if (rest != null) {
-                    TextButton(onClick = { input = input.copy(restSec = null) }) { Text("Use default", style = SaiyanType.Body, color = TextMuted) }
-                }
+            target?.let(meaningOf)?.let {
+                Text(
+                    it, style = SaiyanType.Body, color = LocalManga.current.ink,
+                    modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                )
             }
 
-            SaiyanButton(onClick = { target?.let(onSave) }, enabled = target != null, modifier = Modifier.fillMaxWidth()) {
-                Text("Done", style = SaiyanType.Heading)
+            Label("Rest after this set")
+            val rest = input.restSec
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SmallButton("−15 s", { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) - 15).coerceAtLeast(10)) }, Modifier.weight(1f))
+                Text(
+                    rest?.let(::formatRestLabel) ?: "Default", style = SaiyanType.Heading, color = LocalManga.current.ink,
+                    textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
+                )
+                SmallButton("+15 s", { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) + 15).coerceAtMost(600)) }, Modifier.weight(1f))
             }
-            TextButton(onClick = onDelete, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Delete set", style = SaiyanType.Body, color = Danger)
-            }
+            if (rest != null) SmallButton("Use default", { input = input.copy(restSec = null) }, Modifier.fillMaxWidth())
+
+            MangaButton("Done", { target?.let(onSave) }, Modifier.fillMaxWidth().padding(top = 6.dp), enabled = target != null)
+            DeleteButton("Delete set", onDelete, Modifier.fillMaxWidth())
         }
     }
 }
+
+@Composable
+private fun OrMoreChip(isOn: Boolean, onChange: (Boolean) -> Unit) = SaiyanChip("Or more", isOn, { onChange(!isOn) })
+
+private val SetTargetInputSaver = Saver<SetTargetInput, String>(save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<SetTargetInput>(it) })
 
 /** As the user would type it, with every decimal: 100, 101.25. */
 internal fun Double.typed(): String = if (this == toLong().toDouble()) "${toLong()}" else "$this"
@@ -156,7 +171,7 @@ private fun TargetLoad.label(): String = when (this) {
 }
 
 @Composable
-private fun Label(text: String) = Text(text, style = SaiyanType.Small, color = LocalSaiyanAccent.current)
+private fun Label(text: String) = Text(text, style = SaiyanType.Heading, color = LocalManga.current.ink)
 
 @Composable
-private fun Hint(text: String) = Text(text, style = SaiyanType.Small, color = TextMuted)
+private fun Hint(text: String) = Text(text, style = SaiyanType.Small, color = LocalManga.current.muted)
