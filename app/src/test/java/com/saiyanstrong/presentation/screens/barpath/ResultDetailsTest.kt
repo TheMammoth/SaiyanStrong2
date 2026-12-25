@@ -29,6 +29,13 @@ class ResultDetailsTest {
     }
 
     @Test
+    fun `letters at the end of two lines never cover each other`() {
+        assertEquals(10f to 40f, keptApart(10f, 40f, 16f))
+        assertEquals(12f to 28f, keptApart(18f, 22f, 16f))
+        assertEquals(28f to 12f, keptApart(22f, 18f, 16f))
+    }
+
+    @Test
     fun `replay of a saved clip counts from the start of the original video`() {
         val frames = (0..4).map { TrackedFrame(timestampMs = 10_000L + it * 100, xPx = 0.0, yPx = 0.0, velocityMps = 0.1) }
         // The clip was cut at 8 s: 2.25 s into the file is 10.25 s in the original.

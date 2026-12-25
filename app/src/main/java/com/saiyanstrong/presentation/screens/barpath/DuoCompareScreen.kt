@@ -1,8 +1,13 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
+import com.saiyanstrong.presentation.components.SwitchRow
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -12,29 +17,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,19 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,18 +57,8 @@ import androidx.media3.ui.PlayerView
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
 import java.io.File
 import kotlin.math.abs
-import kotlin.math.max
-
-/** Clip A's colour (green ki) and clip B's (amber). */
-private val ColorA = VideoColors.Gold
-private val ColorB = VideoColors.Orange
 
 /**
  * Two players on one clock: A drives, B follows on the shared lift-off-aligned timeline (re-synced
@@ -188,20 +161,13 @@ fun DuoCompareScreen(onBack: () -> Unit, viewModel: DuoCompareViewModel = hiltVi
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val a = state.a
     val b = state.b
-    Box(Modifier.fillMaxSize().background(MatteBlack)) {
+    Column(Modifier.fillMaxSize().background(LocalManga.current.paper).statusBarsPadding().navigationBarsPadding()) {
+        ScreenHeader(title = "Compare", onBack = onBack)
         when {
-            state.error != null -> DuoMessage(state.error!!, onBack)
-            a == null || b == null -> DuoMessage("Loading…", onBack)
-            else -> DuoContent(a, a.reps[state.repA], state.repA, b, b.reps[state.repB], state.repB, onBack)
+            state.error != null -> WarningBox(state.error!!, "compare error", Modifier.padding(16.dp))
+            a == null || b == null -> Text("Loading…", style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.padding(16.dp))
+            else -> DuoContent(a, a.reps[state.repA], state.repA, b, b.reps[state.repB], state.repB)
         }
-    }
-}
-
-@Composable
-private fun DuoMessage(text: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = TextHigh) }
-        Text(text, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 24.dp))
     }
 }
 
@@ -209,68 +175,51 @@ private fun DuoMessage(text: String, onBack: () -> Unit) {
 private fun DuoContent(
     a: DuoClip, repA: RepMetrics, repIndexA: Int,
     b: DuoClip, repB: RepMetrics, repIndexB: Int,
-    onBack: () -> Unit,
 ) {
     val playback = rememberDuoPlayback(a, repA, b, repB)
-    var showGhost by remember { mutableStateOf(true) }
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val sameClip = a.videoPath == b.videoPath
+    var showGhost by rememberSaveable { mutableStateOf(true) }
+    val sideways = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val labelA = "A · ${a.label} · Rep ${repIndexA + 1}"
-    val labelB = if (sameClip) "B · Rep ${repIndexB + 1}" else "B · ${b.label} · Rep ${repIndexB + 1}"
+    val labelB = if (a.videoPath == b.videoPath) "B · Rep ${repIndexB + 1}" else "B · ${b.label} · Rep ${repIndexB + 1}"
+    val estimated = a.level == ConfidenceLevel.AMBER || b.level == ConfidenceLevel.AMBER
+    val videoA: @Composable (Modifier) -> Unit = { DuoPlayerView(playback, a, repA, DuoColorA, if (showGhost) b to repB else null, isA = true, it) }
+    val videoB: @Composable (Modifier) -> Unit = { DuoPlayerView(playback, b, repB, DuoColorB, ghost = null, isA = false, it) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
-        ScreenHeader(title = "Duo", onBack = onBack)
-        val playerHeight = if (landscape) 240.dp else 260.dp
-        if (landscape) {
-            Row(Modifier.fillMaxWidth().height(playerHeight), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                DuoPlayerView(playback, a, repA, ColorA, ghost = if (showGhost) b to repB else null, isA = true, modifier = Modifier.weight(1f).fillMaxSize())
-                DuoPlayerView(playback, b, repB, ColorB, ghost = null, isA = false, modifier = Modifier.weight(1f).fillMaxSize())
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (sideways) {
+            Row(Modifier.fillMaxWidth().height(240.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                videoA(Modifier.weight(1f).fillMaxHeight())
+                videoB(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
-            DuoPlayerView(playback, a, repA, ColorA, ghost = if (showGhost) b to repB else null, isA = true, modifier = Modifier.fillMaxWidth().height(playerHeight))
-            Spacer(Modifier.height(4.dp))
-            DuoPlayerView(playback, b, repB, ColorB, ghost = null, isA = false, modifier = Modifier.fillMaxWidth().height(playerHeight))
+            videoA(Modifier.fillMaxWidth().height(260.dp))
+            videoB(Modifier.fillMaxWidth().height(260.dp))
         }
-
-        // Shared controls.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = playback::togglePlay) {
-                Icon(if (playback.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playback.playing) "Pause" else "Play", tint = TextHigh)
-            }
-            Slider(
-                value = playback.relMs.toFloat(),
-                onValueChange = { playback.seekTo(it.toLong()) },
-                valueRange = playback.window.first.toFloat()..playback.window.last.toFloat(),
-                colors = SliderDefaults.colors(thumbColor = NeonGreen, activeTrackColor = NeonGreen),
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = playback::cycleSpeed) { Text(speedLabel(playback.speed), color = NeonGreen, fontWeight = FontWeight.Black) }
+        PlaybackRow(
+            playing = playback.playing, onTogglePlay = playback::togglePlay,
+            fraction = { playback.window.let { (playback.relMs - it.first).toFloat() / (it.last - it.first) } },
+            onScrub = { to -> playback.window.let { playback.seekTo(it.first + (to * (it.last - it.first)).toLong()) } },
+            speed = playback.speed, onCycleSpeed = playback::cycleSpeed
+        )
+        TimeFromLiftOff { playback.relMs }
+        SwitchRow("Ghost path", showGhost, { showGhost = it }, hint = "The path of B on the video of A")
+        DuoNames(labelA, labelB)
+        if (a.level == ConfidenceLevel.RED || b.level == ConfidenceLevel.RED) {
+            WarningBox("No speed chart: $REASON_PHONE_MOVED.", "no speed chart")
+        } else {
+            SpeedByHeightChart(repA, repB, estimated)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "%+.2f s from lift-off".format(playback.relMs / 1000.0), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp, modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = { showGhost = !showGhost }) {
-                Text(if (showGhost) "GHOST PATH: ON" else "GHOST PATH: OFF", color = if (showGhost) ColorB else TextHigh, fontSize = 13.sp)
-            }
-        }
-
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Legend(labelA, labelB)
-            Spacer(Modifier.height(8.dp))
-            val anyRed = a.level == ConfidenceLevel.RED || b.level == ConfidenceLevel.RED
-            if (anyRed) {
-                Text("Velocity chart hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp)
-            } else {
-                VelocityHeightChart(repA, repB, Modifier.fillMaxWidth().height(200.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            DeltaTable(duoDeltas(repA, repB, a.level, b.level), estimated = a.level == ConfidenceLevel.AMBER || b.level == ConfidenceLevel.AMBER)
-            Spacer(Modifier.height(24.dp))
-        }
+        DuoTable(duoDeltas(repA, repB, a.level, b.level), estimated)
     }
 }
+
+/** [relMs] is read in here, so only this line is built again while the videos play. */
+@Composable
+private fun TimeFromLiftOff(relMs: () -> Long) =
+    Text("%+.2f s from lift-off".format(relMs() / 1000.0), style = SaiyanType.Body, color = LocalManga.current.ink)
 
 /** One clip with its own rep path (up to the current time) and, on A, clip B's ghost path. */
 @OptIn(UnstableApi::class)
@@ -285,7 +234,6 @@ private fun DuoPlayerView(
     modifier: Modifier,
 ) {
     val playerKey = remember(playback, isA) { playback.playerFor(isA) }
-    val clipMs = clipTimeAt(playback.relMs, rep)
     val ghostPoints = remember(clip, rep, ghost) {
         ghost?.let { (gClip, gRep) ->
             liftOffAnchor(clip.samples, rep)?.let { anchor ->
@@ -293,7 +241,7 @@ private fun DuoPlayerView(
             }
         }.orEmpty()
     }
-    Box(modifier.background(Color.Black)) {
+    Box(modifier.pictureFrame()) {
         AndroidView(
             factory = {
                 PlayerView(it).apply {
@@ -304,8 +252,11 @@ private fun DuoPlayerView(
             },
             modifier = Modifier.fillMaxSize()
         )
-        Canvas(Modifier.fillMaxSize()) {
+        // The position is read in here: a playing video only draws this layer again.
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             if (clip.widthPx <= 0 || clip.heightPx <= 0) return@Canvas
+            val relMs = playback.relMs
+            val clipMs = clipTimeAt(relMs, rep)
             val rect = computeFittedVideoRect(size.width, size.height, clip.widthPx, clip.heightPx)
             val sx = rect.width / clip.widthPx
             val sy = rect.height / clip.heightPx
@@ -315,13 +266,13 @@ private fun DuoPlayerView(
                 if (ghostPoints.isNotEmpty()) {
                     val inverse = sampleAt(clip.samples, clipMs)?.homography?.let { invertHomography(it) }
                     var prev: Offset? = null
-                    ghostPoints.filter { it.relMs <= playback.relMs }.forEach { g ->
+                    ghostPoints.filter { it.relMs <= relMs }.forEach { g ->
                         val p = if (g.valid) {
                             val (x, y) = inverse?.let { applyHomography(it, g.x, g.y) } ?: (g.x to g.y)
                             screen(x, y)
                         } else null
                         val from = prev
-                        if (from != null && p != null) drawLine(ColorB.copy(alpha = 0.75f), from, p, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                        if (from != null && p != null) drawLine(DuoColorB.copy(alpha = 0.75f), from, p, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
                         prev = p
                     }
                 }
@@ -342,86 +293,8 @@ private fun DuoPlayerView(
             }
         }
         Text(
-            if (isA) "A" else "B", color = color, fontWeight = FontWeight.Black, fontSize = 14.sp,
-            modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(MatteBlack.copy(alpha = 0.6f)).padding(horizontal = 6.dp)
+            if (isA) "A" else "B", color = color, style = SaiyanType.Heading,
+            modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(VideoColors.Dark.copy(alpha = 0.7f)).padding(horizontal = 8.dp)
         )
-    }
-}
-
-@Composable
-private fun Legend(labelA: String, labelB: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(labelA to ColorA, labelB to ColorB).forEach { (text, color) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(color, CircleShape))
-                Spacer(Modifier.width(6.dp))
-                Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-            }
-        }
-    }
-}
-
-/** Velocity against bar height (lift only), both reps, with a direct label at each line's end. */
-@Composable
-private fun VelocityHeightChart(repA: RepMetrics, repB: RepMetrics, modifier: Modifier) {
-    val seriesA = remember(repA) { velocityHeightSeries(repA) }
-    val seriesB = remember(repB) { velocityHeightSeries(repB) }
-    val measurer = rememberTextMeasurer()
-    val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier) {
-        Text("Velocity vs bar height", color = axisColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Canvas(Modifier.fillMaxSize().padding(top = 4.dp).background(SaiyanGray)) {
-            val all = seriesA + seriesB
-            if (all.size < 2) return@Canvas
-            val maxH = max(all.maxOf { it.first }, 1.0)
-            val maxV = max(all.maxOf { it.second }, 0.1)
-            val left = 36.dp.toPx(); val bottom = size.height - 18.dp.toPx(); val right = size.width - 18.dp.toPx(); val top = 8.dp.toPx()
-            fun pt(h: Double, v: Double) = Offset(
-                left + (h / maxH).toFloat() * (right - left),
-                bottom - (v.coerceAtLeast(0.0) / maxV).toFloat() * (bottom - top)
-            )
-            drawLine(axisColor, Offset(left, bottom), Offset(right, bottom))
-            drawLine(axisColor, Offset(left, bottom), Offset(left, top))
-            val small = TextStyle(color = axisColor, fontSize = 13.sp)
-            drawText(measurer, "%.2f m/s".format(maxV), Offset(2f, top), small)
-            drawText(measurer, "0", Offset(left - 12.dp.toPx(), bottom - 6.dp.toPx()), small)
-            drawText(measurer, "%.0f cm".format(maxH), Offset(right - 28.dp.toPx(), bottom + 2.dp.toPx()), small)
-            listOf(seriesA to ColorA to "A", seriesB to ColorB to "B").forEach { (pair, name) ->
-                val (series, color) = pair
-                if (series.size < 2) return@forEach
-                val path = Path()
-                series.forEachIndexed { i, (h, v) ->
-                    val p = pt(h, v)
-                    if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
-                }
-                drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
-                val end = pt(series.last().first, series.last().second)
-                drawText(measurer, name, Offset(end.x + 3.dp.toPx(), end.y - 7.dp.toPx()), TextStyle(color = color, fontSize = 13.sp, fontWeight = FontWeight.Black))
-            }
-        }
-    }
-}
-
-/** B − A per metric; the difference is bold text, never coloured as good/bad. */
-@Composable
-private fun DeltaTable(rows: List<DuoDeltaRow>, estimated: Boolean) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row {
-            Text("", modifier = Modifier.weight(1.3f))
-            Text("A", color = ColorA, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("B", color = ColorB, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("B − A", color = muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        }
-        rows.forEach { r ->
-            Row {
-                Text(r.label, color = muted, fontSize = 13.sp, modifier = Modifier.weight(1.3f))
-                Text(r.a, color = onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(r.b, color = onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(r.delta, color = onSurface, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            }
-        }
-        if (estimated) Text("est. — the phone moved a little in at least one clip.", color = PowerAmber, fontSize = 13.sp)
     }
 }

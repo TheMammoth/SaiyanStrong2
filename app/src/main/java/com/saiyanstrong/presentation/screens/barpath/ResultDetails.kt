@@ -258,7 +258,8 @@ private fun TrackedPath(frame: Bitmap, samples: List<BarPathSample>) = Column(ve
     }
 }
 
-private fun previewRep(index: Int, startMs: Long, meanMs: Double): RepResult {
+/** A rep for the previews. */
+internal fun previewRep(index: Int, startMs: Long, meanMs: Double): RepResult {
     val series = (0..40).map { i ->
         val t = i / 40.0
         SeriesPoint(startMs + i * 40L, 0.58 * t * t * (3 - 2 * t), 0.3 * sin(PI * t) + 0.25 * sin(3 * PI * t).coerceAtLeast(-0.4), 0.0)
