@@ -107,6 +107,7 @@ user table.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
+- **Exercise of a saved video:** only through `ChangeSetExerciseUseCase` (set, video, `bar_path_metrics` and the saved checks together, in one transaction).
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
   compensation) → `PlateChecker` (biggest plate = scale and centre, three pictures the user checks) →
   `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
@@ -147,15 +148,15 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.140.0)
+## What's next (as of 2026-12-25, v0.141.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.140.0 (two kinds of PR, History, exercises, recap card), v0.139.0 (finished workout, PR page, share cards) and v0.138.1 (live numbers box on the video), checklists in `docs/phone_test.md`. What he finds is fixed first, in its own commit.
+1. Orest's phone test of v0.141.0 (change the exercise of a video; his squat of 140 kg × 4 that was a bench press comes first), v0.140.0 (two kinds of PR, History, exercises, recap card), v0.139.0 (finished workout, PR page, share cards) and v0.138.1 (live numbers box on the video), checklists in `docs/phone_test.md`. What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Change the exercise of an analysed video: plan in `docs/plan_now.md`, waits for his OK. Then `docs/manga_ui_spec.md`, prompt 8 (prompt 7 is built: v0.139.0 and v0.140.0).
+3. `docs/manga_ui_spec.md`, prompt 8 (prompt 7 is built: v0.139.0 and v0.140.0).
 
 Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
@@ -173,6 +174,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Change exercise (v0.141.0): a saved squat video becomes a bench press, with set, video, records and PRs right for both; more sets in the workout: the question, "Only this set" and "All"; before saving on the plate screen and the result; Power Level the same; back again.
 - History and exercises (v0.140.0): long History scrolls smoothly; a tap on a month jumps there; drawings red only with a PR; whole exercise page scrolls; 1RM is a real single; "1RM PR" and "Rep PR" right on real sets; typed kg saved with Done, Back and Share card; recap card complete.
 - Finished workout (v0.139.0): PR page once and only right after finishing; red panels and the PR count in History follow a changed or deleted set; lifter and machine clear on red; both cards complete, also with a long name; text at 150%.
 - Live numbers box (v0.138.1): every row runs and ends on the number in Details, no jump; squat and bench start with the lowering; same size all the time; scrubbing, slow motion, a saved and posted video; plays smoothly.
