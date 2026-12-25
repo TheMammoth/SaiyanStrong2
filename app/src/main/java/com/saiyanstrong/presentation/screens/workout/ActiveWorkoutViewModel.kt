@@ -9,6 +9,7 @@ import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
+import com.saiyanstrong.domain.model.RunningRest
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
@@ -32,7 +33,7 @@ import com.saiyanstrong.domain.usecase.LogSetUseCase
 import com.saiyanstrong.domain.usecase.ProgressLoadsUseCase
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.presentation.screens.barpath.BarPathResultStore
-import com.saiyanstrong.util.RestTimerSoundPlayer
+import com.saiyanstrong.util.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
@@ -69,7 +70,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val getExerciseMaxUseCase: GetExerciseMaxUseCase,
     private val sessionRepository: SessionRepository,
     private val workoutDraftRepository: WorkoutDraftRepository,
-    restTimerSoundPlayer: RestTimerSoundPlayer,
+    private val rest: RestTimerController,
     private val barPathRepository: BarPathRepository,
     private val barPathResultStore: BarPathResultStore,
     private val savedStateHandle: SavedStateHandle,
@@ -94,11 +95,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val loaded = CompletableDeferred<Unit>()
     private var isFinishing = false
 
-    private val restTimerSoundsEnabled = MutableStateFlow(true)
-    private val rest = WorkoutRest(
-        viewModelScope, _uiState, playTick = { restTimerSoundPlayer.playTick(restTimerSoundsEnabled.value) },
-        playGong = { restTimerSoundPlayer.playGong(restTimerSoundsEnabled.value) }
-    )
+    private val videoLinks = WorkoutVideoLinks(viewModelScope, _uiState, loaded, barPathResultStore) { state, id, reps -> styleFor(state, id, reps) }
+
     val restSeconds: StateFlow<Int?> = rest.seconds
     /** The last time a set was unticked. */
     private var untickedMs = 0L
@@ -130,7 +128,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             _uiState.update { it.copy(availableExercises = exercises, exerciseUsage = usage) }
         }.launchIn(viewModelScope)
         userRepository.getDefaultRestSeconds().onEach { _defaultRestSeconds.value = it }.launchIn(viewModelScope)
-        userRepository.getRestTimerSoundsEnabled().onEach { restTimerSoundsEnabled.value = it }.launchIn(viewModelScope)
+        rest.state.onEach { now -> _uiState.update { it.copy(rest = now.rest, isRestOver = now.isOver, skippedRest = now.skipped) } }
+            .launchIn(viewModelScope)
         exerciseRepository.getExerciseNotes()
             .onEach { notes -> _uiState.update { it.copy(exerciseNotes = notes) } }
             .launchIn(viewModelScope)
@@ -147,6 +146,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             _uiState.update { it.withFirstOpen().copy(isLoaded = true) }
             loaded.complete(Unit)
             // A workout nobody touched isn't worth a file: it can be started again the same way.
+            combine(_uiState, rowInputs.all) { state, typed -> state.barContent(typed)?.nextLine() }
+                .distinctUntilChanged().onEach(rest::showNext).launchIn(viewModelScope)
             keepSaved(untouched = if (saved == null) _uiState.value.toDraft(_start.value, rowInputs.all.value) else null)
         }
         viewModelScope.launch {
@@ -167,7 +168,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _start.value = draft.start
         rowInputs.setAll(draft.typedRows())
         _uiState.update { it.withDraft(draft, exercises, previousSets) }
-        draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { rest.start(RunningRest(it.exerciseId, it.endsMs, it.setMs)) }
+        rest.resume(draft.rest)
     }
 
     /** The exercises of the workout to repeat, the template or the program's day. */
@@ -353,7 +354,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     private fun startRest(exerciseId: Int, seconds: Int, setMs: Long?) =
-        rest.start(RunningRest(exerciseId, System.currentTimeMillis() + seconds * 1_000L, setMs))
+        rest.start(RunningRest(exerciseId, System.currentTimeMillis() + seconds * 1_000L, setMs, totalSec = seconds))
 
     override fun onStartRest(exerciseId: Int, seconds: Int) =
         startRest(exerciseId, seconds, _uiState.value.logOf(exerciseId)?.sets?.lastOrNull()?.timestampMs)
@@ -397,38 +398,9 @@ class ActiveWorkoutViewModel @Inject constructor(
         state.withSet(exerciseId, setIndex) { it.copy(styleId = styleId) }.copy(pickedStyles = state.pickedStyles + (exerciseId to styleId))
     }
 
-    /** "exerciseId:setIndex:analysisId:setType" — a video analysis saved for a set of this workout. */
-    fun onBarPathLinked(value: String) {
-        val parts = value.split(':')
-        val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
-        val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
-        val analysisId = parts.getOrNull(2)?.toLongOrNull() ?: return
-        val type = SetType.fromName(parts.getOrNull(3))
-        viewModelScope.launch {
-            loaded.await()
-            // A set keeps one analysis: drop the one it had.
-            val old = _uiState.value.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.analysisId
-            _uiState.update { state -> state.withSet(exerciseId, setIndex) { it.copy(analysisId = analysisId, setType = type) } }
-            if (old != null && old != analysisId) barPathResultStore.delete(old)
-        }
-    }
+    fun onBarPathLinked(value: String) = videoLinks.onLinked(value)
 
-    /** "exerciseId:setIndex:reps" — the user accepted the video's rep count. */
-    fun onBarPathRepsUpdate(value: String) {
-        val parts = value.split(':')
-        val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
-        val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
-        val reps = parts.getOrNull(2)?.toIntOrNull()?.takeIf { it > 0 } ?: return
-        viewModelScope.launch {
-            loaded.await()
-            _uiState.update { state ->
-                state.withSet(exerciseId, setIndex) {
-                    val automatic = it.styleId == styleFor(state, exerciseId, it.reps)
-                    it.copy(reps = reps, volumeKg = it.weightKg * reps, styleId = if (automatic) styleFor(state, exerciseId, reps) else it.styleId)
-                }
-            }
-        }
-    }
+    fun onBarPathRepsUpdate(value: String) = videoLinks.onRepsUpdate(value)
 
     /** Swipe-delete. The set's video analysis (if any) is only deleted once the Undo bar is gone. */
     override fun onDeleteSet(exerciseId: Int, setIndex: Int) {
@@ -460,6 +432,16 @@ class ActiveWorkoutViewModel @Inject constructor(
         _uiState.update { it.copy(undo = null) }
         analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
     }
+
+    /** Ask once, at the first rest, whether it may be shown on the lock screen. */
+    val asksForNotification: StateFlow<Boolean> = userRepository.getRestNotificationAsked().map { !it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun onNotificationAsked() {
+        viewModelScope.launch { userRepository.setRestNotificationAsked() }
+    }
+
+    fun onNotificationsAllowed() = rest.onNotificationsAllowed()
 
     override fun onSkipRest() = rest.skip()
 

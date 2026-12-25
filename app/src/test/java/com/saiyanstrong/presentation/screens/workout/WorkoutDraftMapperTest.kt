@@ -8,6 +8,7 @@ import com.saiyanstrong.domain.model.ExerciseCategory
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
+import com.saiyanstrong.domain.model.RunningRest
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateSet
@@ -58,8 +59,8 @@ class WorkoutDraftMapperTest {
 
     @Test
     fun `the rest is saved with its end`() {
-        val draft = running().copy(rest = RunningRest(1, 9_000, setMs = 2_000)).toDraft(start, emptyMap())
-        assertEquals(DraftRest(1, 9_000, 2_000), draft.rest)
+        val draft = running().copy(rest = RunningRest(1, 9_000, setMs = 2_000, totalSec = 240), currentExerciseId = 1).toDraft(start, emptyMap())
+        assertEquals(DraftRest(1, 9_000, 2_000, totalSec = 240, next = "Next: Exercise 2, warm-up 1 of 1, 60 kg × 5"), draft.rest)
         assertNull(running().toDraft(start, emptyMap()).rest)
     }
 

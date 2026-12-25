@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.saiyanstrong.domain.model.RecapKind
 import com.saiyanstrong.util.RecapNotifier
+import com.saiyanstrong.util.rest.RestNotifications
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         PendingRecapNavigation.takeFrom(intent)
+        PendingWorkoutNavigation.takeFrom(intent)
         setContent {
             val stage by themeViewModel.stage.collectAsStateWithLifecycle()
             val appearance by themeViewModel.appearance.collectAsStateWithLifecycle()
@@ -70,6 +72,18 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         PendingRecapNavigation.takeFrom(intent)
+        PendingWorkoutNavigation.takeFrom(intent)
+    }
+}
+
+/** The notification of the rest timer was tapped: the nav graph opens the running workout. */
+object PendingWorkoutNavigation {
+    var isPending by mutableStateOf(false)
+
+    fun takeFrom(intent: Intent?) {
+        if (intent?.getBooleanExtra(RestNotifications.EXTRA_OPEN_WORKOUT, false) != true) return
+        isPending = true
+        intent.removeExtra(RestNotifications.EXTRA_OPEN_WORKOUT)
     }
 }
 

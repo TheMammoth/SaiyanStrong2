@@ -106,6 +106,14 @@ fun ActiveWorkoutScreen(
     val restSeconds = workoutViewModel.restSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.completedSessionId) { uiState.completedSessionId?.let(onWorkoutFinished) }
+    val asksForNotification by workoutViewModel.asksForNotification.collectAsStateWithLifecycle()
+    // Stays until it's answered, also when the rest ends before that.
+    var showNotificationQuestion by remember { mutableStateOf(false) }
+    val isFirstRest = asksForNotification && uiState.rest != null
+    LaunchedEffect(isFirstRest) { if (isFirstRest) showNotificationQuestion = true }
+    if (showNotificationQuestion) RestNotificationQuestion(
+        onAsked = { showNotificationQuestion = false; workoutViewModel.onNotificationAsked() }, onAllowed = workoutViewModel::onNotificationsAllowed
+    )
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
         startedMs = start.startedMs, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },

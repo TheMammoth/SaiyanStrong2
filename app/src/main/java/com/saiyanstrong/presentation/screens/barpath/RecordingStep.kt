@@ -67,6 +67,7 @@ import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.BarPathVideoRecorder
 import com.saiyanstrong.util.barpath.CameraProblem
 import com.saiyanstrong.util.barpath.StabilityMonitor
+import com.saiyanstrong.util.rest.RestAlert
 
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
 internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view, nothing in front of it · no bright window behind"
@@ -94,6 +95,10 @@ internal fun RecordingStep(
     LaunchedEffect(Unit) { if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA) }
 
     var isRecording by remember { mutableStateOf(false) }
+    DisposableEffect(isRecording) {
+        RestAlert.isCameraRecording = isRecording
+        onDispose { RestAlert.isCameraRecording = false }
+    }
     /** Null until the first frame is on the screen. RECORD waits for it: a camera without a picture records nothing. */
     var cameraInUse by remember { mutableStateOf<CameraInUse?>(null) }
     /** Why there is no picture; null = nothing wrong (yet). */

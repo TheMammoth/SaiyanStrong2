@@ -118,5 +118,9 @@ data class RowInput(
 data class DraftRest(
     val exerciseId: Int, val endsMs: Long,
     /** The set it comes after ([SetLog.timestampMs]). */
-    val setMs: Long? = null
+    val setMs: Long? = null,
+    /** All of the rest; null = a file of v0.130.0 or older. */
+    val totalSec: Int? = null,
+    /** What the notification says comes next. */
+    val next: String? = null
 )

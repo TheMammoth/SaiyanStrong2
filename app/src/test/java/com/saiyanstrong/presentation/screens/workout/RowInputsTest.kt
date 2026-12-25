@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.util.rest.secondsLeft
 import com.saiyanstrong.domain.model.RowInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

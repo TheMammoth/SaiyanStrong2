@@ -21,6 +21,8 @@ import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
 import com.saiyanstrong.presentation.screens.barpath.DuoCompareScreen
 import com.saiyanstrong.presentation.screens.recaps.RecapScreen
 import com.saiyanstrong.PendingRecapNavigation
+import com.saiyanstrong.PendingWorkoutNavigation
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import com.saiyanstrong.presentation.screens.recaps.RecapsScreen
 import com.saiyanstrong.presentation.screens.biomechanics.ArchetypeSelectionScreen
@@ -67,6 +69,15 @@ fun NavGraph() {
     val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
 
     val workout = rememberWorkoutStarter(navController)
+    val openWorkout = PendingWorkoutNavigation.isPending
+    LaunchedEffect(openWorkout) {
+        if (!openWorkout) return@LaunchedEffect
+        // The app starts on this screen and goes on by itself.
+        val route = navController.currentBackStackEntryFlow.first { it.destination.route != Screen.Onboarding.route }.destination.route.orEmpty()
+        PendingWorkoutNavigation.isPending = false
+        // While filming or looking at a video the app only comes to the front.
+        if (!route.startsWith("bar_path_capture") && route != Screen.DuoCompare.route) workout.openRunning()
+    }
     val runningCard: (@Composable () -> Unit)? = workout.running?.let { draft ->
         { RunningWorkoutCard(draft, workout.onContinue, workout.onThrowAway) }
     }

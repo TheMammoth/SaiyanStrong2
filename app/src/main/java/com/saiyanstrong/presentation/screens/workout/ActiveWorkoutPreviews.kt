@@ -9,6 +9,7 @@ import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.MuscleGroup
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.RepeatOf
+import com.saiyanstrong.domain.model.RunningRest
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad

@@ -155,10 +155,12 @@ internal fun PendingSetRow(
     val reps = fields.reps.text.toIntOrNull() ?: startReps
     val styleId = if (pickedStyle != null) pickedStyle.id else LiftStyle.forReps(styles, reps)?.id
 
+    /** An untouched cell means exactly the start weight, which can have more digits than the text shows. */
+    fun input() = RowInput(
+        kg = fields.kg.text.takeIf { it != autoKg }, reps = fields.reps.text.takeIf { it != autoReps }, rpe = rpe, isFailure = isFailure
+    )
     fun save() {
-        inputs[id] = RowInput(
-            kg = fields.kg.text.takeIf { it != autoKg }, reps = fields.reps.text.takeIf { it != autoReps }, rpe = rpe, isFailure = isFailure
-        )
+        inputs[id] = input()
     }
 
     LaunchedEffect(startKg, startReps) {
@@ -170,11 +172,10 @@ internal fun PendingSetRow(
     }
 
     fun logSet() {
-        // An untouched cell means exactly the start weight, which can have more digits than the text shows. No weight typed and none
-        // to start from: ask for it instead of logging a guess.
-        val typedKg = fields.kg.text.takeIf { it != autoKg }?.toNumberOrNull()
-        val kg = typedKg ?: startKg ?: return fields.kgFocus.requestFocus()
-        onLogSet(kg.coerceAtLeast(0.0), (fields.reps.text.toIntOrNull() ?: startReps).coerceAtLeast(1), rpe, isFailure)
+        val values = rowValues(RowStart(startKg, startReps), input())
+        // No weight typed and none to start from: ask for it instead of logging a guess.
+        val kg = values.kg ?: return fields.kgFocus.requestFocus()
+        onLogSet(kg, values.reps, rpe, isFailure)
         focusManager.clearFocus()
     }
 

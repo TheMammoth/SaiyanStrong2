@@ -192,6 +192,13 @@ class SettingsViewModel @Inject constructor(
     val restTimerSoundsEnabled: StateFlow<Boolean> = userRepository.getRestTimerSoundsEnabled()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val restVibrationEnabled: StateFlow<Boolean> = userRepository.getRestVibrationEnabled()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun onToggleRestVibration(enabled: Boolean) {
+        viewModelScope.launch { userRepository.setRestVibrationEnabled(enabled) }
+    }
+
     /** Minimum velocity thresholds per lift (speed-based e1RM). */
     val mvtSettings: StateFlow<Map<MvtLift, MvtSetting>> = userRepository.getMvtSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

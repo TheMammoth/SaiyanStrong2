@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The rest timer with the phone locked (RestService). The type "health" is allowed because of HIGH_SAMPLING_RATE_SENSORS. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
@@ -41,6 +45,11 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <service
+            android:name=".util.rest.RestService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
 
         <activity
             android:name=".MainActivity"

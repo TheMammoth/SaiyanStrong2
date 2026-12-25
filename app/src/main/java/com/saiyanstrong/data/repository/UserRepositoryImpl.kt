@@ -188,6 +188,14 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setRestTimerSoundsEnabled(enabled)
     }
 
+    override fun getRestVibrationEnabled(): Flow<Boolean> = userPreferencesDataStore.restVibrationEnabled
+
+    override suspend fun setRestVibrationEnabled(enabled: Boolean) = userPreferencesDataStore.setRestVibrationEnabled(enabled)
+
+    override fun getRestNotificationAsked(): Flow<Boolean> = userPreferencesDataStore.restNotificationAsked
+
+    override suspend fun setRestNotificationAsked() = userPreferencesDataStore.setRestNotificationAsked()
+
     override fun getMeasureBodyCardDone(): Flow<Boolean> = userPreferencesDataStore.measureBodyCardDone
 
     override suspend fun setMeasureBodyCardDone() = userPreferencesDataStore.setMeasureBodyCardDone()

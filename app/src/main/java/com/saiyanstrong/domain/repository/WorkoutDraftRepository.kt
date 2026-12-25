@@ -1,5 +1,6 @@
 package com.saiyanstrong.domain.repository
 
+import com.saiyanstrong.domain.model.DraftRest
 import com.saiyanstrong.domain.model.WorkoutDraft
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,6 +17,9 @@ interface WorkoutDraftRepository {
 
     /** Does nothing for a workout that was deleted, for a [writer] that was replaced, or while another workout is unfinished. */
     suspend fun save(writer: Any, draft: WorkoutDraft)
+
+    /** The rest that is running, also changed while the workout isn't on the screen. Does nothing without a saved workout. */
+    suspend fun saveRest(rest: DraftRest?)
 
     /** Only when the finished workout is in the database, or after the user confirmed "Throw away". */
     suspend fun delete(startedMs: Long)

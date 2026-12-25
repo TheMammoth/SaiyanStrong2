@@ -27,6 +27,8 @@ private val LAST_BACKUP_AT_MS               = longPreferencesKey("last_backup_at
 private val LAST_BACKUP_VERSION_CODE        = intPreferencesKey("last_backup_version_code")
 private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_complete")
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
+private val REST_VIBRATION_ENABLED          = booleanPreferencesKey("rest_vibration_enabled")
+private val REST_NOTIFICATION_ASKED         = booleanPreferencesKey("rest_notification_asked")
 private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
 private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_program_run_id")
 private val LAST_SHOWN_STAGE                 = stringPreferencesKey("last_shown_stage")
@@ -231,6 +233,21 @@ class UserPreferencesDataStore @Inject constructor(
         context.userPreferencesDataStore.edit { preferences ->
             preferences[REST_TIMER_SOUNDS_ENABLED] = enabled
         }
+    }
+
+    val restVibrationEnabled: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[REST_VIBRATION_ENABLED] ?: true }
+
+    suspend fun setRestVibrationEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[REST_VIBRATION_ENABLED] = enabled }
+    }
+
+    /** The app asked once whether it may show the rest on the lock screen. */
+    val restNotificationAsked: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[REST_NOTIFICATION_ASKED] ?: false }
+
+    suspend fun setRestNotificationAsked() {
+        context.userPreferencesDataStore.edit { preferences -> preferences[REST_NOTIFICATION_ASKED] = true }
     }
 
     /** The "measure your body" card on the session summary was used or closed. */

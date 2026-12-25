@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import android.content.Context
 import com.saiyanstrong.data.draft.WorkoutDraftFile
+import com.saiyanstrong.domain.model.DraftRest
 import com.saiyanstrong.domain.model.WorkoutDraft
 import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,10 +42,18 @@ class WorkoutDraftRepositoryImpl internal constructor(
     override suspend fun save(writer: Any, draft: WorkoutDraft) = locked {
         val isOther = _running.value.let { it != null && it.startedMs != draft.startedMs } // never over an unfinished one
         if (writer !== this.writer || draft.startedMs in ended || isOther) return@locked
-        val saved = draft.copy(savedMs = now())
-        _running.value = saved
+        write(draft.copy(savedMs = now()))
+    }
+
+    override suspend fun saveRest(rest: DraftRest?) = locked {
+        val draft = _running.value
+        if (draft != null && draft.rest != rest) write(draft.copy(rest = rest))
+    }
+
+    private fun write(draft: WorkoutDraft) {
+        _running.value = draft
         try {
-            file.write(saved)
+            file.write(draft)
         } catch (e: IOException) {
             // A full disk: the version before is still there, and the next change tries again.
         }

@@ -1,4 +1,4 @@
-package com.saiyanstrong.presentation.screens.workout
+package com.saiyanstrong.util.rest
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

@@ -56,6 +56,14 @@ interface UserRepository {
     fun getRestTimerSoundsEnabled(): Flow<Boolean>
     suspend fun setRestTimerSoundsEnabled(enabled: Boolean)
 
+    /** Vibrate when the rest is over. */
+    fun getRestVibrationEnabled(): Flow<Boolean>
+    suspend fun setRestVibrationEnabled(enabled: Boolean)
+
+    /** The app asked once whether it may show the rest on the lock screen. */
+    fun getRestNotificationAsked(): Flow<Boolean>
+    suspend fun setRestNotificationAsked()
+
     /** The one-time "measure your body" card was used or closed. */
     fun getMeasureBodyCardDone(): Flow<Boolean>
     suspend fun setMeasureBodyCardDone()

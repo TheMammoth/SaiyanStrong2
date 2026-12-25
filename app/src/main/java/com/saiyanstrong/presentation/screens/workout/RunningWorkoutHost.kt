@@ -45,7 +45,9 @@ class WorkoutStarter(
     /** A route of [Screen.ActiveWorkout]. */
     val start: (route: String) -> Unit,
     val onContinue: () -> Unit,
-    val onThrowAway: (WorkoutDraft) -> Unit
+    val onThrowAway: (WorkoutDraft) -> Unit,
+    /** From the notification: opens the workout, if there still is one. */
+    val openRunning: () -> Unit
 ) {
     fun startDay(day: ProgramDay) = start(Screen.ActiveWorkout.createRoute(templateId = day.template.id, programDayId = day.id))
 }
@@ -78,7 +80,8 @@ fun rememberWorkoutStarter(navController: NavHostController, viewModel: RunningW
         running = running,
         start = { route -> scope.launch { viewModel.find()?.let { question = route to it } ?: open(route) } },
         onContinue = onContinue,
-        onThrowAway = { draft -> scope.launch { viewModel.throwAway(draft); navController.forgetWorkoutScreens() } }
+        onThrowAway = { draft -> scope.launch { viewModel.throwAway(draft); navController.forgetWorkoutScreens() } },
+        openRunning = { scope.launch { if (viewModel.find() != null) onContinue() } }
     )
 }
 

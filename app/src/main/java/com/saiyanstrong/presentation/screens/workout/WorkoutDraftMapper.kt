@@ -33,7 +33,7 @@ internal fun ActiveWorkoutUiState.toDraft(start: WorkoutStart, typed: Map<RowId,
         )
     },
     pickedStyles = pickedStyles,
-    rest = rest?.let { DraftRest(it.exerciseId, it.endsMs, it.setMs) }
+    rest = rest?.let { DraftRest(it.exerciseId, it.endsMs, it.setMs, it.totalSec, barContent(typed)?.nextLine()) }
 )
 
 /** The saved workout on the screen again. [exercises] has all of its exercises. The rest is started by the caller. */

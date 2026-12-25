@@ -6,7 +6,9 @@ import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.RepeatOf
 import com.saiyanstrong.domain.model.RowInput
+import com.saiyanstrong.domain.model.RunningRest
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.SkippedRest
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.model.WarmupSettings
 import com.saiyanstrong.domain.model.WarmupStart
@@ -35,6 +37,7 @@ data class ActiveWorkoutUiState(
     val warmupStarts: Map<Int, WarmupStart> = emptyMap(),
     /** Exercise id → what the user picked for its warm-up before. */
     val warmupSettings: Map<Int, WarmupSettings> = emptyMap(),
+    // These three only follow the RestTimerController.
     /** Null = no rest is running. */
     val rest: RunningRest? = null,
     /** The rest just ended; true for a few seconds. */
@@ -54,12 +57,6 @@ data class ActiveWorkoutUiState(
     /** Exercise id → the style the user picked by hand; the lift's next sets in this workout get it too. */
     val pickedStyles: Map<Int, Long?> = emptyMap()
 )
-
-/** [endsMs] = the time of day it ends. [setMs] = the set it comes after ([SetLog.timestampMs]). */
-data class RunningRest(val exerciseId: Int, val endsMs: Long, val setMs: Long?)
-
-/** [canUndo] = its end is still ahead. */
-data class SkippedRest(val rest: RunningRest, val canUndo: Boolean)
 
 /** What Undo can put back where it was. */
 sealed interface Undoable {

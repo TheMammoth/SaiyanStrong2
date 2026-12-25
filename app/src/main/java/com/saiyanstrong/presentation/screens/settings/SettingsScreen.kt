@@ -70,6 +70,7 @@ fun SettingsScreen(
     val mvtSettings by viewModel.mvtSettings.collectAsStateWithLifecycle()
     val recapNotifications by viewModel.recapNotifications.collectAsStateWithLifecycle()
     val restTimerSoundsEnabled by viewModel.restTimerSoundsEnabled.collectAsStateWithLifecycle()
+    val restVibrationEnabled by viewModel.restVibrationEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
     val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
     val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
@@ -303,6 +304,25 @@ fun SettingsScreen(
                     }
                     Text(
                         "Tap to switch. Plays a tick at 3s left and a gong when the rest timer hits 0.",
+                        color = TextMuted, fontSize = 13.sp
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .cutBox("Rest vibration", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
+                            .clickable { viewModel.onToggleRestVibration(!restVibrationEnabled) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Vibrate when the rest is over", color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(
+                            if (restVibrationEnabled) "On" else "Off",
+                            color = NeonGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        "Tap to switch. Also with the phone locked or on silent.",
                         color = TextMuted, fontSize = 13.sp
                     )
                     RecapNotificationsRow(
