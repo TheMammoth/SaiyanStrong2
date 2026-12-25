@@ -55,14 +55,14 @@ class BarPathVideoRecorder {
 
     /**
      * Starts the camera ([CameraStarter]). Async: [onReady] fires with the first frame, so the UI can keep RECORD disabled
-     * until then (a camera without a picture records nothing). [onFailed] = no picture; its text says what went wrong.
+     * until then (a camera without a picture records nothing). [onFailed] = no picture, and why.
      */
     fun bindCamera(
         context: Context,
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
         onReady: (CameraInUse) -> Unit,
-        onFailed: (String) -> Unit,
+        onFailed: (CameraProblem) -> Unit,
     ) {
         shownIn = previewView
         val providerFuture = ProcessCameraProvider.getInstance(context)
@@ -80,7 +80,7 @@ class BarPathVideoRecorder {
             } catch (t: Throwable) {
                 // Last-resort guard: nothing on the camera provider callback may crash the app.
                 Log.e("BarPathVideoRecorder", "Camera setup failed", t)
-                onFailed("Setup: ${(t.cause ?: t).javaClass.simpleName}")
+                onFailed(CameraProblem("Setup: ${(t.cause ?: t).javaClass.simpleName}"))
             }
         }, ContextCompat.getMainExecutor(context))
     }

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import androidx.activity.compose.BackHandler
 import com.saiyanstrong.presentation.components.MangaTextField
 import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.foundation.layout.width
@@ -67,6 +68,7 @@ import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.util.WeightFormatter
 import com.saiyanstrong.util.WorkFormatter
+import com.saiyanstrong.domain.util.StageStep
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
 import com.saiyanstrong.presentation.components.HiddenShareCard
@@ -81,7 +83,8 @@ import java.util.Date
 
 @Composable
 fun SessionCompleteScreen(
-    onDone: () -> Unit,
+    /** With the stage this workout reached, if its page has to be shown. */
+    onDone: (newStage: StageStep?) -> Unit,
     onDeleted: () -> Unit,
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
     onCompareAnalysis: (analysisId: Long) -> Unit = {},
@@ -98,7 +101,8 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
-    LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone() }
+    BackHandler(enabled = viewModel.isJustFinished, onBack = viewModel::onBack)
+    LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone(uiState.newStage) }
     LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) onDeleted() }
 
     uiState.session?.let { session ->

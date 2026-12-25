@@ -1,40 +1,21 @@
 package com.saiyanstrong.presentation.screens.home
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.cutBox
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,49 +24,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.BodyWeightLog
+import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.usecase.BarPathQuota
-import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SaiyanButton
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.PowerPanel
 import com.saiyanstrong.presentation.components.SaiyanSpacing
-import com.saiyanstrong.presentation.components.ScouterGauge
-import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SectionGap
 import com.saiyanstrong.presentation.components.SectionTitle
-import com.saiyanstrong.presentation.components.StatRow
-import com.saiyanstrong.presentation.components.StatTile
+import com.saiyanstrong.presentation.components.StageLine
+import com.saiyanstrong.presentation.components.panelEnter
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
-import com.saiyanstrong.util.WorkFormatter
-import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
@@ -96,14 +65,18 @@ fun HomeScreen(
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    onOpenBuiltIn: (key: String) -> Unit = {},
+    onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val start by viewModel.start.collectAsStateWithLifecycle()
+    val starterPrograms by viewModel.starterPrograms.collectAsStateWithLifecycle()
     val powerLevel by viewModel.powerLevel.collectAsStateWithLifecycle()
     val dashboardStats by viewModel.dashboardStats.collectAsStateWithLifecycle()
     val thisWeekStats by viewModel.thisWeekStats.collectAsStateWithLifecycle()
     val bodyWeightLogs by viewModel.bodyWeightLogs.collectAsStateWithLifecycle()
-    val dotsScore by viewModel.dotsScore.collectAsStateWithLifecycle()
+    val dots by viewModel.dots.collectAsStateWithLifecycle()
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val downloadState by viewModel.downloadState.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
@@ -125,11 +98,12 @@ fun HomeScreen(
     }
 
     HomeContent(
+        start = start,
         powerLevel = powerLevel,
         dashboardStats = dashboardStats,
         thisWeekStats = thisWeekStats,
         bodyWeightLogs = bodyWeightLogs,
-        dotsScore = dotsScore,
+        dots = dots,
         updateAvailable = updateAvailable,
         downloadState = downloadState,
         onStartWorkout = onStartWorkout,
@@ -156,15 +130,20 @@ fun HomeScreen(
         onOpenCoachUpgrade = onOpenCoachUpgrade,
         onOpenRecaps = onOpenRecaps,
         onOpenWeek = onOpenWeek,
+        starterPrograms = starterPrograms,
+        onOpenBuiltIn = onOpenBuiltIn,
+        onOpenPrograms = onOpenPrograms,
         programCard = programCard
     )
 }
 
 @Composable
 internal fun HomeContent(
+    /** Null = still loading, like the numbers below. */
+    start: HomeStart?,
     powerLevel: PowerLevel?,
-    dashboardStats: DashboardStats,
-    thisWeekStats: WeekStats,
+    dashboardStats: DashboardStats?,
+    thisWeekStats: WeekStats?,
     updateAvailable: AppUpdate?,
     downloadState: UpdateDownloadState,
     onStartWorkout: () -> Unit,
@@ -174,7 +153,7 @@ internal fun HomeContent(
     updateStatus: String = "",
     onRetryUpdateCheck: () -> Unit = {},
     bodyWeightLogs: List<BodyWeightLog> = emptyList(),
-    dotsScore: Double? = null,
+    dots: Dots? = null,
     onLogBodyWeight: (Double) -> Unit = {},
     exercises: List<Exercise> = emptyList(),
     exerciseUsage: Map<Int, ExerciseUsage> = emptyMap(),
@@ -183,6 +162,9 @@ internal fun HomeContent(
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    starterPrograms: List<BuiltInProgram> = emptyList(),
+    onOpenBuiltIn: (key: String) -> Unit = {},
+    onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {}
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
@@ -222,19 +204,18 @@ internal fun HomeContent(
         BodyWeightSheet(logs = bodyWeightLogs, onLog = onLogBodyWeight, onDismiss = { showBodyWeight = false })
     }
 
-    Scaffold(containerColor = Void) { padding ->
+    val isFirstDay = start?.hasWorkouts == false
+    // The panel waits for both, or the first day would start with a number in a burst.
+    val shownPower = powerLevel.takeIf { start != null }
+
+    Scaffold(containerColor = LocalManga.current.paper) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(SaiyanSpacing.Screen)
         ) {
-            ScreenHeader(title = "Saiyan Strong", actions = {
-                IconButton(onClick = { showPowerInfoSheet = true }) {
-                    Icon(Icons.Filled.HelpOutline, contentDescription = "What is Power Level?", tint = TextMuted)
-                }
-            })
-
             AnimatedVisibility(
                 visible = updateAvailable != null,
                 enter = slideInVertically { -it },
@@ -248,246 +229,118 @@ internal fun HomeContent(
                 )
             }
 
-            // ── Hero: Power Level ──────────────────────────────────────
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        showPowerInfoSheet = true
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                ScouterGauge(
-                    powerCurrent = powerLevel?.current ?: 0,
-                    stageLabel = powerLevel?.stage?.label ?: "Scanning",
-                    progressToNext = powerLevel?.progressToNext ?: 0f
-                )
+            PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = { showPowerInfoSheet = true })
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            StageLine(shownPower)
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Box(Modifier.panelEnter(1)) { StatTiles(dashboardStats, thisWeekStats, dots, onOpenWeek) }
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+
+            // One red button: the program's day (on its card), else a free workout.
+            programCard()
+            if (start?.hasProgram == true) SecondaryButton("Start another workout", onStartWorkout, Modifier.fillMaxWidth())
+            if (start?.hasProgram == false) MangaButton("Start workout", onStartWorkout, Modifier.fillMaxWidth())
+            if (isFirstDay && start?.hasProgram == false) {
+                SectionGap()
+                StarterPrograms(starterPrograms, onOpenBuiltIn, onOpenPrograms)
             }
+
+            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            ScanCard(
+                barPathQuota, onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true },
+                modifier = Modifier.panelEnter(3)
+            )
+
+            SectionGap()
+            SectionTitle("Tools")
+            ToolTiles(
+                bodyWeight = bodyWeightLogs.firstOrNull()?.let { WeightFormatter.format(it.weightKg) } ?: "Log it",
+                recaps = if (isFirstDay) "After week 1" else "Weeks and months",
+                onBodyWeight = { showBodyWeight = true }, onRecaps = onOpenRecaps
+            )
+
+            SectionGap()
+            SectionTitle("Best estimated 1RM")
+            BestLifts(dashboardStats?.bigThree)
+
+            SectionGap()
+            SectionTitle("Last 12 weeks", action = "History", onAction = onViewHistory)
+            WeekBoxes(dashboardStats?.heat.orEmpty(), Modifier.fillMaxWidth().clickable(onClickLabel = "History", onClick = onViewHistory))
             Text(
-                nextStageLine(powerLevel),
-                style = SaiyanType.Small,
-                color = TextMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen).padding(bottom = 16.dp)
+                "Workouts per week. The last box is this week.", style = SaiyanType.Small, color = LocalManga.current.muted,
+                modifier = Modifier.padding(top = 4.dp)
             )
 
-            Column(Modifier.padding(horizontal = SaiyanSpacing.Screen)) {
-                StatRow {
-                    StatTile("Streak", "${dashboardStats.streakWeeks} wk", Modifier.weight(1f))
-                    StatTile(
-                        "This week",
-                        thisWeekStats.workKj?.let { WorkFormatter.format(it, thisWeekStats.workEstimated) } ?: "—",
-                        Modifier.weight(1f),
-                        caption = listOfNotNull(
-                            thisWeekStats.workKj?.let { WorkFormatter.formatKwh(it) },
-                            if (thisWeekStats.sessions > 0) WeightFormatter.formatVolume(thisWeekStats.volumeKg) else null
-                        ).joinToString("\n").ifEmpty { null },
-                        onClick = onOpenWeek
-                    )
-                    StatTile("DOTS", dotsScore?.let { "%.1f".format(it) } ?: "—", Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
-                programCard()
-                SaiyanButton(onClick = onStartWorkout, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Start workout", style = SaiyanType.Heading)
-                }
-
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
-                // Video analysis is the signature feature: its own card, not hidden in a tile.
-                ArmorCard(
-                    "analyse a video",
-                    highlight = LocalSaiyanAccent.current,
-                    onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Videocam, contentDescription = null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(32.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Analyse a lift video", style = SaiyanType.Heading, color = TextHigh)
-                            Text(
-                                "Record or upload a set to see bar speed, path and sticking point. " + when {
-                                    barPathQuota.isUnlimited -> "Unlimited with Coach."
-                                    barPathQuota.isExhausted -> "Monthly free limit reached."
-                                    else -> "${barPathQuota.usedThisMonth} of ${barPathQuota.limit} free this month."
-                                },
-                                style = SaiyanType.Small, color = TextMuted
-                            )
-                        }
-                    }
-                }
-
-                SectionGap()
-                SectionTitle("Tools")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolTile(
-                        icon = Icons.Filled.MonitorWeight,
-                        title = "Bodyweight",
-                        caption = bodyWeightLogs.firstOrNull()?.let { WeightFormatter.format(it.weightKg) } ?: "Log it",
-                        onClick = { showBodyWeight = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ToolTile(
-                        icon = Icons.Filled.EmojiEvents,
-                        title = "Recaps",
-                        caption = "Weeks and months",
-                        onClick = onOpenRecaps,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                if (dashboardStats.bigThree.any { it.bestE1RmKg > 0.0 }) {
-                    SectionGap()
-                    SectionTitle("Best estimated 1RM")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        dashboardStats.bigThree.forEach { lift -> LiftTile(lift, Modifier.weight(1f)) }
-                    }
-                }
-
-                SectionGap()
-                SectionTitle("Last 12 weeks", action = "History", onAction = onViewHistory)
-                HeatStrip(dashboardStats.heat, Modifier.fillMaxWidth().clickable(onClick = onViewHistory))
-
-                Spacer(Modifier.height(SaiyanSpacing.Section))
-                val isGithubDistribution = BuildConfig.DISTRIBUTION == "github"
-                Text(
-                    if (isGithubDistribution && updateStatus.isNotBlank())
-                        "Version ${BuildConfig.VERSION_NAME}: $updateStatus. Tap to check again."
-                    else "Version ${BuildConfig.VERSION_NAME}",
-                    style = SaiyanType.Small,
-                    color = TextMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (isGithubDistribution) Modifier.clickable(onClick = onRetryUpdateCheck) else Modifier)
-                        .padding(vertical = 8.dp)
-                )
-                Spacer(Modifier.height(SaiyanSpacing.Screen))
-            }
+            Spacer(Modifier.height(SaiyanSpacing.Section))
+            VersionLine(updateStatus, onRetryUpdateCheck)
         }
     }
 }
 
-/** "64% of the way to Tone (50,000)", or the top-stage line. */
-private fun nextStageLine(powerLevel: PowerLevel?): String {
-    powerLevel ?: return ""
-    val next = SaiyanStage.entries.firstOrNull { it.threshold > powerLevel.current }
-        ?: return "Highest stage reached"
-    val pct = (powerLevel.progressToNext * 100).roundToInt()
-    return "$pct% of the way to ${next.label} (${"%,d".format(next.threshold)})"
-}
-
-// ── Dashboard pieces ─────────────────────────────────────────────────────────
-
-/** One tool on Home: icon, name, a one-line status. */
+/** A tap checks for an update again, except in the Play Store version. */
 @Composable
-private fun ToolTile(icon: ImageVector, title: String, caption: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .heightIn(min = 108.dp)
-            .cutBox(title, LocalManga.current.panel, LocalManga.current.ink, clip = true)
-            .clickable(onClick = onClick)
-            .padding(12.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = TextHigh, maxLines = 1)
-        Text(caption, style = SaiyanType.Small, color = TextMuted, maxLines = 2)
-    }
+private fun VersionLine(updateStatus: String, onRetryUpdateCheck: () -> Unit) {
+    val isGithubDistribution = BuildConfig.DISTRIBUTION == "github"
+    val version = "Saiyan Strong ${BuildConfig.VERSION_NAME}"
+    Text(
+        if (isGithubDistribution && updateStatus.isNotBlank()) "$version: $updateStatus. Tap to check again." else version,
+        style = SaiyanType.Small, color = LocalManga.current.muted, textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (isGithubDistribution) Modifier.clickable(onClick = onRetryUpdateCheck) else Modifier)
+            .padding(vertical = 8.dp)
+    )
 }
 
 @Composable
-private fun LiftTile(lift: LiftStat, modifier: Modifier = Modifier) {
-    val accent = LocalSaiyanAccent.current
-    Column(
-        modifier
-            .cutBox(lift.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(liftName(lift.label), style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), maxLines = 1)
-            SparkLine(lift.spark, accent, Modifier.width(32.dp).height(14.dp))
-        }
-        Text(
-            if (lift.bestE1RmKg > 0.0) WeightFormatter.formatOneRm(lift.bestE1RmKg) else "—",
-            style = SaiyanType.Number.copy(fontSize = 18.sp), color = TextHigh, maxLines = 1
-        )
-    }
+private fun HomePreviewOf(start: HomeStart?, power: PowerLevel?, dashboard: DashboardStats?, programCard: @Composable () -> Unit = {}) = SaiyanTheme {
+    val hasWorkouts = start?.hasWorkouts == true
+    HomeContent(
+        start = start,
+        powerLevel = power,
+        dashboardStats = dashboard,
+        thisWeekStats = when {
+            start == null -> null
+            hasWorkouts -> WeekStats(sessions = 3, volumeKg = 12_400.0, workKj = 86.4, topLiftKg = 210.0, topLiftName = "Deadlift")
+            else -> WeekStats()
+        },
+        bodyWeightLogs = if (hasWorkouts) listOf(BodyWeightLog(2, 1_700_100_000_000, 84.2)) else emptyList(),
+        dots = start?.let { Dots(312.4.takeIf { hasWorkouts }) },
+        updateAvailable = null,
+        downloadState = UpdateDownloadState.Idle,
+        onStartWorkout = {},
+        onViewHistory = {},
+        onDownloadUpdate = {},
+        onDismissUpdate = {},
+        programCard = programCard
+    )
 }
 
-private fun liftName(label: String) = when (label) {
-    "SQ" -> "Squat"
-    "BP" -> "Bench"
-    "DL" -> "Deadlift"
-    else -> label
-}
-
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-internal fun SparkLine(values: List<Double>, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        if (values.size < 2) return@Canvas
-        val minVal = values.min()
-        val maxVal = values.max()
-        val range = (maxVal - minVal).takeIf { it > 0.0 } ?: 1.0
-        val stepX = size.width / (values.size - 1).toFloat()
-        val pts = values.mapIndexed { i, v ->
-            Offset(i * stepX, size.height * (1f - ((v - minVal) / range).toFloat() * 0.8f - 0.1f))
-        }
-        for (i in 0 until pts.size - 1) {
-            drawLine(color.copy(alpha = 0.85f), pts[i], pts[i + 1], strokeWidth = 1.5.dp.toPx())
-        }
-    }
-}
+private fun HomePreview() = HomePreviewOf(
+    HomeStart(hasWorkouts = true, hasProgram = false),
+    PowerLevel(current = 32_450, stage = SaiyanStage.SSJ1, nextStageThreshold = 50_000, progressToNext = 0.41f),
+    DashboardStats(
+        streakWeeks = 4,
+        bigThree = listOf(
+            LiftStat("SQ", 172.5, listOf(150.0, 155.0, 160.0, 158.0, 165.0, 172.5)),
+            LiftStat("BP", 117.5, listOf(105.0, 110.0, 108.0, 112.5, 117.5)),
+            LiftStat("DL", 210.0, listOf(180.0, 190.0, 195.0, 205.0, 210.0))
+        ),
+        heat = listOf(1, 2, 0, 3, 2, 2, 1, 3, 2, 4, 3, 2)
+    )
+)
 
-/** One cell per week, brighter = more sessions; the current week is outlined. */
+@PreviewLightDark
 @Composable
-private fun HeatStrip(heat: List<Int>, modifier: Modifier = Modifier) {
-    val accent = LocalSaiyanAccent.current
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        heat.forEachIndexed { index, count ->
-            val alpha = when {
-                count <= 0 -> 0.08f
-                count == 1 -> 0.35f
-                count == 2 -> 0.6f
-                else -> 0.95f
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(24.dp)
-                    .clip(ChipShape)
-                    .background(accent.copy(alpha = alpha))
-                    .then(if (index == heat.lastIndex) Modifier.border(1.dp, TextHigh.copy(alpha = 0.8f), ChipShape) else Modifier)
-            )
-        }
-    }
-}
+private fun HomeFirstDayPreview() = HomePreviewOf(
+    HomeStart(hasWorkouts = false, hasProgram = false),
+    PowerLevel(current = 0, stage = SaiyanStage.BASE, nextStageThreshold = 20_000, progressToNext = 0f),
+    DashboardStats(bigThree = listOf("SQ", "BP", "DL").map { LiftStat(it, 0.0, emptyList()) }, heat = List(12) { 0 })
+)
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0A09)
+@Preview(name = "Loading")
 @Composable
-internal fun HomeContentPreview() {
-    SaiyanTheme(stage = SaiyanStage.SSJ1) {
-        HomeContent(
-            powerLevel = PowerLevel(current = 32_450, stage = SaiyanStage.SSJ1, nextStageThreshold = 50_000, progressToNext = 0.62f),
-            dashboardStats = DashboardStats(
-                streakWeeks = 4,
-                bigThree = listOf(
-                    LiftStat("SQ", 172.5, listOf(150.0, 155.0, 160.0, 158.0, 165.0, 172.5)),
-                    LiftStat("BP", 117.5, listOf(105.0, 110.0, 108.0, 112.5, 117.5)),
-                    LiftStat("DL", 210.0, listOf(180.0, 190.0, 195.0, 205.0, 210.0))
-                ),
-                heat = listOf(1, 2, 0, 3, 2, 2, 1, 3, 2, 4, 3, 2)
-            ),
-            thisWeekStats = WeekStats(sessions = 3, volumeKg = 12_400.0, workKj = 86.4, topLiftKg = 210.0, topLiftName = "Deadlift"),
-            bodyWeightLogs = listOf(BodyWeightLog(2, 1_700_100_000_000, 84.2), BodyWeightLog(1, 1_700_000_000_000, 84.8)),
-            dotsScore = 312.4,
-            updateAvailable = null,
-            downloadState = UpdateDownloadState.Idle,
-            onStartWorkout = {},
-            onViewHistory = {},
-            onDownloadUpdate = {},
-            onDismissUpdate = {}
-        )
-    }
-}
+private fun HomeLoadingPreview() = HomePreviewOf(null, null, null)

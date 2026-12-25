@@ -1,10 +1,6 @@
 package com.saiyanstrong.presentation.screens.home
 
-import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.components.MangaSheet
-import com.saiyanstrong.presentation.theme.LocalManga
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,18 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,20 +28,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.ProgressBar
 import com.saiyanstrong.presentation.components.SaiyanButton
 import com.saiyanstrong.presentation.components.SaiyanSpacing
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.GiOrange
+import com.saiyanstrong.presentation.components.StageDrawings
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
@@ -57,44 +53,21 @@ import com.saiyanstrong.util.WeightFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, onDismiss: () -> Unit) {
-    MangaSheet("power level", onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("WHAT IS POWER LEVEL?", style = SaiyanType.Title, color = TextHigh)
+    val colors = LocalManga.current
+    MangaSheet("power level", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Text("WHAT IS POWER LEVEL?", style = SaiyanType.Title, color = colors.ink)
             Spacer(Modifier.height(8.dp))
             Text(
                 "Every set you log adds to your Power Level. Heavier weight and more reps earn more, and " +
                     "heavy low-rep sets score a bigger multiplier than light high-rep ones. Cross a " +
-                    "threshold below and you reach the next stage.",
-                style = SaiyanType.Body, color = TextMuted
+                    "threshold below and you reach the next stage: your lifter gets a new drawing style.",
+                style = SaiyanType.Body, color = colors.muted
             )
-            Spacer(Modifier.height(18.dp))
-            Text("Stages", style = SaiyanType.Heading, color = TextHigh)
-            Spacer(Modifier.height(6.dp))
-            SaiyanStage.entries.forEach { stage ->
-                val isCurrent = stage == currentStage
-                val stageColor = if (isCurrent) LocalManga.current.onInk else TextHigh
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .clip(ChipShape)
-                        .background(if (isCurrent) TextHigh else Color.Transparent)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Canvas(Modifier.size(10.dp)) { drawCircle(stageColor) }
-                    Text(
-                        stage.label + if (isCurrent) " (you)" else "",
-                        style = SaiyanType.Body.copy(fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal),
-                        color = stageColor,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text("%,d".format(stage.threshold), style = SaiyanType.Small, color = if (isCurrent) stageColor else TextMuted)
-                }
-            }
             Spacer(Modifier.height(12.dp))
-            Text("You're at %,d.".format(currentPower), style = SaiyanType.Small, color = TextMuted)
+            Text("You're at %,d.".format(currentPower), style = SaiyanType.Heading, color = colors.ink)
+            Spacer(Modifier.height(18.dp))
+            StageDrawings(current = currentStage)
         }
     }
 }
@@ -169,30 +142,29 @@ internal fun UpdateBanner(
     onDownload: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
-            .cutBox("update", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
-            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val colors = LocalManga.current
+    val percent = (downloadState as? UpdateDownloadState.Downloading)?.percent
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = SaiyanSpacing.Gap).cutBox("update", colors.panel, colors.ink)
+            .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = TextHigh, modifier = Modifier.size(20.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Update available", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = TextHigh)
-            Text(tagName, style = SaiyanType.Small, color = TextMuted)
-        }
-        when (downloadState) {
-            is UpdateDownloadState.Downloading -> {
-                Text("${downloadState.percent}%", style = SaiyanType.Small, color = TextHigh)
-                CircularProgressIndicator(Modifier.size(20.dp).padding(end = 8.dp), color = GiOrange, strokeWidth = 2.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val version = tagName.removePrefix("v")
+            Text(
+                if (percent == null) "Version $version is ready" else "Getting version $version, $percent%",
+                style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+            )
+            if (percent == null) {
+                // Not red: the red button is the workout.
+                Text(
+                    "Update", style = SaiyanType.Heading, color = colors.onInk,
+                    modifier = Modifier.cutBox("update now", colors.ink, colors.ink)
+                        .clickable(role = Role.Button, onClick = onDownload).padding(horizontal = 16.dp, vertical = 13.dp)
+                )
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = colors.ink) }
             }
-            else -> {
-                TextButton(onClick = onDownload) { Text("Update", style = SaiyanType.Body, color = TextHigh) }
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = TextMuted) }
-            }
         }
+        if (percent != null) ProgressBar(percent / 100f, Modifier.fillMaxWidth().padding(end = 6.dp))
     }
 }
-

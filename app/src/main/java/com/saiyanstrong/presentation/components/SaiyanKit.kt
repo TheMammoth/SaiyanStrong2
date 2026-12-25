@@ -118,6 +118,8 @@ fun StatTile(
     modifier: Modifier = Modifier,
     valueColor: Color = LocalSaiyanAccent.current,
     caption: String? = null,
+    /** Drawn smaller behind the value. */
+    unit: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -127,11 +129,26 @@ fun StatTile(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        FitText(value, SaiyanType.Number, valueColor)
+        NumberWithUnit(value, unit, valueColor)
         Text(label, style = SaiyanType.Small, color = TextMuted, maxLines = 1)
         if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted, maxLines = caption.lines().size)
     }
 }
+
+/** The number gets smaller until both fit; the unit keeps its size. */
+@Composable
+fun NumberWithUnit(value: String, unit: String?, color: Color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.Bottom) {
+        FitText(value, SaiyanType.Number, color, Modifier.weight(1f, fill = false))
+        if (unit != null) {
+            Text(unit, style = SaiyanType.Small, color = color, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+        }
+    }
+}
+
+/** "172.5 kg" → "172.5" and "kg"; a text without a unit → itself and null. */
+fun splitUnit(text: String): Pair<String, String?> =
+    if (' ' in text) text.substringBeforeLast(' ') to text.substringAfterLast(' ') else text to null
 
 /** A row of [StatTile]s with even widths, all as high as the highest. */
 @Composable

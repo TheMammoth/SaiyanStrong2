@@ -22,25 +22,52 @@ import com.saiyanstrong.domain.util.HeroPose
 import com.saiyanstrong.presentation.theme.FullColour
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.MangaColors
+import com.saiyanstrong.presentation.theme.MangaNight
 
 private const val ART_WIDTH = 240f
 private const val ART_HEIGHT = 255f
 private const val ART_BOTTOM = 5f
 /** The line around the figure, in drawing units on each side. */
 private const val OUTLINE = 3f
+private const val PLATE_MIDDLE_Y = -122f
+private const val PLATE_MIDDLE_RADIUS = 11f
 
-/** The lifter in one of the poses, drawn richer with every stage. Decoration: no content description. */
+/**
+ * The lifter in one of the poses, drawn richer with every stage. Decoration: no content description.
+ * [speedLines] = speed lines around the figure at Sketch and Ink too, whose own background is plain.
+ */
 @Composable
-fun Hero(pose: HeroPose, stage: SaiyanStage, modifier: Modifier = Modifier) {
+fun Hero(pose: HeroPose, stage: SaiyanStage, modifier: Modifier = Modifier, speedLines: Boolean = false) {
     val colors = LocalManga.current
     Spacer(modifier.clipToBounds().drawWithCache {
-        val background = backgroundOf(stage, colors, size, 1.dp.toPx())
+        val isPlain = stage == SaiyanStage.BASE || stage == SaiyanStage.SSJ1
+        val background = backgroundOf(if (speedLines && isPlain) SaiyanStage.SSJ3 else stage, colors, size, 1.dp.toPx())
         val figure = figureColors(stage, colors)
         val strokes = strokesOf(pose)
         val shapes = shapePaths(strokes)
         onDrawBehind {
             background()
             drawHero(strokes, shapes, fill = figure.first, outline = figure.second)
+        }
+    })
+}
+
+/** A small drawing next to text, dark in both editions. [speedLines] = white lines around it. */
+@Composable
+fun DarkDrawing(pose: HeroPose, modifier: Modifier = Modifier, speedLines: Boolean = false) {
+    Spacer(modifier.clipToBounds().drawWithCache {
+        val lines = if (speedLines) speedLinesPath(size) else null
+        val strokes = strokesOf(pose)
+        val shapes = shapePaths(strokes)
+        val isPlate = pose == HeroPose.PLATE
+        onDrawBehind {
+            drawRect(MangaNight.paper)
+            lines?.let { drawPath(it, MangaNight.ink) }
+            // The plate is a dark plate with light rings and a red middle, a lifter is light.
+            if (isPlate) {
+                drawHero(strokes, shapes, fill = MangaNight.paper, outline = MangaNight.ink)
+                onArt { drawCircle(MangaNight.red, PLATE_MIDDLE_RADIUS, Offset(0f, PLATE_MIDDLE_Y)) }
+            } else drawHero(strokes, shapes, fill = MangaNight.ink, outline = MangaNight.paper)
         }
     })
 }
@@ -99,15 +126,20 @@ internal fun shapePaths(strokes: List<HeroStroke>): Map<HeroStroke.Shape, Path> 
 
 /** The whole figure, standing on the bottom edge: first wider in the outline colour, then in the fill colour. */
 internal fun DrawScope.drawHero(strokes: List<HeroStroke>, shapes: Map<HeroStroke.Shape, Path>, fill: Color, outline: Color) {
-    val scale = minOf(size.width / ART_WIDTH, size.height / ART_HEIGHT)
-    withTransform({
-        translate(size.width / 2f, size.height - ART_BOTTOM * scale)
-        scale(scale, scale, pivot = Offset.Zero)
-    }) {
+    onArt {
         strokes.forEach { drawStroke(it, shapes, outline, OUTLINE) }
         strokes.forEach { drawStroke(it, shapes, fill, 0f) }
         strokes.filterIsInstance<HeroStroke.Oval>().filter { it.detail }.forEach { drawOval(it, outline, 0f) }
     }
+}
+
+/** Draws in the units of [HeroStroke]. */
+private fun DrawScope.onArt(block: DrawScope.() -> Unit) {
+    val scale = minOf(size.width / ART_WIDTH, size.height / ART_HEIGHT)
+    withTransform({
+        translate(size.width / 2f, size.height - ART_BOTTOM * scale)
+        scale(scale, scale, pivot = Offset.Zero)
+    }, block)
 }
 
 private fun DrawScope.drawStroke(stroke: HeroStroke, shapes: Map<HeroStroke.Shape, Path>, color: Color, grow: Float) {

@@ -5,53 +5,53 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.FinishedRun
 import com.saiyanstrong.domain.model.LiftChange
 import com.saiyanstrong.domain.model.ProgramResult
-import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.MangaPanel
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.WeightFormatter
 import kotlin.math.abs
 
 /** Takes the place of the "Today" card after the last day. */
 @Composable
 internal fun ProgramResultCard(result: ProgramResult, onRunAgain: () -> Unit, onClose: () -> Unit) {
+    val colors = LocalManga.current
     val program = result.run.program
-    ArmorCard("program finished", modifier = Modifier.padding(bottom = SaiyanSpacing.Gap), highlight = LocalSaiyanAccent.current) {
-        Text("Program finished", style = SaiyanType.Small, color = LocalSaiyanAccent.current)
-        Text(program.name, style = SaiyanType.Heading, color = TextHigh, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${result.daysDone} of ${program.weeks * program.daysPerWeek} workouts done", style = SaiyanType.Small, color = TextMuted)
+    MangaPanel("program finished", modifier = Modifier.padding(bottom = SaiyanSpacing.Gap)) {
+        Text(
+            "Program finished", style = SaiyanType.Body, color = colors.onInk,
+            modifier = Modifier.cutBox("program finished label", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+        FitText(program.name, SaiyanType.Title, colors.ink, Modifier.padding(top = 8.dp), maxLines = 3)
+        Text("${result.daysDone} of ${program.weeks * program.daysPerWeek} workouts done", style = SaiyanType.Small, color = colors.muted)
         if (result.lifts.isNotEmpty()) {
             Text(
-                "Best estimated 1RM, 90 days before → during the program", style = SaiyanType.Small, color = TextMuted,
+                "Best estimated 1RM, 90 days before → during the program", style = SaiyanType.Small, color = colors.muted,
                 modifier = Modifier.padding(top = 8.dp)
             )
             result.lifts.forEach { lift ->
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(lift.name, style = SaiyanType.Body, color = TextHigh)
-                    Text(lift.label(), style = SaiyanType.Body, color = TextHigh)
-                }
+                Text(lift.name, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
+                Text(lift.label(), style = SaiyanType.Body, color = colors.ink)
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             SecondaryButton("Run again", onClick = onRunAgain, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", style = SaiyanType.Body, color = TextMuted) }
+            SecondaryButton("Close", onClick = onClose, modifier = Modifier.weight(1f))
         }
     }
 }

@@ -3,6 +3,7 @@ package com.saiyanstrong.domain.repository
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.LimbRatios
+import com.saiyanstrong.domain.model.SaiyanStage
 import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
@@ -58,6 +59,11 @@ interface UserRepository {
     /** The finished program whose result card was closed. */
     fun getClosedProgramRunId(): Flow<Long?>
     suspend fun setClosedProgramRunId(runId: Long)
+
+    /** The last stage whose drawing the user has seen; null = never stored. */
+    fun getLastShownStage(): Flow<SaiyanStage?>
+    suspend fun setLastShownStage(stage: SaiyanStage)
+
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)
 

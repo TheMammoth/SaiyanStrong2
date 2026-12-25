@@ -7,6 +7,7 @@ import com.saiyanstrong.data.local.entity.BodyWeightEntity
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.LimbRatios
+import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
@@ -183,6 +184,11 @@ class UserRepositoryImpl @Inject constructor(
     override fun getClosedProgramRunId(): Flow<Long?> = userPreferencesDataStore.closedProgramRunId
 
     override suspend fun setClosedProgramRunId(runId: Long) = userPreferencesDataStore.setClosedProgramRunId(runId)
+
+    override fun getLastShownStage(): Flow<SaiyanStage?> =
+        userPreferencesDataStore.lastShownStage.map { name -> SaiyanStage.entries.firstOrNull { it.name == name } }
+
+    override suspend fun setLastShownStage(stage: SaiyanStage) = userPreferencesDataStore.setLastShownStage(stage.name)
 
     override fun getBarPathTipsDismissed(): Flow<Boolean> =
         userPreferencesDataStore.barPathTipsDismissed

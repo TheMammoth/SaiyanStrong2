@@ -16,9 +16,12 @@ import com.saiyanstrong.domain.model.toTemplateSet
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.DeleteSessionUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
+import com.saiyanstrong.domain.usecase.NewStageUseCase
+import com.saiyanstrong.domain.util.StageStep
 import com.saiyanstrong.util.SessionShareImageSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +43,8 @@ data class SessionCompleteUiState(
     val isLoading: Boolean = true,
     val titleInput: String = "",
     val isDone: Boolean = false,
+    /** A stage reached by this workout and not shown yet; set together with [isDone]. */
+    val newStage: StageStep? = null,
     val isDeleted: Boolean = false,
     val isTemplateSaved: Boolean = false
 )
@@ -62,6 +67,7 @@ class SessionCompleteViewModel @Inject constructor(
     private val barPathRepository: BarPathRepository,
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val deleteSessionUseCase: DeleteSessionUseCase,
+    private val newStageUseCase: NewStageUseCase,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
     getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
     liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
@@ -70,6 +76,10 @@ class SessionCompleteViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val sessionId: Long = checkNotNull(savedStateHandle["sessionId"])
+
+    /** Opened right after the workout, not from the history. */
+    val isJustFinished: Boolean = savedStateHandle["finished"] ?: false
+    private var leaving: Job? = null
 
     private val _uiState = MutableStateFlow(SessionCompleteUiState())
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
@@ -147,10 +157,18 @@ class SessionCompleteViewModel @Inject constructor(
 
     fun onTitleChange(title: String) { _uiState.update { it.copy(titleInput = title) } }
 
-    fun onDone() {
-        viewModelScope.launch {
-            sessionRepository.updateTitle(sessionId, _uiState.value.titleInput.trim())
-            _uiState.update { it.copy(isDone = true) }
+    fun onDone() = leave { sessionRepository.updateTitle(sessionId, _uiState.value.titleInput.trim()) }
+
+    /** Back out of a workout that was just finished; as before, the name isn't saved. */
+    fun onBack() = leave {}
+
+    /** Once only: a second tap would find the new stage already taken. */
+    private fun leave(before: suspend () -> Unit) {
+        if (leaving != null) return
+        leaving = viewModelScope.launch {
+            before()
+            val newStage = if (isJustFinished) newStageUseCase.takeStep() else null
+            _uiState.update { it.copy(isDone = true, newStage = newStage) }
         }
     }
 

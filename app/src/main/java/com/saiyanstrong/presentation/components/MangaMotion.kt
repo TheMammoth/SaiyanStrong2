@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,15 +55,21 @@ fun Modifier.panelEnter(index: Int): Modifier {
     }
 }
 
-/** A Japanese sound word, decoration only: red with an outline, a little crooked. */
+/** A Japanese sound word, decoration only: red with an outline, a little crooked. One sign per line = from top to bottom. */
 @Composable
-fun SoundWord(word: String, big: Boolean, modifier: Modifier = Modifier) {
-    val colors = LocalManga.current
+fun SoundWord(
+    word: String,
+    big: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = LocalManga.current.redText,
+    outlineColor: Color = LocalManga.current.panel,
+) {
+    val lines = word.lines().size
     val style = SaiyanType.BigNumber.copy(fontSize = if (big) 56.sp else 38.sp, lineHeight = if (big) 62.sp else 44.sp)
     val outline = with(LocalDensity.current) { Stroke(8.dp.toPx(), join = StrokeJoin.Round) }
     Box(modifier.graphicsLayer { rotationZ = -8f }.clearAndSetSemantics {}) {
-        Text(word, style = style.copy(drawStyle = outline), color = colors.panel, maxLines = 1, softWrap = false)
-        Text(word, style = style, color = colors.redText, maxLines = 1, softWrap = false)
+        Text(word, style = style.copy(drawStyle = outline), color = outlineColor, maxLines = lines, softWrap = false)
+        Text(word, style = style, color = color, maxLines = lines, softWrap = false)
     }
 }
 

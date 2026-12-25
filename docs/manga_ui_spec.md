@@ -286,7 +286,8 @@ the last button of each screen isn't behind the bar · keyboard open in a workou
 Boards: `home_day.png`, `home_night.png` (the whole screen, top to bottom), `data_home_*.png`, `new_stage.png`, `stages.png`.
 
 - Power Level panel: hero + burst + number, stage name, progress bar, "x to Ink". Tap still opens the Power Level sheet.
-- The hero's drawing changes with the stage: grey construction lines → ink outline → dots → speed lines → red background → full red and ink with burst.
+- The hero's drawing changes with the stage: grey construction lines → ink outline → dots → speed lines → red background → full colour (blue, yellow and orange, as in `stages.png`, so it differs from Red print; `data_home_top_stage.png` is wrong here).
+  On Home, Sketch and Ink keep the black speed lines, the burst and the sound word around the hero; only the figure is grey lines or outline.
 - Keep: update banner with progress, today's program card, streak / week / DOTS, bodyweight, recaps, best estimated 1RMs, 12 weeks, version line, video quota.
 - With an active program the red button is the program's day, and "Start another workout" is a second button. Without one, red = "Start workout".
 - The last 12 weeks are boxes with the number of workouts in them, not only a colour. This week has a red line under it.

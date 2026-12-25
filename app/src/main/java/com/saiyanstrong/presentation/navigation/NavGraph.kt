@@ -30,6 +30,8 @@ import com.saiyanstrong.presentation.screens.biomechanics.CustomProportionsScree
 import com.saiyanstrong.presentation.screens.biomechanics.LiftSelectorScreen
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.LiftType
+import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.util.StageStep
 import com.saiyanstrong.presentation.screens.coach.AthleteDetailScreen
 import com.saiyanstrong.presentation.screens.coach.CoachDashboardScreen
 import com.saiyanstrong.presentation.screens.coach.CoachSettingsScreen
@@ -40,6 +42,7 @@ import com.saiyanstrong.presentation.screens.home.HomeScreen
 import com.saiyanstrong.presentation.screens.onboarding.OnboardingScreen
 import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScreen
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
+import com.saiyanstrong.presentation.screens.stage.NewStageScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
 import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.presentation.screens.program.BuiltInProgramScreen
@@ -69,7 +72,7 @@ fun NavGraph() {
     val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
             currentRoute != Screen.ProgramEditor.route && currentRoute != Screen.BuiltInProgram.route &&
             currentRoute != Screen.Onboarding.route &&
-            !currentRoute.startsWith("session_complete") &&
+            !currentRoute.startsWith("session_complete") && currentRoute != Screen.NewStage.route &&
             !currentRoute.startsWith("bar_path_capture") &&
             !currentRoute.startsWith("biomechanics_lift") &&
             !currentRoute.startsWith("biomechanics_visualizer") &&
@@ -130,7 +133,9 @@ fun NavGraph() {
                     onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenRecaps = { navController.navigate(Screen.Recaps.route) },
                     onOpenWeek = { navController.navigate(Screen.Week.route) },
-                    programCard = { TodayProgramCard(onStart = startProgramDay) }
+                    onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
+                    onOpenPrograms = { navController.navigate(Screen.Programs.route) },
+                    programCard = { TodayProgramCard(onStart = startProgramDay, isMainAction = true) }
                 )
             }
 
@@ -223,7 +228,7 @@ fun NavGraph() {
                     onBarPathLinkConsumed = { entry.savedStateHandle[BAR_PATH_LINK_KEY] = null },
                     onBarPathRepsConsumed = { entry.savedStateHandle[BAR_PATH_REPS_KEY] = null },
                     onWorkoutFinished = { sessionId ->
-                        navController.navigate(Screen.SessionComplete.createRoute(sessionId)) {
+                        navController.navigate(Screen.SessionComplete.createRoute(sessionId, isJustFinished = true)) {
                             popUpTo(Screen.Home.route)
                         }
                     },
@@ -274,12 +279,15 @@ fun NavGraph() {
 
             composable(
                 route = Screen.SessionComplete.route,
-                arguments = listOf(navArgument("sessionId") { type = NavType.LongType })
+                arguments = listOf(
+                    navArgument("sessionId") { type = NavType.LongType },
+                    navArgument("finished") { type = NavType.BoolType; defaultValue = false }
+                )
             ) {
                 SessionCompleteScreen(
-                    onDone = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Home.route) { inclusive = true }
+                    onDone = { newStage ->
+                        navController.navigate(newStage?.let(Screen.NewStage::createRoute) ?: Screen.Home.route) {
+                            popUpTo(Screen.Home.route) { inclusive = newStage == null }
                         }
                     },
                     onDeleted = { navController.popBackStack() },
@@ -289,6 +297,11 @@ fun NavGraph() {
                     },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) }
                 )
+            }
+
+            composable(Screen.NewStage.route) { entry ->
+                fun stage(name: String) = SaiyanStage.valueOf(checkNotNull(entry.arguments?.getString(name)))
+                NewStageScreen(StageStep(stage("from"), stage("to")), onContinue = { navController.popBackStack() })
             }
 
             composable(

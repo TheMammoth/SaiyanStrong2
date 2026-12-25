@@ -7,11 +7,14 @@ import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.BodyWeightLog
+import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.WorkoutSession
+import com.saiyanstrong.domain.repository.BuiltInProgramRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.BarPathQuota
@@ -20,6 +23,7 @@ import com.saiyanstrong.domain.usecase.EstimateOneRepMaxUseCase
 import com.saiyanstrong.domain.usecase.GetBarPathQuotaUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
 import com.saiyanstrong.domain.usecase.GetWorkContextUseCase
+import com.saiyanstrong.domain.usecase.NewStageUseCase
 import com.saiyanstrong.domain.util.TrainingWeek
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
@@ -27,6 +31,7 @@ import com.saiyanstrong.util.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -50,6 +56,12 @@ data class DashboardStats(
     val bigThree: List<LiftStat> = emptyList(),
     val heat: List<Int> = emptyList()  // sessions per week, oldest → newest (12 weeks)
 )
+
+/** Decides which start Home shows: the first day, a program's day or a free workout. */
+data class HomeStart(val hasWorkouts: Boolean, val hasProgram: Boolean)
+
+/** [score] null = no bodyweight or none of the three lifts logged. */
+data class Dots(val score: Double?)
 
 // DOTS polynomial coefficients (denominator = a + b·x + c·x² + d·x³ + e·x⁴, x = bodyweight kg)
 private val DOTS_MALE   = doubleArrayOf(-307.75076, 24.0900756, -0.1918759221, 0.0007391293, -0.000001093)
@@ -82,7 +94,10 @@ class HomeViewModel @Inject constructor(
     private val estimateOneRepMaxUseCase: EstimateOneRepMaxUseCase,
     exerciseRepository: ExerciseRepository,
     getBarPathQuotaUseCase: GetBarPathQuotaUseCase,
-    getWorkContextUseCase: GetWorkContextUseCase
+    getWorkContextUseCase: GetWorkContextUseCase,
+    programRepository: ProgramRepository,
+    private val builtInProgramRepository: BuiltInProgramRepository,
+    newStageUseCase: NewStageUseCase
 ) : ViewModel() {
 
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
@@ -97,28 +112,42 @@ class HomeViewModel @Inject constructor(
     val powerLevel: StateFlow<PowerLevel?> = getEvolutionStageUseCase.execute()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val allSessions: StateFlow<List<WorkoutSession>> = sessionRepository.getAllSessions()
+    private val allSessions: Flow<List<WorkoutSession>> = sessionRepository.getAllSessions()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    // Null = still loading, for all of these: Home shows "…" then, never a 0 that jumps.
+
+    val start: StateFlow<HomeStart?> = combine(allSessions, programRepository.getActiveProgram()) { sessions, program ->
+        HomeStart(hasWorkouts = sessions.isNotEmpty(), hasProgram = program != null)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** For the first day only, else empty. */
+    val starterPrograms: StateFlow<List<BuiltInProgram>> = start
+        .map { start ->
+            if (start == null || start.hasWorkouts || start.hasProgram) emptyList()
+            else builtInProgramRepository.getPrograms().filter { it.key in STARTER_PROGRAMS }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val dashboardStats: StateFlow<DashboardStats> = allSessions
+    val dashboardStats: StateFlow<DashboardStats?> = allSessions
         .map { sessions -> computeDashboard(sessions) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardStats())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val thisWeekStats: StateFlow<WeekStats> = combine(allSessions, getWorkContextUseCase.execute()) { sessions, context ->
+    val thisWeekStats: StateFlow<WeekStats?> = combine(allSessions, getWorkContextUseCase.execute()) { sessions, context ->
         computeWeekStats(sessions, context)
     }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekStats())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Newest first, as stored
     val bodyWeightLogs: StateFlow<List<BodyWeightLog>> = userRepository.getBodyWeightLogs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val dotsScore: StateFlow<Double?> = combine(
+    val dots: StateFlow<Dots?> = combine(
         allSessions,
-        bodyWeightLogs,
+        userRepository.getBodyWeightLogs(),
         userRepository.getUseFemaleDotsFormula()
     ) { sessions, weights, useFemale ->
-        computeDots(sessions, weights.firstOrNull()?.weightKg, useFemale)
+        Dots(computeDots(sessions, weights.firstOrNull()?.weightKg, useFemale))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun onLogBodyWeight(weightKg: Double) {
@@ -154,6 +183,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         checkForUpdate()
+        viewModelScope.launch { newStageUseCase.startRemembering() }
     }
 
     fun canInstallPackages(): Boolean = updateInstaller.canInstallPackages()
@@ -306,5 +336,7 @@ class HomeViewModel @Inject constructor(
 
     companion object {
         private val LIFT_LABELS = listOf("SQ", "BP", "DL")
+        /** Keys in `programs/library.json`. */
+        private val STARTER_PROGRAMS = setOf("first_steps", "powerlifting_block")
     }
 }

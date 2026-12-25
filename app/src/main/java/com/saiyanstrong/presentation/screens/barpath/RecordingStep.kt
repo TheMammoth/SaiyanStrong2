@@ -65,6 +65,7 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.barpath.BarPathVideoRecorder
+import com.saiyanstrong.util.barpath.CameraProblem
 import com.saiyanstrong.util.barpath.StabilityMonitor
 
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
@@ -96,7 +97,7 @@ internal fun RecordingStep(
     /** Null until the first frame is on the screen. RECORD waits for it: a camera without a picture records nothing. */
     var cameraInUse by remember { mutableStateOf<CameraInUse?>(null) }
     /** Why there is no picture; null = nothing wrong (yet). */
-    var cameraProblem by remember { mutableStateOf<String?>(null) }
+    var cameraProblem by remember { mutableStateOf<CameraProblem?>(null) }
     var showCamera by remember { mutableStateOf(!isStandalone) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -194,16 +195,20 @@ internal fun RecordingStep(
     )
 }
 
-/** In the picture's place when the camera doesn't work. [problem] is for a screenshot: often the only log there is. */
+/** In the picture's place when the camera doesn't work. The small line is for a screenshot: often the only log there is. */
 @Composable
-private fun NoPicture(problem: String, onStartAgain: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
+private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     Column(
         modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
-        Text("The camera gives no picture.", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center)
-        Text(problem, style = SaiyanType.Small, color = colors.muted, textAlign = TextAlign.Center)
+        Text(
+            if (problem.isTurnedOff) "The camera is turned off on your phone. Look for 'Sensors off' or 'Camera access' in the quick settings."
+            else "The camera gives no picture.",
+            style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center
+        )
+        Text(problem.details, style = SaiyanType.Small, color = colors.muted, textAlign = TextAlign.Center)
         MangaButton("Start again", onStartAgain, Modifier.fillMaxWidth())
         SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
     }

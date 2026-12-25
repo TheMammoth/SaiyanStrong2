@@ -41,6 +41,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
+ * Why there is no picture. [details] says what each try ended with. [isTurnedOff] = camera error 5: "Sensors off" is on
+ * or the phone's rules forbid the camera. With only "Camera access" off most phones give a black picture and no error.
+ */
+data class CameraProblem(val details: String, val isTurnedOff: Boolean = false)
+
+private const val TURNED_OFF = "error ${CameraState.ERROR_CAMERA_DISABLED}"
+
+/**
  * Starts preview and video on the back camera. Try 1 is the plain CameraX way with the preview in the video's shape and
  * stabilisation off. No picture in time, or an error: the camera is closed first, then try 2 is the plain way without
  * those extras, exactly as in v0.124.0. There are no other tries.
@@ -52,7 +60,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Main thread only.
  *
  * @param onReady the first frame is on the screen, recording can start.
- * @param onFailed no picture after both tries; the text says what each one ended with.
+ * @param onFailed no picture after both tries.
  */
 @OptIn(ExperimentalCamera2Interop::class)
 @kotlin.OptIn(ExperimentalCoroutinesApi::class)
@@ -62,7 +70,7 @@ internal class CameraStarter(
     private val lifecycleOwner: LifecycleOwner,
     private val previewView: PreviewView,
     private val onReady: (VideoCapture<Recorder>, CameraInUse) -> Unit,
-    private val onFailed: (String) -> Unit,
+    private val onFailed: (CameraProblem) -> Unit,
 ) {
     private class BoundCamera(val camera: Camera, val capture: VideoCapture<Recorder>, val maxFramesPerSecond: Int?)
 
@@ -95,7 +103,7 @@ internal class CameraStarter(
                 provider.unbindAll()
                 if (number == 1) bound?.let { waitUntilClosed(it.camera) }
             }
-            onFailed(problems.joinToString(" · "))
+            onFailed(CameraProblem(problems.joinToString(" · "), isTurnedOff = problems.any { it.endsWith(TURNED_OFF) }))
         }
     }
 

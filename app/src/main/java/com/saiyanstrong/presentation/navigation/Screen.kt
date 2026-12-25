@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.navigation
 
+import com.saiyanstrong.domain.util.StageStep
+
 sealed class Screen(val route: String) {
     data object Onboarding : Screen("onboarding?replay={replay}") {
         fun createRoute(replay: Boolean = false) = "onboarding?replay=$replay"
@@ -23,8 +25,12 @@ sealed class Screen(val route: String) {
     data object ProgramEditor : Screen("program_editor/{programId}") {
         fun createRoute(programId: Long) = "program_editor/$programId"
     }
-    data object SessionComplete: Screen("session_complete/{sessionId}") {
-        fun createRoute(sessionId: Long) = "session_complete/$sessionId"
+    data object SessionComplete: Screen("session_complete/{sessionId}?finished={finished}") {
+        /** [isJustFinished] = right after the workout; else it's opened from the history. */
+        fun createRoute(sessionId: Long, isJustFinished: Boolean = false) = "session_complete/$sessionId?finished=$isJustFinished"
+    }
+    data object NewStage : Screen("new_stage/{from}/{to}") {
+        fun createRoute(step: StageStep) = "new_stage/${step.from.name}/${step.to.name}"
     }
     data object History        : Screen("history")
     data object ExerciseDetail : Screen("exercise/{exerciseId}") {

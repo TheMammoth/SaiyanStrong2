@@ -3839,3 +3839,9 @@ _(Claude Code appends here after each completed task)_
   phone check: the black picture was "Sensors off" on Orest's phone (camera error 5), not the app. Camera and deadlift work. Plate check: asks about the size once per clip (`SizeQuestion`), "The line is right",
   tracks again only from 45% of the radius. Lowering never ends below `floorM`; the lift also ends when the bar stays under 0.05 m/s. No "-0"; charts draw one rep at a time.
   Known gaps: new tests not run; the camera line shows the asked fps, not the measured one. versionCode 169, versionName 0.126.1.
+- [x] Home, first day and new stage (`docs/manga_ui_spec.md` prompt 4, v0.127.0, branch `manga`, no database change). `PowerPanel` (hero, burst, bubble from `powerBubble`), program card with the
+  day's first lift, `HomeTiles`, `StageDrawings` (sheet and onboarding), `NewStageScreen` after leaving a just finished workout (`NewStageUseCase`, `last_shown_stage` in DataStore; first start and a restored
+  backup store the stage silently). Onboarding in the same style. Camera error 5 says that the camera is turned off on the phone. Two video fixes: "near the top" is 20% of the way down, at least
+  2 cm (`LOWERING_TOP_FRACTION`), so standing still isn't lowering; the lift can be changed before Analyse for a video from Home or an exercise page.
+  Known gaps: compile check only, never seen on a screen; new tests (`StageStepsTest`, `LoweringTest`) not run; "Camera access" off usually gives a black picture without an error, so no message.
+  versionCode 170, versionName 0.127.0.
