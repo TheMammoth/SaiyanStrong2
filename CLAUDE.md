@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- In progress: `docs/manga_ui_spec.md` (prompts 1–6 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- In progress: `docs/manga_ui_spec.md` (prompts 1–7 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -96,7 +96,7 @@ user table.
 - **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
   always `SUM(sessions.power_earned)`, never a stored counter. Stages (labels; enum names stay): Sketch 0, Ink 20,000, Tone 50,000,
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
-- **PR:** one rule, `LiftBests` in `PersonalRecord.kt` (more kg for the same reps, or a better estimated 1RM; the first time isn't one). `SessionPrs` works out the PRs of finished workouts from the sets as they are now, without warm-ups, one per exercise: red panels, PR page, count in History. Never store them. Recaps still count their own way.
+- **PR:** one rule, `PersonalRecord.prOf`, two kinds (`PrKind`): "1RM PR" = a single with more kg than any earlier set; "Rep PR" = 2+ reps: more kg than all sets with as many or more reps, more reps than ever with this kg, or never this many reps with a better estimated 1RM. A better estimate alone, warm-ups and the first time are none. `SessionPrs` works them out from the sets as they are now, at most one of each kind per exercise: red panels, PR page, count in History. Never store them. Recaps still count their own way.
 - **Share cards:** `HiddenShareCard` + `ShareCardPage` (360 × 450 dp, day edition). No `graphicsLayer`, `clip`, `clipToBounds` or `alpha` modifiers inside: they stay empty. Use `cutBox(clip = true)` or `clipDrawing()`.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
@@ -147,15 +147,15 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.139.0)
+## What's next (as of 2026-12-25, v0.140.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone test of v0.139.0 (finished workout, PR page, share cards) and v0.138.1 (live numbers box on the video), checklists in `docs/phone_test.md`. What he finds is fixed first, in its own commit.
+1. Orest's phone test of v0.140.0 (two kinds of PR, History, exercises, recap card), v0.139.0 (finished workout, PR page, share cards) and v0.138.1 (live numbers box on the video), checklists in `docs/phone_test.md`. What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. `docs/manga_ui_spec.md`, prompt 7 (finished workout, PR, history, exercises): first release built (v0.139.0). Second release v0.140.0 = History, exercises, recap card: accepted, steps 3 to 6 of `docs/plan_now.md`; build it only when he says so.
+3. Change the exercise of an analysed video: plan in `docs/plan_now.md`, waits for his OK. Then `docs/manga_ui_spec.md`, prompt 8 (prompt 7 is built: v0.139.0 and v0.140.0).
 
 Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and everything Orest tried before it seems to work. Still open: the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
@@ -173,6 +173,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- History and exercises (v0.140.0): long History scrolls smoothly; a tap on a month jumps there; drawings red only with a PR; whole exercise page scrolls; 1RM is a real single; "1RM PR" and "Rep PR" right on real sets; typed kg saved with Done, Back and Share card; recap card complete.
 - Finished workout (v0.139.0): PR page once and only right after finishing; red panels and the PR count in History follow a changed or deleted set; lifter and machine clear on red; both cards complete, also with a long name; text at 150%.
 - Live numbers box (v0.138.1): every row runs and ends on the number in Details, no jump; squat and bench start with the lowering; same size all the time; scrubbing, slow motion, a saved and posted video; plays smoothly.
 - Rest with the phone locked (v0.131.0, G2): a 5-minute rest with the screen off ends on time, with sound and vibration.
