@@ -41,6 +41,7 @@ private val RECAP_NOTIFIED_MONTH = longPreferencesKey("recap_notified_month_star
 private val MVT_OVERRIDES = stringPreferencesKey("mvt_overrides")
 private val MVT_LEARN = stringPreferencesKey("mvt_learn")
 private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
+private val WARMUP_SETTINGS = stringPreferencesKey("warmup_settings")
 private val PATH_COLOR_BY_SPEED              = booleanPreferencesKey("path_color_by_speed")
 private val POST_WHOLE_CLIP = booleanPreferencesKey("post_whole_clip")
 private val POST_SHOW_NUMBERS = booleanPreferencesKey("post_show_numbers")
@@ -147,6 +148,13 @@ class UserPreferencesDataStore @Inject constructor(
     /** Target speed loss per exercise, "exerciseId:percent,…" (missing = default). */
     val velocityLossTargets: Flow<String> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[VELOCITY_LOSS_TARGETS] ?: "" }
+
+    /** The remembered warm-up of each exercise as JSON; null = never saved. */
+    val warmupSettings: Flow<String?> = context.userPreferencesDataStore.data.map { it[WARMUP_SETTINGS] }
+
+    suspend fun setWarmupSettings(json: String) {
+        context.userPreferencesDataStore.edit { it[WARMUP_SETTINGS] = json }
+    }
 
     /** Edited MVTs "LIFT:value,…" and lifts with "Learn my MVT" on "LIFT,…". */
     val mvtOverrides: Flow<String> = context.userPreferencesDataStore.data.map { it[MVT_OVERRIDES] ?: "" }

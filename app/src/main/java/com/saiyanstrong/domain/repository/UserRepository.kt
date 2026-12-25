@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.model.WarmupSettings
 import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
@@ -29,6 +30,9 @@ interface UserRepository {
     /** Target speed loss for [exerciseId] in percent (default 20). */
     fun getVelocityLossTargetPct(exerciseId: Int): Flow<Int>
     suspend fun setVelocityLossTargetPct(exerciseId: Int, percent: Int)
+    /** Exercise id → what the user picked for its warm-up sets. */
+    fun getWarmupSettings(): Flow<Map<Int, WarmupSettings>>
+    suspend fun setWarmupSettings(exerciseId: Int, settings: WarmupSettings)
     /** Minimum velocity threshold per lift (default or edited) and whether "Learn my MVT" is on. */
     fun getMvtSettings(): Flow<Map<com.saiyanstrong.domain.util.MvtLift, com.saiyanstrong.domain.model.MvtSetting>>
     suspend fun setMvt(lift: com.saiyanstrong.domain.util.MvtLift, mvtMs: Double)

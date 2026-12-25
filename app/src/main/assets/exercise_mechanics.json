@@ -18,6 +18,7 @@
  {
   "id": 2,
   "name": "Deadlift (Barbell)",
+  "warmupStart": "FLOOR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.32,
@@ -236,6 +237,7 @@
  {
   "id": 17,
   "name": "Standing Calf Raise",
+  "warmupStart": "SHARE",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.05,
@@ -249,6 +251,7 @@
  {
   "id": 18,
   "name": "Seated Calf Raise",
+  "warmupStart": "SHARE",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.05,
@@ -358,6 +361,7 @@
  {
   "id": 26,
   "name": "Sumo Deadlift (Barbell)",
+  "warmupStart": "FLOOR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.25,
@@ -375,6 +379,7 @@
  {
   "id": 27,
   "name": "Trap Bar Deadlift",
+  "warmupStart": "FLOOR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.3,
@@ -520,6 +525,7 @@
  {
   "id": 37,
   "name": "Deficit Deadlift",
+  "warmupStart": "FLOOR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.35,
@@ -556,6 +562,7 @@
  {
   "id": 39,
   "name": "Snatch-Grip Deadlift",
+  "warmupStart": "FLOOR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.37,
@@ -1119,6 +1126,7 @@
  {
   "id": 79,
   "name": "T-Bar Row",
+  "warmupStart": "SHARE",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.22,
@@ -1166,6 +1174,7 @@
  {
   "id": 82,
   "name": "Chest-Supported Row",
+  "warmupStart": "SHARE",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.22,
@@ -1555,6 +1564,7 @@
  {
   "id": 111,
   "name": "Power Clean",
+  "warmupStart": "EMPTY_BAR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.67,
@@ -1571,6 +1581,7 @@
  {
   "id": 112,
   "name": "Clean and Press",
+  "warmupStart": "EMPTY_BAR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 1.0,
@@ -1588,6 +1599,7 @@
  {
   "id": 113,
   "name": "Thruster",
+  "warmupStart": "EMPTY_BAR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.65,
@@ -2078,6 +2090,7 @@
  {
   "id": 148,
   "name": "Snatch",
+  "warmupStart": "EMPTY_BAR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 1.0,
@@ -2095,6 +2108,7 @@
  {
   "id": 149,
   "name": "Jefferson Curl",
+  "warmupStart": "EMPTY_BAR",
   "type": "DYNAMIC",
   "loadMode": "TOTAL",
   "defaultRomRatio": 0.2,

@@ -51,11 +51,22 @@ data class ExerciseMechanics(
     val hasPlate: Boolean = true,
     /** Weight-stack cables and machines: the stack's travel is what counts, not the hand's. */
     val stack: Boolean = false,
+    /** Only where [warmupFrom] can't be worked out from the rest. */
+    val warmupStart: WarmupStart? = null,
     /** Muscle → weight: main muscles 1.0, helpers 0.5. */
     val muscles: Map<Muscle, Double> = emptyMap()
 ) {
     /** The bar tracker follows a plate, so only barbell-type lifts can be measured by filming. */
     val canFilm: Boolean get() = type == MechanicsType.DYNAMIC && loadMode == LoadMode.TOTAL && !estimated && hasPlate
+
+    /** Where warm-up sets start; null = none for holds, carries and bodyweight lifts. */
+    val warmupFrom: WarmupStart?
+        get() = when {
+            type != MechanicsType.DYNAMIC || loadMode == LoadMode.BODYWEIGHT_PLUS -> null
+            warmupStart != null -> warmupStart
+            canFilm -> WarmupStart.EMPTY_BAR
+            else -> WarmupStart.SHARE
+        }
 }
 
 /** Body measurements in cm (only height is required). */

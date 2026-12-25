@@ -82,7 +82,8 @@ class BackupSerializer @Inject constructor(
         programRuns = programDao.getRuns().first().map {
             ProgramRunDto(it.id, it.programId, it.startedMs, it.finishedMs, it.currentWeek, it.currentDay)
         },
-        programRunLoads = programDao.getRunLoads().first().map { ProgramRunLoadDto(it.runId, it.exerciseId, it.addedKg) }
+        programRunLoads = programDao.getRunLoads().first().map { ProgramRunLoadDto(it.runId, it.exerciseId, it.addedKg) },
+        warmupSettings = userPreferencesDataStore.warmupSettings.first()
     )
 
     fun encode(envelope: BackupEnvelope): String = json.encodeToString(envelope)
@@ -163,6 +164,7 @@ class BackupSerializer @Inject constructor(
         userPreferencesDataStore.setLifetimePowerEarned(payload.lifetimePowerEarned)
         userPreferencesDataStore.setUseFemaleDotsFormula(payload.useFemaleDotsFormula)
         userPreferencesDataStore.setDefaultRestSeconds(payload.defaultRestSeconds)
+        payload.warmupSettings?.let { userPreferencesDataStore.setWarmupSettings(it) }
     }
 
     private fun SessionEntity.toDto() = SessionDto(id, dateMs, durationMs, totalVolumeKg, powerEarned, notes, title, programDayId)

@@ -40,7 +40,9 @@ data class BackupPayload(
     val programs: List<ProgramDto> = emptyList(),
     val programDays: List<ProgramDayDto> = emptyList(),
     val programRuns: List<ProgramRunDto> = emptyList(),
-    val programRunLoads: List<ProgramRunLoadDto> = emptyList()
+    val programRunLoads: List<ProgramRunLoadDto> = emptyList(),
+    // v0.130.0+: the remembered warm-ups, the JSON of the app settings; null = not in the backup.
+    val warmupSettings: String? = null
 )
 
 @Serializable

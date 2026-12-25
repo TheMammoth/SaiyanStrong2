@@ -4,10 +4,13 @@ import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.data.datastore.UserPreferencesDataStore
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
+import com.saiyanstrong.data.mapper.toJson
+import com.saiyanstrong.data.mapper.warmupSettingsOf
 import com.saiyanstrong.domain.model.Archetype
 import com.saiyanstrong.domain.model.BodyWeightLog
 import com.saiyanstrong.domain.model.LimbRatios
 import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.model.WarmupSettings
 import com.saiyanstrong.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
@@ -103,6 +106,14 @@ class UserRepositoryImpl @Inject constructor(
             val pct = parts.getOrNull(1)?.toIntOrNull()
             if (id != null && pct != null) id to pct else null
         }.toMap()
+
+    override fun getWarmupSettings(): Flow<Map<Int, WarmupSettings>> = userPreferencesDataStore.warmupSettings.map(::warmupSettingsOf)
+
+    override suspend fun setWarmupSettings(exerciseId: Int, settings: WarmupSettings) {
+        val others = getWarmupSettings().first() - exerciseId
+        val all = if (settings == WarmupSettings()) others else others + (exerciseId to settings)
+        userPreferencesDataStore.setWarmupSettings(all.toJson())
+    }
 
     override fun getMvtSettings(): Flow<Map<MvtLift, MvtSetting>> =
         combine(userPreferencesDataStore.mvtOverrides, userPreferencesDataStore.mvtLearn) { overrides, learn ->
