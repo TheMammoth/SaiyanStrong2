@@ -12,6 +12,8 @@ import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.AcceptPushedTemplateUseCase
 import com.saiyanstrong.domain.usecase.GetPendingPushedTemplatesUseCase
 import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.domain.util.poseFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,7 +33,7 @@ data class LastSessionPreview(
     val id: Long,
     val exerciseNames: List<String>,
     /** The drawing for its first exercise. */
-    val pose: HeroPose
+    val art: LiftArt
 )
 
 @HiltViewModel
@@ -44,7 +46,7 @@ class WorkoutLandingViewModel @Inject constructor(
     programRepository: ProgramRepository
 ) : ViewModel() {
 
-    /** Exercise id → its drawing, for the templates. */
+    /** Exercise id → the pose for one without its own drawing, for the templates. */
     val poses: StateFlow<Map<Int, HeroPose>> = exerciseRepository.getAllExercises()
         .map { exercises -> exercises.associate { it.id to poseFor(it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -60,7 +62,7 @@ class WorkoutLandingViewModel @Inject constructor(
         .map { sessions ->
             sessions.firstOrNull()?.let { session ->
                 val exercises = session.exerciseLogs.sortedBy { it.orderIndex }.map { it.exercise }
-                LastSessionPreview(session.id, exercises.map { it.name }, pose = exercises.firstOrNull()?.let(::poseFor) ?: HeroPose.PLATE)
+                LastSessionPreview(session.id, exercises.map { it.name }, art = exercises.firstOrNull()?.let(::artFor) ?: LiftArt(null, HeroPose.PLATE))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

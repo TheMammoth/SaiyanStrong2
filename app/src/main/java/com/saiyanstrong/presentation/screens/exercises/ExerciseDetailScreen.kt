@@ -1,8 +1,7 @@
 package com.saiyanstrong.presentation.screens.exercises
 
 import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.FitText
-import com.saiyanstrong.presentation.components.LiftPicture
+import com.saiyanstrong.presentation.components.StartAndFinish
 import com.saiyanstrong.presentation.components.cutBox
 import androidx.compose.foundation.layout.width
 import com.saiyanstrong.presentation.components.lastUsedLabel
@@ -64,9 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseMedia
-import com.saiyanstrong.domain.util.poseFor
+import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.NeonGreen
 import com.saiyanstrong.presentation.theme.PowerAmber
@@ -197,7 +195,7 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        uiState.exercise?.let { item { ExercisePicture(it) } }
+        uiState.exercise?.let { item { StartAndFinish(artFor(it)) } }
         item { maxCard() }
         item { romCard() }
         if (StyledLift.of(uiState.exercise?.id ?: 0) != null) item { styleCard() }
@@ -252,17 +250,6 @@ private fun AboutTab(uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxC
                     }
                 }
             }
-        }
-    }
-}
-
-/** The same picture as on top of an exercise in the workout. */
-@Composable
-private fun ExercisePicture(exercise: Exercise) {
-    val colors = LocalManga.current
-    Column(Modifier.fillMaxWidth().cutBox("exercise ${exercise.id}", colors.panel, colors.ink, clip = true)) {
-        LiftPicture(poseFor(exercise), "exercise ${exercise.id} name") {
-            FitText(exercise.name, SaiyanType.Title, colors.ink, maxLines = 4)
         }
     }
 }

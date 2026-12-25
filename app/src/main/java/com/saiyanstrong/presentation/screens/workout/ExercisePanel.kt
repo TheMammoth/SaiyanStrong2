@@ -43,10 +43,10 @@ import com.saiyanstrong.domain.model.WarmupStart
 import com.saiyanstrong.domain.model.weightStepKg
 import com.saiyanstrong.domain.util.Supersets
 import com.saiyanstrong.domain.util.WorkContext
-import com.saiyanstrong.domain.util.poseFor
+import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.presentation.components.AddButton
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.DarkDrawing
+import com.saiyanstrong.presentation.components.ExercisePicture
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.LiftPicture
 import com.saiyanstrong.presentation.components.LiftRow
@@ -125,7 +125,7 @@ internal fun ClosedExercise(exercise: ExerciseView, onOpen: () -> Unit, modifier
     seed = "exercise ${exercise.id}", title = exercise.log.exercise.name,
     detail = closedLine(exercise.log.sets.size, exercise.rows.size, exercise.target, exercise.lastLine),
     onClick = onOpen, modifier = modifier, arrow = Icons.Default.KeyboardArrowDown, onClickLabel = "Open"
-) { DarkDrawing(poseFor(exercise.log.exercise), it) }
+) { ExercisePicture(artFor(exercise.log.exercise), it, dark = true) }
 
 /** The open exercise: its drawing with name, target and last time, its notes, its sets. */
 @Composable
@@ -167,7 +167,7 @@ internal fun ExercisePanel(
     )
     Column(modifier.fillMaxWidth().cutBox("exercise ${exercise.id}", colors.panel, colors.ink, clip = true)) {
         LiftPicture(
-            poseFor(lift), "exercise ${exercise.id} name",
+            artFor(lift), "exercise ${exercise.id} name",
             corner = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MangaIconButton(Icons.AutoMirrored.Filled.ShowChart, "Your progress", onShowChart)

@@ -24,8 +24,8 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.MangaColors
 import com.saiyanstrong.presentation.theme.MangaNight
 
-private const val ART_WIDTH = 240f
-private const val ART_HEIGHT = 255f
+internal const val ART_WIDTH = 240f
+internal const val ART_HEIGHT = 255f
 private const val ART_BOTTOM = 5f
 /** The line around the figure, in drawing units on each side. */
 private const val OUTLINE = 3f
@@ -134,7 +134,7 @@ internal fun DrawScope.drawHero(strokes: List<HeroStroke>, shapes: Map<HeroStrok
 }
 
 /** Draws in the units of [HeroStroke]. */
-private fun DrawScope.onArt(block: DrawScope.() -> Unit) {
+internal fun DrawScope.onArt(block: DrawScope.() -> Unit) {
     val scale = minOf(size.width / ART_WIDTH, size.height / ART_HEIGHT)
     withTransform({
         translate(size.width / 2f, size.height - ART_BOTTOM * scale)

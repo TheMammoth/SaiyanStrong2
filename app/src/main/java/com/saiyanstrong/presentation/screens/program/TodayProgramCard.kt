@@ -32,8 +32,9 @@ import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.GetProgramResultUseCase
 import com.saiyanstrong.domain.usecase.MoveProgramUseCase
 import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.domain.util.ProgramPlanner
-import com.saiyanstrong.domain.util.poseFor
+import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.LiftPicture
@@ -70,11 +71,11 @@ class TodayProgramViewModel @Inject constructor(
 
     /** The drawing for the first exercise of the day; null = still loading. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val pose: StateFlow<HeroPose?> = activeProgram
+    val art: StateFlow<LiftArt?> = activeProgram
         .map { active -> active?.today?.template?.exerciseIds?.firstOrNull() }
         .distinctUntilChanged()
         .flatMapLatest { exerciseId -> if (exerciseId == null) flowOf(null) else exerciseRepository.getExerciseById(exerciseId) }
-        .map { exercise -> exercise?.let(::poseFor) ?: HeroPose.PRESS }
+        .map { exercise -> exercise?.let(::artFor) ?: LiftArt(null, HeroPose.PRESS) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Only when no program is running. */
@@ -106,11 +107,11 @@ class TodayProgramViewModel @Inject constructor(
 fun TodayProgramCard(onStart: (ProgramDay) -> Unit, isMainAction: Boolean = false, viewModel: TodayProgramViewModel = hiltViewModel()) {
     val activeProgram by viewModel.activeProgram.collectAsStateWithLifecycle()
     val programResult by viewModel.programResult.collectAsStateWithLifecycle()
-    val pose by viewModel.pose.collectAsStateWithLifecycle()
+    val art by viewModel.art.collectAsStateWithLifecycle()
     val active = activeProgram
     val result = programResult
     when {
-        active != null -> TodayProgramContent(active, pose, isMainAction, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack)
+        active != null -> TodayProgramContent(active, art, isMainAction, onStart, onSkip = viewModel::onSkip, onBack = viewModel::onBack)
         result != null -> ProgramResultCard(
             result, onRunAgain = { viewModel.onRunAgain(result.run.program.id) }, onClose = { viewModel.onCloseResult(result.run.id) }
         )
@@ -119,7 +120,7 @@ fun TodayProgramCard(onStart: (ProgramDay) -> Unit, isMainAction: Boolean = fals
 
 @Composable
 private fun TodayProgramContent(
-    active: ActiveProgram, pose: HeroPose?, isMainAction: Boolean,
+    active: ActiveProgram, art: LiftArt?, isMainAction: Boolean,
     onStart: (ProgramDay) -> Unit, onSkip: () -> Unit, onBack: () -> Unit,
 ) {
     val colors = LocalManga.current
@@ -138,7 +139,7 @@ private fun TodayProgramContent(
     Column(
         Modifier.fillMaxWidth().padding(bottom = SaiyanSpacing.Gap).cutBox("program today", colors.panel, colors.ink, clip = true)
     ) {
-        DayPicture(active, pose)
+        DayPicture(active, art)
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -159,7 +160,7 @@ private fun TodayProgramContent(
 
 /** The day's name on the left, its first lift on the right. */
 @Composable
-private fun DayPicture(active: ActiveProgram, pose: HeroPose?) = LiftPicture(pose, "program day") {
+private fun DayPicture(active: ActiveProgram, art: LiftArt?) = LiftPicture(art, "program day") {
     val colors = LocalManga.current
     FitText(active.today?.template?.name ?: active.program.name, SaiyanType.Title, colors.ink, maxLines = 4)
     Text(active.program.name, style = SaiyanType.Small, color = colors.ink)
@@ -172,8 +173,8 @@ private fun DayPicture(active: ActiveProgram, pose: HeroPose?) = LiftPicture(pos
 private fun TodayProgramPreview() {
     SaiyanTheme {
         Column {
-            TodayProgramContent(previewActiveProgram, HeroPose.BENCH, isMainAction = true, onStart = {}, onSkip = {}, onBack = {})
-            TodayProgramContent(previewActiveProgram, HeroPose.SQUAT, isMainAction = false, onStart = {}, onSkip = {}, onBack = {})
+            TodayProgramContent(previewActiveProgram, LiftArt(null, HeroPose.BENCH), isMainAction = true, onStart = {}, onSkip = {}, onBack = {})
+            TodayProgramContent(previewActiveProgram, LiftArt(null, HeroPose.SQUAT), isMainAction = false, onStart = {}, onSkip = {}, onBack = {})
         }
     }
 }

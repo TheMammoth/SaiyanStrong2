@@ -47,8 +47,10 @@ import com.saiyanstrong.domain.model.PushedTemplate
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.DarkDrawing
+import com.saiyanstrong.presentation.components.ExercisePicture
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.LiftRow
 import com.saiyanstrong.presentation.components.MangaButton
@@ -153,7 +155,7 @@ private fun WorkoutLandingContent(
                     LiftRow(
                         "repeat last", "Repeat last workout", last.exerciseNames.joinToString(", "), { onRepeat(last.id) }, Modifier.panelEnter(1),
                         arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight
-                    ) { DarkDrawing(last.pose, it) }
+                    ) { ExercisePicture(last.art, it, dark = true) }
                 }
             }
             item { ProgramsRow(activeProgram?.firstOrNull(), onOpenPrograms, Modifier.panelEnter(2)) }
@@ -185,7 +187,7 @@ private fun WorkoutLandingContent(
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { template ->
                         TemplateCard(
-                            template, template.exerciseIds.take(2).map { poses[it] ?: HeroPose.PLATE },
+                            template, template.exerciseIds.take(2).map { LiftArt(it, poses[it] ?: HeroPose.PLATE) },
                             onStart = { onStartTemplate(template.id) }, onEdit = { onEditTemplate(template.id) },
                             onDelete = { onDeleteTemplate(template.id) }, modifier = Modifier.weight(1f).fillMaxHeight()
                         )
@@ -236,7 +238,7 @@ private fun PendingPushedTemplateCard(pending: PushedTemplate, isAccepting: Bool
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TemplateCard(
-    template: WorkoutTemplate, poses: List<HeroPose>, onStart: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier
+    template: WorkoutTemplate, art: List<LiftArt>, onStart: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier
 ) {
     val colors = LocalManga.current
     var showConfirm by remember { mutableStateOf(false) }
@@ -254,7 +256,9 @@ private fun TemplateCard(
         )
     ) {
         Row(Modifier.fillMaxWidth().height(84.dp)) {
-            poses.ifEmpty { listOf(HeroPose.PLATE) }.forEach { DarkDrawing(it, Modifier.weight(1f).fillMaxHeight()) }
+            art.ifEmpty { listOf(LiftArt(null, HeroPose.PLATE)) }.forEach {
+                ExercisePicture(it, Modifier.weight(1f).fillMaxHeight(), dark = true)
+            }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 4.dp)) {
             Text(template.name, style = SaiyanType.Heading, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -289,7 +293,7 @@ private fun WorkoutLandingPreview() = SaiyanTheme {
             template(3, "Pull day", 4 to "Barbell row")
         ),
         poses = mapOf(1 to HeroPose.SQUAT, 2 to HeroPose.DEADLIFT, 3 to HeroPose.BENCH, 5 to HeroPose.OVERHEAD_PRESS),
-        lastSession = LastSessionPreview(1, listOf("Bench press", "Row", "Dips", "Curl"), HeroPose.BENCH),
+        lastSession = LastSessionPreview(1, listOf("Bench press", "Row", "Dips", "Curl"), LiftArt(null, HeroPose.BENCH)),
         activeProgram = emptyList(), pendingPushedTemplates = emptyList(), isAcceptingTemplateId = null, snackbarHostState = SnackbarHostState(),
         onStartEmpty = {}, onStartTemplate = {}, onRepeat = {}, onEditTemplate = {}, onOpenPrograms = {},
         onDeleteTemplate = {}, onAcceptPushedTemplate = {}, programCard = {}, runningCard = null

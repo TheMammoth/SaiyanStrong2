@@ -28,19 +28,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 
 /**
  * The top of a panel: a flat box with text on speed lines on the left, the lift on the right. With big text only the box.
- * [corner] = buttons at the top right, next to the lift and never on it. A [pose] of null is still loading.
+ * [corner] = buttons at the top right, next to the lift and never on it. An [art] of null is still loading.
  */
 @Composable
 fun LiftPicture(
-    pose: HeroPose?, seed: String, modifier: Modifier = Modifier, corner: (@Composable () -> Unit)? = null, text: @Composable ColumnScope.() -> Unit
+    art: LiftArt?, seed: String, modifier: Modifier = Modifier, corner: (@Composable () -> Unit)? = null, text: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalManga.current
     val box = Modifier.padding(12.dp).cutBox(seed, colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)
@@ -56,8 +56,7 @@ fun LiftPicture(
             SpeedLines(Modifier.matchParentSize())
             Column(box, content = text)
         }
-        // Always solid ink: only the hero of the Power Level changes with the stage.
-        if (pose != null) Hero(pose, SaiyanStage.SSJ3, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+        if (art != null) ExercisePicture(art, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
         corner?.let { Box(Modifier.padding(top = 12.dp, end = 12.dp, bottom = 12.dp)) { it() } }
     }
 }
@@ -95,7 +94,7 @@ fun LiftRow(
 private fun LiftPartsPreview() = SaiyanTheme {
     Column(Modifier.padding(12.dp)) {
         MangaPanel("picture") {
-            LiftPicture(HeroPose.DEADLIFT, "picture title", corner = { SmallButton("⋮", {}) }) {
+            LiftPicture(LiftArt(null, HeroPose.DEADLIFT), "picture title", corner = { SmallButton("⋮", {}) }) {
                 FitText("Romanian Deadlift (Barbell)", SaiyanType.Title, LocalManga.current.ink, maxLines = 4)
                 Text("Target 3 × 8 at RPE 8", style = SaiyanType.Small, color = LocalManga.current.ink)
             }

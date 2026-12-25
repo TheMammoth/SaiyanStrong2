@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.BuiltInProgram
 import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.presentation.components.DarkDrawing
+import com.saiyanstrong.presentation.components.ExercisePicture
 import com.saiyanstrong.presentation.components.NumberWithUnit
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SectionTitle
@@ -144,14 +146,14 @@ internal fun BestLifts(lifts: List<LiftStat>?) {
 @Composable
 private fun LiftTile(lift: LiftStat, modifier: Modifier) {
     val colors = LocalManga.current
-    val (name, pose) = when (lift.label) {
-        "SQ" -> "Squat" to HeroPose.SQUAT
-        "BP" -> "Bench" to HeroPose.BENCH
-        else -> "Deadlift" to HeroPose.DEADLIFT
+    val (name, art) = when (lift.label) {
+        "SQ" -> "Squat" to LiftArt(exerciseId = 1, HeroPose.SQUAT)
+        "BP" -> "Bench" to LiftArt(exerciseId = 3, HeroPose.BENCH)
+        else -> "Deadlift" to LiftArt(exerciseId = 2, HeroPose.DEADLIFT)
     }
     val (value, unit) = if (lift.bestE1RmKg > 0.0) splitUnit(WeightFormatter.formatOneRm(lift.bestE1RmKg)) else NOTHING to null
     Column(modifier.fillMaxHeight().cutBox(lift.label, colors.panel, colors.ink, clip = true)) {
-        DarkDrawing(pose, Modifier.fillMaxWidth().height(84.dp))
+        ExercisePicture(art, Modifier.fillMaxWidth().height(84.dp), dark = true)
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             NumberWithUnit(value, unit, colors.ink)
             Text(name, style = SaiyanType.Small, color = colors.ink)

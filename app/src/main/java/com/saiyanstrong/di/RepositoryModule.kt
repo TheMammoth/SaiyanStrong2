@@ -5,6 +5,7 @@ import com.saiyanstrong.data.repository.BarPathRepositoryImpl
 import com.saiyanstrong.data.repository.BiomechanicsRepositoryImpl
 import com.saiyanstrong.data.repository.CoachRepositoryImpl
 import com.saiyanstrong.data.repository.CoachSummaryRepositoryImpl
+import com.saiyanstrong.data.repository.ExerciseDrawingRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseMediaRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseRepositoryImpl
 import com.saiyanstrong.data.repository.ProgramRepositoryImpl
@@ -18,6 +19,7 @@ import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.BiomechanicsRepository
 import com.saiyanstrong.domain.repository.CoachRepository
 import com.saiyanstrong.domain.repository.CoachSummaryRepository
+import com.saiyanstrong.domain.repository.ExerciseDrawingRepository
 import com.saiyanstrong.domain.repository.ExerciseMediaRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.ProgramRepository
@@ -57,6 +59,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindProgramRepository(impl: ProgramRepositoryImpl): ProgramRepository
+
+    @Binds
+    abstract fun bindExerciseDrawingRepository(impl: ExerciseDrawingRepositoryImpl): ExerciseDrawingRepository
 
     @Binds
     abstract fun bindExerciseMediaRepository(impl: ExerciseMediaRepositoryImpl): ExerciseMediaRepository

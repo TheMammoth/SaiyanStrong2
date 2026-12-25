@@ -23,17 +23,19 @@ data class MangaColors(
     val onRed: Color,
     /** Second text. */
     val muted: Color,
+    /** Benches, machines and cables in the drawings of the exercises. */
+    val machine: Color,
     val isNight: Boolean,
 )
 
 val MangaDay = MangaColors(
     paper = Color(0xFFF6F2E9), panel = Color(0xFFFFFFFF), ink = Color(0xFF111111), onInk = Color(0xFFFFFFFF),
-    red = Color(0xFFD8001F), redText = Color(0xFFD8001F), onRed = Color(0xFFFFFFFF), muted = Color(0xFF55514A), isNight = false,
+    red = Color(0xFFD8001F), redText = Color(0xFFD8001F), onRed = Color(0xFFFFFFFF), muted = Color(0xFF55514A), machine = Color(0xFF9B948A), isNight = false,
 )
 
 val MangaNight = MangaColors(
     paper = Color(0xFF0B0A09), panel = Color(0xFF1A1816), ink = Color(0xFFF6F2E9), onInk = Color(0xFF1A1816),
-    red = Color(0xFFE8142F), redText = Color(0xFFFF2C44), onRed = Color(0xFFFFFFFF), muted = Color(0xFFC9C2B4), isNight = true,
+    red = Color(0xFFE8142F), redText = Color(0xFFFF2C44), onRed = Color(0xFFFFFFFF), muted = Color(0xFFC9C2B4), machine = Color(0xFF8F877B), isNight = true,
 )
 
 /** The hero's drawing at the last stage, the same in day and night. */

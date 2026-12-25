@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.util.ExerciseRanker
-import com.saiyanstrong.domain.util.poseFor
+import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -59,7 +59,7 @@ private fun ExerciseListRow(exercise: Exercise, usage: ExerciseUsage?, nowMs: Lo
     LiftRow(
         seed = "list ${exercise.id}", title = exercise.name, detail = "$kind, $muscle$used", onClick = onClick,
         modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
-    ) { DarkDrawing(poseFor(exercise), it) }
+    ) { ExercisePicture(artFor(exercise), it, dark = true) }
 }
 
 internal fun sectionTitle(section: ExerciseRanker.Section): String = when (section) {

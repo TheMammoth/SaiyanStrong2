@@ -1,0 +1,161 @@
+package com.saiyanstrong.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.DrawingLayer
+import com.saiyanstrong.domain.model.DrawingSide
+import com.saiyanstrong.domain.model.DrawingTone
+import com.saiyanstrong.domain.model.ExerciseDrawings
+import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.MangaColors
+import com.saiyanstrong.presentation.theme.MangaNight
+import com.saiyanstrong.presentation.theme.SaiyanType
+
+/** Half of it is outside the shape: the line that keeps an arm apart from the body. */
+private val OUTLINE_STROKE = Stroke(6f, join = StrokeJoin.Round)
+private val RING_STROKE = Stroke(2.4f)
+private const val ART_RATIO = ART_WIDTH / ART_HEIGHT
+/** Below this, start and finish stand one under the other. */
+private val MIN_PAIR_WIDTH = 280.dp
+
+/** The drawings of the exercises; null = still loading, or the file is broken. */
+val LocalExerciseArt = compositionLocalOf<ExerciseArtBook?> { null }
+
+/** Turns a drawing into paths the first time it's shown and keeps them. Only used on the main thread. */
+class ExerciseArtBook(private val drawings: ExerciseDrawings) {
+    private val drawn = HashMap<Pair<String, DrawingSide>, List<DrawnLayer>>()
+
+    /** [side] null = the main picture. Returns null for an exercise without its own drawing. */
+    internal fun layersOf(exerciseId: Int, side: DrawingSide?): List<DrawnLayer>? {
+        val drawing = drawings.of(exerciseId) ?: return null
+        val shownSide = side ?: drawing.main
+        return drawn.getOrPut(drawings.exercises.getValue(exerciseId) to shownSide) {
+            val layers = when (shownSide) {
+                DrawingSide.START -> drawing.start
+                DrawingSide.FINISH -> drawing.finish
+            }
+            runCatching { layers.map(::drawnLayer) }.getOrDefault(emptyList())
+        }
+    }
+}
+
+internal data class DrawnCircle(val center: Offset, val radius: Float)
+
+internal class DrawnLayer(val path: Path, val tone: DrawingTone, val rings: List<DrawnCircle>, val dots: List<DrawnCircle>)
+
+private fun drawnLayer(layer: DrawingLayer) = DrawnLayer(
+    PathParser().parsePathString(layer.path).toPath(), layer.tone, layer.rings.map(::drawnCircle), layer.dots.map(::drawnCircle)
+)
+
+private fun drawnCircle(numbers: List<Float>) = DrawnCircle(Offset(numbers[0], numbers[1]), numbers[2])
+
+/**
+ * The picture of an exercise: on speed lines, or [dark] in both editions for a small tile next to text.
+ * [side] null = the main picture. Decoration: no content description.
+ */
+@Composable
+fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSide? = null, dark: Boolean = false) {
+    val book = LocalExerciseArt.current
+    val layers = art.exerciseId?.let { book?.layersOf(it, side) }
+    val isLoading = art.exerciseId != null && book == null
+    if (layers == null && !isLoading) {
+        // Always solid ink: only the hero of the Power Level changes with the stage.
+        if (dark) DarkDrawing(art.pose, modifier) else Hero(art.pose, SaiyanStage.SSJ3, modifier)
+        return
+    }
+    val colors = if (dark) MangaNight else LocalManga.current
+    Spacer(modifier.clipToBounds().drawWithCache {
+        val lines = if (dark) null else speedLinesPath(size)
+        onDrawBehind {
+            drawRect(if (dark) colors.paper else colors.panel)
+            lines?.let { drawPath(it, colors.ink) }
+            layers?.let { drawLayers(it, colors) }
+        }
+    })
+}
+
+private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colors: MangaColors) = onArt {
+    layers.forEach { layer ->
+        drawPath(layer.path, colors.panel, style = OUTLINE_STROKE)
+        drawPath(
+            layer.path,
+            when (layer.tone) {
+                DrawingTone.BODY -> colors.ink
+                DrawingTone.MACHINE -> colors.machine
+            }
+        )
+        layer.rings.forEach { drawCircle(colors.panel, it.radius, it.center, style = RING_STROKE) }
+        layer.dots.forEach { drawCircle(colors.panel, it.radius, it.center) }
+    }
+}
+
+/** Start and finish next to each other, or one under the other on a narrow screen. One picture if there is no own drawing. */
+@Composable
+fun StartAndFinish(art: LiftArt, modifier: Modifier = Modifier) {
+    val colors = LocalManga.current
+    val book = LocalExerciseArt.current
+    val seed = "exercise ${art.exerciseId} picture"
+    val hasOwnDrawing = art.exerciseId != null && (book == null || book.layersOf(art.exerciseId, null) != null)
+    if (!hasOwnDrawing) {
+        ExercisePicture(art, modifier.fillMaxWidth().height(190.dp).cutBox(seed, colors.panel, colors.ink, clip = true))
+        return
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        if (maxWidth < MIN_PAIR_WIDTH) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DrawingSide.entries.forEach { side ->
+                    Column {
+                        ExercisePicture(
+                            art, Modifier.fillMaxWidth().aspectRatio(ART_RATIO).cutBox("$seed $side", colors.panel, colors.ink, clip = true), side
+                        )
+                        SideLabel(side, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        } else Column {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(seed, colors.panel, colors.ink, clip = true)) {
+                ExercisePicture(art, Modifier.weight(1f).aspectRatio(ART_RATIO), DrawingSide.START)
+                Box(Modifier.width(3.dp).fillMaxHeight().background(colors.ink))
+                ExercisePicture(art, Modifier.weight(1f).aspectRatio(ART_RATIO), DrawingSide.FINISH)
+            }
+            Row(Modifier.fillMaxWidth()) { DrawingSide.entries.forEach { SideLabel(it, Modifier.weight(1f)) } }
+        }
+    }
+}
+
+@Composable
+private fun SideLabel(side: DrawingSide, modifier: Modifier) = Text(
+    when (side) {
+        DrawingSide.START -> "Start"
+        DrawingSide.FINISH -> "Finish"
+    },
+    style = SaiyanType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center, modifier = modifier.padding(top = 6.dp)
+)

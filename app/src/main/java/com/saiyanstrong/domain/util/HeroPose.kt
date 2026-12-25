@@ -7,7 +7,12 @@ import com.saiyanstrong.domain.model.MuscleGroup
 /** The drawings the app has. PRESS (bar locked out) is for Home and general use. */
 enum class HeroPose { SQUAT, BENCH, DEADLIFT, OVERHEAD_PRESS, PRESS, PLATE }
 
-/** The drawing for an exercise. A new or own exercise always gets one: the plate if nothing fits. */
+/** The picture of an exercise: its own drawing, or [pose] if it has none. [exerciseId] null = always the pose. */
+data class LiftArt(val exerciseId: Int?, val pose: HeroPose)
+
+fun artFor(exercise: Exercise) = LiftArt(exercise.id, poseFor(exercise))
+
+/** The drawing for an exercise without its own. A new or own exercise always gets one: the plate if nothing fits. */
 fun poseFor(exercise: Exercise): HeroPose = when (exercise.category) {
     ExerciseCategory.SQUAT -> HeroPose.SQUAT
     ExerciseCategory.HINGE -> HeroPose.DEADLIFT

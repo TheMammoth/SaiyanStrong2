@@ -5,6 +5,7 @@ import com.saiyanstrong.presentation.theme.SystemBars
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.saiyanstrong.domain.model.RecapKind
 import com.saiyanstrong.util.RecapNotifier
@@ -28,10 +29,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saiyanstrong.presentation.components.ExerciseArtBook
+import com.saiyanstrong.presentation.components.LocalExerciseArt
 import com.saiyanstrong.presentation.navigation.NavGraph
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -63,8 +67,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val stage by themeViewModel.stage.collectAsStateWithLifecycle()
             val appearance by themeViewModel.appearance.collectAsStateWithLifecycle()
+            val drawings by themeViewModel.exerciseDrawings.collectAsStateWithLifecycle()
+            val artBook = remember(drawings) { drawings?.let(::ExerciseArtBook) }
             SaiyanTheme(stage = stage, appearance = appearance ?: return@setContent) {
-                NavGraph()
+                CompositionLocalProvider(LocalExerciseArt provides artBook) { NavGraph() }
             }
         }
     }
