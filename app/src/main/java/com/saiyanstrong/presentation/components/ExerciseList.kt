@@ -5,16 +5,16 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.util.ExerciseRanker
 import com.saiyanstrong.domain.util.artFor
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextMuted
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,10 +39,8 @@ fun LazyListScope.rankedExerciseItems(
     ranked.groupBy { it.section }.toSortedMap().forEach { (section, group) ->
         item(key = "section_${section.name}") {
             Text(
-                sectionTitle(section),
-                style = SaiyanType.Small.copy(fontWeight = FontWeight.SemiBold),
-                color = if (section == ExerciseRanker.Section.RECENT) LocalSaiyanAccent.current else TextMuted,
-                modifier = Modifier.padding(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, top = 16.dp, bottom = 4.dp)
+                sectionTitle(section), style = SaiyanType.Title, color = LocalManga.current.ink,
+                modifier = Modifier.padding(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, top = 18.dp, bottom = 6.dp)
             )
         }
         items(group, key = { it.exercise.id }) { item ->
@@ -51,14 +49,25 @@ fun LazyListScope.rankedExerciseItems(
     }
 }
 
+/** Name, kind and muscles on the left, how often and when on the right; with big text under the name. */
 @Composable
 private fun ExerciseListRow(exercise: Exercise, usage: ExerciseUsage?, nowMs: Long, onClick: () -> Unit) {
+    val colors = LocalManga.current
     val kind = exercise.category.name.lowercase().replaceFirstChar { it.uppercase() }
-    val muscle = exercise.primaryMuscles.first().name.replace('_', ' ').lowercase()
-    val used = usage?.takeIf { it.count > 0 }?.let { ", done ${it.count}×, last ${lastUsedLabel(it.lastUsedMs, nowMs)}" }.orEmpty()
+    val muscles = exercise.primaryMuscles.joinToString { it.name.replace('_', ' ').lowercase() }
+    val used = usage?.takeIf { it.count > 0 }?.let { "${it.count}×" to lastUsedLabel(it.lastUsedMs, nowMs) }
+    val bigText = isBigText()
     LiftRow(
-        seed = "list ${exercise.id}", title = exercise.name, detail = "$kind, $muscle$used", onClick = onClick,
-        modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
+        seed = "list ${exercise.id}", title = exercise.name,
+        detail = "$kind, $muscles" + if (bigText && used != null) "\n${used.first}, ${used.second}" else "",
+        onClick = onClick, detailLines = if (bigText) 5 else 3,
+        modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp),
+        end = if (bigText || used == null) null else ({
+            Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
+                Text(used.first, style = SaiyanType.Heading, color = colors.ink, maxLines = 1)
+                Text(used.second, style = SaiyanType.Small, color = colors.muted, maxLines = 1)
+            }
+        })
     ) { ExercisePicture(artFor(exercise), it, dark = true) }
 }
 

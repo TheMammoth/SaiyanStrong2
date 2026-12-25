@@ -74,7 +74,7 @@ internal fun LiftStyleCard(
     val active = styles.filter { !it.archived }
 
     ArmorCard("styles") {
-        Text("Styles", style = SaiyanType.Heading, color = TextHigh)
+        Text("Styles", style = SaiyanType.Title, color = TextHigh)
         Text(
             "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
                 "Pick a style at the top of the screen to measure its range of motion.",

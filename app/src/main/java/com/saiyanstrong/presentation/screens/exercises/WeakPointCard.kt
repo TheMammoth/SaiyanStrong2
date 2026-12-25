@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.DemandJoint
 import com.saiyanstrong.domain.usecase.JointAnswer
@@ -16,7 +19,6 @@ import com.saiyanstrong.domain.usecase.WeakPoint
 import com.saiyanstrong.domain.util.StickingPattern
 import com.saiyanstrong.domain.util.WeakPointFinder
 import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.theme.ChipShape
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.ScouterGreen
@@ -34,7 +36,7 @@ data class WeakPointUi(val data: WeakPoint, val note: String?)
 internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
     val data = ui.data
     ArmorCard("weak point") {
-        Text("Where it slows", style = SaiyanType.Heading, color = TextHigh)
+        Text("Where it slows", style = SaiyanType.Title, color = TextHigh)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val pattern = data.pattern) {
                 is StickingPattern.Found -> FoundContent(pattern, data, onOpenExercise)
@@ -58,7 +60,8 @@ private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenEx
     Text("Worth trying", style = SaiyanType.Small, color = TextMuted)
     data.accessories.forEach { accessory ->
         Column(
-            Modifier.fillMaxWidth().clip(ChipShape).clickable { onOpenExercise(accessory.id) }.padding(vertical = 6.dp)
+            Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
+                .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Text(accessory.name, style = SaiyanType.Body, color = LocalSaiyanAccent.current)
             Text(accessory.reason, style = SaiyanType.Small, color = TextMuted)

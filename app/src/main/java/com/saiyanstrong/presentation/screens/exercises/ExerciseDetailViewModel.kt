@@ -83,7 +83,10 @@ data class ExerciseDetailUiState(
     val powerBySetId: Map<Long, SetPower> = emptyMap(),
     /** The set with the most power. */
     val bestPower: Pair<ExerciseSetHistory, SetPower>? = null
-)
+) {
+    /** The heaviest single really lifted; null = none yet. */
+    val bestSingle: RepMaxRecord? get() = repMaxRecords.firstOrNull { it.reps == 1 }
+}
 
 /**
  * Per session, the tracked (bar-path-recorded) set with the highest weight contributes its mean
@@ -280,20 +283,6 @@ class ExerciseDetailViewModel @Inject constructor(
 
         val velocityChart = mergeVelocityChart(buildVelocityChart(bySession, barPathBySetId), freestandingBarPath)
 
-        // Best performance per rep count (1..10), Strong-style records table
-        val repMaxRecords = (1..10).mapNotNull { reps ->
-            history.filter { it.reps == reps }
-                .maxByOrNull { it.weightKg }
-                ?.let { best ->
-                    RepMaxRecord(
-                        reps = reps,
-                        weightKg = best.weightKg,
-                        dateMs = best.dateMs,
-                        estimatedOneRmKg = estimateOneRepMaxUseCase.execute(best.weightKg, best.reps)
-                    )
-                }
-        }
-
         return ExerciseDetailUiState(
             exercise = exercise,
             bestWeightKg = progress.bestWeightKg,
@@ -305,7 +294,7 @@ class ExerciseDetailViewModel @Inject constructor(
             weightChart = weightChart,
             volumeChart = volumeChart,
             velocityChart = velocityChart,
-            repMaxRecords = repMaxRecords,
+            repMaxRecords = repRecordsOf(history, estimateOneRepMaxUseCase::execute),
             sessionHistory = sessionHistory,
             powerBySetId = powerBySetId,
             bestPower = history.strongest { powerBySetId[it.setLogId] }

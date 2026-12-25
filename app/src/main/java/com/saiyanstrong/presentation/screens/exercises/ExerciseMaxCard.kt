@@ -36,7 +36,7 @@ private const val MAX_KG = 1000.0
 internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
     ArmorCard("max") {
-        Text("Max for %", style = SaiyanType.Heading, color = TextHigh)
+        Text("Max for %", style = SaiyanType.Title, color = TextHigh)
         Text(max.kg?.let(WeightFormatter::format) ?: "No max yet", style = SaiyanType.Number, color = LocalSaiyanAccent.current)
         Text(
             when {

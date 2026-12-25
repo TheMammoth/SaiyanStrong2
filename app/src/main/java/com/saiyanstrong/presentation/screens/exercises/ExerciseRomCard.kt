@@ -71,7 +71,7 @@ internal fun ExerciseRomCard(
     ArmorCard("range of motion", onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Small, color = TextMuted)
+                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Title, color = TextHigh)
                 Text(
                     result?.let { (if (it.estimated) "≈ " else "") + "${formatCm(it.romCm)} cm" } ?: "—",
                     style = SaiyanType.Number, color = ScouterGreen

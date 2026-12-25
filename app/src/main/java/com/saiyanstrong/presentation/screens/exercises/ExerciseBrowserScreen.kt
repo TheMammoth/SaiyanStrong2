@@ -1,40 +1,18 @@
 package com.saiyanstrong.presentation.screens.exercises
 
-import com.saiyanstrong.presentation.components.MangaTextField
-import com.saiyanstrong.domain.model.ExerciseUsage
-import com.saiyanstrong.presentation.components.rankedExerciseItems
-import com.saiyanstrong.domain.util.ExerciseRanker
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
-import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.Void
-import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.components.SaiyanSpacing
-import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.components.SaiyanChip
-import androidx.compose.material3.Icon
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,18 +20,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseCategory
-import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.domain.util.ExerciseRanker
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.LiftArt
+import com.saiyanstrong.presentation.components.LiftPicture
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.SaiyanChip
+import com.saiyanstrong.presentation.components.SaiyanSpacing
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.rankedExerciseItems
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
 
 @Composable
 fun ExerciseBrowserScreen(
@@ -79,7 +66,7 @@ fun ExerciseBrowserScreen(
     }
     val showSections = searchQuery.isBlank() && !alphabetical
 
-    Scaffold(containerColor = Void) { padding ->
+    Scaffold(containerColor = LocalManga.current.paper) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -87,23 +74,10 @@ fun ExerciseBrowserScreen(
         ) {
             ScreenHeader(title = "Exercises")
 
-            // ── Body mechanics (was its own tab) ──────────────────────
-            ArmorCard("body mechanics", onClick = onOpenBody, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Accessibility, contentDescription = null, tint = LocalSaiyanAccent.current, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Body mechanics", style = SaiyanType.Heading, color = TextHigh)
-                        Text("See how your proportions change the squat, deadlift, press and bench.", style = SaiyanType.Small, color = TextMuted)
-                    }
-                }
-            }
-
             // ── Search ────────────────────────────────────────────────
-            val accent = LocalSaiyanAccent.current
             MangaTextField(
                 value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalManga.current.muted) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 12.dp)
             )
 
@@ -122,19 +96,40 @@ fun ExerciseBrowserScreen(
                 }
             }
 
-            Text(
-                if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
-                style = SaiyanType.Small, color = TextMuted,
-                modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
-            )
-
             // ── List ──────────────────────────────────────────────────
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
+                item(key = "body mechanics") { BodyMechanicsCard(onOpenBody) }
+                item(key = "count") {
+                    Text(
+                        if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
+                        style = SaiyanType.Small, color = LocalManga.current.muted,
+                        modifier = Modifier.padding(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, top = 12.dp, bottom = 4.dp)
+                    )
+                }
                 rankedExerciseItems(ranked, usage, nowMs, showSections) { exercise -> onExerciseClick(exercise.id) }
             }
         }
     }
 }
+
+@Composable
+private fun BodyMechanicsCard(onClick: () -> Unit) {
+    val colors = LocalManga.current
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen).padding(top = 4.dp)
+            .cutBox("body mechanics", colors.panel, colors.ink, clip = true).clickable(role = Role.Button, onClick = onClick)
+    ) {
+        LiftPicture(LiftArt(null, HeroPose.SQUAT), "body mechanics title") {
+            Text("Body mechanics", style = SaiyanType.Title, color = colors.ink)
+            Text("See how your proportions change the squat, deadlift, press and bench.", style = SaiyanType.Small, color = colors.ink)
+        }
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
+@Composable
+private fun BodyMechanicsPreview() = SaiyanTheme { BodyMechanicsCard {} }

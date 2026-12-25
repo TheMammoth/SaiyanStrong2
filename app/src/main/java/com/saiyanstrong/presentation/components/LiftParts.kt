@@ -74,6 +74,8 @@ fun LiftRow(
     /** A small line above the title. */
     over: String? = null,
     detailLines: Int = 2,
+    /** A few short words at the right edge. */
+    end: (@Composable () -> Unit)? = null,
     tile: @Composable (Modifier) -> Unit
 ) {
     val colors = LocalManga.current
@@ -88,6 +90,7 @@ fun LiftRow(
             Text(title, style = SaiyanType.Heading, color = colors.ink)
             detail?.let { Text(it, style = SaiyanType.Small, color = colors.muted, maxLines = detailLines, overflow = TextOverflow.Ellipsis) }
         }
+        end?.invoke()
         arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 12.dp)) }
     }
 }

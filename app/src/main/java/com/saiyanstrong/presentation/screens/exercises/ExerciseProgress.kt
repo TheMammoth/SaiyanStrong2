@@ -30,3 +30,12 @@ internal fun lastTimes(history: List<ExerciseSetHistory>, count: Int = 3): List<
     .map { sets ->
         EarlierTime(sets.first().dateMs, sets.groupBy { it.weightKg to it.reps }.map { (set, equal) -> EqualSets(set.first, set.second, equal.size) })
     }
+
+/** The heaviest set for every number of reps, without warm-ups. */
+internal fun repRecordsOf(history: List<ExerciseSetHistory>, estimate: (Double, Int) -> Double): List<RepMaxRecord> = history
+    .filter { it.setType != SetType.WARMUP && it.reps > 0 }
+    .groupBy { it.reps }.toSortedMap()
+    .map { (reps, sets) ->
+        val best = sets.maxBy { it.weightKg }
+        RepMaxRecord(reps, best.weightKg, best.dateMs, estimate(best.weightKg, reps))
+    }
