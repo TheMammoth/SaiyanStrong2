@@ -66,11 +66,11 @@ fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modif
 fun SetTypeChip(type: SetType, seed: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
     SetChip(type.label, isSet = type != SetType.WORK, seed = seed, onClick = onClick, modifier = modifier)
 
-/** Red "PR" badge. */
+/** Red badge: "1RM PR" or "Rep PR". */
 @Composable
-fun PrBadge(modifier: Modifier = Modifier) {
+fun PrBadge(label: String, modifier: Modifier = Modifier) {
     Text(
-        "PR!", style = SaiyanType.Title.copy(fontSize = 18.sp, lineHeight = 20.sp), color = LocalManga.current.onRed,
+        label, style = SaiyanType.Title.copy(fontSize = 18.sp, lineHeight = 20.sp), color = LocalManga.current.onRed,
         modifier = modifier
             .cutBox("PR", LocalManga.current.red, LocalManga.current.red, 2.dp)
             .padding(horizontal = 10.dp, vertical = 3.dp)

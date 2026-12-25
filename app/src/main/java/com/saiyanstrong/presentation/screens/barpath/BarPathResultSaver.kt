@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.UserRepository
@@ -9,6 +10,7 @@ import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.saiyanstrong.domain.util.PrKind
 import com.saiyanstrong.domain.util.VelocityLoss
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.VideoFrames
@@ -129,8 +131,12 @@ internal class BarPathResultSaver(
             }
             session.exerciseId = record.exerciseId
             session.openedCreatedAtMs = record.createdAtMs
+            var prKind: PrKind? = null
             record.setLogId?.let { id ->
                 sessionRepository.getLoggedSet(id)?.let { logged ->
+                    if (record.isPr) prKind = runCatching {
+                        checkSetPrUseCase.execute(record.exerciseId, logged.set.weightKg, logged.set.reps, setLogId = id)
+                    }.getOrNull()
                     session.knownWeightKg = logged.set.weightKg
                     session.knownReps = logged.set.reps
                     session.knownStyleId = logged.set.styleId
@@ -147,7 +153,7 @@ internal class BarPathResultSaver(
                     trimStartMs = record.trimStartUs / 1000,
                     trimEndMs = if (record.trimEndUs == Long.MAX_VALUE) 0L else record.trimEndUs / 1000,
                     timeOffsetMs = record.videoStartUs / 1000,
-                    isSaved = true, isReopened = true, isPr = record.isPr
+                    isSaved = true, isReopened = true, isPr = record.isPr, prKind = prKind
                 )
             }
             runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
@@ -161,10 +167,13 @@ internal class BarPathResultSaver(
         val reps = if (session.isStandalone) state.repResults.size.coerceAtLeast(1) else session.knownReps
         if (weightKg <= 0.0 || reps <= 0) return
         scope.launch {
-            val pr = runCatching {
-                checkSetPrUseCase.execute(session.exerciseId, weightKg, reps, excludeSetLogId = session.setLogId.takeIf { it > 0 })
-            }.getOrDefault(false)
-            _uiState.update { it.copy(isPr = pr) }
+            val kind = if (state.setType == SetType.WARMUP) null else runCatching {
+                checkSetPrUseCase.execute(
+                    session.exerciseId, weightKg, reps, setLogId = session.setLogId.takeIf { session.isLoggedSet },
+                    workoutSetIndex = session.workoutSetIndex.takeIf { session.isWorkoutSet }
+                )
+            }.getOrNull()
+            _uiState.update { it.copy(isPr = kind != null, prKind = kind) }
         }
     }
 

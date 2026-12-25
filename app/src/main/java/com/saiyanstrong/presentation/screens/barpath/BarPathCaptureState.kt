@@ -8,6 +8,7 @@ import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.PlateTilt
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
+import com.saiyanstrong.domain.util.PrKind
 import com.saiyanstrong.domain.util.RomWarning
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
 import com.saiyanstrong.domain.util.CameraInUse
@@ -158,8 +159,9 @@ data class BarPathCaptureUiState(
      * [LiftStyle.AUTO_ID] or [LiftStyle.NONE_ID]). */
     val liftStyles: List<LiftStyle> = emptyList(),
     val styleChoice: Long = LiftStyle.AUTO_ID,
-    /** The set is a weight PR for its rep count or an estimated-1RM PR. */
     val isPr: Boolean = false,
+    /** Which PR; null with [isPr] = a saved video whose set is no PR by today's rule or sets. */
+    val prKind: PrKind? = null,
     /** (reps in the video, reps on the logged set) when they differ — asks to update the set. */
     val repMismatch: Pair<Int, Int>? = null,
     /** Opened from a set's thumbnail (a saved result): nothing to save. */
@@ -246,3 +248,6 @@ internal fun BarPathCaptureUiState.scaleError(): String? {
         else -> null
     }
 }
+
+/** The badge on a video; null = no PR. */
+internal val BarPathCaptureUiState.prLabel: String? get() = if (isPr) prKind?.label ?: "PR" else null

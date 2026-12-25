@@ -67,7 +67,7 @@ internal fun bestPowerLift(logs: List<ExerciseLog>, analysesBySetId: Map<Long, V
 /** The picture of a workout to share: always the day edition, see [ShareCardPage]. */
 @Composable
 internal fun ShareCardContent(
-    session: WorkoutSession, powerLevel: PowerLevel?, prs: Map<Int, SetPr> = emptyMap(), analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap()
+    session: WorkoutSession, powerLevel: PowerLevel?, prs: List<SetPr> = emptyList(), analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap()
 ) = ShareCardPage {
     val colors = LocalManga.current
     val topLifts = topLiftsByVolume(session.exerciseLogs)
@@ -112,11 +112,11 @@ internal fun ShareCardContent(
     }
 }
 
-/** The name of the workout next to its top lift, or next to its biggest PR on red. */
+/** The name of the workout next to its top lift, or next to its first PR on red. */
 @Composable
-private fun CardTitle(session: WorkoutSession, prs: Map<Int, SetPr>, topLift: TopLift?, modifier: Modifier) {
+private fun CardTitle(session: WorkoutSession, prs: List<SetPr>, topLift: TopLift?, modifier: Modifier) {
     val colors = LocalManga.current
-    val record = prs.values.maxByOrNull { it.oneRmKg }
+    val record = prs.firstOrNull()
     val isPr = record != null
     val art = (record?.exercise ?: topLift?.exercise)?.let(::artFor) ?: LiftArt(null, HeroPose.PLATE)
     Row(modifier.cutBox("card title panel", if (isPr) colors.red else colors.panel, colors.ink, clip = true)) {
@@ -127,11 +127,10 @@ private fun CardTitle(session: WorkoutSession, prs: Map<Int, SetPr>, topLift: To
                     session.title.ifBlank { automaticName(session.dateMs) }.uppercase(), SaiyanType.Title, colors.onInk, maxLines = 3,
                     modifier = Modifier.cutBox("card title", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)
                 )
-                record?.let {
-                    Text(
-                        "PR: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", style = SaiyanType.Heading, color = colors.ink, maxLines = 1,
-                        modifier = Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                if (record != null) Column(Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                    prs.filter { it.exercise.id == record.exercise.id }.forEach {
+                        FitText("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", SaiyanType.Heading, colors.ink)
+                    }
                 }
             }
         }
@@ -142,13 +141,13 @@ private fun CardTitle(session: WorkoutSession, prs: Map<Int, SetPr>, topLift: To
 @Preview(name = "Card", widthDp = 360, heightDp = 450)
 @Composable
 private fun ShareCardPreview() = SaiyanTheme {
-    val deadlift = previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.HEAVIEST)
+    val deadlift = previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.ONE_RM)
     val squat = previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)
     ShareCardContent(
         WorkoutSession(
             1, 1_700_000_000_000, 3_720_000, totalVolumeKg = 4250.0, powerEarned = 612, title = "Deadlift night",
             exerciseLogs = listOf(deadlift, squat).mapIndexed { i, pr -> ExerciseLog(exercise = pr.exercise, sets = listOf(pr.set), orderIndex = i) }
         ),
-        PowerLevel(14_500, SaiyanStage.BASE, 20_000, 0.7f), mapOf(1 to deadlift)
+        PowerLevel(14_500, SaiyanStage.BASE, 20_000, 0.7f), listOf(deadlift)
     )
 }

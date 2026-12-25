@@ -36,7 +36,8 @@ internal data class OverlayScene(
     val showNumbers: Boolean,
     val numbersOnLeft: Boolean,
     val label: String?,
-    val isPr: Boolean,
+    /** "1RM PR" or "Rep PR"; null = no PR. */
+    val prLabel: String?,
     val liftArgb: Int,
     val loweringArgb: Int,
     /** Average power (W) of each rep, by its lift-off (ms). Empty without a weight. */
@@ -133,11 +134,11 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     private fun drawLabelRow(canvas: Canvas, place: OverlayPlace, unit: Float, draw: Boolean, rowHeight: Float = 0f): Float {
         val left = place.left + place.labelIndent
         prText.textSize = 18f * unit
-        val prWidth = if (scene.isPr) prText.measureText(PR_TEXT) + 20f * unit else 0f
-        val prHeight = if (scene.isPr) 26f * unit else 0f
+        val prWidth = scene.prLabel?.let { prText.measureText(it) + 20f * unit } ?: 0f
+        val prHeight = if (scene.prLabel != null) 26f * unit else 0f
         val padX = 8f * unit
         val padY = 4f * unit
-        val gap = if (scene.isPr) 6f * unit else 0f
+        val gap = if (scene.prLabel != null) 6f * unit else 0f
         val layout = scene.label?.let { labelLayout(it, (place.width - place.labelIndent - prWidth - gap - 2 * padX).toInt()) }
         val labelHeight = layout?.let { it.height + 2 * padY } ?: 0f
         if (!draw) return maxOf(labelHeight, prHeight)
@@ -154,11 +155,11 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             canvas.restore()
             x += width + gap
         }
-        if (scene.isPr) {
+        if (scene.prLabel != null) {
             val top = place.top + (rowHeight - prHeight) / 2f
             fill.color = VideoColors.Gold.toArgb()
             canvas.drawRoundRect(x, top, x + prWidth, top + prHeight, 8f * unit, 8f * unit, fill)
-            canvas.drawText(PR_TEXT, x + 10f * unit, baseline(prText, top, prHeight), prText)
+            canvas.drawText(scene.prLabel, x + 10f * unit, baseline(prText, top, prHeight), prText)
         }
         return rowHeight
     }
@@ -214,7 +215,6 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         const val DESIGN_WIDTH = 390f
         const val TEXT_SIZE = 13f
         const val LOWERING_WIDTH = 2.5f
-        const val PR_TEXT = "PR!"
         /** The digits are all equally wide; a bar on its way down has a minus. */
         const val WIDEST_VALUE = "-0.00 m/s"
         val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
@@ -273,7 +273,7 @@ internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<R
         videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
         level = uiState.confidence?.level ?: ConfidenceLevel.GREEN, colorBySpeed = uiState.pathColorBySpeed,
         showNumbers = showNumbers, numbersOnLeft = numbersOnLeft,
-        label = uiState.resultLabel.takeIf { showLabel }, isPr = uiState.isPr && showLabel,
+        label = uiState.resultLabel.takeIf { showLabel }, prLabel = uiState.prLabel.takeIf { showLabel },
         liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb(),
         meanPowerWatts = meanPowerWatts
     )

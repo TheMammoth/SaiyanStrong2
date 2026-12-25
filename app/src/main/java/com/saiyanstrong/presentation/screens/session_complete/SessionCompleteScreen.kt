@@ -62,6 +62,9 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -100,6 +103,8 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
+    // Another app, the phone locked, or another screen on top.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.afterSaving() }
     BackHandler { if (uiState.prStep is PrStep.Page) viewModel.onPrPageDone() else viewModel.onBack() }
     LaunchedEffect(uiState.isClosed) { if (uiState.isClosed) onBack() }
     LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone(uiState.newStage) }
@@ -126,21 +131,28 @@ fun SessionCompleteScreen(
         analysesBySetId = analysesBySetId,
         workContext = workContext,
         showMeasureBodyCard = showMeasureBodyCard,
-        onMeasureBody = { viewModel.onMeasureBodyCardDone(); onOpenBodyMeasurements() },
+        onMeasureBody = { viewModel.afterSaving { viewModel.onMeasureBodyCardDone(); onOpenBodyMeasurements() } },
         onDismissMeasureBody = viewModel::onMeasureBodyCardDone,
         liftStyles = liftStyles, onSetStyle = viewModel::onSetStyle,
-        onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
+        onOpenAnalysis = { id -> viewModel.afterSaving { onOpenAnalysis(id) } },
+        onCompareAnalysis = { id -> viewModel.afterSaving { onCompareAnalysis(id) } },
         titleInput = uiState.titleInput, noteInput = uiState.noteInput, onNoteChange = viewModel::onNoteChange, onChangeTimes = viewModel::onChangeTimes,
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
         onDone = viewModel::onDone,
-        onRepeat = uiState.session?.takeIf { !viewModel.isJustFinished && it.exerciseLogs.isNotEmpty() }?.let { { onRepeat(it.id) } },
+        onRepeat = uiState.session?.takeIf { !viewModel.isJustFinished && it.exerciseLogs.isNotEmpty() }?.let { { viewModel.afterSaving { onRepeat(it.id) } } },
         onDeleteSession = viewModel::onDeleteSession,
         onSaveAsTemplate = viewModel::onSaveAsTemplate,
-        onEditSet = viewModel::onEditSet,
+        onEditSet = viewModel::onEditSet, onTypeSet = viewModel::onTypeSet,
         onDeleteSet = viewModel::onDeleteSet,
         onShare = {
-            scope.launch { shareCard.capture()?.let(viewModel::onShare) }
+            viewModel.afterSaving {
+                scope.launch {
+                    // The hidden card is drawn again with the numbers just saved.
+                    repeat(2) { withFrameNanos { } }
+                    shareCard.capture()?.let(viewModel::onShare)
+                }
+            }
         }
     )
 }
@@ -173,6 +185,7 @@ internal fun SessionCompleteContent(
     onDeleteSession: () -> Unit,
     onSaveAsTemplate: () -> Unit = {},
     onEditSet: (Long, Double, Int, Boolean) -> Unit = { _, _, _, _ -> },
+    onTypeSet: (setLogId: Long, typed: TypedSet?) -> Unit = { _, _ -> },
     onDeleteSet: (Long) -> Unit = {},
     onShare: () -> Unit = {}
 ) {
@@ -199,7 +212,7 @@ internal fun SessionCompleteContent(
                     style = SaiyanType.Small, color = colors.muted
                 )
                 Spacer(Modifier.height(10.dp))
-                ChapterPanels(titleInput.ifBlank { automaticName(it.dateMs) }, exerciseRows, chapter?.prs.orEmpty(), chapter?.nextDay)
+                ChapterPanels(titleInput.ifBlank { automaticName(it.dateMs) }, exerciseRows, chapter?.prs.orEmpty().groupBy { it.exercise.id }, chapter?.nextDay)
             }
 
             if (onRepeat != null) {
@@ -244,7 +257,7 @@ internal fun SessionCompleteContent(
                                 onToggle = { openLogIds = if (row.logId in openLogIds) openLogIds - row.logId else openLogIds + row.logId },
                                 barPathBySetId = barPathBySetId,
                                 analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
-                                onEditSet = onEditSet, onDeleteSet = onDeleteSet,
+                                onEditSet = onEditSet, onTypeSet = onTypeSet, onDeleteSet = onDeleteSet,
                                 workFor = { set -> workContext?.workFor(row.exerciseId, set) },
                                 styles = liftStyles[row.exerciseId].orEmpty(), onSetStyle = onSetStyle
                             )
@@ -367,7 +380,7 @@ internal fun SessionCompletePreview() {
                 nextStageThreshold = 50_000, progressToNext = 0.7f
             ),
             exerciseRows = previewRows,
-            chapter = Chapter(47, mapOf(2 to previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)), "Bench day"),
+            chapter = Chapter(47, listOf(previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)), nextDay = "Bench day"),
             titleInput = "",
             onTitleChange = {},
             onDone = {},

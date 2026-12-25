@@ -53,6 +53,7 @@ import com.saiyanstrong.presentation.components.SetCell
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MetricDisplay
 import com.saiyanstrong.domain.util.MetricKind
@@ -77,6 +78,8 @@ internal fun ExerciseResultCard(
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
+    /** What stands in the cells and isn't saved yet; null = nothing. */
+    onTypeSet: (setLogId: Long, typed: TypedSet?) -> Unit = { _, _ -> },
     onDeleteSet: (setLogId: Long) -> Unit,
     workFor: (SetLog) -> WorkResult? = { null },
     styles: List<LiftStyle> = emptyList(),
@@ -111,6 +114,7 @@ internal fun ExerciseResultCard(
                     analysis = analysesBySetId[set.id],
                     onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
+                    onType = { onTypeSet(set.id, it) },
                     onDelete = { onDeleteSet(set.id) },
                     work = workFor(set),
                     styles = styles,
@@ -131,6 +135,7 @@ private fun EditableResultSetRow(
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     onEdit: (Double, Int, Boolean) -> Unit,
+    onType: (TypedSet?) -> Unit = {},
     onDelete: () -> Unit,
     work: WorkResult? = null,
     styles: List<LiftStyle> = emptyList(),
@@ -147,10 +152,14 @@ private fun EditableResultSetRow(
     val repsFocus = remember { FocusRequester() }
     val focusMgr = LocalFocusManager.current
 
+    // The cell rounds to one decimal: a kg that only looks the same as the saved one isn't a new kg.
+    fun typedKg(): Double = if (kgTfv.text == set.weightKg.fmtKg()) set.weightKg else kgTfv.text.toNumberOrNull() ?: set.weightKg
+    fun typedReps(): Int = repsTfv.text.toIntOrNull() ?: set.reps
+    fun typedSet(): TypedSet? = TypedSet(typedKg(), typedReps(), editFail).takeIf { it.weightKg != set.weightKg || it.reps != set.reps }
+
     fun save() {
-        val kg = kgTfv.text.toDoubleOrNull() ?: set.weightKg
-        val r = repsTfv.text.toIntOrNull() ?: set.reps
-        if (kg != set.weightKg || r != set.reps) onEdit(kg, r, editFail)
+        val typed = typedSet() ?: return
+        onEdit(typed.weightKg, typed.reps, typed.isFailure)
     }
 
     /** Leaving a cell saves it, so closing the exercise never loses what was typed. */
@@ -184,12 +193,12 @@ private fun EditableResultSetRow(
                 color = if (editFail) Danger else TextHigh,
                 modifier = Modifier.width(32.dp).clickable {
                     val f = !editFail; editFail = f
-                    onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, repsTfv.text.toIntOrNull() ?: set.reps, f)
+                    onEdit(typedKg(), typedReps(), f)
                 }
             )
             SetCell(
                 seed = "set ${set.id} kg",
-                value = kgTfv, onValueChange = { kgTfv = it },
+                value = kgTfv, onValueChange = { kgTfv = it; onType(typedSet()) },
                 keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
                 onImeAction = { repsFocus.requestFocus() },
                 focusRequester = kgFocus,
@@ -198,7 +207,7 @@ private fun EditableResultSetRow(
             )
             SetCell(
                 seed = "set ${set.id} reps",
-                value = repsTfv, onValueChange = { repsTfv = it },
+                value = repsTfv, onValueChange = { repsTfv = it; onType(typedSet()) },
                 keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                 onImeAction = { focusMgr.clearFocus() },
                 focusRequester = repsFocus,
@@ -231,14 +240,14 @@ private fun EditableResultSetRow(
 
         when (focusedCell) {
             "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
-                val kg = ((kgTfv.text.toDoubleOrNull() ?: set.weightKg) + direction * stepKg).coerceAtLeast(0.0)
+                val kg = (typedKg() + direction * stepKg).coerceAtLeast(0.0)
                 kgTfv = TextFieldValue(kg.fmtKg())
-                onEdit(kg, repsTfv.text.toIntOrNull() ?: set.reps, editFail)
+                onEdit(kg, typedReps(), editFail)
             })
             "reps" -> StepperRow(stepLabel = "1", onStep = { direction ->
-                val reps = ((repsTfv.text.toIntOrNull() ?: set.reps) + direction).coerceAtLeast(1)
+                val reps = (typedReps() + direction).coerceAtLeast(1)
                 repsTfv = TextFieldValue("$reps")
-                onEdit(kgTfv.text.toDoubleOrNull() ?: set.weightKg, reps, editFail)
+                onEdit(typedKg(), reps, editFail)
             })
         }
 

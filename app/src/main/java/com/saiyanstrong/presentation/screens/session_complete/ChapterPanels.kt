@@ -46,13 +46,13 @@ private val Gap = 10.dp
 
 /** The workout as a manga page: one panel per exercise, the first one with the name of the workout. A PR makes its panel red. */
 @Composable
-internal fun ChapterPanels(title: String, rows: List<ExerciseRow>, prs: Map<Int, SetPr>, nextDay: String?, modifier: Modifier = Modifier) {
+internal fun ChapterPanels(title: String, rows: List<ExerciseRow>, prs: Map<Int, List<SetPr>>, nextDay: String?, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap)) {
         val first = rows.firstOrNull()
-        TitlePanel(title, first, first?.let { prs[it.exerciseId] }, Modifier.panelEnter(0))
+        TitlePanel(title, first, first?.let { prs[it.exerciseId] }.orEmpty(), Modifier.panelEnter(0))
         rows.drop(1).chunked(if (isBigText()) 1 else 2).forEachIndexed { i, pair ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).panelEnter(i + 1), horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                pair.forEach { LiftPanel(it, prs[it.exerciseId], Modifier.weight(1f).fillMaxHeight()) }
+                pair.forEach { LiftPanel(it, prs[it.exerciseId].orEmpty(), Modifier.weight(1f).fillMaxHeight()) }
             }
         }
         nextDay?.let { NextChapter(it) }
@@ -60,10 +60,10 @@ internal fun ChapterPanels(title: String, rows: List<ExerciseRow>, prs: Map<Int,
 }
 
 @Composable
-private fun TitlePanel(title: String, row: ExerciseRow?, pr: SetPr?, modifier: Modifier) {
+private fun TitlePanel(title: String, row: ExerciseRow?, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
     val art = row?.art ?: LiftArt(null, HeroPose.PLATE)
-    val box = modifier.fillMaxWidth().cutBox("chapter title panel", if (pr != null) colors.red else colors.panel, colors.ink, clip = true)
+    val box = modifier.fillMaxWidth().cutBox("chapter title panel", if (prs.isNotEmpty()) colors.red else colors.panel, colors.ink, clip = true)
     val name = @Composable { nameModifier: Modifier ->
         FitText(
             title.uppercase(), SaiyanType.Display, colors.onInk, maxLines = 5,
@@ -73,50 +73,57 @@ private fun TitlePanel(title: String, row: ExerciseRow?, pr: SetPr?, modifier: M
     if (isBigText()) {
         Column(box) {
             name(Modifier.fillMaxWidth().padding(12.dp))
-            LiftScene(art, pr != null, Modifier.fillMaxWidth().height(150.dp))
-            row?.let { LiftWords(it, pr, Modifier.fillMaxWidth().background(colors.panel)) }
+            LiftScene(art, prs.isNotEmpty(), Modifier.fillMaxWidth().height(150.dp))
+            row?.let { LiftWords(it, prs, Modifier.fillMaxWidth().background(colors.panel)) }
         }
         return
     }
     Row(box.height(IntrinsicSize.Min)) {
         Box(Modifier.weight(1.5f).fillMaxHeight().heightIn(min = 190.dp)) {
-            SpeedLines(Modifier.matchParentSize(), if (pr != null) FullColour.Line else colors.ink)
+            SpeedLines(Modifier.matchParentSize(), if (prs.isNotEmpty()) FullColour.Line else colors.ink)
             Column(Modifier.fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 name(Modifier.padding(bottom = 12.dp))
-                row?.let { LiftWords(it, pr, Modifier.cutBox("first lift", colors.panel, colors.ink)) }
+                row?.let { LiftWords(it, prs, Modifier.cutBox("first lift", colors.panel, colors.ink)) }
             }
         }
-        LiftScene(art, pr != null, Modifier.weight(1f).fillMaxHeight())
+        LiftScene(art, prs.isNotEmpty(), Modifier.weight(1f).fillMaxHeight())
     }
 }
 
 @Composable
-private fun LiftPanel(row: ExerciseRow, pr: SetPr?, modifier: Modifier) {
+private fun LiftPanel(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.cutBox("lift panel ${row.logId}", colors.panel, colors.ink, clip = true)) {
-        LiftScene(row.art, pr != null, Modifier.fillMaxWidth().height(140.dp))
+        LiftScene(row.art, prs.isNotEmpty(), Modifier.fillMaxWidth().height(140.dp))
         Spacer(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
-        LiftWords(row, pr, Modifier.fillMaxWidth())
+        LiftWords(row, prs, Modifier.fillMaxWidth())
     }
 }
 
-/** Always on a flat box, next to or under the drawing and never on it. With a PR it's the set of the PR, else the heaviest. */
+/** Always on a flat box, next to or under the drawing and never on it. With a PR it's the set of the PR (or both), else the heaviest. */
 @Composable
-private fun LiftWords(row: ExerciseRow, pr: SetPr?, modifier: Modifier) {
+private fun LiftWords(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-        if (pr != null) {
-            Text(
-                "PR", style = SaiyanType.Small, color = colors.onRed,
-                modifier = Modifier.padding(bottom = 4.dp).cutBox("pr ${row.logId}", colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
-            )
-        }
         Text(row.name, style = SaiyanType.Body, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        val weightKg = pr?.set?.weightKg ?: row.bestWeightKg
-        val reps = pr?.set?.reps ?: row.bestReps
-        FitText("${WeightFormatter.format(weightKg)} × $reps", SaiyanType.Number, colors.ink)
-        pr?.let { Text(prText(it), style = SaiyanType.Small, color = colors.ink) }
+        if (prs.isEmpty()) FitText("${WeightFormatter.format(row.bestWeightKg)} × ${row.bestReps}", SaiyanType.Number, colors.ink)
+        prs.forEach { record ->
+            PrLabel(record, seed = "${record.pr.kind} ${row.logId}", Modifier.padding(top = 6.dp, bottom = 4.dp))
+            FitText("${WeightFormatter.format(record.set.weightKg)} × ${record.set.reps}", SaiyanType.Number, colors.ink)
+            Text(prText(record), style = SaiyanType.Small, color = colors.ink)
+        }
+        estimateText(prs)?.let { Text(it, style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)) }
     }
+}
+
+/** "1RM PR" or "Rep PR" on red. */
+@Composable
+internal fun PrLabel(record: SetPr, seed: String, modifier: Modifier = Modifier) {
+    val colors = LocalManga.current
+    Text(
+        record.pr.kind.label, style = SaiyanType.Small, color = colors.onRed,
+        modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
+    )
 }
 
 @Composable
@@ -130,15 +137,20 @@ private fun NextChapter(day: String) {
 
 /** What is new about a PR, in a few words. */
 internal fun prText(record: SetPr): String {
-    val gainKg = record.pr.gainKg
-    return when (record.pr.kind) {
-        PrKind.HEAVIEST -> "${WeightFormatter.format(gainKg)} more than ever before"
-        PrKind.REPS -> (if (record.set.reps == 1) "Your best single" else "Your best set of ${record.set.reps}") + ", ${WeightFormatter.format(gainKg)} more"
-        // Under 0.05 kg would read "0.0 kg more".
-        PrKind.ONE_RM -> "Estimated 1RM ${WeightFormatter.formatOneRm(record.oneRmKg)}" +
-            if (gainKg >= 0.05) ", ${WeightFormatter.formatOneRm(gainKg)} more" else ""
+    val (kind, gainKg, gainReps) = record.pr
+    val reps = record.set.reps
+    val kg = WeightFormatter.format(record.set.weightKg)
+    return when {
+        kind == PrKind.ONE_RM -> "${WeightFormatter.format(gainKg)} more than ever before"
+        gainKg > 0.0 -> "${WeightFormatter.format(gainKg)} more than ever for $reps reps"
+        gainReps > 0 -> "$gainReps ${if (gainReps == 1) "rep" else "reps"} more than ever with $kg"
+        else -> "Your first set of $reps"
     }
 }
+
+/** The new estimated 1RM of an exercise with [prs]; null = it didn't get better. Never a PR by itself. */
+internal fun estimateText(prs: List<SetPr>): String? =
+    prs.firstNotNullOfOrNull { it.estimatedOneRmKg }?.let { "Estimated 1RM now ${WeightFormatter.formatOneRm(it)}" }
 
 internal fun previewRow(id: Int, name: String, pose: HeroPose, weightKg: Double, reps: Int) = ExerciseRow(
     name, weightKg, weightKg * (1 + reps / 30.0), reps, 1, listOf(SetLog(id.toLong(), 1, weightKg, reps)), id, id.toLong(), reps, LiftArt(null, pose)
@@ -152,7 +164,8 @@ internal val previewRows = listOf(
 
 internal fun previewPr(id: Int, name: String, weightKg: Double, reps: Int, kind: PrKind) = SetPr(
     Exercise(id, name, if (id == 2) ExerciseCategory.SQUAT else ExerciseCategory.HINGE, listOf(MuscleGroup.GLUTEUS_MAXIMUS), emptyList(), "", ""),
-    SetLog(id.toLong(), 1, weightKg, reps), Pr(kind, 5.0), weightKg * (1 + reps / 30.0)
+    SetLog(id.toLong(), 1, weightKg, reps), Pr(kind, 5.0), weightKg * (1 + reps / 30.0),
+    estimatedOneRmKg = if (reps > 1) weightKg * (1 + reps / 30.0) else null
 )
 
 @PreviewLightDark
@@ -160,7 +173,7 @@ internal fun previewPr(id: Int, name: String, weightKg: Double, reps: Int, kind:
 @Composable
 private fun ChapterPanelsPreview() = SaiyanTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp)) {
-        ChapterPanels("Deadlift night", previewRows, mapOf(2 to previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)), nextDay = "Bench day")
+        ChapterPanels("Deadlift night", previewRows, mapOf(2 to listOf(previewPr(2, "Squat (Barbell)", 200.0, 1, PrKind.ONE_RM), previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS))), nextDay = "Bench day")
     }
 }
 
@@ -168,5 +181,5 @@ private fun ChapterPanelsPreview() = SaiyanTheme {
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
 private fun RedTitlePreview() = SaiyanTheme {
-    ChapterPanels("Evening workout", previewRows.take(1), mapOf(1 to previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.HEAVIEST)), nextDay = null)
+    ChapterPanels("Evening workout", previewRows.take(1), mapOf(1 to listOf(previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.ONE_RM))), nextDay = null)
 }

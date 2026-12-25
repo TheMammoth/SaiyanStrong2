@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Calendar
 import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.util.HeroPose
@@ -55,7 +56,7 @@ import javax.inject.Inject
 sealed interface PrStep {
     /** Just finished, and the PRs aren't known yet. */
     data object Looking : PrStep
-    /** The PR page. [prs]: the biggest first. */
+    /** The PR page. [prs]: 1RM PRs first, then the biggest. */
     data class Page(val prs: List<SetPr>) : PrStep
     data object Done : PrStep
 }
@@ -93,11 +94,15 @@ data class ExerciseRow(
 /** The place of the workout among the others. Follows every change of a set, also in older workouts. */
 data class Chapter(
     val number: Int? = null,
-    /** Exercise id → its PR. */
-    val prs: Map<Int, SetPr> = emptyMap(),
+    /** 1RM PRs first, then the biggest. */
+    val prs: List<SetPr> = emptyList(),
+    /** The workout [prs] was worked out from. */
+    val session: WorkoutSession? = null,
     /** The next day of the running program; only for the last workout. */
     val nextDay: String? = null
 )
+
+data class TypedSet(val weightKg: Double, val reps: Int, val isFailure: Boolean)
 
 @HiltViewModel
 class SessionCompleteViewModel @Inject constructor(
@@ -152,7 +157,8 @@ class SessionCompleteViewModel @Inject constructor(
         val number = SessionPrs.chapterNumber(sessions, sessionId)
         Chapter(
             number = number,
-            prs = SessionPrs.bySession(sessions)[sessionId].orEmpty().associateBy { it.exercise.id },
+            prs = SessionPrs.bySession(sessions)[sessionId].orEmpty(),
+            session = sessions.firstOrNull { it.id == sessionId },
             nextDay = program?.today?.template?.name?.takeIf { number == sessions.size && it.isNotBlank() }
         )
     }
@@ -201,7 +207,7 @@ class SessionCompleteViewModel @Inject constructor(
         if (isJustFinished && savedStateHandle.get<Boolean>(PR_PAGE_DONE) != true) {
             _uiState.update { it.copy(prStep = PrStep.Looking) }
             viewModelScope.launch {
-                val prs = chapter.filterNotNull().first().prs.values.sortedByDescending { it.oneRmKg }
+                val prs = chapter.filterNotNull().first().prs
                 if (prs.isEmpty()) onPrPageDone() else _uiState.update { it.copy(prStep = PrStep.Page(prs)) }
             }
         }
@@ -236,6 +242,39 @@ class SessionCompleteViewModel @Inject constructor(
 
     fun onNoteChange(note: String) { _uiState.update { it.copy(noteInput = note) } }
 
+    /** kg and reps typed in a cell that still has the cursor: set id → what will be saved. */
+    private val typedSets = LinkedHashMap<Long, TypedSet>()
+
+    /** null = the cells show again what is saved. */
+    fun onTypeSet(setLogId: Long, typed: TypedSet?) {
+        if (typed == null) typedSets.remove(setLogId) else typedSets[setLogId] = typed
+    }
+
+    private suspend fun saveTypedSets() {
+        val typed = typedSets.toMap()
+        typedSets.clear()
+        typed.forEach { (setLogId, set) -> sessionRepository.updateSet(sessionId, setLogId, set.weightKg, set.reps, set.isFailure) }
+        if (typed.isEmpty()) return
+        // The share card and a template are made from the state, so it has to have the new numbers too.
+        withTimeoutOrNull(STATE_WAIT_MS) {
+            _uiState.first { typed.isIn(it.session) }
+            chapter.first { typed.isIn(it?.session) }
+        }
+    }
+
+    private fun Map<Long, TypedSet>.isIn(session: WorkoutSession?): Boolean {
+        val sets = session?.exerciseLogs.orEmpty().flatMap { it.sets }.associateBy { it.id }
+        return all { (id, typed) -> sets[id]?.let { it.weightKg == typed.weightKg && it.reps == typed.reps } ?: true }
+    }
+
+    /** Runs [action] when everything typed is saved; also used with nothing to do when the screen goes away. */
+    fun afterSaving(action: () -> Unit = {}) {
+        viewModelScope.launch {
+            saveTypedSets()
+            action()
+        }
+    }
+
     fun onChangeTimes(startMs: Long, endMs: Long) {
         viewModelScope.launch { changeWorkoutTimesUseCase.execute(sessionId = sessionId, startMs = startMs, endMs = endMs) }
     }
@@ -253,6 +292,7 @@ class SessionCompleteViewModel @Inject constructor(
         if (isJustFinished) return onDone()
         if (leaving != null) return
         leaving = viewModelScope.launch {
+            saveTypedSets()
             saveNameAndNote()
             _uiState.update { it.copy(isClosed = true) }
         }
@@ -262,6 +302,7 @@ class SessionCompleteViewModel @Inject constructor(
     fun onDone() {
         if (leaving != null) return
         leaving = viewModelScope.launch {
+            saveTypedSets()
             saveNameAndNote()
             val newStage = if (isJustFinished) newStageUseCase.takeStep() else null
             _uiState.update { it.copy(isDone = true, newStage = newStage) }
@@ -269,9 +310,10 @@ class SessionCompleteViewModel @Inject constructor(
     }
 
     fun onSaveAsTemplate() {
-        val session = _uiState.value.session ?: return
         if (_uiState.value.isTemplateSaved) return
         viewModelScope.launch {
+            saveTypedSets()
+            val session = _uiState.value.session ?: return@launch
             val name = _uiState.value.titleInput.trim().ifBlank {
                 val cal = Calendar.getInstance().apply { timeInMillis = session.dateMs }
                 "Workout ${cal.get(Calendar.MONTH) + 1}/${cal.get(Calendar.DAY_OF_MONTH)}"
@@ -305,12 +347,14 @@ class SessionCompleteViewModel @Inject constructor(
     }
 
     fun onEditSet(setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) {
+        typedSets.remove(setLogId)
         viewModelScope.launch {
             sessionRepository.updateSet(sessionId, setLogId, weightKg, reps, isFailure)
         }
     }
 
     fun onDeleteSet(setLogId: Long) {
+        typedSets.remove(setLogId)
         viewModelScope.launch {
             sessionRepository.deleteSet(sessionId, setLogId)
         }
@@ -318,6 +362,7 @@ class SessionCompleteViewModel @Inject constructor(
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L
+        const val STATE_WAIT_MS = 2_000L
         const val PR_PAGE_DONE = "prPageDone"
     }
 }

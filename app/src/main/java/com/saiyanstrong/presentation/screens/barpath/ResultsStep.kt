@@ -88,7 +88,7 @@ internal fun ResultsStep(
     coachSummaryLoading: Boolean = false,
     onExportCsv: () -> Unit = {},
     timeOffsetMs: Long = 0L,
-    isPr: Boolean = false,
+    prLabel: String? = null,
     isReopened: Boolean = false,
     isSaving: Boolean = false,
     repMismatch: Pair<Int, Int>? = null,
@@ -133,9 +133,9 @@ internal fun ResultsStep(
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
             if (confidence != null) ConfidenceChip(level, onClick = { showConfidenceSheet = true })
-            if (isPr) {
+            if (prLabel != null) {
                 Spacer(Modifier.width(8.dp))
-                PrBadge()
+                PrBadge(prLabel)
             }
         }
         scaleLabel?.let {

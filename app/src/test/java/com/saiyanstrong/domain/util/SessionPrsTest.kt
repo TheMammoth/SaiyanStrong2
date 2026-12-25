@@ -35,26 +35,47 @@ class SessionPrsTest {
         val prs = SessionPrs.bySession(sessions)
         assertTrue(prs.getValue(1).isEmpty())
         assertTrue(prs.getValue(2).isEmpty())
-        assertEquals(Pr(PrKind.HEAVIEST, 5.0), prs.getValue(3).single().pr)
+        assertEquals(Pr(PrKind.REPS, gainKg = 5.0), prs.getValue(3).single().pr)
     }
 
     @Test
-    fun `what is new - heaviest ever, most for these reps, or only the estimated 1RM`() {
-        val before = session(1, squat to listOf(set(140.0, 1), set(100.0, 5), set(100.0, 3)))
-        assertEquals(Pr(PrKind.HEAVIEST, 5.0), only(listOf(before, session(2, squat to listOf(set(145.0, 1)))), 2).pr)
-        assertEquals(Pr(PrKind.REPS, 5.0), only(listOf(before, session(2, squat to listOf(set(105.0, 5)))), 2).pr)
-        val oneRm = only(listOf(before, session(2, squat to listOf(set(130.0, 4)))), 2)
-        assertEquals(PrKind.ONE_RM, oneRm.pr.kind)
-        assertEquals(130.0 * (1 + 4 / 30.0) - 140.0, oneRm.pr.gainKg, 1e-9)
+    fun `the whole first workout with an exercise has no PR`() {
+        assertTrue(SessionPrs.bySession(listOf(session(1, squat to listOf(set(100.0, 5), set(110.0, 5), set(130.0, 1))))).getValue(1).isEmpty())
     }
 
     @Test
-    fun `one PR per exercise, the highest estimated 1RM first, and it goes when the set is changed`() {
-        val before = session(1, squat to listOf(set(100.0, 5)), deadlift to listOf(set(200.0, 1)))
+    fun `one of each kind per exercise, the best one, counted from the earlier workouts`() {
+        val before = session(1, squat to listOf(set(140.0, 1), set(100.0, 5)))
+        val now = session(2, squat to listOf(set(145.0, 1), set(150.0, 1), set(105.0, 5), set(110.0, 5), set(110.0, 5)))
+        val prs = SessionPrs.bySession(listOf(before, now)).getValue(2)
+        assertEquals(listOf(Pr(PrKind.ONE_RM, gainKg = 10.0), Pr(PrKind.REPS, gainKg = 10.0)), prs.map { it.pr })
+        assertEquals(listOf(150.0, 110.0), prs.map { it.set.weightKg })
+    }
+
+    @Test
+    fun `a set must also beat the sets before it in its own workout`() {
+        val before = session(1, squat to listOf(set(280.0, 1), set(200.0, 5)))
+        // 290 is more than the old 280, but 300 was lifted three times just before it.
+        val prs = SessionPrs.bySession(listOf(before, session(2, squat to listOf(set(300.0, 3), set(290.0, 1))))).getValue(2)
+        assertEquals(listOf(PrKind.REPS), prs.map { it.pr.kind })
+    }
+
+    @Test
+    fun `a new estimated 1RM is only told when a set of 2 or more reps made it`() {
+        val before = session(1, squat to listOf(set(140.0, 1), set(100.0, 5)))
+        fun estimated(vararg sets: SetLog) = only(listOf(before, session(2, squat to sets.toList())), 2).estimatedOneRmKg
+        assertEquals(130.0 * (1 + 5 / 30.0), estimated(set(130.0, 5))!!, 1e-9)
+        assertNull(estimated(set(145.0, 1)))
+        assertNull(estimated(set(105.0, 5)))
+    }
+
+    @Test
+    fun `1RM PRs first, then the highest estimated 1RM, and a PR goes when its set is changed`() {
+        val before = session(1, squat to listOf(set(100.0, 5)), deadlift to listOf(set(200.0, 5)))
         fun now(squatKg: Double) = SessionPrs.bySession(
-            listOf(before, session(2, squat to listOf(set(squatKg, 5), set(squatKg, 5)), deadlift to listOf(set(250.0, 1))))
+            listOf(before, session(2, deadlift to listOf(set(210.0, 5)), squat to listOf(set(squatKg, 1))))
         ).getValue(2)
-        assertEquals(listOf("Deadlift", "Squat"), now(110.0).map { it.exercise.name })
+        assertEquals(listOf("Squat", "Deadlift"), now(110.0).map { it.exercise.name })
         assertEquals(listOf("Deadlift"), now(95.0).map { it.exercise.name })
     }
 

@@ -175,7 +175,7 @@ private fun CaptureSteps(
                     coachSummaryLoading = uiState.coachSummaryLoading,
                     onExportCsv = viewModel::onExportCsv,
                     timeOffsetMs = uiState.timeOffsetMs,
-                    isPr = uiState.isPr,
+                    prLabel = uiState.prLabel,
                     isReopened = uiState.isReopened,
                     isSaving = uiState.isSaved,
                     repMismatch = uiState.repMismatch,
