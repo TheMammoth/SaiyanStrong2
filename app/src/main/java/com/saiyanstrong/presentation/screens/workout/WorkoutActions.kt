@@ -57,6 +57,7 @@ interface WorkoutActions {
     /** Empty = the automatic name again. */
     fun onRename(title: String) {}
     fun onSaveWorkoutNote(note: String) {}
+    fun onPickStart(startMs: Long) {}
     /** Only after the user said yes: the workout and its videos are gone. */
     fun onThrowAway() {}
 }

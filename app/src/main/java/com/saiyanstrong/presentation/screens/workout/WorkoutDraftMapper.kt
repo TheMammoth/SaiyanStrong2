@@ -11,6 +11,7 @@ import com.saiyanstrong.domain.util.automaticName
 
 /** What belongs to the workout as a whole, not to one of its exercises. */
 data class WorkoutStart(
+    /** The app knows the workout by it; what the user sees is [startMs]. */
     val startedMs: Long,
     val pausedMs: Long = 0,
     /** null = not from a template. */
@@ -21,19 +22,28 @@ data class WorkoutStart(
     val title: String = "",
     val note: String = "",
     /** The name of the template, the program day or the workout it repeats. */
-    val planName: String = ""
+    val planName: String = "",
+    /** null = the user didn't pick another start. */
+    val pickedStartMs: Long? = null,
+    val lastBreakMs: Long? = null
 ) {
-    val name: String get() = title.ifBlank { planName }.ifBlank { automaticName(startedMs) }
+    val startMs: Long get() = pickedStartMs ?: startedMs
+    val name: String get() = title.ifBlank { planName }.ifBlank { automaticName(startMs) }
 
-    fun durationMs(nowMs: Long): Long = nowMs - startedMs - pausedMs
+    /** Without the long breaks, unless they were before the start. */
+    fun durationMs(nowMs: Long): Long {
+        val pauseMs = if (lastBreakMs != null && lastBreakMs < startMs) 0 else pausedMs
+        return (nowMs - startMs - pauseMs).coerceAtLeast(0)
+    }
 }
 
 internal val WorkoutDraft.start: WorkoutStart get() = 
-    WorkoutStart(startedMs, pausedMs, templateId, programDayId, title, note, planName)
+    WorkoutStart(startedMs, pausedMs, templateId, programDayId, title, note, planName, pickedStartMs, lastBreakMs)
 
 internal fun ActiveWorkoutUiState.toDraft(start: WorkoutStart, typed: Map<RowId, RowInput>): WorkoutDraft = WorkoutDraft(
     startedMs = start.startedMs, pausedMs = start.pausedMs, templateId = start.templateId, programDayId = start.programDayId,
     title = start.title, note = start.note, planName = start.planName,
+    pickedStartMs = start.pickedStartMs, lastBreakMs = start.lastBreakMs,
     exercises = exerciseLogs.map { log ->
         val id = log.exercise.id
         DraftExercise(

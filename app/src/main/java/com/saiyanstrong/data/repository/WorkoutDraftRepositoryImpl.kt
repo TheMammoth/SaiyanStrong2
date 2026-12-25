@@ -26,7 +26,7 @@ class WorkoutDraftRepositoryImpl internal constructor(
 
     private val mutex = Mutex()
     private var isRead = false
-    /** Finished or thrown away since the app started: a late save must not bring them back. */
+    /** Finished, being finished or thrown away since the app started: a late save must not bring them back. */
     private val ended = mutableSetOf<Long>()
     @Volatile private var writer: Any? = null
 
@@ -43,6 +43,12 @@ class WorkoutDraftRepositoryImpl internal constructor(
         val isOther = _running.value.let { it != null && it.startedMs != draft.startedMs } // never over an unfinished one
         if (writer !== this.writer || draft.startedMs in ended || isOther) return@locked
         write(draft.copy(savedMs = now()))
+    }
+
+    override suspend fun saveFinishing(draft: WorkoutDraft) = locked {
+        ended += draft.startedMs
+        val isOther = _running.value.let { it != null && it.startedMs != draft.startedMs }
+        if (!isOther) write(draft.copy(savedMs = now()))
     }
 
     override suspend fun saveRest(rest: DraftRest?) = locked {

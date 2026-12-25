@@ -152,8 +152,8 @@ private fun WorkoutDraft.setsText() = when (setCount) {
 /** "18:32", with the date if it wasn't today. */
 private fun WorkoutDraft.startText(): String {
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
-    val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(startedMs))
-    return if (date.format(Date(startedMs)) == date.format(Date())) time else "${date.format(Date(startedMs))}, $time"
+    val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(startMs))
+    return if (date.format(Date(startMs)) == date.format(Date())) time else "${date.format(Date(startMs))}, $time"
 }
 
 @PreviewLightDark

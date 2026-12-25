@@ -10,8 +10,10 @@ object ProgramSummary {
 
     /** [estimate] = 1RM from kg and reps. */
     fun of(run: FinishedRun, sessions: List<WorkoutSession>, estimate: (Double, Int) -> Double): ProgramResult {
-        val during = sessions.filter { it.dateMs in run.startedMs..run.finishedMs }
-        val before = sessions.filter { it.dateMs >= run.startedMs - WINDOW_MS && it.dateMs < run.startedMs }
+        // By their end: the user can move the start of the first workout to before the tap on "Start".
+        fun isBefore(session: WorkoutSession) = session.dateMs + session.durationMs < run.startedMs
+        val during = sessions.filter { !isBefore(it) && it.dateMs <= run.finishedMs }
+        val before = sessions.filter { isBefore(it) && it.dateMs >= run.startedMs - WINDOW_MS }
         val dayIds = run.program.days.map { it.id }.toSet()
 
         fun bestKg(list: List<WorkoutSession>, exerciseIds: Set<Int>): Double? = list.flatMap { it.exerciseLogs }

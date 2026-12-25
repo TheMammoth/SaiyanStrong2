@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class WorkoutDraft(
-    /** Also the date of the finished workout, so the workout can be found in the database again. */
+    /** When it was opened. It never changes: the app knows the workout by it. What the user sees is [startMs]. */
     val startedMs: Long,
     /** Long breaks with the app closed; they don't count in the duration. */
     val pausedMs: Long = 0,
@@ -24,8 +24,19 @@ data class WorkoutDraft(
     val title: String = "",
     val note: String = "",
     /** The name of the template, the program day or the workout it repeats. */
-    val planName: String = ""
+    val planName: String = "",
+    /** The start the user picked; null = [startedMs]. */
+    val pickedStartMs: Long? = null,
+    /** When the last long break began; null = there was none, or a file of v0.132.0. */
+    val lastBreakMs: Long? = null,
+    /** Written just before the workout goes into the database: the date it gets there. */
+    val finishDateMs: Long? = null
 ) {
+    val startMs: Long get() = pickedStartMs ?: startedMs
+
+    /** null = no set is ticked. */
+    val firstSetMs: Long? get() = exercises.flatMap { it.sets }.minOfOrNull { it.timestampMs }
+
     /** What is saved with the finished workout; empty = it gets no name of its own. */
     val name: String get() = title.ifBlank { planName }
 
@@ -38,7 +49,7 @@ data class WorkoutDraft(
     /** The workout goes on at [nowMs]: more than [LONG_BREAK_MS] without a change counts as a break. */
     fun resumedAt(nowMs: Long): WorkoutDraft {
         val breakMs = nowMs - savedMs
-        return if (savedMs > 0 && breakMs > LONG_BREAK_MS) copy(pausedMs = pausedMs + breakMs) else this
+        return if (savedMs > 0 && breakMs > LONG_BREAK_MS) copy(pausedMs = pausedMs + breakMs, lastBreakMs = savedMs) else this
     }
 
     companion object {

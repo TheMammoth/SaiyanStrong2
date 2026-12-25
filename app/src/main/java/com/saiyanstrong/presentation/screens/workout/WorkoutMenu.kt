@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.WorkoutDraft
+import com.saiyanstrong.domain.util.WorkoutTimes
 import com.saiyanstrong.presentation.components.ArmorTextField
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.MangaDialog
@@ -29,10 +30,12 @@ import com.saiyanstrong.presentation.components.MangaIconButton
 import com.saiyanstrong.presentation.components.MangaMenu
 import com.saiyanstrong.presentation.components.MenuEntry
 import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.WorkoutTimeDialog
+import com.saiyanstrong.presentation.components.clockText
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 
-private enum class WorkoutDialog { NAME, NOTE, THROW_AWAY }
+private enum class WorkoutDialog { NAME, NOTE, START, THROW_AWAY }
 
 /** The workout's name with its menu, and its note. [draft] = the workout as it is now. */
 @Composable
@@ -49,6 +52,7 @@ internal fun WorkoutTitle(start: WorkoutStart, draft: () -> WorkoutDraft, action
                 listOf(
                     MenuEntry("Name") { dialog = WorkoutDialog.NAME },
                     MenuEntry("Note") { dialog = WorkoutDialog.NOTE },
+                    MenuEntry("Start time: ${clockText(start.startMs)}") { dialog = WorkoutDialog.START },
                     MenuEntry("Throw away", isDelete = true) { dialog = WorkoutDialog.THROW_AWAY }
                 )
             }
@@ -70,6 +74,19 @@ internal fun WorkoutTitle(start: WorkoutStart, draft: () -> WorkoutDraft, action
             "Note", "Only for this workout. You see it in History.", "Note", start.note,
             singleLine = false, onSave = actions::onSaveWorkoutNote, onDismiss = close
         )
+        WorkoutDialog.START -> {
+            val firstSetMs = remember { draft().firstSetMs }
+            WorkoutTimeDialog(
+                "Start time", start.startMs,
+                pick = { hour, minute ->
+                    val nowMs = System.currentTimeMillis()
+                    WorkoutTimes.startAt(hour, minute, start.startMs, latestMs = minOf(firstSetMs ?: nowMs, nowMs))
+                },
+                problem = { WorkoutTimes.startProblem(it, firstSetMs, endMs = null, nowMs = System.currentTimeMillis()) },
+                durationMs = { start.copy(pickedStartMs = it).durationMs(System.currentTimeMillis()) },
+                onSave = actions::onPickStart, onDismiss = close
+            )
+        }
         WorkoutDialog.THROW_AWAY -> ThrowAwayDialog(remember { draft() }, onConfirm = actions::onThrowAway, onDismiss = close)
         null -> Unit
     }

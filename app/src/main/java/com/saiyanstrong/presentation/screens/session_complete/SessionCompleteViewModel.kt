@@ -14,6 +14,7 @@ import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.toTemplateSet
 import com.saiyanstrong.domain.repository.TemplateRepository
+import com.saiyanstrong.domain.usecase.ChangeWorkoutTimesUseCase
 import com.saiyanstrong.domain.usecase.DeleteSessionUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
 import com.saiyanstrong.domain.usecase.NewStageUseCase
@@ -74,6 +75,7 @@ class SessionCompleteViewModel @Inject constructor(
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val deleteSessionUseCase: DeleteSessionUseCase,
     private val newStageUseCase: NewStageUseCase,
+    private val changeWorkoutTimesUseCase: ChangeWorkoutTimesUseCase,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
     getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
     liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
@@ -171,6 +173,10 @@ class SessionCompleteViewModel @Inject constructor(
     fun onTitleChange(title: String) { _uiState.update { it.copy(titleInput = title) } }
 
     fun onNoteChange(note: String) { _uiState.update { it.copy(noteInput = note) } }
+
+    fun onChangeTimes(startMs: Long, endMs: Long) {
+        viewModelScope.launch { changeWorkoutTimesUseCase.execute(sessionId = sessionId, startMs = startMs, endMs = endMs) }
+    }
 
     private suspend fun saveNameAndNote() {
         val state = _uiState.value

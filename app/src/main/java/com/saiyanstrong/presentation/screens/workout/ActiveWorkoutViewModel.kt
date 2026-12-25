@@ -451,11 +451,8 @@ class ActiveWorkoutViewModel @Inject constructor(
         val openVideos = _uiState.value.openVideos()
         viewModelScope.launch {
             val start = _start.value
-            val sessionId = finishWorkoutUseCase.execute(
-                startedMs = start.startedMs, durationMs = start.durationMs(System.currentTimeMillis()),
-                exerciseLogs = exerciseLogs, programDayId = start.programDayId, templateId = start.templateId,
-                title = start.title.ifBlank { start.planName }, notes = start.note
-            )
+            val draft = _uiState.value.toDraft(start, rowInputs.all.value).copy(rest = null)
+            val sessionId = finishWorkoutUseCase.execute(draft, start.durationMs(System.currentTimeMillis()), exerciseLogs)
             _uiState.update { it.copy(completedSessionId = sessionId) }
             openVideos.forEach { barPathResultStore.delete(it) } // their sets weren't ticked, and the app asked
         }
@@ -464,6 +461,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     override fun onRename(title: String) = _start.update { it.copy(title = title.trim()) }
 
     override fun onSaveWorkoutNote(note: String) = _start.update { it.copy(note = note.trim()) }
+
+    override fun onPickStart(startMs: Long) = _start.update { it.copy(pickedStartMs = startMs) }
 
     override fun onThrowAway() {
         if (isFinishing) return

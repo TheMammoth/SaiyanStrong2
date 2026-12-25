@@ -1,6 +1,7 @@
 package com.saiyanstrong.domain.usecase
 
 import com.saiyanstrong.domain.model.ExerciseLog
+import com.saiyanstrong.domain.model.WorkoutDraft
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import com.saiyanstrong.domain.util.finishOnce
@@ -19,24 +20,23 @@ class FinishWorkoutUseCase @Inject constructor(
     private val workoutDraftRepository: WorkoutDraftRepository
 ) {
     private val mutex = Mutex()
+    /** Finished since the app started: first start → the session's id. */
+    private val finished = mutableMapOf<Long, Long>()
 
     /** Goes on to the end when the screen closes, and a second tap on Finish waits for the first. */
-    suspend fun execute(
-        startedMs: Long, durationMs: Long, exerciseLogs: List<ExerciseLog>, programDayId: Long?, templateId: Long?,
-        title: String, notes: String
-    ): Long = withContext(NonCancellable) {
+    suspend fun execute(draft: WorkoutDraft, durationMs: Long, exerciseLogs: List<ExerciseLog>): Long = withContext(NonCancellable) {
         mutex.withLock {
-            finishOnce(
-                findSaved = { sessionRepository.getSessionIdByDate(startedMs) },
-                save = {
+            finished[draft.startedMs] ?: finishOnce(
+                draft, inFile = workoutDraftRepository.load(), findSaved = sessionRepository::getSessionIdByDate,
+                mark = workoutDraftRepository::saveFinishing,
+                save = { dateMs ->
                     completeSessionUseCase.execute(
-                        dateMs = startedMs, durationMs = durationMs, exerciseLogs = exerciseLogs,
-                        programDayId = programDayId, templateId = templateId,
-                        title = title, notes = notes
+                        dateMs = dateMs, durationMs = durationMs, exerciseLogs = exerciseLogs,
+                        programDayId = draft.programDayId, templateId = draft.templateId, title = draft.name, notes = draft.note
                     ).id
                 },
-                deleteDraft = { workoutDraftRepository.delete(startedMs) }
-            )
+                deleteDraft = { workoutDraftRepository.delete(draft.startedMs) }
+            ).also { finished[draft.startedMs] = it }
         }
     }
 }

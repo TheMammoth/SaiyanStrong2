@@ -18,6 +18,9 @@ interface WorkoutDraftRepository {
     /** Does nothing for a workout that was deleted, for a [writer] that was replaced, or while another workout is unfinished. */
     suspend fun save(writer: Any, draft: WorkoutDraft)
 
+    /** The workout is about to go into the database: from now on [save] does nothing for it. */
+    suspend fun saveFinishing(draft: WorkoutDraft)
+
     /** The rest that is running, also changed while the workout isn't on the screen. Does nothing without a saved workout. */
     suspend fun saveRest(rest: DraftRest?)
 

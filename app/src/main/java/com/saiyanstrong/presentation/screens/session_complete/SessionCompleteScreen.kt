@@ -130,7 +130,7 @@ fun SessionCompleteScreen(
         onDismissMeasureBody = viewModel::onMeasureBodyCardDone,
         liftStyles = liftStyles, onSetStyle = viewModel::onSetStyle,
         onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
-        titleInput = uiState.titleInput, noteInput = uiState.noteInput, onNoteChange = viewModel::onNoteChange,
+        titleInput = uiState.titleInput, noteInput = uiState.noteInput, onNoteChange = viewModel::onNoteChange, onChangeTimes = viewModel::onChangeTimes,
         isTemplateSaved = uiState.isTemplateSaved,
         onTitleChange = viewModel::onTitleChange,
         onDone = viewModel::onDone,
@@ -163,6 +163,7 @@ internal fun SessionCompleteContent(
     titleInput: String,
     noteInput: String = "",
     onNoteChange: (String) -> Unit = {},
+    onChangeTimes: (startMs: Long, endMs: Long) -> Unit = { _, _ -> },
     isTemplateSaved: Boolean = false,
     onTitleChange: (String) -> Unit,
     onDone: () -> Unit,
@@ -213,6 +214,8 @@ internal fun SessionCompleteContent(
             )
             Spacer(Modifier.height(8.dp))
             MangaTextField(noteInput, onNoteChange, Modifier.fillMaxWidth(), label = "Note", singleLine = false)
+            Spacer(Modifier.height(8.dp))
+            session?.let { StartAndEnd(it, onChangeTimes) }
 
             if (onRepeat != null) {
                 Spacer(Modifier.height(SaiyanSpacing.Gap))

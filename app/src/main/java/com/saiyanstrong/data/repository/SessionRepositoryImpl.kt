@@ -75,6 +75,9 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun updateTitle(sessionId: Long, title: String) =
         sessionDao.updateTitle(sessionId, title)
 
+    override suspend fun updateTimes(sessionId: Long, dateMs: Long, durationMs: Long) =
+        sessionDao.updateTimes(sessionId, dateMs, durationMs)
+
     override suspend fun updateNameAndNote(sessionId: Long, title: String, notes: String) =
         sessionDao.updateNameAndNote(sessionId, title, notes)
 
