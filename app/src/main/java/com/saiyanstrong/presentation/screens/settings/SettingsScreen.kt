@@ -303,7 +303,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        "Tap to switch. Plays a tick at 3s left and a gong when the rest timer hits 0.",
+                        "Tap to switch. Plays a tick at 3 s left and a bell when the rest is over. Your music gets quieter while it rings.",
                         color = TextMuted, fontSize = 13.sp
                     )
                     Row(

@@ -23,10 +23,11 @@ class RestAlert @Inject constructor(
         if (!isCameraRecording) soundPlayer.playTick(userRepository.getRestTimerSoundsEnabled().first())
     }
 
+    /** Returns when the bell is silent again. */
     suspend fun go() {
         if (isCameraRecording) return
         if (userRepository.getRestVibrationEnabled().first()) vibrate()
-        soundPlayer.playGong(userRepository.getRestTimerSoundsEnabled().first())
+        soundPlayer.playBell(userRepository.getRestTimerSoundsEnabled().first())
     }
 
     /** Like an alarm: a notification doesn't vibrate on a silent phone, and an app in the background may not vibrate at all. */
@@ -43,7 +44,7 @@ class RestAlert @Inject constructor(
     }
 
     companion object {
-        /** Set by the camera screen: a vibration would shake the video, and a gong startles somebody in the middle of a lift. */
+        /** Set by the camera screen: a vibration would shake the video, and a bell startles somebody in the middle of a lift. */
         @Volatile var isCameraRecording = false
     }
 }
