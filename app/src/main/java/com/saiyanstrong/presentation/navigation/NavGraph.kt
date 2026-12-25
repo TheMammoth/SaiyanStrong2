@@ -50,6 +50,7 @@ import com.saiyanstrong.presentation.screens.program.ProgramEditorScreen
 import com.saiyanstrong.presentation.screens.program.ProgramsScreen
 import com.saiyanstrong.presentation.screens.program.TodayProgramCard
 import com.saiyanstrong.presentation.screens.template.TemplateEditorScreen
+import com.saiyanstrong.presentation.screens.workout.GoFlash
 import com.saiyanstrong.presentation.screens.workout.RunningWorkoutCard
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
 import com.saiyanstrong.presentation.screens.workout.rememberWorkoutStarter
@@ -93,7 +94,8 @@ fun NavGraph() {
             !currentRoute.startsWith("recap")
 
     // The video screens are always dark, whatever the setting.
-    val isNight = LocalManga.current.isNight || currentRoute.startsWith("bar_path_capture") || currentRoute == Screen.DuoCompare.route
+    val isVideoScreen = currentRoute.startsWith("bar_path_capture") || currentRoute == Screen.DuoCompare.route
+    val isNight = LocalManga.current.isNight || isVideoScreen
     SystemBars(night = isNight, darkNavigationBar = isNight || showBottomBar)
 
     Scaffold(
@@ -450,4 +452,7 @@ fun NavGraph() {
             }
         }
     }
+
+    // Over everything, the bottom bar too.
+    GoFlash(isAllowed = !isVideoScreen)
 }
