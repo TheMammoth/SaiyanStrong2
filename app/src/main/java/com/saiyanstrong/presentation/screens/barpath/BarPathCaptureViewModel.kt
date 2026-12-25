@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.saiyanstrong.domain.model.Exercise
+import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
@@ -50,7 +52,7 @@ class BarPathCaptureViewModel @Inject constructor(
     analyzeBarPathUseCase: AnalyzeBarPathUseCase,
     barPathRepository: BarPathRepository,
     private val userRepository: UserRepository,
-    exerciseRepository: ExerciseRepository,
+    private val exerciseRepository: ExerciseRepository,
     sessionShareImageSaver: SessionShareImageSaver,
     private val trackingRunner: BarPathTrackingRunner,
     plateFinder: PlateFinder,
@@ -160,6 +162,12 @@ class BarPathCaptureViewModel @Inject constructor(
     val tipsDismissed: StateFlow<Boolean> = userRepository.getBarPathTipsDismissed()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    /** For "Change" next to the lift. */
+    val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val exerciseUsage: StateFlow<Map<Int, ExerciseUsage>> = exerciseRepository.getExerciseUsage()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     fun onDismissTips() {
         viewModelScope.launch { userRepository.setBarPathTipsDismissed(true) }
     }
@@ -194,6 +202,25 @@ class BarPathCaptureViewModel @Inject constructor(
             } else {
                 videoLoader.loadVideo(path, failureMessage = "Couldn't read the imported video.")
             }
+        }
+    }
+
+    /** The check screen — another lift for a video without a set. Weight, RPE, set type, the plate and the track stay. */
+    fun onLiftChanged(exercise: Exercise) {
+        if (!session.isStandalone || exercise.id == session.exerciseId) return
+        session.changeLift(exercise.id)
+        trackingRunner.onLiftChanged(session.changedLift)
+        _uiState.update { it.copy(liftName = exercise.name, liftStyles = emptyList(), styleChoice = session.routeStyleId) }
+        loadLift()
+    }
+
+    /** The name and the styles of the lift of a video without a set. */
+    private fun loadLift() {
+        val exerciseId = session.exerciseId
+        viewModelScope.launch {
+            val name = exerciseRepository.getExerciseById(exerciseId).first()?.name
+            val styles = liftStyleRepository.getAll().first()[exerciseId].orEmpty().filter { !it.archived || it.id == session.routeStyleId }
+            if (exerciseId == session.exerciseId) _uiState.update { it.copy(liftName = name, liftStyles = styles) }
         }
     }
 
@@ -322,7 +349,8 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
-            setType = _uiState.value.setType
+            setType = _uiState.value.setType,
+            liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
         )
     }
 
@@ -358,6 +386,11 @@ class BarPathCaptureViewModel @Inject constructor(
     // Declared LAST so every StateFlow it touches (_uiState) is initialised before the
     // collector's first (synchronous) emission — otherwise applyTrackState NPEs on a null field.
     init {
+        // The track in progress was given another lift on the check screen: keep that when the screen is opened the same way
+        // again. Opened with a different lift, that one counts.
+        if (session.isStandalone) {
+            trackingRunner.state.value.changedLift?.takeIf { it.openedWithId == session.exerciseId }?.let { session.changeLift(it.exerciseId) }
+        }
         // Mirror/restore the app-scoped tracking pass, so leaving the screen and coming back (or
         // backgrounding) doesn't interrupt a set — a fresh ViewModel restores from the runner.
         viewModelScope.launch { trackingRunner.state.collect { applyTrackState(it) } }
@@ -368,12 +401,7 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
-        if (session.isStandalone) {
-            viewModelScope.launch {
-                val styles = liftStyleRepository.getAll().first()[session.exerciseId].orEmpty().filter { !it.archived || it.id == session.routeStyleId }
-                _uiState.update { it.copy(liftStyles = styles) }
-            }
-        }
+        if (session.isStandalone) loadLift()
         if (session.isLoggedSet) {
             // Weight, reps, RPE and set type come from the logged set.
             viewModelScope.launch {

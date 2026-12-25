@@ -83,6 +83,15 @@ class LoweringTest {
     }
 
     @Test
+    fun `squat - standing still for 3 s 4 cm below the top isn't lowering`() {
+        val result = analyse(
+            Move(1.0, 0.0), Move(0.5, -0.04), Move(3.0, -0.04), Move(1.3, -0.60), Move(1.2, 0.0), Move(1.0, 0.0),
+        )
+        assertFalse(result.liftFirst)
+        assertLowering(result.reps.single(), startMs = 4500.0, durationMs = 1300.0)
+    }
+
+    @Test
     fun `a pause halfway down is part of the lowering`() {
         val result = analyse(
             Move(1.0, 0.0), Move(0.6, -0.22), Move(0.5, -0.22), Move(0.6, -0.45), Move(1.0, 0.0), Move(1.0, 0.0),

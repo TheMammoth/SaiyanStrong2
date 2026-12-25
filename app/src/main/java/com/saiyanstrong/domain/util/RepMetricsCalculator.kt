@@ -15,8 +15,10 @@ object RepMetricsCalculator {
     const val CONCENTRIC_END_HEIGHT_M = 0.02
     /** The bar is lowering while velocity is below −this (m/s). */
     const val LOWERING_VELOCITY_MS = 0.05
-    /** The lowering runs between the points this close (m) to its top and its bottom, so a pause halfway stays in it. */
+    /** The lowering runs between a point near its top and one near its bottom, so a pause halfway stays in it. Near = this close (m) … */
     const val LOWERING_EDGE_M = 0.02
+    /** … and at the top also this share of the way down: a lifter can stand still a few cm below the top of the lift. */
+    const val LOWERING_TOP_FRACTION = 0.20
     /** A dip shallower than this fraction of the first peak's velocity is not a sticking point. */
     const val MIN_DIP_FRACTION = 0.05
     /** The first velocity peak must reach this fraction of the rep's peak (skips lift-off ripples). */
@@ -104,9 +106,11 @@ object RepMetricsCalculator {
         val bottom = if (concentricFirst) rep.nextValleyIndex ?: (top..h.lastIndex).minBy { h[it] } else rep.valleyIndex
         if (h[top] - h[bottom] < VideoRepDetector.LOWERING_FRACTION * (h[rep.peakIndex] - h[rep.valleyIndex])) return null
         // Never higher than the rep's own top: a bar that settles after leaving the rack isn't being lowered yet.
-        val nearTopM = min(h[top], h[rep.peakIndex]) - LOWERING_EDGE_M
+        val topM = min(h[top], h[rep.peakIndex])
         // Never lower than where the lift began: a track that drops at the end of the clip isn't the floor.
-        val nearBottomM = (if (concentricFirst) max(h[bottom], rep.floorM) else h[bottom]) + LOWERING_EDGE_M
+        val bottomM = if (concentricFirst) max(h[bottom], rep.floorM) else h[bottom]
+        val nearTopM = topM - max(LOWERING_EDGE_M, LOWERING_TOP_FRACTION * (topM - bottomM))
+        val nearBottomM = bottomM + LOWERING_EDGE_M
         var start = (top..bottom).lastOrNull { h[it] >= nearTopM } ?: top
         var end = (start..bottom).firstOrNull { h[it] <= nearBottomM } ?: bottom
         while (start > top && v[start - 1] < -LOWERING_VELOCITY_MS) start--

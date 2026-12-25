@@ -27,6 +27,8 @@ import javax.inject.Singleton
  * leave-and-return restore.
  */
 data class SetTrackState(
+    /** Belongs to this track: the lift picked on the check screen. */
+    val changedLift: ChangedLift? = null,
     val videoPath: String? = null,
     val videoWidthPx: Int = 0,
     val videoHeightPx: Int = 0,
@@ -64,6 +66,9 @@ data class SetTrackState(
     val lostAtMs: Long = 0L
 )
 
+/** The screen was opened with lift [openedWithId], and the user changed it to [exerciseId] for this video. */
+data class ChangedLift(val openedWithId: Int, val exerciseId: Int)
+
 /** One live path point: video time + position on the reference frame (source px). */
 data class LivePathPoint(val timestampMs: Long, val xPx: Double, val yPx: Double)
 
@@ -87,11 +92,12 @@ class BarPathTrackingRunner @Inject constructor(
     /** Follows [plate] from its [FollowedPlate.start]. [maskRadiusPx] = the biggest plate around it, as far as known. */
     fun startClip(
         videoPath: String, videoWidthPx: Int, videoHeightPx: Int, mark: PlateMark, picture: Bitmap?,
-        plate: FollowedPlate, maskRadiusPx: Double?, trimStartUs: Long = 0L, trimEndUs: Long = Long.MAX_VALUE
+        plate: FollowedPlate, maskRadiusPx: Double?, trimStartUs: Long = 0L, trimEndUs: Long = Long.MAX_VALUE,
+        changedLift: ChangedLift? = null
     ) {
         job?.cancel()
         _state.value = SetTrackState(
-            videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
+            changedLift = changedLift, videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
             mark = mark, picture = picture, plate = plate, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
         )
         job = scope.launch {
@@ -150,6 +156,11 @@ class BarPathTrackingRunner @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Another lift for the track that is here. */
+    fun onLiftChanged(changedLift: ChangedLift?) {
+        _state.update { it.copy(changedLift = changedLift) }
     }
 
     /** The plate was lost and the user tapped it again on the lost frame. [found] = the same plate is there. */

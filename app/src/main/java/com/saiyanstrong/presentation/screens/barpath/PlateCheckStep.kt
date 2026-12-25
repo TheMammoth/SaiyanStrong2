@@ -54,6 +54,7 @@ internal fun PlateCheckStep(
     onOutlineByHand: (atMs: Long, PlateSelectionUi) -> Unit,
     onLineIsRight: () -> Unit,
     onPlateDiameterChanged: (String) -> Unit,
+    onChangeLift: () -> Unit,
     onWeightKgChanged: (String) -> Unit,
     onRpeChanged: (Float?) -> Unit,
     onSetTypeSelected: (SetType) -> Unit,
@@ -95,7 +96,9 @@ internal fun PlateCheckStep(
 
         PlateSizeFields(uiState.plateDiameterCm, uiState.plateCm(), onPlateDiameterChanged)
         if (!isFix) {
-            if (isStandalone) LiftFields(uiState.weightKgInput, uiState.rpe, onWeightKgChanged, onRpeChanged)
+            if (isStandalone) {
+                LiftFields(uiState.liftName, uiState.weightKgInput, uiState.rpe, onChangeLift, onWeightKgChanged, onRpeChanged)
+            }
             SetFields(
                 uiState.setType, if (isStandalone) uiState.liftStyles else emptyList(), uiState.styleChoice, onSetTypeSelected, onStyleSelected
             )
@@ -185,9 +188,10 @@ private fun PlateCheckStepPreview() {
     )
     AlwaysNight {
         PlateCheckStep(
-            BarPathCaptureUiState(plateCheck = check, videoWidthPx = 720, videoHeightPx = 1280), isStandalone = true, isFix = false,
+            BarPathCaptureUiState(plateCheck = check, videoWidthPx = 720, videoHeightPx = 1280, liftName = "Bench Press (Barbell)"),
+            isStandalone = true, isFix = false,
             onPictureTap = { _, _, _ -> }, onRemoveTap = {}, onOutlineByHand = { _, _ -> }, onLineIsRight = {}, onPlateDiameterChanged = {},
-            onWeightKgChanged = {}, onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {}, onConfirm = {}, onBack = {}
+            onChangeLift = {}, onWeightKgChanged = {}, onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {}, onConfirm = {}, onBack = {}
         )
     }
 }

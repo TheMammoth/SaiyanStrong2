@@ -82,7 +82,8 @@ internal class BarPathPlatePicker(
         }
         trackingRunner.startClip(
             videoPath, state.videoWidthPx, state.videoHeightPx, mark, picture, plate,
-            maskRadiusPx = biggest?.let { maxOf(it.a, it.b) + hypot(it.offsetX, it.offsetY) }, state.trimStartUs(), state.trimEndUs()
+            maskRadiusPx = biggest?.let { maxOf(it.a, it.b) + hypot(it.offsetX, it.offsetY) }, state.trimStartUs(), state.trimEndUs(),
+            session.changedLift
         )
     }
 

@@ -16,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.NeonGreen
@@ -208,6 +212,9 @@ fun BarPathCaptureScreen(
         return
     }
 
+    var showLiftPicker by rememberSaveable { mutableStateOf(false) }
+    if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
+
     Box(Modifier.fillMaxSize().background(MatteBlack)) {
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
@@ -230,6 +237,7 @@ fun BarPathCaptureScreen(
                     onOutlineByHand = viewModel::onOutlineByHand,
                     onLineIsRight = viewModel::onLineIsRight,
                     onPlateDiameterChanged = viewModel::onPlateDiameterChanged,
+                    onChangeLift = { showLiftPicker = true },
                     onWeightKgChanged = viewModel::onWeightKgChanged,
                     onRpeChanged = viewModel::onRpeChanged,
                     onSetTypeSelected = viewModel::onSetTypeSelected,
@@ -272,6 +280,13 @@ fun BarPathCaptureScreen(
             }
         }
     }
+}
+
+@Composable
+private fun LiftPicker(viewModel: BarPathCaptureViewModel, onDismiss: () -> Unit) {
+    val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val usage by viewModel.exerciseUsage.collectAsStateWithLifecycle()
+    ExercisePickerSheet(exercises, usage, onExerciseSelected = { viewModel.onLiftChanged(it); onDismiss() }, onDismiss = onDismiss)
 }
 
 @Composable

@@ -123,6 +123,8 @@ data class BarPathCaptureUiState(
     val plateDiameterCm: String = "45",
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
     val scaleLabel: String? = null,
+    /** Name of the lift of a video without a set; null while it's being read. */
+    val liftName: String? = null,
     val weightKgInput: String = "",
     /** Optional RPE picked on the confirm screen (standalone only — a set-linked recording uses the
      * RPE logged on the set). Sent with the Coach summary. */
