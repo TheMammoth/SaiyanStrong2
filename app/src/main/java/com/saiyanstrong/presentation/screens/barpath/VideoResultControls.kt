@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
@@ -252,6 +253,9 @@ internal fun ResultMoreSheet(
     onTrim: () -> Unit,
     canFixPlate: Boolean,
     onFixPlateSize: () -> Unit,
+    canChangeLift: Boolean,
+    isInRunningWorkout: Boolean,
+    onChangeLift: () -> Unit,
     onToggleNumbers: () -> Unit,
     onTogglePathColor: () -> Unit,
     onReport: () -> Unit,
@@ -272,6 +276,9 @@ internal fun ResultMoreSheet(
             MoreItem(Icons.Filled.Image, "Rep card", enabled = canShareCard) { closeThen(onRepCard) }
             MoreItem(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim) { closeThen(onTrim) }
             MoreItem(Icons.Filled.Adjust, "Fix plate size", enabled = canFixPlate) { closeThen(onFixPlateSize) }
+            MoreItem(
+                Icons.Filled.Edit, "Change exercise", enabled = canChangeLift, value = if (isInRunningWorkout) "After the workout" else null
+            ) { closeThen(onChangeLift) }
             MoreItem(Icons.Filled.Straighten, "Numbers on the video", value = if (showNumbers) "On" else "Off", onClick = onToggleNumbers)
             MoreItem(Icons.Filled.Palette, "Path colour", value = if (colorBySpeed) "Speed" else "Single colour", onClick = onTogglePathColor)
             MoreItem(Icons.Filled.Flag, "Report a tracking problem", enabled = canReport) { closeThen(onReport) }

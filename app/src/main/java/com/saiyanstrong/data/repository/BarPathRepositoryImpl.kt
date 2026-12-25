@@ -87,8 +87,23 @@ class BarPathRepositoryImpl @Inject constructor(
                 trackPath = e.trackPath, videoStartUs = e.videoStartUs ?: 0L,
                 trimStartUs = e.trimStartUs, trimEndUs = e.trimEndUs,
                 metersPerPixel = e.metersPerPixel, massKg = e.massKg, isPr = e.isPr,
-                createdAtMs = e.createdAtMs
+                createdAtMs = e.createdAtMs, isGallery = e.isGallery
             )
+        }
+
+    override suspend fun changeExercise(id: Long, exerciseId: Int) = appDatabase.withTransaction {
+        videoAnalysisDao.changeExercise(id, exerciseId)
+        barPathMetricsDao.changeExercise(id, exerciseId)
+    }
+
+    override suspend fun updateChecks(id: Long, isPr: Boolean, confidence: com.saiyanstrong.domain.util.MeasurementConfidence?) =
+        appDatabase.withTransaction {
+            val saved = videoAnalysisDao.getById(id) ?: return@withTransaction
+            val checked = if (confidence == null) saved else saved.copy(
+                confidenceLevel = confidence.level.name, camShiftPct = confidence.camShiftPct,
+                rejectedFrac = confidence.rejectedFrac, medianInliers = confidence.medianInliers
+            )
+            videoAnalysisDao.update(checked.copy(isPr = isPr))
         }
 
     override fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>> {

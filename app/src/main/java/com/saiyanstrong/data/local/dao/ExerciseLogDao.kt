@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -23,6 +24,13 @@ interface ExerciseLogDao {
 
     @Insert
     suspend fun insertAll(exerciseLogs: List<ExerciseLogEntity>)
+
+    @Update
+    suspend fun update(exerciseLog: ExerciseLogEntity)
+
+    /** Its sets go with it: move them first. */
+    @Query("DELETE FROM exercise_logs WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM exercise_logs WHERE session_id = :sessionId")
     suspend fun deleteForSession(sessionId: Long)

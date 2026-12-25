@@ -19,6 +19,10 @@ interface BarPathRepository {
     suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long
     /** Replaces the numbers, reps, scale and track of a saved analysis; false when it no longer exists. */
     suspend fun updateVideoAnalysis(update: VideoAnalysisUpdate): Boolean
+    /** Another exercise for a video without a set. */
+    suspend fun changeExercise(id: Long, exerciseId: Int)
+    /** The PR badge, and how far the numbers can be trusted (null = as it was). */
+    suspend fun updateChecks(id: Long, isPr: Boolean, confidence: com.saiyanstrong.domain.util.MeasurementConfidence?)
     suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord?
     /** Set id → its analysis, for set rows (thumbnail + PR badge). */
     fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>

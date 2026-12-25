@@ -31,6 +31,8 @@ data class VideoAnalysisRecord(
     val massKg: Double?,
     val isPr: Boolean,
     val createdAtMs: Long = 0L,
+    /** false with no set = its workout is still running. */
+    val isGallery: Boolean = false,
 )
 
 /** A logged set with the context the video analysis needs. */

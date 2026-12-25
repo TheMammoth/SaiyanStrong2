@@ -3,6 +3,9 @@ package com.saiyanstrong.presentation.screens.barpath
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.LiftStyleRepository
+import com.saiyanstrong.domain.usecase.ChangeSetExerciseUseCase
+import com.saiyanstrong.domain.usecase.ChangedExercise
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -16,6 +19,9 @@ internal class BarPathLiftChanger(
     private val liftStyleRepository: LiftStyleRepository,
     private val trackingRunner: BarPathTrackingRunner,
     private val analyzer: BarPathAnalyzer,
+    private val saver: BarPathResultSaver,
+    private val changeSetExerciseUseCase: ChangeSetExerciseUseCase,
+    private val videoMeasurer: VideoMeasurer,
 ) {
     private val _uiState = session.uiState
 
@@ -26,8 +32,64 @@ internal class BarPathLiftChanger(
 
     fun onPicked(exercise: Exercise) {
         val state = _uiState.value
-        if (exercise.id == session.exerciseId || state.isChangingLift || !session.isStandalone || state.isSaved) return
-        changeUnsaved(exercise)
+        if (exercise.id == session.exerciseId || state.isChangingLift || state.isInRunningWorkout) return
+        when {
+            state.isReopened -> askOrMove(exercise)
+            session.isStandalone && !state.isSaved -> changeUnsaved(exercise)
+        }
+    }
+
+    fun onAnswer(allSets: Boolean) {
+        val question = _uiState.value.liftQuestion ?: return
+        _uiState.update { it.copy(liftQuestion = null, isChangingLift = true) }
+        scope.launch { move(question.exercise, allSets) }
+    }
+
+    fun onDismissQuestion() {
+        _uiState.update { it.copy(liftQuestion = null) }
+    }
+
+    private fun askOrMove(exercise: Exercise) {
+        val oldName = _uiState.value.liftName ?: "this exercise"
+        _uiState.update { it.copy(isChangingLift = true, liftNotice = null) }
+        scope.launch {
+            val setCount = runCatching { session.openedSetId?.let { changeSetExerciseUseCase.countSameExercise(it) } ?: 1 }.getOrDefault(0)
+            when {
+                setCount == 0 -> onFailed()
+                setCount == 1 -> move(exercise, allSets = false)
+                else -> _uiState.update { it.copy(isChangingLift = false, liftQuestion = LiftQuestion(exercise, oldName, setCount)) }
+            }
+        }
+    }
+
+    /** The saved set and its video. When it fails, everything is as it was. */
+    private suspend fun move(exercise: Exercise, allSets: Boolean) {
+        val oldName = _uiState.value.liftName ?: "the old exercise"
+        val setId = session.openedSetId
+        val changed = try {
+            if (setId == null) changeSetExerciseUseCase.executeWithoutSet(session.savedAnalysisId, exercise.id, videoMeasurer::measure)
+            else changeSetExerciseUseCase.execute(setId, exercise.id, allSets, videoMeasurer::measure)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            null
+        }
+        if (changed == null) {
+            onFailed()
+            return
+        }
+        try {
+            session.exerciseId = exercise.id
+            saver.readOpenedSet()
+            _uiState.update { it.copy(liftName = exercise.name, isPr = changed.prKind != null, prKind = changed.prKind) }
+            analyzer.onExerciseChanged()
+        } finally {
+            _uiState.update { it.copy(isChangingLift = false, liftNotice = movedText(changed, oldName, exercise.name)) }
+        }
+    }
+
+    private fun onFailed() {
+        _uiState.update { it.copy(isChangingLift = false, liftNotice = "Couldn't change the exercise. Nothing was changed. Try again.") }
     }
 
     fun onDismissNotice() {
@@ -64,3 +126,8 @@ internal class BarPathLiftChanger(
         if (exerciseId == session.exerciseId) _uiState.update { it.copy(liftName = name, liftStyles = styles) }
     }
 }
+
+/** "Moved to Bench Press (Barbell)" */
+internal fun movedText(changed: ChangedExercise, oldName: String, newName: String): String =
+    (if (changed.movedSets > 1) "${changed.movedSets} sets moved to $newName" else "Moved to $newName") +
+        changed.extraKgIn?.let { ". \"$it\" may have added kg to $oldName, check it there." }.orEmpty()

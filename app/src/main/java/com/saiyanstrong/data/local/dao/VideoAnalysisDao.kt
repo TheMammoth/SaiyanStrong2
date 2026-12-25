@@ -37,6 +37,12 @@ interface VideoAnalysisDao {
     @Query("UPDATE video_analyses SET set_log_id = :setLogId WHERE id = :id")
     suspend fun linkToSet(id: Long, setLogId: Long)
 
+    @Query("UPDATE video_analyses SET exercise_id = :exerciseId WHERE id = :id")
+    suspend fun changeExercise(id: Long, exerciseId: Int)
+
+    @Query("UPDATE video_analyses SET exercise_id = :exerciseId WHERE set_log_id = :setLogId")
+    suspend fun changeExerciseOfSet(setLogId: Long, exerciseId: Int)
+
     @Query("DELETE FROM video_analyses WHERE id = :id")
     suspend fun deleteById(id: Long)
 

@@ -24,6 +24,12 @@ object RomCheck {
         return RomWarning(measured, usualCm).takeIf { abs(measured - usualCm) > MAX_DIFFERENCE * usualCm }
     }
 
+    /** [measured] with [check] taken into account. A "Path only" result shows no ROM, so there's nothing to compare. */
+    fun judge(measured: MeasurementConfidence, repRomsCm: List<Double>, usualCm: Double?): Pair<MeasurementConfidence, RomWarning?> {
+        val warning = if (measured.level == ConfidenceLevel.RED) null else check(repRomsCm, usualCm)
+        return (if (warning != null) measured.withRomFarOff() else measured) to warning
+    }
+
     private fun median(values: List<Double>): Double {
         val sorted = values.sorted()
         val middle = sorted.size / 2

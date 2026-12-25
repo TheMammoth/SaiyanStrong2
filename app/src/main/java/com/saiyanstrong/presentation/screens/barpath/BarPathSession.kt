@@ -43,6 +43,8 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
     /** "Set n/N" on the result label. Workout: the set being recorded is the exercise's last one. */
     var setNumber: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
     var setCount: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    /** The set of a reopened result; null = it has none. */
+    var openedSetId: Long? = null
     /** Id of the saved analysis (reopened, or after SAVE) — what DELETE removes. */
     var savedAnalysisId: Long = openAnalysisId
 

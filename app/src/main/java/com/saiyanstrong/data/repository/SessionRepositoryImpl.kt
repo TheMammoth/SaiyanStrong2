@@ -10,6 +10,7 @@ import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
+import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
 import com.saiyanstrong.data.mapper.toDomain
 import com.saiyanstrong.data.mapper.toEntity
@@ -19,6 +20,8 @@ import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.usecase.CalculatePowerLevelUseCase
+import com.saiyanstrong.domain.util.ExerciseMove
+import com.saiyanstrong.domain.util.LoggedExercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -116,10 +119,34 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun updateSetStyle(sessionId: Long, setLogId: Long, styleId: Long?) =
         appDatabase.withTransaction {
             setLogDao.updateStyle(setLogId, styleId)
-            // Session flows only watch the sessions table: write the title back so the open screen refreshes.
-            sessionDao.getById(sessionId).first()?.let { sessionDao.updateTitle(sessionId, it.title) }
-            Unit
+            refreshSessionFlows(sessionId)
         }
+
+    /** Session flows only watch the sessions table: write the title back so the open screen refreshes. */
+    private suspend fun refreshSessionFlows(sessionId: Long) {
+        sessionDao.getById(sessionId).first()?.let { sessionDao.updateTitle(sessionId, it.title) }
+    }
+
+    override suspend fun moveSets(sessionId: Long, styleIds: Map<Long, Long?>, exerciseId: Int) = appDatabase.withTransaction {
+        val before = exerciseLogDao.getForSession(sessionId).first().map { log ->
+            LoggedExercise(log.id, log.exerciseId, log.supersetGroup, setLogDao.getForExerciseLog(log.id).first().map { it.id })
+        }
+        val after = ExerciseMove.move(before, styleIds.keys, exerciseId)
+        after.forEachIndexed { index, exercise ->
+            val entity = ExerciseLogEntity(exercise.id, sessionId, exercise.exerciseId, index, exercise.supersetGroup)
+            val logId = if (exercise.id == 0L) exerciseLogDao.insert(entity) else exercise.id.also { exerciseLogDao.update(entity) }
+            val hasNewSets = before.none { it.id == exercise.id && it.setIds == exercise.setIds }
+            if (hasNewSets) exercise.setIds.forEachIndexed { place, setId -> setLogDao.place(setId, logId, place + 1) }
+        }
+        // Only now: deleting an exercise deletes the sets it still has.
+        (before.map { it.id } - after.map { it.id }.toSet()).forEach { exerciseLogDao.deleteById(it) }
+        styleIds.forEach { (setId, styleId) ->
+            setLogDao.updateStyle(setId, styleId)
+            videoAnalysisDao.changeExerciseOfSet(setId, exerciseId)
+            barPathMetricsDao.changeExerciseOfSet(setId, exerciseId)
+        }
+        refreshSessionFlows(sessionId)
+    }
 
     override suspend fun updateSetReps(setLogId: Long, reps: Int) {
         val logged = getLoggedSet(setLogId) ?: return

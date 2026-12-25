@@ -52,6 +52,12 @@ interface BarPathMetricsDao {
     @Query("DELETE FROM bar_path_metrics WHERE analysis_id IS NOT NULL AND analysis_id NOT IN (SELECT id FROM video_analyses)")
     suspend fun deleteOrphanedReps()
 
+    @Query("UPDATE bar_path_metrics SET exercise_id = :exerciseId WHERE analysis_id = :analysisId")
+    suspend fun changeExercise(analysisId: Long, exerciseId: Int)
+
+    @Query("UPDATE bar_path_metrics SET exercise_id = :exerciseId WHERE set_log_id = :setLogId")
+    suspend fun changeExerciseOfSet(setLogId: Long, exerciseId: Int)
+
     @Query("DELETE FROM bar_path_metrics WHERE analysis_id = :analysisId")
     suspend fun deleteForAnalysis(analysisId: Long)
 

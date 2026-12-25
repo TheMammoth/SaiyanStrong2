@@ -73,6 +73,7 @@ fun BarPathCaptureScreen(
     val answer = when {
         workoutSet != null -> backAnswer(film.phase, uiState)
         viewModel.isStandalone -> standaloneBackAnswer(uiState)
+        uiState.isChangingLift -> BackAnswer.WAIT
         else -> BackAnswer.LEAVE // a saved analysis
     }
     /** What Back asked; it goes away when that isn't the question any more. */
@@ -119,6 +120,7 @@ private fun CaptureSteps(
     val newVideo = onNewVideo.takeIf { viewModel.isStandalone }
     var showLiftPicker by rememberSaveable { mutableStateOf(false) }
     if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
+    uiState.liftQuestion?.let { LiftQuestionDialog(it, viewModel::onLiftAnswer, viewModel::onDismissLiftQuestion) }
 
     // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
     if (uiState.showReplay && uiState.videoPath != null) {

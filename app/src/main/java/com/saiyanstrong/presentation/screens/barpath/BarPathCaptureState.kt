@@ -132,6 +132,10 @@ data class BarPathCaptureUiState(
     val isChangingLift: Boolean = false,
     /** RESULTS: what the change of the exercise did, until the user taps OK. */
     val liftNotice: String? = null,
+    /** Asks which sets of the workout move to the other exercise. */
+    val liftQuestion: LiftQuestion? = null,
+    /** A video of the running workout: its exercise can be changed when the workout is finished. */
+    val isInRunningWorkout: Boolean = false,
     val weightKgInput: String = "",
     /** Optional RPE picked on the confirm screen (standalone only — a set-linked recording uses the
      * RPE logged on the set). Sent with the Coach summary. */

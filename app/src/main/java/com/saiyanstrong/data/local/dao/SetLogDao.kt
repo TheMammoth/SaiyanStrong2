@@ -52,6 +52,9 @@ interface SetLogDao {
     @Query("UPDATE set_logs SET style_id = :styleId WHERE id = :id")
     suspend fun updateStyle(id: Long, styleId: Long?)
 
+    @Query("UPDATE set_logs SET exercise_log_id = :exerciseLogId, set_number = :setNumber WHERE id = :id")
+    suspend fun place(id: Long, exerciseLogId: Long, setNumber: Int)
+
     @Query("SELECT * FROM set_logs WHERE id = :id")
     suspend fun getById(id: Long): SetLogEntity?
 

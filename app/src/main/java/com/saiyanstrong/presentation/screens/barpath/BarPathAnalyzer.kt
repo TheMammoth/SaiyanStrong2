@@ -6,7 +6,6 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
 import com.saiyanstrong.domain.usecase.GetRomBookUseCase
-import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
 import com.saiyanstrong.domain.util.RomCheck
@@ -120,9 +119,7 @@ internal class BarPathAnalyzer(
         samples: List<BarPathSample>, metrics: List<RepMetrics>, metersPerPixel: Double, state: BarPathCaptureUiState
     ): Pair<MeasurementConfidence, RomWarning?> {
         val measured = MeasurementConfidenceCalculator.compute(samples, metrics, state.videoWidthPx, state.videoHeightPx, metersPerPixel)
-        // A "Path only" result shows no ROM, so there's nothing to compare.
-        val warning = if (measured.level == ConfidenceLevel.RED) null else RomCheck.check(metrics.map { it.romCm }, usualRomCm(metrics.size))
-        return (if (warning != null) measured.withRomFarOff() else measured) to warning
+        return RomCheck.judge(measured, metrics.map { it.romCm }, usualRomCm(metrics.size))
     }
 
     /** The result on screen belongs to another exercise now. Its own numbers stay, what they are compared with is new. */
@@ -183,7 +180,7 @@ internal class BarPathAnalyzer(
             val state = _uiState.value
             val reps = if (session.knownReps > 0) session.knownReps else state.repResults.size
             _uiState.update {
-                it.copy(resultLabel = resultLabel(lift, session.setNumber, session.setCount, state.setType, session.resultsMassKg, reps))
+                it.copy(liftName = lift, resultLabel = resultLabel(lift, session.setNumber, session.setCount, state.setType, session.resultsMassKg, reps))
             }
         }
     }

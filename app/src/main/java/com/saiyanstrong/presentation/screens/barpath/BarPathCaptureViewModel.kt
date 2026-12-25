@@ -13,6 +13,7 @@ import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.AnalyzeBarPathUseCase
 import com.saiyanstrong.domain.usecase.AnalyzeVideoSetUseCase
+import com.saiyanstrong.domain.usecase.ChangeSetExerciseUseCase
 import com.saiyanstrong.domain.usecase.CheckSetPrUseCase
 import com.saiyanstrong.domain.usecase.CreateVideoAnalysisSetUseCase
 import com.saiyanstrong.domain.usecase.GetCoachSummaryUseCase
@@ -78,6 +79,8 @@ class BarPathCaptureViewModel @Inject constructor(
     private val isCoachUseCase: com.saiyanstrong.domain.usecase.IsCoachUseCase,
     private val liftStyleRepository: com.saiyanstrong.domain.repository.LiftStyleRepository,
     private val recordingCache: RecordingCache,
+    changeSetExerciseUseCase: ChangeSetExerciseUseCase,
+    videoMeasurer: VideoMeasurer,
     rest: RestTimerController,
 ) : ViewModel() {
 
@@ -112,7 +115,9 @@ class BarPathCaptureViewModel @Inject constructor(
             }
         }
     )
-    private val liftChanger = BarPathLiftChanger(session, viewModelScope, exerciseRepository, liftStyleRepository, trackingRunner, analyzer)
+    private val liftChanger = BarPathLiftChanger(
+        session, viewModelScope, exerciseRepository, liftStyleRepository, trackingRunner, analyzer, saver, changeSetExerciseUseCase, videoMeasurer
+    )
     private val scaleFixer = BarPathScaleFixer(
         session, viewModelScope, platePicker, analyzer, resultStore, userRepository
     )
@@ -364,7 +369,7 @@ class BarPathCaptureViewModel @Inject constructor(
         _uiState.value = BarPathCaptureUiState(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
-            isCoach = _uiState.value.isCoach, setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
+            isInRunningWorkout = _uiState.value.isInRunningWorkout, isCoach = _uiState.value.isCoach, setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
             liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
         )
     }
@@ -402,6 +407,8 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onOutlineByHand(atMs: Long, line: PlateSelectionUi) = platePicker.onOutlineByHand(atMs, line)
     fun onLineIsRight() = platePicker.onLineIsRight()
     fun onLiftPicked(exercise: Exercise) = liftChanger.onPicked(exercise)
+    fun onLiftAnswer(allSets: Boolean) = liftChanger.onAnswer(allSets)
+    fun onDismissLiftQuestion() = liftChanger.onDismissQuestion()
     fun onDismissLiftNotice() = liftChanger.onDismissNotice()
     fun onFixPlateSize() = scaleFixer.onOpen()
     fun onFixScaleDone() = scaleFixer.onDone()
@@ -431,7 +438,9 @@ class BarPathCaptureViewModel @Inject constructor(
         if (session.isStandalone) liftChanger.load()
         if (session.isWorkoutSet) {
             val load = RowValues(session.knownWeightKg, session.knownReps, rpe = null, isFailure = false).text.orEmpty()
-            _uiState.update { it.copy(workoutSet = WorkoutSetUi(session.setNumber, exerciseName = null, load, session.isTicked)) }
+            _uiState.update {
+                it.copy(workoutSet = WorkoutSetUi(session.setNumber, exerciseName = null, load, session.isTicked), isInRunningWorkout = true)
+            }
             viewModelScope.launch {
                 val name = exerciseRepository.getExerciseById(session.exerciseId).first()?.name
                 _uiState.update { it.copy(workoutSet = it.workoutSet?.copy(exerciseName = name)) }

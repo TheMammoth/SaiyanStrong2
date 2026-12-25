@@ -29,6 +29,8 @@ interface SessionRepository {
     suspend fun updateSetType(setLogId: Long, setType: SetType)
     /** Tags a set with a lift style (null = none). */
     suspend fun updateSetStyle(sessionId: Long, setLogId: Long, styleId: Long?)
+    /** Moves the sets (id → its new style), with their videos, to [exerciseId] in the same workout. */
+    suspend fun moveSets(sessionId: Long, styleIds: Map<Long, Long?>, exerciseId: Int)
     /** Sets [setLogId]'s reps (volume and the session's totals follow). */
     suspend fun updateSetReps(setLogId: Long, reps: Int)
 }

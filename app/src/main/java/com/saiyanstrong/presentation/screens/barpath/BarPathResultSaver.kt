@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.LoggedSet
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.SessionRepository
@@ -132,18 +133,11 @@ internal class BarPathResultSaver(
             session.exerciseId = record.exerciseId
             session.openedCreatedAtMs = record.createdAtMs
             var prKind: PrKind? = null
-            record.setLogId?.let { id ->
-                sessionRepository.getLoggedSet(id)?.let { logged ->
-                    if (record.isPr) prKind = runCatching {
-                        checkSetPrUseCase.execute(record.exerciseId, logged.set.weightKg, logged.set.reps, setLogId = id)
-                    }.getOrNull()
-                    session.knownWeightKg = logged.set.weightKg
-                    session.knownReps = logged.set.reps
-                    session.knownStyleId = logged.set.styleId
-                    session.setNumber = logged.set.setNumber
-                    session.setCount = logged.setCount
-                    _uiState.update { it.copy(setType = logged.set.setType) }
-                }
+            session.openedSetId = record.setLogId
+            readOpenedSet()?.let { logged ->
+                if (record.isPr) prKind = runCatching {
+                    checkSetPrUseCase.execute(record.exerciseId, logged.set.weightKg, logged.set.reps, setLogId = record.setLogId)
+                }.getOrNull()
             }
             val (vw, vh) = runCatching { videoFrames.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
             _uiState.update {
@@ -153,11 +147,24 @@ internal class BarPathResultSaver(
                     trimStartMs = record.trimStartUs / 1000,
                     trimEndMs = if (record.trimEndUs == Long.MAX_VALUE) 0L else record.trimEndUs / 1000,
                     timeOffsetMs = record.videoStartUs / 1000,
-                    isSaved = true, isReopened = true, isPr = record.isPr, prKind = prKind
+                    isSaved = true, isReopened = true, isPr = record.isPr, prKind = prKind,
+                    isInRunningWorkout = record.setLogId == null && !record.isGallery
                 )
             }
             runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
         }
+    }
+
+    /** The set of a reopened result as it is now. */
+    suspend fun readOpenedSet(): LoggedSet? {
+        val logged = session.openedSetId?.let { sessionRepository.getLoggedSet(it) } ?: return null
+        session.knownWeightKg = logged.set.weightKg
+        session.knownReps = logged.set.reps
+        session.knownStyleId = logged.set.styleId
+        session.setNumber = logged.set.setNumber
+        session.setCount = logged.setCount
+        _uiState.update { it.copy(setType = logged.set.setType) }
+        return logged
     }
 
     /** PR check for the set this analysis belongs to (gallery: the set it will create). */
