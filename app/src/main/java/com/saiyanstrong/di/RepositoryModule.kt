@@ -8,9 +8,11 @@ import com.saiyanstrong.data.repository.CoachSummaryRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseMediaRepositoryImpl
 import com.saiyanstrong.data.repository.ExerciseRepositoryImpl
 import com.saiyanstrong.data.repository.ProgramRepositoryImpl
+import com.saiyanstrong.data.repository.RoomTransactionRunner
 import com.saiyanstrong.data.repository.SessionRepositoryImpl
 import com.saiyanstrong.data.repository.TemplateRepositoryImpl
 import com.saiyanstrong.data.repository.UserRepositoryImpl
+import com.saiyanstrong.data.repository.WorkoutDraftRepositoryImpl
 import com.saiyanstrong.domain.repository.BackupRepository
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.BiomechanicsRepository
@@ -21,7 +23,9 @@ import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
+import com.saiyanstrong.domain.repository.TransactionRunner
 import com.saiyanstrong.domain.repository.UserRepository
+import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import com.saiyanstrong.util.barpath.BarPathVideoTracker
 import com.saiyanstrong.util.barpath.PlateHubTracker
 import dagger.Binds
@@ -38,6 +42,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
+
+    @Binds
+    abstract fun bindWorkoutDraftRepository(impl: WorkoutDraftRepositoryImpl): WorkoutDraftRepository
+
+    @Binds
+    abstract fun bindTransactionRunner(impl: RoomTransactionRunner): TransactionRunner
 
     @Binds
     abstract fun bindUserRepository(impl: UserRepositoryImpl): UserRepository

@@ -1,5 +1,9 @@
 package com.saiyanstrong.domain.model
 
+import kotlinx.serialization.Serializable
+
+/** Also part of the file of a running workout ([WorkoutDraft]): a new field needs a default. */
+@Serializable
 data class SetLog(
     val id: Long = 0,
     val setNumber: Int,

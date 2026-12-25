@@ -47,4 +47,23 @@ class PlannedSetTest {
         val rows = planSets(listOf(backOff, fixed), null, 2.5).afterTopSet(topSetKg = 200.0, stepKg = 2.5)
         assertEquals(listOf(180.0, 60.0), rows.map { it.weightKg })
     }
+
+    @Test
+    fun `the plan of an exercise in one line`() {
+        val warmUp = TemplateSet(SetType.WARMUP, 8, loadMode = TargetLoad.KG, targetKg = 60.0)
+        val byRpe = TemplateSet(repsMin = 5, loadMode = TargetLoad.RPE, targetRpe = 8f)
+        val top = TemplateSet(SetType.TOP_SET, 3, loadMode = TargetLoad.KG, targetKg = 200.0)
+        assertEquals("3 × 5 at RPE 8", listOf(warmUp, byRpe, byRpe, byRpe).targetLine())
+        assertEquals("1 × 3 at 200 kg, 2 × 5 at 90% of top set", listOf(warmUp, top, backOff, backOff).targetLine())
+        assertEquals("2 × 8–12", List(2) { TemplateSet(repsMin = 8, repsMax = 12) }.targetLine())
+        assertEquals(null, listOf(warmUp).targetLine())
+    }
+
+    @Test
+    fun `a row shows its rest only when the plan gives another one`() {
+        fun line(restSec: Int?) = planSets(listOf(TemplateSet(repsMin = 10, restSec = restSec)), null, 2.5).single().rowLine(exerciseRestSeconds = 90)
+        assertEquals("Target: 10 reps", line(null))
+        assertEquals("Target: 10 reps", line(90))
+        assertEquals("Target: 10 reps · rest 3:00", line(180))
+    }
 }

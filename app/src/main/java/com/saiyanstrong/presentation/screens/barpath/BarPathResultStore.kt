@@ -6,6 +6,7 @@ import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import com.saiyanstrong.domain.repository.BarPathRepository
+import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.util.barpath.AnalysisMediaStore
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import javax.inject.Inject
 class BarPathResultStore @Inject constructor(
     private val mediaStore: AnalysisMediaStore,
     private val barPathRepository: BarPathRepository,
+    private val workoutDraftRepository: WorkoutDraftRepository,
 ) {
     class SaveRequest(
         val setLogId: Long?,
@@ -88,10 +90,11 @@ class BarPathResultStore @Inject constructor(
     }
 
     /** Removes files of deleted analyses/sets, and workout analyses whose workout was never saved
-     * (older than a day). */
+     * (older than a day). The videos of a workout that is still running stay. */
     suspend fun cleanUp() = withContext(Dispatchers.IO) {
         runCatching {
-            val inUse = barPathRepository.pruneAndListMediaPaths(System.currentTimeMillis() - STALE_MS)
+            val aDayAgo = System.currentTimeMillis() - STALE_MS
+            val inUse = barPathRepository.pruneAndListMediaPaths(minOf(aDayAgo, workoutDraftRepository.load()?.startedMs ?: aDayAgo))
             mediaStore.deleteUnreferenced(inUse)
         }
     }

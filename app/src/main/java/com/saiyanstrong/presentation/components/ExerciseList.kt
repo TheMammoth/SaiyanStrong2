@@ -1,27 +1,19 @@
 package com.saiyanstrong.presentation.components
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.Exercise
 import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.util.ExerciseRanker
-import com.saiyanstrong.presentation.theme.Hairline
+import com.saiyanstrong.domain.util.poseFor
 import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,32 +53,13 @@ fun LazyListScope.rankedExerciseItems(
 
 @Composable
 private fun ExerciseListRow(exercise: Exercise, usage: ExerciseUsage?, nowMs: Long, onClick: () -> Unit) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = SaiyanSpacing.Screen, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(exercise.name, style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = TextHigh)
-                Text(
-                    exercise.category.name.lowercase().replaceFirstChar { it.uppercase() } + ", " +
-                        exercise.primaryMuscles.first().name.replace('_', ' ').lowercase(),
-                    style = SaiyanType.Small, color = TextMuted
-                )
-            }
-            if (usage != null && usage.count > 0) {
-                Text(
-                    "${usage.count}× · ${lastUsedLabel(usage.lastUsedMs, nowMs)}",
-                    style = SaiyanType.Small, color = TextMuted,
-                    modifier = Modifier.cutBox(exercise.name, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-        }
-        HorizontalDivider(color = Hairline, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen))
-    }
+    val kind = exercise.category.name.lowercase().replaceFirstChar { it.uppercase() }
+    val muscle = exercise.primaryMuscles.first().name.replace('_', ' ').lowercase()
+    val used = usage?.takeIf { it.count > 0 }?.let { ", done ${it.count}×, last ${lastUsedLabel(it.lastUsedMs, nowMs)}" }.orEmpty()
+    LiftRow(
+        seed = "list ${exercise.id}", title = exercise.name, detail = "$kind, $muscle$used", onClick = onClick,
+        modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
+    ) { DarkDrawing(poseFor(exercise), it) }
 }
 
 internal fun sectionTitle(section: ExerciseRanker.Section): String = when (section) {

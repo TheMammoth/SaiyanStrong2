@@ -3845,3 +3845,9 @@ _(Claude Code appends here after each completed task)_
   2 cm (`LOWERING_TOP_FRACTION`), so standing still isn't lowering; the lift can be changed before Analyse for a video from Home or an exercise page.
   Known gaps: compile check only, never seen on a screen; new tests (`StageStepsTest`, `LoweringTest`) not run; "Camera access" off usually gives a black picture without an error, so no message.
   versionCode 170, versionName 0.127.0.
+- [x] The workout in the manga look, and it can't get lost (`docs/manga_ui_spec.md` prompt 5, v0.128.0, branch `manga`, no database change). Running workout in `workout_draft.json` (`WorkoutDraftFile`: new file,
+  then swap; `WorkoutDraftRepository`), finished by `FinishWorkoutUseCase` (session, program and template in one transaction, then the file goes). `RunningWorkoutCard` and the question before another workout. Restyled:
+  Workout tab, workout, set rows, picker, RPE sheet, menus, note, rest bar, Undo. 4+ exercises: only the one being done is open (`OpenExercises`). Fixes: RPE, failure and type don't move to the next row; rest by the clock;
+  a logged set's kg and reps are saved when the cell loses the cursor; a swipe always deletes the row that was swiped. Known gaps: compile check only, never seen on a screen; new tests (`WorkoutDraftFileTest`,
+  `WorkoutDraftRepositoryImplTest`, `UnfinishedWorkoutTest`, `WorkoutDraftMapperTest`, `OpenExercisesTest`, `RowInputsTest`) not run; no PR burst yet (prompt 7).
+  versionCode 171, versionName 0.128.0.

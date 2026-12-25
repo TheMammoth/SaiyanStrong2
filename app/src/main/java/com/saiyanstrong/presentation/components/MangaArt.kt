@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -99,9 +100,9 @@ fun SpeedLines(modifier: Modifier = Modifier, color: Color = LocalManga.current.
     })
 }
 
-/** Only for a PR, the Power Level and the end of the rest timer. */
+/** Only for a PR, the Power Level and the end of the rest timer. [padding] = the room the points need around the content. */
 @Composable
-fun Burst(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun Burst(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(horizontal = 56.dp, vertical = 36.dp), content: @Composable BoxScope.() -> Unit) {
     val colors = LocalManga.current
     Box(
         modifier.drawWithCache {
@@ -111,7 +112,7 @@ fun Burst(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
                 drawPath(star, colors.panel)
                 drawPath(star, colors.ink, style = Stroke(line, join = StrokeJoin.Miter))
             }
-        }.padding(horizontal = 56.dp, vertical = 36.dp),
+        }.padding(padding),
         contentAlignment = Alignment.Center, content = content
     )
 }

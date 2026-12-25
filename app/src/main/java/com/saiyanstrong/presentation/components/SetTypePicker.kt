@@ -53,10 +53,10 @@ fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modif
     }
 }
 
-/** Small set-type tag on a set row ("Work", "Top", "WU", "BO"); tap to change. */
+/** The set type on a set row ("Warm-up", "Top set"); tap to change. */
 @Composable
 fun SetTypeChip(type: SetType, seed: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    SetChip(type.shortLabel, isSet = type != SetType.WORK, seed = seed, onClick = onClick, modifier = modifier)
+    SetChip(type.label, isSet = type != SetType.WORK, seed = seed, onClick = onClick, modifier = modifier)
 
 /** Red "PR" badge. */
 @Composable

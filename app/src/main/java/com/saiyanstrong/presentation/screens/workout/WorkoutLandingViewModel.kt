@@ -2,12 +2,17 @@ package com.saiyanstrong.presentation.screens.workout
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.saiyanstrong.domain.model.ActiveProgram
 import com.saiyanstrong.domain.model.PushedTemplate
 import com.saiyanstrong.domain.model.WorkoutTemplate
+import com.saiyanstrong.domain.repository.ExerciseRepository
+import com.saiyanstrong.domain.repository.ProgramRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.AcceptPushedTemplateUseCase
 import com.saiyanstrong.domain.usecase.GetPendingPushedTemplatesUseCase
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.domain.util.poseFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,8 +28,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LastSessionPreview(
-    val title: String,
-    val exerciseNames: List<String>
+    val exerciseNames: List<String>,
+    /** The drawing for its first exercise. */
+    val pose: HeroPose
 )
 
 @HiltViewModel
@@ -32,8 +38,19 @@ class WorkoutLandingViewModel @Inject constructor(
     private val templateRepository: TemplateRepository,
     private val getPendingPushedTemplatesUseCase: GetPendingPushedTemplatesUseCase,
     private val acceptPushedTemplateUseCase: AcceptPushedTemplateUseCase,
-    sessionRepository: SessionRepository
+    sessionRepository: SessionRepository,
+    exerciseRepository: ExerciseRepository,
+    programRepository: ProgramRepository
 ) : ViewModel() {
+
+    /** Exercise id → its drawing, for the templates. */
+    val poses: StateFlow<Map<Int, HeroPose>> = exerciseRepository.getAllExercises()
+        .map { exercises -> exercises.associate { it.id to poseFor(it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The program that is running, in a list of one or none; null = still loading. */
+    val activeProgram: StateFlow<List<ActiveProgram>?> = programRepository.getActiveProgram().map { listOfNotNull(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val templates: StateFlow<List<WorkoutTemplate>> = templateRepository.getAllTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -41,12 +58,8 @@ class WorkoutLandingViewModel @Inject constructor(
     val lastSession: StateFlow<LastSessionPreview?> = sessionRepository.getAllSessions()
         .map { sessions ->
             sessions.firstOrNull()?.let { session ->
-                LastSessionPreview(
-                    title = session.title.ifBlank { "Last workout" },
-                    exerciseNames = session.exerciseLogs
-                        .sortedBy { it.orderIndex }
-                        .map { it.exercise.name }
-                )
+                val exercises = session.exerciseLogs.sortedBy { it.orderIndex }.map { it.exercise }
+                LastSessionPreview(exercises.map { it.name }, pose = exercises.firstOrNull()?.let(::poseFor) ?: HeroPose.PLATE)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

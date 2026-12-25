@@ -55,7 +55,8 @@ class Supersets<T>(private val groupOf: (T) -> Int?, private val withGroup: (T, 
         return join(blocks)
     }
 
-    private fun blocks(items: List<T>): List<List<T>> {
+    /** The list cut into supersets and single exercises. */
+    fun blocks(items: List<T>): List<List<T>> {
         val blocks = mutableListOf<MutableList<T>>()
         items.forEach { item ->
             val group = groupOf(item)

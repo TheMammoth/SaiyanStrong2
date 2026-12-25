@@ -118,6 +118,31 @@ fun MangaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         Text(text.uppercase(), style = SaiyanType.Title.copy(fontSize = SaiyanType.Heading.fontSize), textAlign = TextAlign.Center)
     }
 
+/** A flat button inside a panel, a bar or a dialog. [solid] = the one most people want there. */
+@Composable
+fun SmallButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    solid: Boolean = false,
+    /** Give one if the text can change. */
+    seed: String = text,
+) {
+    val colors = LocalManga.current
+    val fill = if (!enabled) Color.Transparent else if (solid) colors.ink else colors.panel
+    Box(
+        modifier.heightIn(min = TouchSize).cutBox(seed, fill, if (enabled) colors.ink else colors.muted, PanelLine)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text, style = SaiyanType.Heading, textAlign = TextAlign.Center,
+            color = if (!enabled) colors.muted else if (solid) colors.onInk else colors.ink
+        )
+    }
+}
+
 /** "+ Add …" */
 @Composable
 fun AddButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = DashedButton("+ $text", null, onClick, modifier)

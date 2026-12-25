@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.OnPage
 
 private const val SHEET_LINE_DP = 4f
 
@@ -33,7 +34,7 @@ fun MangaSheet(
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(),
     content: @Composable ColumnScope.() -> Unit,
-) {
+) = OnPage {
     val colors = LocalManga.current
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.panel, shape = SheetShape(seed),

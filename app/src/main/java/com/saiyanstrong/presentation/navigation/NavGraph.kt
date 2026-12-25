@@ -44,13 +44,14 @@ import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScr
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.stage.NewStageScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
-import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.presentation.screens.program.BuiltInProgramScreen
 import com.saiyanstrong.presentation.screens.program.ProgramEditorScreen
 import com.saiyanstrong.presentation.screens.program.ProgramsScreen
 import com.saiyanstrong.presentation.screens.program.TodayProgramCard
 import com.saiyanstrong.presentation.screens.template.TemplateEditorScreen
+import com.saiyanstrong.presentation.screens.workout.RunningWorkoutCard
 import com.saiyanstrong.presentation.screens.workout.WorkoutLandingScreen
+import com.saiyanstrong.presentation.screens.workout.rememberWorkoutStarter
 
 @Composable
 fun NavGraph() {
@@ -65,8 +66,9 @@ fun NavGraph() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
 
-    val startProgramDay: (ProgramDay) -> Unit = { day ->
-        navController.navigate(Screen.ActiveWorkout.createRoute(templateId = day.template.id, programDayId = day.id))
+    val workout = rememberWorkoutStarter(navController)
+    val runningCard: (@Composable () -> Unit)? = workout.running?.let { draft ->
+        { RunningWorkoutCard(draft, workout.onContinue, workout.onThrowAway) }
     }
 
     val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
@@ -135,7 +137,8 @@ fun NavGraph() {
                     onOpenWeek = { navController.navigate(Screen.Week.route) },
                     onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
-                    programCard = { TodayProgramCard(onStart = startProgramDay, isMainAction = true) }
+                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
+                    runningCard = runningCard
                 )
             }
 
@@ -162,14 +165,13 @@ fun NavGraph() {
 
             composable(Screen.WorkoutLanding.route) {
                 WorkoutLandingScreen(
-                    onStartEmpty = { navController.navigate(Screen.ActiveWorkout.createRoute()) },
-                    onStartTemplate = { templateId ->
-                        navController.navigate(Screen.ActiveWorkout.createRoute(templateId = templateId))
-                    },
-                    onRepeatLast = { navController.navigate(Screen.ActiveWorkout.createRoute(repeatLast = true)) },
+                    onStartEmpty = { workout.start(Screen.ActiveWorkout.createRoute()) },
+                    onStartTemplate = { templateId -> workout.start(Screen.ActiveWorkout.createRoute(templateId = templateId)) },
+                    onRepeatLast = { workout.start(Screen.ActiveWorkout.createRoute(repeatLast = true)) },
                     onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
-                    programCard = { TodayProgramCard(onStart = startProgramDay) }
+                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
+                    runningCard = runningCard
                 )
             }
 
@@ -178,7 +180,7 @@ fun NavGraph() {
                     onBack = { navController.popBackStack() },
                     onOpenProgram = { programId -> navController.navigate(Screen.ProgramEditor.createRoute(programId)) },
                     onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
-                    programCard = { TodayProgramCard(onStart = startProgramDay) }
+                    programCard = { TodayProgramCard(onStart = workout::startDay) }
                 )
             }
 
@@ -232,7 +234,7 @@ fun NavGraph() {
                             popUpTo(Screen.Home.route)
                         }
                     },
-                    onViewHistory = { navController.navigate(Screen.History.route) },
+                    onMinimise = { navController.navigate(Screen.History.route) },
                     onRecordBarPath = { exerciseId, setIndex, set ->
                         navController.navigate(
                             Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId)

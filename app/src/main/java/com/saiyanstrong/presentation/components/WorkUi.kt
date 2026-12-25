@@ -1,6 +1,5 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +8,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.WorkMissing
 import com.saiyanstrong.domain.model.WorkResult
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.TextHigh
 import com.saiyanstrong.presentation.theme.TextMuted
@@ -43,19 +40,10 @@ fun SetWorkLabel(work: WorkResult, modifier: Modifier = Modifier) {
     var showHint by remember { mutableStateOf(false) }
     SetChip("— kJ", isSet = false, seed = "no kJ", onClick = { showHint = true }, modifier = modifier)
     if (showHint) {
-        AlertDialog(
-            onDismissRequest = { showHint = false },
-            modifier = Modifier.dialogBox("no work value"), containerColor = Color.Transparent,
-            titleContentColor = TextHigh,
-            textContentColor = TextMuted,
-            title = { Text("NO WORK VALUE", style = SaiyanType.Title) },
-            text = { Text(missingWorkText(work.missing), style = SaiyanType.Body) },
-            confirmButton = {
-                TextButton(onClick = { showHint = false }) {
-                    Text("OK", style = SaiyanType.Body, color = LocalSaiyanAccent.current)
-                }
-            }
-        )
+        val close = { showHint = false }
+        MangaDialog("No kJ for this set", close, buttons = { SmallButton("OK", close, Modifier.weight(1f), solid = true) }) {
+            Text(missingWorkText(work.missing), style = SaiyanType.Body, color = LocalManga.current.ink)
+        }
     }
 }
 

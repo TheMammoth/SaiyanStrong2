@@ -4,6 +4,7 @@ import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.BackupRepository
 import com.saiyanstrong.domain.repository.SessionRepository
+import com.saiyanstrong.domain.repository.TransactionRunner
 import com.saiyanstrong.domain.repository.UserRepository
 import javax.inject.Inject
 
@@ -13,7 +14,8 @@ class CompleteSessionUseCase @Inject constructor(
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase,
     private val progressLoadsUseCase: ProgressLoadsUseCase,
     private val moveProgramUseCase: MoveProgramUseCase,
-    private val backupRepository: BackupRepository
+    private val backupRepository: BackupRepository,
+    private val transactionRunner: TransactionRunner
 ) {
     suspend fun execute(
         dateMs: Long,
@@ -38,10 +40,14 @@ class CompleteSessionUseCase @Inject constructor(
             notes = notes,
             programDayId = programDayId
         )
-        val sessionId = sessionRepository.saveSession(session)
+        // All or nothing: a workout that is in the database has also moved its program on.
+        val sessionId = transactionRunner.run {
+            val id = sessionRepository.saveSession(session)
+            if (templateId != null) progressLoadsUseCase.onWorkoutFinished(templateId, programDayId, exerciseLogs)
+            if (programDayId != null) moveProgramUseCase.onDayFinished(programDayId)
+            id
+        }
         userRepository.addPowerEarned(powerEarned)
-        if (templateId != null) progressLoadsUseCase.onWorkoutFinished(templateId, programDayId, exerciseLogs)
-        if (programDayId != null) moveProgramUseCase.onDayFinished(programDayId)
         backupRepository.scheduleAutoBackup()
         return session.copy(id = sessionId)
     }

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.workout
 
+import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TargetLoad
 import com.saiyanstrong.domain.model.TemplateSet
 import com.saiyanstrong.domain.util.TargetWeightCalculator
@@ -25,13 +26,34 @@ internal fun List<PlannedSet>.afterTopSet(topSetKg: Double, stepKg: Double): Lis
     else it.copy(weightKg = TargetWeightCalculator.weightKg(it.target, it.maxKg, topSetKg, stepKg))
 }
 
-/** "5 × 100 kg", "8–12 @ RPE 8", "5+ × 80%", "10 reps". */
-internal fun TemplateSet.summary(): String {
-    val reps = when {
+private val TemplateSet.repsText: String
+    get() = when {
         isAmrap -> "$repsMin+"
         repsMax > repsMin -> "$repsMin–$repsMax"
         else -> "$repsMin"
     }
+
+/** All planned sets without the warm-ups in one line: "3 × 5 at RPE 8", "1 × 3 at 90%, 3 × 5 at 80% of top set"; null = nothing planned. */
+internal fun List<TemplateSet>.targetLine(): String? {
+    val groups = mutableListOf<Pair<String, Int>>()
+    filter { it.setType != SetType.WARMUP }.forEach { set ->
+        val load = when (set.loadMode) {
+            TargetLoad.NONE -> null
+            TargetLoad.KG -> set.targetKg?.takeIf { it > 0 }?.let { WeightFormatter.format(it) }
+            TargetLoad.PERCENT -> set.targetPercent?.let { "${it.fmtKg()}%" }
+            TargetLoad.RPE -> set.targetRpe?.let { "RPE ${it.toDouble().fmtKg()}" }
+            TargetLoad.TOP_SET_PERCENT -> set.targetPercent?.let { "${it.fmtKg()}% of top set" }
+        }
+        val text = set.repsText + load?.let { " at $it" }.orEmpty()
+        val last = groups.lastOrNull()
+        if (last?.first == text) groups[groups.lastIndex] = text to last.second + 1 else groups += text to 1
+    }
+    return groups.joinToString(", ") { (text, count) -> "$count × $text" }.ifEmpty { null }
+}
+
+/** "5 × 100 kg", "8–12 @ RPE 8", "5+ × 80%", "10 reps". */
+internal fun TemplateSet.summary(): String {
+    val reps = repsText
     val load = when (loadMode) {
         TargetLoad.NONE -> null
         TargetLoad.KG -> targetKg?.takeIf { it > 0 }?.let { "× ${WeightFormatter.format(it)}" }

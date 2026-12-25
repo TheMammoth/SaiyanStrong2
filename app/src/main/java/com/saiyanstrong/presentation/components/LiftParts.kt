@@ -1,0 +1,110 @@
+package com.saiyanstrong.presentation.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.SaiyanStage
+import com.saiyanstrong.domain.util.HeroPose
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
+
+/**
+ * The top of a panel: a flat box with text on speed lines on the left, the lift on the right. With big text only the box.
+ * [corner] = a button at the top right. A [pose] of null is still loading.
+ */
+@Composable
+fun LiftPicture(
+    pose: HeroPose?, seed: String, modifier: Modifier = Modifier, corner: (@Composable () -> Unit)? = null, text: @Composable ColumnScope.() -> Unit
+) {
+    val colors = LocalManga.current
+    val box = Modifier.padding(12.dp).cutBox(seed, colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)
+    if (isBigText()) {
+        Row(modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f).then(box), content = text)
+            corner?.let { Box(Modifier.padding(top = 12.dp, end = 12.dp)) { it() } }
+        }
+        return
+    }
+    Box(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(Modifier.weight(1.3f).fillMaxHeight().heightIn(min = 130.dp), contentAlignment = Alignment.CenterStart) {
+                SpeedLines(Modifier.matchParentSize())
+                Column(box, content = text)
+            }
+            // Always solid ink: only the hero of the Power Level changes with the stage.
+            if (pose != null) Hero(pose, SaiyanStage.SSJ3, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
+        }
+        corner?.let { Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { it() } }
+    }
+}
+
+/** A line you can tap: a dark tile, a name with one or two lines under it, and maybe an arrow. */
+@Composable
+fun LiftRow(
+    seed: String,
+    title: String,
+    detail: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    arrow: ImageVector? = null,
+    onClickLabel: String? = null,
+    tile: @Composable (Modifier) -> Unit
+) {
+    val colors = LocalManga.current
+    Row(
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(seed, colors.panel, colors.ink, clip = true)
+            .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tile(Modifier.width(64.dp).fillMaxHeight())
+        Column(Modifier.weight(1f).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.Center) {
+            Text(title, style = SaiyanType.Heading, color = colors.ink)
+            detail?.let { Text(it, style = SaiyanType.Small, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 12.dp)) }
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
+@Composable
+private fun LiftPartsPreview() = SaiyanTheme {
+    Column(Modifier.padding(12.dp)) {
+        MangaPanel("picture") {
+            LiftPicture(HeroPose.DEADLIFT, "picture title", corner = { SmallButton("⋮", {}) }) {
+                FitText("Romanian Deadlift (Barbell)", SaiyanType.Title, LocalManga.current.ink, maxLines = 4)
+                Text("Target 3 × 8 at RPE 8", style = SaiyanType.Small, color = LocalManga.current.ink)
+            }
+        }
+        LiftRow("row", "Front squat", "3 × 6 at 110 kg", {}, arrow = Icons.Default.KeyboardArrowDown) { DarkDrawing(HeroPose.SQUAT, it) }
+        LiftRow("row 2", "Repeat last workout", "Bench press, row, dips, curl", {}, arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
+            DarkDrawing(HeroPose.PLATE, it)
+        }
+    }
+}

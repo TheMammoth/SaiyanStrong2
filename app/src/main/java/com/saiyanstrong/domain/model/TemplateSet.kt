@@ -1,5 +1,7 @@
 package com.saiyanstrong.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** How a planned set's weight is given. */
 enum class TargetLoad {
     NONE, KG,
@@ -10,7 +12,8 @@ enum class TargetLoad {
     TOP_SET_PERCENT
 }
 
-/** One planned set. [repsMin] = [repsMax] for fixed reps; with [isAmrap] it's "[repsMin] or more". */
+/** One planned set. [repsMin] = [repsMax] for fixed reps; with [isAmrap] it's "[repsMin] or more". Also part of [WorkoutDraft]. */
+@Serializable
 data class TemplateSet(
     val setType: SetType = SetType.WORK,
     val repsMin: Int,

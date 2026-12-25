@@ -68,6 +68,8 @@ fun HomeScreen(
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
+    /** The unfinished workout with the red Continue; null = none. */
+    runningCard: (@Composable () -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val start by viewModel.start.collectAsStateWithLifecycle()
@@ -133,7 +135,8 @@ fun HomeScreen(
         starterPrograms = starterPrograms,
         onOpenBuiltIn = onOpenBuiltIn,
         onOpenPrograms = onOpenPrograms,
-        programCard = programCard
+        programCard = programCard,
+        runningCard = runningCard
     )
 }
 
@@ -165,7 +168,8 @@ internal fun HomeContent(
     starterPrograms: List<BuiltInProgram> = emptyList(),
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
-    programCard: @Composable () -> Unit = {}
+    programCard: @Composable () -> Unit = {},
+    runningCard: (@Composable () -> Unit)? = null
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -229,6 +233,7 @@ internal fun HomeContent(
                 )
             }
 
+            runningCard?.invoke()
             PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = { showPowerInfoSheet = true })
             Spacer(Modifier.height(SaiyanSpacing.Gap))
             StageLine(shownPower)
@@ -236,10 +241,11 @@ internal fun HomeContent(
             Box(Modifier.panelEnter(1)) { StatTiles(dashboardStats, thisWeekStats, dots, onOpenWeek) }
             Spacer(Modifier.height(SaiyanSpacing.Gap))
 
-            // One red button: the program's day (on its card), else a free workout.
+            // One red button: the running workout, else the program's day (both on their cards), else a free workout.
             programCard()
-            if (start?.hasProgram == true) SecondaryButton("Start another workout", onStartWorkout, Modifier.fillMaxWidth())
-            if (start?.hasProgram == false) MangaButton("Start workout", onStartWorkout, Modifier.fillMaxWidth())
+            if (start?.hasProgram == true || start != null && runningCard != null) {
+                SecondaryButton("Start another workout", onStartWorkout, Modifier.fillMaxWidth())
+            } else if (start != null) MangaButton("Start workout", onStartWorkout, Modifier.fillMaxWidth())
             if (isFirstDay && start?.hasProgram == false) {
                 SectionGap()
                 StarterPrograms(starterPrograms, onOpenBuiltIn, onOpenPrograms)

@@ -14,6 +14,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     fun getById(sessionId: Long): Flow<SessionEntity?>
 
+    @Query("SELECT id FROM sessions WHERE date_ms = :dateMs LIMIT 1")
+    suspend fun getIdByDate(dateMs: Long): Long?
+
     @Insert
     suspend fun insert(session: SessionEntity): Long
 

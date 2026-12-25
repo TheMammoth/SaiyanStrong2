@@ -45,6 +45,27 @@ fun AlwaysNight(content: @Composable () -> Unit) = MangaEdition(MangaNight) {
     CompositionLocalProvider(LocalContentColor provides MangaNight.ink, content = content)
 }
 
+/** For what stands on a solid ink box, like a logged set: ink and panel swap places. */
+@Composable
+fun OnInk(content: @Composable () -> Unit) {
+    val page = LocalManga.current
+    // The other edition has the grey and the red that are readable on this ink.
+    val other = if (page.isNight) MangaDay else MangaNight
+    val colors = page.copy(paper = page.ink, panel = page.ink, ink = page.onInk, onInk = page.ink, redText = other.redText, muted = other.muted)
+    CompositionLocalProvider(
+        LocalManga provides colors, LocalSaiyanAccent provides colors.ink, LocalContentColor provides colors.ink, content = content
+    )
+}
+
+/** For a sheet, a menu or a dialog that is opened from inside [OnInk]: the normal colours again. */
+@Composable
+fun OnPage(content: @Composable () -> Unit) {
+    val colors = if (LocalManga.current.isNight) MangaNight else MangaDay
+    CompositionLocalProvider(
+        LocalManga provides colors, LocalSaiyanAccent provides colors.ink, LocalContentColor provides colors.ink, content = content
+    )
+}
+
 @Composable
 private fun MangaEdition(colors: MangaColors, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalManga provides colors, LocalSaiyanAccent provides colors.ink) {

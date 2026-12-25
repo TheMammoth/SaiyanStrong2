@@ -43,6 +43,8 @@ class SessionRepositoryImpl @Inject constructor(
     override fun getSessionById(sessionId: Long): Flow<WorkoutSession?> =
         sessionDao.getById(sessionId).map { it?.toDomainWithDetails() }
 
+    override suspend fun getSessionIdByDate(dateMs: Long): Long? = sessionDao.getIdByDate(dateMs)
+
     override fun getTotalPowerEarned(): Flow<Int> = sessionDao.getTotalPowerEarned()
 
     override suspend fun saveSession(session: WorkoutSession): Long =

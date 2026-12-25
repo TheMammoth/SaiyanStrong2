@@ -8,37 +8,29 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.ui.draw.clip
 import com.saiyanstrong.presentation.components.SaiyanChip
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -77,17 +69,16 @@ fun ExercisePickerSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Void)
+                .background(LocalManga.current.paper)
                 .systemBarsPadding()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 ScreenHeader(title = "Pick an exercise", onBack = onDismiss)
 
                 // ── Search ────────────────────────────────────────────
-                val accent = LocalSaiyanAccent.current
                 MangaTextField(
                     value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = LocalManga.current.muted) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
                 )
 
@@ -108,7 +99,7 @@ fun ExercisePickerSheet(
 
                 Text(
                     if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
-                    style = SaiyanType.Small, color = TextMuted,
+                    style = SaiyanType.Small, color = LocalManga.current.muted,
                     modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
                 )
 

@@ -1,85 +1,69 @@
 package com.saiyanstrong.presentation.screens.workout
 
-import androidx.compose.ui.graphics.Color
-import com.saiyanstrong.presentation.components.dialogBox
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ButtonShape
+import com.saiyanstrong.presentation.components.Burst
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.MangaDialog
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.theme.AlwaysNight
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 
-// ── Rest timer bar ────────────────────────────────────────────────────────────
-
+/** At the bottom of the workout, dark in both editions. [secondsRemaining] null = the rest just ended. */
 @Composable
-internal fun RestTimerBar(
-    secondsRemaining: Int,
-    totalSeconds: Int,
-    onSkipRest: () -> Unit,
-    onAdjust: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) = AlwaysNight {
+internal fun RestBar(secondsRemaining: Int?, onSkip: () -> Unit, onAdjust: (Int) -> Unit, modifier: Modifier = Modifier) = AlwaysNight {
     val colors = LocalManga.current
-    val fraction = secondsRemaining.toFloat() / totalSeconds.coerceAtLeast(1)
-    // Always dark, in both editions.
-    Column(modifier.fillMaxWidth().background(colors.paper).border(3.dp, colors.ink).padding(6.dp)) {
-        // Slim draining bar with the countdown centered on top (Strong-style)
-        Box(
-            Modifier.fillMaxWidth().height(40.dp)
-                .clip(ButtonShape)
-                .background(ArmorRaised)
-                .border(2.dp, colors.ink)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .background(colors.red)
-            )
-            Text(
-                "Rest ${formatElapsed(secondsRemaining)}",
-                style = SaiyanType.MovingNumber.copy(fontSize = 17.sp),
-                color = colors.onRed,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-        Row(Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onAdjust(-30) }) { Text("−30 s", style = SaiyanType.Body, color = TextHigh) }
-            TextButton(onClick = { onAdjust(30) })  { Text("+30 s", style = SaiyanType.Body, color = TextHigh) }
-            TextButton(onClick = onSkipRest)        { Text("Skip", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = TextHigh) }
+    Box(
+        modifier.fillMaxWidth().background(colors.paper).heightIn(min = 88.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (secondsRemaining == null) {
+            Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) { Text("GO!", style = SaiyanType.Title, color = colors.ink) }
+        } else {
+            val time = @Composable { timeModifier: Modifier ->
+                Column(timeModifier) {
+                    Text("Rest", style = SaiyanType.Body, color = colors.ink)
+                    FitText(formatElapsed(secondsRemaining), SaiyanType.MovingNumber.copy(fontSize = 38.sp, lineHeight = 44.sp), colors.ink)
+                }
+            }
+            val buttons = @Composable { buttonModifier: Modifier ->
+                SmallButton("−30 s", { onAdjust(-30) }, buttonModifier)
+                SmallButton("+30 s", { onAdjust(30) }, buttonModifier)
+                SmallButton("Skip", onSkip, buttonModifier, solid = true)
+            }
+            if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                time(Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                time(Modifier.weight(1f))
+                buttons(Modifier)
+            }
         }
     }
 }
 
-// ── Per-exercise rest timer dialog ───────────────────────────────────────────
-
+/** An exercise's own rest time; "Use default" clears it. */
 @Composable
 internal fun RestTimerDialog(
     exerciseName: String,
@@ -88,57 +72,30 @@ internal fun RestTimerDialog(
     onSave: (Int?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var seconds by remember { mutableStateOf(currentSeconds ?: defaultSeconds) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.dialogBox("rest timer"), containerColor = Color.Transparent,
-        titleContentColor = TextHigh,
-        title = { Text("REST TIMER", style = SaiyanType.Title) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(exerciseName, style = SaiyanType.Heading, color = TextHigh)
-                Row(
-                    Modifier.padding(top = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    TextButton(onClick = { seconds = (seconds - 15).coerceAtLeast(10) }) {
-                        Text("−15 s", style = SaiyanType.Body, color = TextHigh)
-                    }
-                    Text(
-                        formatRestLabel(seconds),
-                        style = SaiyanType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), color = TextHigh,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    TextButton(onClick = { seconds = (seconds + 15).coerceAtMost(600) }) {
-                        Text("+15 s", style = SaiyanType.Body, color = TextHigh)
-                    }
-                }
-                Text(
-                    "Default ${formatRestLabel(defaultSeconds)}, set in Settings",
-                    style = SaiyanType.Small, color = TextMuted,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(seconds); onDismiss() }) {
-                Text("Save", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = TextHigh)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onSave(null); onDismiss() }) {
-                Text("Use default", style = SaiyanType.Body, color = TextMuted)
-            }
+    var seconds by remember { mutableIntStateOf(currentSeconds ?: defaultSeconds) }
+    MangaDialog(
+        "Rest timer", onDismiss,
+        buttons = {
+            SmallButton("Use default", { onSave(null); onDismiss() }, Modifier.weight(1f))
+            SmallButton("Save", { onSave(seconds); onDismiss() }, Modifier.weight(1f), solid = true)
         }
-    )
+    ) {
+        val colors = LocalManga.current
+        Text(exerciseName, style = SaiyanType.Heading, color = colors.ink)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(10) })
+            FitText(
+                formatRestLabel(seconds), SaiyanType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), colors.ink,
+                Modifier.weight(1f), centered = true
+            )
+            SmallButton("+15 s", { seconds = (seconds + 15).coerceAtMost(600) })
+        }
+        Text("Default ${formatRestLabel(defaultSeconds)}, set in Settings", style = SaiyanType.Small, color = colors.muted)
+    }
 }
-
-@Composable
-internal fun RestLabel(label: String) =
-    Text("Rest $label", style = SaiyanType.Small, color = TextMuted,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
 
 internal fun formatElapsed(totalSeconds: Int): String {
     val h = totalSeconds / 3600; val m = (totalSeconds % 3600) / 60; val s = totalSeconds % 60
@@ -148,4 +105,15 @@ internal fun formatElapsed(totalSeconds: Int): String {
 internal fun formatRestLabel(seconds: Int): String {
     val m = seconds / 60; val s = seconds % 60
     return if (s == 0) "$m:00" else "%d:%02d".format(m, s)
+}
+
+@Preview
+@Preview(name = "Big text", fontScale = 1.5f)
+@Composable
+private fun RestBarPreview() = SaiyanTheme {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RestBar(84, {}, {})
+        RestBar(600, {}, {})
+        RestBar(null, {}, {})
+    }
 }
