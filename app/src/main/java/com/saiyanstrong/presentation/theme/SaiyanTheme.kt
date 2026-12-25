@@ -45,6 +45,12 @@ fun AlwaysNight(content: @Composable () -> Unit) = MangaEdition(MangaNight) {
     CompositionLocalProvider(LocalContentColor provides MangaNight.ink, content = content)
 }
 
+/** For the share cards: the day edition, whatever the setting. */
+@Composable
+fun AlwaysDay(content: @Composable () -> Unit) = MangaEdition(MangaDay) {
+    CompositionLocalProvider(LocalContentColor provides MangaDay.ink, content = content)
+}
+
 /** For what stands on a solid ink box, like a logged set: ink and panel swap places. */
 @Composable
 fun OnInk(content: @Composable () -> Unit) {

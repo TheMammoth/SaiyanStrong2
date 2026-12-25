@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,7 +69,8 @@ fun SoundWord(
     val lines = word.lines().size
     val style = SaiyanType.BigNumber.copy(fontSize = if (big) 56.sp else 38.sp, lineHeight = if (big) 62.sp else 44.sp)
     val outline = with(LocalDensity.current) { Stroke(8.dp.toPx(), join = StrokeJoin.Round) }
-    Box(modifier.graphicsLayer { rotationZ = -8f }.clearAndSetSemantics {}) {
+    // Not graphicsLayer: that stays empty in a share card.
+    Box(modifier.drawWithContent { rotate(-8f) { this@drawWithContent.drawContent() } }.clearAndSetSemantics {}) {
         Text(word, style = style.copy(drawStyle = outline), color = outlineColor, maxLines = lines, softWrap = false)
         Text(word, style = style, color = color, maxLines = lines, softWrap = false)
     }

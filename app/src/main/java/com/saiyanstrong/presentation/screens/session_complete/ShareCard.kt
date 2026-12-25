@@ -1,5 +1,7 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import com.saiyanstrong.presentation.components.SHARE_CARD_WIDTH_PX
+import com.saiyanstrong.presentation.components.SHARE_CARD_HEIGHT_PX
 import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import androidx.compose.foundation.background
@@ -47,8 +49,6 @@ import com.saiyanstrong.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
 
-const val SHARE_CARD_WIDTH_PX = 1080
-const val SHARE_CARD_HEIGHT_PX = 1350
 
 private data class TopLift(val name: String, val bestKg: Double, val bestReps: Int)
 

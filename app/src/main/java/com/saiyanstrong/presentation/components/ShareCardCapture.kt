@@ -1,5 +1,13 @@
 package com.saiyanstrong.presentation.components
 
+import android.content.res.Configuration
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalConfiguration
+import com.saiyanstrong.presentation.theme.AlwaysDay
+import com.saiyanstrong.presentation.theme.LocalManga
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
@@ -68,5 +76,22 @@ fun HiddenShareCard(capture: ShareCardCapture, widthPx: Int, heightPx: Int, cont
                 }
             ) { content() }
         }
+    }
+}
+
+const val SHARE_CARD_WIDTH_PX = 1080
+const val SHARE_CARD_HEIGHT_PX = 1350
+private const val CARD_DENSITY = 3f
+
+/**
+ * Inside a [HiddenShareCard] of [SHARE_CARD_WIDTH_PX] × [SHARE_CARD_HEIGHT_PX]: a page of 360 × 450 dp in the day edition with
+ * normal text, so the app's own parts can be used and the card is the same on every phone. No graphics layers in it.
+ */
+@Composable
+fun ShareCardPage(content: @Composable BoxScope.() -> Unit) {
+    val phone = LocalConfiguration.current
+    val page = remember(phone) { Configuration(phone).apply { fontScale = 1f; screenWidthDp = (SHARE_CARD_WIDTH_PX / CARD_DENSITY).toInt() } }
+    CompositionLocalProvider(LocalDensity provides Density(CARD_DENSITY), LocalConfiguration provides page) {
+        AlwaysDay { Box(Modifier.fillMaxSize().background(LocalManga.current.paper), content = content) }
     }
 }

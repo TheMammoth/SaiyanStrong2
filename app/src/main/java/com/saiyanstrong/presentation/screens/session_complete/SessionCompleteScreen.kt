@@ -14,6 +14,9 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import com.saiyanstrong.presentation.components.SHARE_CARD_HEIGHT_PX
+import com.saiyanstrong.presentation.components.SHARE_CARD_WIDTH_PX
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,10 +100,16 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
-    BackHandler(onBack = viewModel::onBack)
+    BackHandler { if (uiState.prStep is PrStep.Page) viewModel.onPrPageDone() else viewModel.onBack() }
     LaunchedEffect(uiState.isClosed) { if (uiState.isClosed) onBack() }
     LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone(uiState.newStage) }
     LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) onDeleted() }
+
+    when (val step = uiState.prStep) {
+        PrStep.Looking -> return Box(Modifier.fillMaxSize().background(LocalManga.current.paper))
+        is PrStep.Page -> return PrPage(step.prs, onShare = viewModel::onSharePr, onContinue = viewModel::onPrPageDone)
+        PrStep.Done -> Unit
+    }
 
     uiState.session?.let { session ->
         HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) {

@@ -46,10 +46,22 @@ import com.saiyanstrong.domain.util.SessionPrs
 import com.saiyanstrong.domain.util.SetPr
 import com.saiyanstrong.domain.util.artFor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
+/** What stands before the finished workout. */
+sealed interface PrStep {
+    /** Just finished, and the PRs aren't known yet. */
+    data object Looking : PrStep
+    /** The PR page. [prs]: the biggest first. */
+    data class Page(val prs: List<SetPr>) : PrStep
+    data object Done : PrStep
+}
+
 data class SessionCompleteUiState(
+    val prStep: PrStep = PrStep.Done,
     val session: WorkoutSession? = null,
     val powerLevel: PowerLevel? = null,
     val isLoading: Boolean = true,
@@ -89,7 +101,7 @@ data class Chapter(
 
 @HiltViewModel
 class SessionCompleteViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
     private val templateRepository: TemplateRepository,
     private val barPathRepository: BarPathRepository,
@@ -186,6 +198,13 @@ class SessionCompleteViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     init {
+        if (isJustFinished && savedStateHandle.get<Boolean>(PR_PAGE_DONE) != true) {
+            _uiState.update { it.copy(prStep = PrStep.Looking) }
+            viewModelScope.launch {
+                val prs = chapter.filterNotNull().first().prs.values.sortedByDescending { it.oneRmKg }
+                if (prs.isEmpty()) onPrPageDone() else _uiState.update { it.copy(prStep = PrStep.Page(prs)) }
+            }
+        }
         sessionRepository.getSessionById(sessionId)
             .combine(getEvolutionStageUseCase.execute()) { session, powerLevel -> session to powerLevel }
             .onEach { (session, powerLevel) ->
@@ -205,6 +224,12 @@ class SessionCompleteViewModel @Inject constructor(
         typed
             .onEach { saveNameAndNote() }
             .launchIn(viewModelScope)
+    }
+
+    /** Only once: a set changed later never brings the page back. */
+    fun onPrPageDone() {
+        savedStateHandle[PR_PAGE_DONE] = true
+        _uiState.update { it.copy(prStep = PrStep.Done) }
     }
 
     fun onTitleChange(title: String) { _uiState.update { it.copy(titleInput = title) } }
@@ -261,6 +286,10 @@ class SessionCompleteViewModel @Inject constructor(
         }
     }
 
+    fun onSharePr(bitmap: Bitmap) {
+        viewModelScope.launch { sessionShareImageSaver.share(bitmap, fileName = "saiyanstrong-pr-$sessionId.png") }
+    }
+
     fun onShare(bitmap: Bitmap) {
         val session = _uiState.value.session ?: return
         viewModelScope.launch {
@@ -289,5 +318,6 @@ class SessionCompleteViewModel @Inject constructor(
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L
+        const val PR_PAGE_DONE = "prPageDone"
     }
 }
