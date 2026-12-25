@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- In progress: `docs/manga_ui_spec.md` (prompts 1–5 built). Specs (all built): `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- In progress: `docs/manga_ui_spec.md` (prompts 1–5 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -80,7 +80,7 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
   week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
 - `util/` — formatters, updater, share saver, sounds, notifications. `util/rest/` = rest timer (`RestTimerController`, `RestService`, `RestNotifications`, `RestAlert`). `util/barpath/` = video analysis
   (`PlateFinder`, `PlateEdges`, `PlateFrame`, `PlateEdgeTracker`, `EdgeFollower`, `PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, decoder) and recording (`BarPathVideoRecorder`, `CameraStarter`).
-- `assets/` — `exercise_mechanics.json`, `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
+- `assets/` — `exercise_mechanics.json`, `exercise_drawings.json` (start and finish of every exercise), `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
 
 ## Database
 
@@ -113,7 +113,7 @@ user table.
 
 Black-and-white manga look with one red, in a day and a night edition (`docs/manga_ui_spec.md`, v0.121.0+). Settings → Look picks it.
 
-- Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`. Old names
+- Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`, `machine` (only in exercise drawings). Old names
   (`Void`, `Armor`, `TextHigh`, `GiOrange`, `KiGold`, `NeonGreen`, …) redirect to them until prompt 9; they are composable, so read them
   before a draw lambda. Don't use them in new code. Don't lower the alpha of text.
 - One red button per screen (`SaiyanButton` / `MangaButton`). Selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
@@ -128,6 +128,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - Parts in `components/`: `SmallButton`, `MangaSlider`, `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
   `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
+- An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
 
 ---
 
@@ -143,13 +144,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.135.0)
+## What's next (as of 2026-12-25, v0.136.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's phone tests: v0.135.0 and v0.134.0 are new, v0.132.0 works, v0.133.0 isn't fully tested, v0.129.0 to v0.131.0 aren't confirmed (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. Orest's phone tests: v0.136.0, v0.135.0 and v0.134.0 are new, v0.132.0 works, v0.133.0 isn't fully tested, v0.129.0 to v0.131.0 aren't confirmed (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. `docs/manga_ui_spec.md`, prompt 6 (templates and programs), plan first.
 
@@ -166,7 +167,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- v0.135.0: exercise page, About: the drawing with the name instead of photos; Day and Night, big text, long names, a narrow phone; instructions still there; video thumbnails on set rows still show.
+- v0.136.0: every exercise has its own picture: start and finish on the exercise page, one in lists, workout, templates, today's program and Home's best lifts. The whole list scrolls smoothly; machines readable in Day and Night; text at 150%; flight mode.
+- v0.135.0: exercise page: instructions still there; video thumbnails on set rows still show.
 - v0.134.0: Google sign-in and backup with the APK from GitHub. The bell on time, music quieter and back again, also locked. GO! over the screen together with the bell, keyboard and typed
   numbers stay; still with "Moving panels" off; not on the video screens. New video and Back step by step for a video from Home or an exercise page; a set's video as before.
 - Chart button and workout menu (v0.133.0, G5): not fully tested yet. The drawing next to two buttons on his phone; back from the exercise page to the same place; name and note after closing the app; start 20 minutes back, finish,
