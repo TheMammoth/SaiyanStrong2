@@ -3876,3 +3876,7 @@ _(Claude Code appends here after each completed task)_
   workout are saved while typing and on Back. Breaks from before the start don't count; the program card compares the end of a workout. Known gaps: compile check only, not fully tested yet; new tests (`WorkoutTimesTest`,
   `ExerciseProgressTest`, additions in `UnfinishedWorkoutTest`, `ProgramSummaryTest`, the draft tests) not run; a break of 3+ hours in the workout makes its end on the finished page too early; the day can't be changed.
   versionCode 176, versionName 0.133.0.
+- [x] Sign-in fix, ring bell, big GO!, New video (v0.134.0, branch `manga`, no database change). `.github/workflows/release.yml` is gone: it replaced the release APK with one without `local.properties` (v0.133.0's was checked: Supabase url, anon
+  key and Google client id all empty). `scripts/check_apk_config.py` stops such a release. `RestTimerSoundPlayer.playBell` plays `res/raw/rest_bell.wav` (MIT, `docs/licences/MIT-BoxingClock.txt`) with ducking audio focus. `GoFlash` in `NavGraph`: three
+  frames, 1 s, once per rest, only within 0.5 s of the end. Videos without a set: `standaloneBackAnswer`, `onStepBack`, `onNewVideo`; `BarPathAnalyzer.cancel` and `updateFor` keep old numbers off the next video. Set videos and saved analyses unchanged.
+  Known gaps: compile check only, never seen on a screen; new tests (`WavSoundTest`, `GoFlashTest`, additions in `FilmingTest`) not run; an open sheet or dialog stays in front of GO!. versionCode 177, versionName 0.134.0.
