@@ -3913,3 +3913,8 @@ _(Claude Code appends here after each completed task)_
   A new video for a set from History can't be made anywhere in the app, so that line of the plan wasn't built. A video of the running workout: only after the workout.
   Known gaps: compile check only, never seen on a screen; `ExerciseMoveTest`, `MovedTextTest` not run, the database part has no test; kg added by a template or program stay (the line says where to look); PR badges of other videos stay as saved.
   versionCode 185, versionName 0.141.0.
+- [x] Video flow up to the result in the manga look (`docs/manga_ui_spec.md` prompt 8, first of two releases, v0.142.0, branch `manga`, no database change): record, trim, tap the plate, plate check, fix plate size, analysing, errors. Tracking and numbers not touched.
+  `VideoParts.kt`: `VideoStepLayout` (main button always visible, everything next to the picture with the phone on its side), `ScrubLine`, `WarningBox`, `pictureFrame`. Trim: `TrimStrip`, one strip with two red handles instead of strip and slider; back arrow. Plate line red with a dark edge and white dots, white while analysing.
+  While the frames are counted the status says "Following the bar"; "Checking the plate and its size…" comes after that.
+  Known gaps: compile check only, never seen on a screen; `TrimStripTest` not run; analysis speed not measured; result, More, Details, replay, save video, compare and rep card still have the old look (release 2, plan in `docs/plan_now.md`).
+  versionCode 186, versionName 0.142.0.

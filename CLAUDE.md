@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- In progress: `docs/manga_ui_spec.md` (prompts 1–7 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- In progress: `docs/manga_ui_spec.md` (prompts 1–7 and half of 8 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -148,15 +148,15 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.141.0)
+## What's next (as of 2026-12-25, v0.142.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/manga_ui_spec.md`, prompt 8 (video flow; prompt 7 is built: v0.139.0 and v0.140.0). The plan is in `docs/plan_now.md`, waiting for Orest's OK.
+1. `docs/manga_ui_spec.md`, prompt 8, release 2 (v0.143.0: result, More, Details, replay, save video, compare, rep card). Release 1 is built (v0.142.0). The plan of release 2 is accepted and in `docs/plan_now.md`, with Orest's picks and two additions: keep it there until it's built.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Orest's first real training with v0.138.1 to v0.141.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+3. Orest's first real training with v0.138.1 to v0.142.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and what Orest tried of v0.138.1 to v0.141.0 is OK. He hasn't done a real training with those versions yet, and didn't say which points he tried. Still open: that training, the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
@@ -174,6 +174,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Video flow up to the result (v0.142.0): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
+  main button always visible on its side and at 150%; analysis as fast as before (`msPerFrame` in the report).
 - Change exercise (v0.141.0): a saved squat video becomes a bench press, with set, video, records and PRs right for both; more sets in the workout: the question, "Only this set" and "All"; before saving on the plate screen and the result; Power Level the same; back again.
 - History and exercises (v0.140.0): long History scrolls smoothly; a tap on a month jumps there; drawings red only with a PR; whole exercise page scrolls; 1RM is a real single; "1RM PR" and "Rep PR" right on real sets; typed kg saved with Done, Back and Share card; recap card complete.
 - Finished workout (v0.139.0): PR page once and only right after finishing; red panels and the PR count in History follow a changed or deleted set; lifter and machine clear on red; both cards complete, also with a long name; text at 150%.
