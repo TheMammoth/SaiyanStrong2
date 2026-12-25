@@ -158,6 +158,8 @@ done and add what came up.
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
 3. Orest's first real training with v0.138.1 to v0.142.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
+Phone test of v0.142.0 (2026-12-25, one video): trim, the plate check, analysing and recording work. Everything else on the lists stays open.
+
 Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and what Orest tried of v0.138.1 to v0.141.0 is OK. He hasn't done a real training with those versions yet, and didn't say which points he tried. Still open: that training, the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
 
@@ -174,7 +176,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Video flow up to the result (v0.142.0): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
+- Video flow up to the result (v0.142.0; with one video trim, plate check, analysing and recording work, the details are open): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
   main button always visible on its side and at 150%; analysis as fast as before (`msPerFrame` in the report).
 - Change exercise (v0.141.0): a saved squat video becomes a bench press, with set, video, records and PRs right for both; more sets in the workout: the question, "Only this set" and "All"; before saving on the plate screen and the result; Power Level the same; back again.
 - History and exercises (v0.140.0): long History scrolls smoothly; a tap on a month jumps there; drawings red only with a PR; whole exercise page scrolls; 1RM is a real single; "1RM PR" and "Rep PR" right on real sets; typed kg saved with Done, Back and Share card; recap card complete.
