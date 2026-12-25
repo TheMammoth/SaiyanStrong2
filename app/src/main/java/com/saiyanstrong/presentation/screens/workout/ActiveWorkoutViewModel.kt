@@ -32,7 +32,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,7 +63,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val getExerciseMaxUseCase: GetExerciseMaxUseCase,
     private val sessionRepository: SessionRepository,
     private val workoutDraftRepository: WorkoutDraftRepository,
-    private val restTimerSoundPlayer: RestTimerSoundPlayer,
+    restTimerSoundPlayer: RestTimerSoundPlayer,
     private val barPathRepository: BarPathRepository,
     private val barPathResultStore: BarPathResultStore,
     private val savedStateHandle: SavedStateHandle,
@@ -88,16 +87,14 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val loaded = CompletableDeferred<Unit>()
     private var isFinishing = false
 
-    private val restTimer = RestTimer(viewModelScope, onSecond = ::onRestSecond, onEnd = ::onRestEnd)
-    private var restOverJob: Job? = null
+    private val restTimerSoundsEnabled = MutableStateFlow(true)
+    private val rest = WorkoutRest(viewModelScope, _uiState, restTimerSoundPlayer, isSoundOn = { restTimerSoundsEnabled.value })
 
     private val _elapsedSeconds = MutableStateFlow(0)
     val elapsedSeconds: StateFlow<Int> = _elapsedSeconds.asStateFlow()
 
     private val _defaultRestSeconds = MutableStateFlow(REST_DURATION_SECONDS)
     val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
-
-    private val restTimerSoundsEnabled = MutableStateFlow(true)
 
     /** Exercise id → its styles (squat, bench, deadlift). */
     val liftStyles: StateFlow<Map<Int, List<LiftStyle>>> = liftStyleRepository.getAll()
@@ -153,7 +150,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         _start.value = draft.start
         rowInputs.setAll(draft.typedRows())
         _uiState.update { it.withDraft(draft, exercises, previousSets) }
-        draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { startRest(it.exerciseId, it.endsMs) }
+        draft.rest?.takeIf { it.endsMs > System.currentTimeMillis() }?.let { rest.start(it.exerciseId, it.endsMs) }
     }
 
     /** The exercises of the template, the program's day or the last workout. */
@@ -262,7 +259,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             logged.copy(plannedSets = plans).workingOn(exerciseId)
         }
         onRowGone(exerciseId, rowKey, logged = RowInput(kg = weightKg.fmtKg(), reps = "$reps"))
-        if (_uiState.value.startsRestAfter(exerciseId)) startRest(exerciseId, System.currentTimeMillis() + restSeconds * 1_000L)
+        if (_uiState.value.startsRestAfter(exerciseId)) rest.start(exerciseId, System.currentTimeMillis() + restSeconds * 1_000L)
         else onSkipRest() // straight on to the next exercise of the superset
     }
 
@@ -361,47 +358,9 @@ class ActiveWorkoutViewModel @Inject constructor(
         deleted.set.analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
     }
 
-    private fun startRest(exerciseId: Int, endsMs: Long) {
-        restOverJob?.cancel()
-        _uiState.update {
-            it.copy(
-                restTimerForExerciseId = exerciseId, restEndsMs = endsMs, isRestOver = false,
-                restTimerSecondsRemaining = secondsLeft(endsMs, System.currentTimeMillis())
-            )
-        }
-        restTimer.start(endsMs)
-    }
+    override fun onSkipRest() = rest.skip()
 
-    override fun onSkipRest() {
-        restTimer.stop()
-        restOverJob?.cancel()
-        clearRest(isRestOver = false)
-    }
-
-    override fun onAdjustRestTimer(deltaSec: Int) {
-        val state = _uiState.value
-        val seconds = ((state.restTimerSecondsRemaining ?: return) + deltaSec).coerceIn(10, 600)
-        startRest(state.restTimerForExerciseId ?: return, System.currentTimeMillis() + seconds * 1_000L)
-    }
-
-    private fun onRestSecond(secondsLeft: Int) {
-        _uiState.update { it.copy(restTimerSecondsRemaining = secondsLeft) }
-        if (secondsLeft == 3) restTimerSoundPlayer.playTick(restTimerSoundsEnabled.value)
-    }
-
-    private fun onRestEnd(isLate: Boolean) {
-        clearRest(isRestOver = !isLate)
-        if (isLate) return
-        restTimerSoundPlayer.playGong(restTimerSoundsEnabled.value)
-        restOverJob = viewModelScope.launch {
-            delay(REST_OVER_MS)
-            _uiState.update { it.copy(isRestOver = false) }
-        }
-    }
-
-    private fun clearRest(isRestOver: Boolean) = _uiState.update {
-        it.copy(restTimerSecondsRemaining = null, restTimerForExerciseId = null, restEndsMs = null, isRestOver = isRestOver)
-    }
+    override fun onAdjustRestTimer(deltaSec: Int) = rest.adjust(deltaSec)
 
     override fun onFinishWorkout() {
         val exerciseLogs = workoutSupersets.clean(_uiState.value.exerciseLogs.filter { it.sets.isNotEmpty() })
@@ -420,6 +379,5 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L
-        const val REST_OVER_MS = 3_000L
     }
 }
