@@ -5,17 +5,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,9 +35,7 @@ import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
-import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.theme.MatteBlack
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.util.barpath.scaleLabel
 
@@ -282,7 +279,7 @@ private fun CaptureSteps(
         return
     }
 
-    Box(Modifier.fillMaxSize().background(MatteBlack)) {
+    Box(Modifier.fillMaxSize().background(LocalManga.current.paper)) {
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
@@ -338,6 +335,7 @@ private fun CaptureSteps(
                     framesProcessed = uiState.framesProcessed,
                     framesTotal = uiState.framesTotal,
                     analysisPhase = uiState.analysisPhase,
+                    isCheckingPlate = uiState.isCheckingPlate,
                     onRetap = viewModel::onRetapLost,
                     onCancel = viewModel::onBackToPlayer
                 )
@@ -373,17 +371,15 @@ private fun LiftPicker(viewModel: BarPathCaptureViewModel, onDismiss: () -> Unit
 @Composable
 private fun ErrorStep(message: String?, workoutSet: WorkoutSetUi?, onRetry: () -> Unit, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(message ?: "Something went wrong.", style = SaiyanType.Body, color = DangerRed, textAlign = TextAlign.Center)
+        WarningBox(message ?: "Something went wrong.", "video error")
         if (workoutSet != null) Text(
             if (workoutSet.isTicked) "Set ${workoutSet.setNumber} stays ticked." else "The set isn't ticked.",
-            style = SaiyanType.Heading, color = LocalManga.current.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)
+            style = SaiyanType.Heading, color = LocalManga.current.ink
         )
-        Spacer(Modifier.height(16.dp))
         MangaButton("Try again", onRetry, Modifier.fillMaxWidth())
-        if (workoutSet != null) SecondaryButton("Back to the workout", onBack, Modifier.fillMaxWidth().padding(top = 12.dp))
+        if (workoutSet != null) SecondaryButton("Back to the workout", onBack, Modifier.fillMaxWidth())
     }
 }

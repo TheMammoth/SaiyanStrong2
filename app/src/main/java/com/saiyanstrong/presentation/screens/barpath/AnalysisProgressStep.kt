@@ -1,21 +1,16 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.presentation.theme.VideoColors
-import com.saiyanstrong.presentation.theme.TextMuted
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,17 +34,17 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.ProgressBar
+import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.presentation.theme.VideoColors
 import com.saiyanstrong.util.barpath.LiveTrackEvent
 import com.saiyanstrong.util.barpath.PlateOutline
 import kotlin.math.roundToInt
@@ -115,6 +110,8 @@ fun AnalysisProgressStep(
     framesProcessed: Int,
     framesTotal: Int,
     analysisPhase: AnalysisPhase?,
+    /** All frames are done; the size of the plate is being worked out. */
+    isCheckingPlate: Boolean,
     onRetap: (videoX: Float, videoY: Float) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -148,73 +145,65 @@ fun AnalysisProgressStep(
         analysisPhase == AnalysisPhase.CALCULATING -> "Calculating…"
         analysisPhase == AnalysisPhase.FINDING_REPS -> "Finding reps…"
         livePath.isEmpty() -> "Finding the plate…"
-        else -> "Checking the plate and its size…"
+        isCheckingPlate -> "Checking the plate and its size…"
+        else -> "Following the bar"
     }
-    val ringColor = if (currentlyLost || lostFrame != null) VideoColors.Red else VideoColors.Gold
+    val ringColor = if (currentlyLost || lostFrame != null) VideoColors.Red else VideoColors.Light
     val referenceImage = remember(referenceFrame) { referenceFrame?.asImageBitmap() }
     val magnifierImage = remember(magnifier) { magnifier?.crop?.asImageBitmap() }
 
-    Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val magnifierDiameterPx = constraints.maxWidth * MAGNIFIER_SCREEN_FRACTION
-            Canvas(Modifier.fillMaxSize()) {
-                if (videoWidthPx <= 0 || videoHeightPx <= 0) return@Canvas
-                val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-                referenceImage?.let {
-                    drawImage(
-                        it, dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()),
-                        dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt()), alpha = REFERENCE_ALPHA
-                    )
-                }
-                val sx = rect.width / videoWidthPx
-                val sy = rect.height / videoHeightPx
-                fun toScreen(p: LivePathPoint) = Offset(rect.left + p.xPx.toFloat() * sx, rect.top + p.yPx.toFloat() * sy)
-                if (livePath.size >= 2) {
-                    val path = Path().apply {
-                        moveTo(toScreen(livePath[0]).x, toScreen(livePath[0]).y)
-                        for (i in 1 until livePath.size) toScreen(livePath[i]).let { lineTo(it.x, it.y) }
+    val colors = LocalManga.current
+    VideoStepLayout(
+        top = {},
+        picture = { modifier ->
+            Box(modifier.pictureFrame()) {
+                Canvas(Modifier.fillMaxSize()) {
+                    if (videoWidthPx <= 0 || videoHeightPx <= 0) return@Canvas
+                    val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
+                    referenceImage?.let {
+                        drawImage(
+                            it, dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()),
+                            dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt()), alpha = REFERENCE_ALPHA
+                        )
                     }
-                    drawPath(path, VideoColors.Orange, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                    val sx = rect.width / videoWidthPx
+                    val sy = rect.height / videoHeightPx
+                    fun toScreen(p: LivePathPoint) = Offset(rect.left + p.xPx.toFloat() * sx, rect.top + p.yPx.toFloat() * sy)
+                    if (livePath.size >= 2) {
+                        val path = Path().apply {
+                            moveTo(toScreen(livePath[0]).x, toScreen(livePath[0]).y)
+                            for (i in 1 until livePath.size) toScreen(livePath[i]).let { lineTo(it.x, it.y) }
+                        }
+                        drawPath(path, VideoColors.Light, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                    outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx, VideoColors.Light) }
+                    currentPoint?.let { point ->
+                        drawMagnifier(toScreen(point), minOf(size.width, size.height) * MAGNIFIER_FRACTION, magnifierImage, magnifier, ringColor)
+                    }
                 }
-                outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx, VideoColors.Light) }
-                currentPoint?.let { point ->
-                    drawMagnifier(toScreen(point), magnifierDiameterPx, magnifierImage, magnifier, ringColor)
-                }
-            }
-            if (lostFrame != null) {
-                Column(
-                    Modifier.align(Alignment.TopCenter).padding(12.dp)
-                        .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                if (lostFrame != null) Column(
+                    Modifier.align(Alignment.TopCenter).background(colors.paper).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Lost the plate. Tap it again, anywhere on it.", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(8.dp))
-                    SaiyanButton(onClick = { showRetap = true }) {
-                        Text("Tap again", fontWeight = FontWeight.Black)
-                    }
+                    WarningBox("Lost the plate. Tap it again, anywhere on it.", "lost plate")
+                    MangaButton("Tap again", { showRetap = true }, Modifier.fillMaxWidth())
                 }
             }
-        }
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                "$percent%", color = PowerAmber, fontSize = 44.sp, fontWeight = FontWeight.Black
-            )
-            Text(status, color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            val detail = buildString {
-                append(framesLabel(framesProcessed, framesTotal))
-                if (analysisPhase == null && lostFrame == null) secondsLeft?.let { append(" · ").append(etaLabel(it)) }
+        },
+        middle = {
+            MangaPanel("analysing", Modifier.fillMaxWidth()) {
+                FitText("$percent%", SaiyanType.BigNumber, colors.ink)
+                Text(status, style = SaiyanType.Heading, color = colors.ink)
+                val detail = buildString {
+                    append(framesLabel(framesProcessed, framesTotal))
+                    if (analysisPhase == null && lostFrame == null) secondsLeft?.let { append(" · ").append(etaLabel(it)) }
+                }
+                Text(detail, style = SaiyanType.Body, color = colors.muted)
+                ProgressBar(percent / 100f, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
-            Text(
-                detail, color = TextMuted, fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = onCancel) {
-                Text("Stop", color = DangerRed, fontWeight = FontWeight.Black)
-            }
-            Text(PRIVACY_NOTE, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        }
-    }
+            Text(PRIVACY_NOTE, style = SaiyanType.Small, color = colors.muted)
+        },
+        main = { SecondaryButton("Stop", onCancel, Modifier.fillMaxWidth()) }
+    )
 }
 
 /** Shown on the check and analysis screens. */
@@ -247,7 +236,8 @@ private fun DrawScope.drawMagnifier(
         }
     }
     val dot = if (magnifier != null) Offset(topLeft.x + magnifier.pointFx * diameter, topLeft.y + magnifier.pointFy * diameter) else c
-    drawCircle(VideoColors.Orange, radius = 4.dp.toPx(), center = dot)
+    drawCircle(VideoColors.Dark, radius = 6.dp.toPx(), center = dot)
+    drawCircle(VideoColors.Light, radius = 4.dp.toPx(), center = dot)
     drawCircle(ringColor, radius = radius, center = c, style = Stroke(width = 3.dp.toPx()))
 }
 
@@ -262,37 +252,30 @@ private fun RetapView(
 ) {
     val image = remember(frame) { frame.asImageBitmap() }
     var boxSize by remember { mutableStateOf(Size.Zero) }
-    Column(Modifier.fillMaxSize().background(MatteBlack)) {
-        Text(
-            "Tap the plate, anywhere on it, to go on from here", color = PowerAmber, fontSize = 13.sp,
-            fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth().padding(16.dp)
-        )
-        Box(
-            Modifier.fillMaxWidth().weight(1f)
-                .onSizeChanged { boxSize = Size(it.width.toFloat(), it.height.toFloat()) }
-                .pointerInput(videoWidthPx, videoHeightPx) {
-                detectTapGestures { offset ->
-                    val videoPx = screenToVideoPx(
-                        offset.x, offset.y, boxSize.width, boxSize.height, videoWidthPx, videoHeightPx
-                    ) ?: return@detectTapGestures
-                    onRetap(videoPx.first, videoPx.second)
-                }
-            }
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
+    val colors = LocalManga.current
+    VideoStepLayout(
+        top = { Text("Tap the plate, anywhere on it, to go on from here", style = SaiyanType.Heading, color = colors.ink) },
+        picture = { modifier ->
+            Canvas(
+                modifier.pictureFrame()
+                    .onSizeChanged { boxSize = Size(it.width.toFloat(), it.height.toFloat()) }
+                    .pointerInput(videoWidthPx, videoHeightPx) {
+                        detectTapGestures { offset ->
+                            val videoPx = screenToVideoPx(
+                                offset.x, offset.y, boxSize.width, boxSize.height, videoWidthPx, videoHeightPx
+                            ) ?: return@detectTapGestures
+                            onRetap(videoPx.first, videoPx.second)
+                        }
+                    }
+            ) {
                 if (videoWidthPx <= 0 || videoHeightPx <= 0) return@Canvas
-                val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
-                drawImage(
-                    image, dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()),
-                    dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt())
-                )
+                drawPicture(image, computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx))
             }
-        }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp)) {
-            Text("Stop", color = DangerRed, fontWeight = FontWeight.Black)
-        }
-    }
+        },
+        main = { SecondaryButton("Stop", onCancel, Modifier.fillMaxWidth()) }
+    )
 }
 
-private const val MAGNIFIER_SCREEN_FRACTION = 0.4f
+/** Diameter, as a part of the picture's shortest side. */
+private const val MAGNIFIER_FRACTION = 0.4f
 private const val REFERENCE_ALPHA = 0.35f
