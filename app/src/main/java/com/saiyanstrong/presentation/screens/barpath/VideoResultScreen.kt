@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.presentation.components.MangaIconButton
+import com.saiyanstrong.presentation.components.MangaSheet
 import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.theme.LocalManga
 import kotlinx.coroutines.launch
@@ -49,9 +49,8 @@ private val SIDE_CONTROLS_WIDTH = 320.dp
 /**
  * RESULTS, video first: the analysed video with the bar path takes all the space the controls leave; they
  * sit under it (next to it when the phone is on its side), never on it. Over the video, only at the top:
- * close, the set label, PR and the numbers box. DETAILS opens a sheet with the numbers, per-rep table and
- * charts. [details] renders the sheet's content — the existing results content — given the shared
- * playback and a "play this rep" callback.
+ * close, the set label, PR and the numbers box. Details opens a sheet with [details], which gets a
+ * "play this rep" callback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,7 +185,7 @@ fun VideoResultScreen(
     }
 
     if (showDetails) {
-        ModalBottomSheet(onDismissRequest = { showDetails = false }, sheetState = sheetState, containerColor = colors.paper) {
+        MangaSheet("result details", onDismiss = { showDetails = false }, sheetState) {
             details { range ->
                 scope.launch {
                     sheetState.hide()

@@ -1,15 +1,11 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.domain.util.ConfidenceLevel
-import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +29,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.saiyanstrong.domain.model.RepMetrics
-import com.saiyanstrong.presentation.theme.DangerRed
 import com.saiyanstrong.presentation.theme.MatteBlack
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableLongStateOf
@@ -261,13 +255,3 @@ internal fun ResultVideoSurface(
 
 /** Text over the video is never smaller than this on the result screen. */
 private const val MIN_TEXT_SP = 12f
-
-/** The height / velocity charts for the details sheet (or the reason they're hidden). */
-@Composable
-fun ResultCharts(reps: List<RepMetrics>, currentMs: Long, level: ConfidenceLevel, modifier: Modifier = Modifier) {
-    if (level == ConfidenceLevel.RED) {
-        Text("Height and speed charts hidden — $REASON_PHONE_MOVED.", color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp, modifier = modifier)
-    } else {
-        HeightVelocityCharts(reps = reps, currentMs = currentMs, estimated = level == ConfidenceLevel.AMBER, modifier = modifier)
-    }
-}

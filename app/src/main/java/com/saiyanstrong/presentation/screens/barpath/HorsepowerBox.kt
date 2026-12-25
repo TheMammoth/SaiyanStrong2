@@ -20,14 +20,15 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.util.PowerFormatter
 
-/** Details: the average power of the best rep, horsepower big and watts small, or why it isn't shown. */
+/** Details: the average power of one rep, horsepower big and watts small, or why it isn't shown. [repTitle] says which rep; null = there is only one. */
 @Composable
-internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWeight: Boolean, isSet: Boolean, modifier: Modifier = Modifier) {
+internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWeight: Boolean, repTitle: String?, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     val display = metricDisplay(MetricKind.POWER, level, hasWeight)
     Column(
         modifier.fillMaxWidth().cutBox("horsepower", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
+        if (repTitle != null) Text(repTitle, style = SaiyanType.Heading, color = colors.ink)
         when (display) {
             is MetricDisplay.Hidden -> {
                 Text("—", style = SaiyanType.Display, color = colors.ink)
@@ -42,7 +43,7 @@ internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWe
             }
         }
         Text(
-            if (isSet) "Average power on the bar, best rep" else "Average power on the bar",
+            "Average power on the bar",
             style = SaiyanType.Small, color = colors.muted
         )
     }

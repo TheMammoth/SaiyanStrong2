@@ -1,27 +1,23 @@
 package com.saiyanstrong.presentation.screens.barpath
 
-import com.saiyanstrong.presentation.theme.VideoColors
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.TextHigh
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.MeasurementConfidenceCalculator
@@ -29,15 +25,17 @@ import com.saiyanstrong.domain.util.MetricDisplay
 import com.saiyanstrong.domain.util.MetricKind
 import com.saiyanstrong.domain.util.PlateTiltCalculator
 import com.saiyanstrong.domain.util.metricDisplay
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
+import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
 
-internal fun ConfidenceLevel.color(): Color = when (this) {
-    ConfidenceLevel.GREEN -> VideoColors.Gold
-    ConfidenceLevel.AMBER -> VideoColors.Orange
-    ConfidenceLevel.RED -> VideoColors.Red
+/** In front of the word, so the level isn't only a colour. */
+private fun ConfidenceLevel.symbol(): String = when (this) {
+    ConfidenceLevel.GREEN -> "✓"
+    ConfidenceLevel.AMBER -> "~"
+    ConfidenceLevel.RED -> "✕"
 }
 
 internal fun ConfidenceLevel.chipLabel(): String = when (this) {
@@ -52,29 +50,28 @@ internal fun confidenceValue(display: MetricDisplay, value: String): String = wh
     is MetricDisplay.Shown -> value
 }
 
-/** Small coloured chip at the top of the result: ● Measured / ● Estimated / ● Path only. */
+/** "✓ Measured", "~ Estimated" or "✕ Path only"; a tap explains it. */
 @Composable
-fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = level.color()
-    Text(
-        "● ${level.chipLabel()}  ⓘ", color = color, fontSize = 13.sp, fontWeight = FontWeight.Black,
-        modifier = modifier
-            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-    )
+internal fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalManga.current
+    Row(
+        modifier.heightIn(min = 48.dp).cutBox("confidence", colors.panel, colors.ink)
+            .clickable(role = Role.Button, onClickLabel = "Why", onClick = onClick).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(level.symbol(), style = SaiyanType.Heading, color = colors.ink)
+        Text(level.chipLabel(), style = SaiyanType.Heading, color = colors.ink)
+    }
 }
 
 /** Why the result got its level, and how to film so the next one is "Measured". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SaiyanGray) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text(
-                "● ${confidence.level.chipLabel().uppercase()}", color = confidence.level.color(),
-                fontSize = 16.sp, fontWeight = FontWeight.Black
-            )
+internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
+    MangaSheet("confidence", onDismiss) {
+        val ink = LocalManga.current.ink
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("${confidence.level.symbol()} ${confidence.level.chipLabel()}", style = SaiyanType.Title, color = ink)
             Spacer(Modifier.height(8.dp))
             Text(
                 when (confidence.level) {
@@ -93,10 +90,10 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                     ConfidenceLevel.RED -> "The phone moved too much, or too many frames couldn't be used, to " +
                         "measure height or speed. Only the bar path is shown."
                 },
-                color = TextHigh, fontSize = 14.sp, lineHeight = 20.sp
+                style = SaiyanType.Body, color = ink
             )
             Spacer(Modifier.height(14.dp))
-            SheetHeading("WHAT WE MEASURED (during the lift)")
+            SheetHeading("What we measured during the lift")
             SheetRow(
                 "Phone moved", "%.1f%% of the frame".format(confidence.camShiftPct),
                 "under ${MeasurementConfidenceCalculator.GREEN_MAX_SHIFT_PCT.toInt()}% = measured, " +
@@ -115,7 +112,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 "up to ${PlateTiltCalculator.ESTIMATED_ABOVE_DEG.toInt()}° = measured, more = estimated"
             )
             Spacer(Modifier.height(14.dp))
-            SheetHeading("FILM BETTER NEXT TIME")
+            SheetHeading("Film better next time")
             listOf(
                 "Fix the phone — a tripod, or leaned against something. Don't hold it.",
                 "Film side-on, at right angles to the bar.",
@@ -123,7 +120,7 @@ fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () -> Unit) {
                 "Keep the whole plate in the picture for the whole set, with nothing in front of it.",
                 "Record at 60 fps if your phone offers it.",
             ).forEach { tip ->
-                Text("• $tip", color = TextHigh, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
+                Text("• $tip", style = SaiyanType.Body, color = ink, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
     }
@@ -134,54 +131,41 @@ private fun onlyOffSquare(c: MeasurementConfidence): Boolean = MeasurementConfid
     MeasurementConfidenceCalculator.level(c.camShiftPct, c.rejectedFrac, c.medianInliers) == ConfidenceLevel.GREEN
 
 @Composable
-private fun SheetHeading(text: String) {
-    Text(
-        text, color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Black,
-        modifier = Modifier.padding(bottom = 6.dp)
-    )
-}
+private fun SheetHeading(text: String) =
+    Text(text, style = SaiyanType.Heading, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 6.dp))
 
 @Composable
 private fun SheetRow(label: String, value: String, hint: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label, color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(value, color = TextHigh, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(hint, color = TextMuted, fontSize = 13.sp)
+    val colors = LocalManga.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        LabelAndValue(label, value)
+        Text(hint, style = SaiyanType.Small, color = colors.muted)
     }
 }
 
-/**
- * One metric row under the confidence rule: the value normally, with "est." on AMBER, or "—" with
- * the reason under the label when hidden.
- */
+/** Next to each other; with big text under each other. */
 @Composable
-fun ConfidenceMetricRow(
-    label: String,
-    value: String,
-    kind: MetricKind,
-    level: ConfidenceLevel,
-    hasWeight: Boolean = true,
-    valueColor: Color = NeonGreen,
-    labelColor: Color = TextMuted,
-    verticalPadding: Int = 6,
+private fun LabelAndValue(label: String, value: String) {
+    val colors = LocalManga.current
+    if (isBigText()) Column(Modifier.fillMaxWidth()) {
+        Text(label, style = SaiyanType.Body, color = colors.ink)
+        Text(value, style = SaiyanType.Heading, color = colors.ink)
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        Text(value, style = SaiyanType.Heading, color = colors.ink)
+    }
+}
+
+/** One number under the confidence rule: the value, with "est." when it's estimated, or "—" with the reason when it's hidden. */
+@Composable
+internal fun ConfidenceMetricRow(
+    label: String, value: String, kind: MetricKind, level: ConfidenceLevel, hasWeight: Boolean = true, modifier: Modifier = Modifier
 ) {
     val display = metricDisplay(kind, level, hasWeight)
-    Row(Modifier.fillMaxWidth().padding(vertical = verticalPadding.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(label, color = labelColor, fontSize = 13.sp)
-            if (display is MetricDisplay.Hidden) {
-                Text(display.reason, color = DangerRed.copy(alpha = 0.85f), fontSize = 13.sp)
-            }
-        }
-        Text(
-            confidenceValue(display, value),
-            color = if (display is MetricDisplay.Hidden) TextMuted else valueColor,
-            fontSize = 14.sp, fontWeight = FontWeight.Black
-        )
-        if (display is MetricDisplay.Shown && display.estimated) {
-            Text(" est.", color = VideoColors.Orange, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-        }
+    // "none" and "not in the clip" aren't estimates.
+    val isEstimated = display is MetricDisplay.Shown && display.estimated && value.any(Char::isDigit)
+    Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        LabelAndValue(label, confidenceValue(display, value) + if (isEstimated) " est." else "")
+        if (display is MetricDisplay.Hidden) Text(display.reason, style = SaiyanType.Small, color = LocalManga.current.muted)
     }
 }

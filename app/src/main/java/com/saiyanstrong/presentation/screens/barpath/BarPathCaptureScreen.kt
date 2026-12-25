@@ -124,7 +124,10 @@ private fun CaptureSteps(
     if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
     uiState.liftQuestion?.let { LiftQuestionDialog(it, viewModel::onLiftAnswer, viewModel::onDismissLiftQuestion) }
 
-    // Velocity-coloured replay (reached from RESULTS after GET VELOCITY NUMBERS).
+    /** The rep Details is about, also after it was closed; null = the best one. New numbers start with the best one again. */
+    var selectedRep by rememberSaveable(uiState.repResults) { mutableStateOf<Int?>(null) }
+
+    // Velocity-coloured replay (reached from Details).
     if (uiState.showReplay && uiState.videoPath != null) {
         BarPathReplayContent(
             videoPath = uiState.videoPath!!,
@@ -154,50 +157,17 @@ private fun CaptureSteps(
         return
     }
 
-    val resultsContent: @Composable (ResultPlayback?, (LongRange) -> Unit) -> Unit = { playback, onPlayRep ->
-                ResultsStep(
-                    analysis = uiState.analysis,
-                    repResults = uiState.repResults,
-                    confidence = uiState.confidence,
-                    hasWeight = uiState.hasWeight,
-                    scaleLabel = uiState.scaleLabel,
-                    calibrationFrame = uiState.calibrationFrame,
-                    trackedSamples = uiState.trackedSamples,
-                    canReplay = uiState.trackedFrames.size >= 2 && uiState.videoPath != null &&
-                        uiState.videoWidthPx > 0,
-                    onReplay = viewModel::onShowReplay,
-                    canShare = uiState.trackedFrames.size >= 2,
-                    onShareRep = viewModel::onShareRep,
-                    lifterFacesRight = uiState.lifterFacesRight,
-                    onToggleFacing = viewModel::onToggleLifterFacing,
-                    videoPath = uiState.videoPath,
-                    videoWidthPx = uiState.videoWidthPx,
-                    videoHeightPx = uiState.videoHeightPx,
-                    trimStartMs = uiState.trimStartMs,
-                    trimEndMs = uiState.trimEndMs,
-                    coachSummaries = uiState.coachSummaries,
-                    onCoachSummaryNeeded = viewModel::onCoachSummaryNeeded,
-                    isCoach = uiState.isCoach,
-                    coachSummaryLoading = uiState.coachSummaryLoading,
-                    onExportCsv = viewModel::onExportCsv,
-                    timeOffsetMs = uiState.timeOffsetMs,
-                    prLabel = uiState.prLabel,
-                    isReopened = uiState.isReopened,
-                    isSaving = uiState.isSaved,
-                    repMismatch = uiState.repMismatch,
-                    onAcceptRepUpdate = viewModel::onAcceptRepUpdate,
-                    onDismissRepMismatch = viewModel::onDismissRepMismatch,
-                    onSave = viewModel::onSave,
-                    playback = playback,
-                    onPlayRep = onPlayRep,
-                    pathColorBySpeed = uiState.pathColorBySpeed,
-                    onTogglePathColor = viewModel::onTogglePathColor,
-                    resultLabel = uiState.resultLabel,
-                    changeVsLastTime = uiState.changeVsLastTime,
-                    velocityLoss = uiState.velocityLoss,
-                    velocityLossTargetPct = uiState.velocityLossTargetPct,
-                    onChangeVelocityLossTarget = viewModel::onChangeVelocityLossTarget
-                )
+    val resultsContent: @Composable (ResultPlayback?, ((LongRange) -> Unit)?) -> Unit = { playback, onPlayRep ->
+        ResultDetails(
+            uiState, selectedRep, positionMs = playback?.let { { it.positionMs } },
+            ResultDetailsActions(
+                onSelectRep = { selectedRep = it }, onPlayRep = onPlayRep,
+                onChangeSpeedLossLimit = viewModel::onChangeVelocityLossTarget, onToggleFacing = viewModel::onToggleLifterFacing,
+                onCoachSummary = viewModel::onCoachSummaryNeeded, onTogglePathColor = viewModel::onTogglePathColor,
+                onReplay = viewModel::onShowReplay, onExportCsv = viewModel::onExportCsv,
+                onShareRepCard = viewModel::onShareRep, onSave = viewModel::onSave
+            )
+        )
     }
 
     // Results, video first — full-screen when there's a video to show.
@@ -339,7 +309,10 @@ private fun CaptureSteps(
                     onRetap = viewModel::onRetapLost,
                     onCancel = viewModel::onBackToPlayer
                 )
-                CaptureStep.RESULTS -> resultsContent(null) {}
+                CaptureStep.RESULTS -> {
+                    RepMismatchDialog(uiState.repMismatch, viewModel::onAcceptRepUpdate, viewModel::onDismissRepMismatch)
+                    resultsContent(null, null)
+                }
                 CaptureStep.ERROR -> ErrorStep(uiState.errorMessage, uiState.workoutSet, onRetry = viewModel::onRetry, onBack = onLeave)
             }
         }
