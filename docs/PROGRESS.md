@@ -3945,3 +3945,7 @@ _(Claude Code appends here after each completed task)_
   Changed against the plan: the right side of the pad is wider than on the board, so − and + are 56 dp; `SetInputCell`, `WorkoutChanges` (code moved out of the ViewModel, which was at its 500 lines) also changed.
   Known gaps: compile check only, never seen on a screen; `PadNumberTest`, `NumberPadTest`, `TypedSetsTest`, `PhaseTicksTest` and the new `RowInputsTest` case not run; TalkBack, a real keyboard and a small phone on its side are guesses until tried.
   versionCode 191, versionName 0.146.0.
+- [x] Clearer switches (v0.146.1, branch `manga`, no database change). `MangaSwitch` (in `SwitchRow`, so every switch): on = filled red, big white block on the right with a ✓; off = no fill, thin grey line, small grey block on the left; can't be used now = the same, paler.
+  The block slides in 150 ms, at once with "Moving panels" off. Same size and tap area as before. The rule about red in `CLAUDE.md` and `docs/manga_ui_spec.md` has the switch now. `SwitchesPreview`: on, off, both disabled, day, night, 150%.
+  Known gaps: compile check only, never seen on a screen.
+  versionCode 192, versionName 0.146.1.

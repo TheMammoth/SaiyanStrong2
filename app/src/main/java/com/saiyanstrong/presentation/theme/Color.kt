@@ -14,7 +14,7 @@ data class MangaColors(
     /** Lines, text, selected and logged things. */
     val ink: Color,
     val onInk: Color,
-    /** The one main button, the tick of a logged set, a PR. */
+    /** The one main button, the tick of a logged set, a PR, a switch that is on. */
     val red: Color,
     /** Red lines, icons and text. */
     val redText: Color,

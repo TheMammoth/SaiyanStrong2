@@ -52,8 +52,19 @@ private fun ButtonsPreview() = PreviewPage {
     SegmentedChoice(listOf(1 to "Week", 2 to "Month", 3 to "All time"), 2, {})
     ArmorTextField("82.5", {}, "kg", Modifier.fillMaxWidth())
     Row { SetChip("+ RPE", false, "1", {}); SetChip("Competition", true, "2", {}, Modifier.padding(start = 6.dp)) }
-    SwitchRow("Moving panels", true, {}, hint = "Off when your phone reduces motion")
-    SwitchRow("Sound words on screen", false, {})
+}
+
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
+@Preview(name = "Big text, night", fontScale = 1.5f, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SwitchesPreview() = PreviewPage {
+    MangaPanel("switches", slant = Slant.NONE) {
+        SwitchRow("Moving panels", true, {}, hint = "Off when your phone reduces motion")
+        SwitchRow("Sound words on screen", false, {})
+        SwitchRow("On, can't be used now", true, {}, enabled = false)
+        SwitchRow("Off, can't be used now", false, {}, enabled = false)
+    }
 }
 
 @PreviewLightDark

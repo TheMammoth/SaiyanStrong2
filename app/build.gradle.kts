@@ -39,8 +39,8 @@ android {
         applicationId = "com.saiyanstrong"
         minSdk = 26
         targetSdk = 35
-        versionCode = 191
-        versionName = "0.146.0"
+        versionCode = 192
+        versionName = "0.146.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

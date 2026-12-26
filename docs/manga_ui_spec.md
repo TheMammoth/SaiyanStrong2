@@ -97,7 +97,7 @@ The lift's own drawing is used in: the exercise panel in a workout, the exercise
 | panel | FFFFFF | 1A1816 | panels, inputs, sheets |
 | ink | 111111 | F6F2E9 | lines, text, selected and logged things |
 | onInk | FFFFFF | 1A1816 | text on ink |
-| red | D8001F | E8142F | the main button, the tick of a logged set, PR |
+| red | D8001F | E8142F | the main button, the tick of a logged set, PR, a switch that is on |
 | redText | D8001F | FF2C44 | red lines, icons, text |
 | onRed | FFFFFF | FFFFFF | text on red |
 | muted | 55514A | C9C2B4 | second text |
@@ -134,7 +134,9 @@ stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLi
   - Text and icons stay straight. Content is inset enough that it never touches a corner. The tap area stays the full rectangle.
   - Not cut: the video and the numbers box in it, bottom bar, rest bar, progress bars, charts, inside lines between rows, the 12 week boxes.
 - **Selected** is always solid ink (tab, chip, segment, row). **Focus** is a red outline (the cell you type in). Red fill is only for the main button,
-  a logged tick, today's day and a PR.
+  a logged tick, today's day, a PR and a switch that is on.
+- **Switch:** on = filled red, a white block on the right with a ✓. Off = no fill, a thin grey line, a small grey block on the left, no ✓. Can't be used now = the same, paler.
+  Always readable without colours.
 - **Back** is an arrow to the left. The chevron down is only for minimising a running workout and for opening a closed row.
 - **Bottom bar:** black in both editions. The open tab has white bold text and a red line on top. Labels 14 sp.
 - **Always dark, in both editions:** bottom bar, rest bar, small drawing tiles, the "Scan a lift" drawing. In the night edition nothing big and bright

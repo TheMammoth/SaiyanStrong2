@@ -122,7 +122,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 - Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`, `machine` (only in exercise drawings). It's composable, so read it
   before a draw lambda. Don't lower the alpha of text.
-- One red button per screen (`SaiyanButton` / `MangaButton`). Selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
+- One red button per screen (`SaiyanButton` / `MangaButton`). Red is also a switch that is on (`SwitchRow`: red with a ✓; off = thin grey frame, small grey block). Everything else that is selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
 - Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. Bangers and Chakra Petch are only for the numbers on a video (`OverlayPainter`, `NumbersStrip`): don't use them anywhere else, don't remove them. `AlwaysNight { }` = video screens,
   bottom bar, rest bar, share cards.
 - Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `SaiyanType.BigNumber/Display/Title/Heading/Body/
@@ -152,14 +152,14 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.146.0)
+## What's next (as of 2026-12-26, v0.146.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
 1. `docs/workout_spec.md` (accepted), G7 (G1 to G6 are built), plan first. G3 works on his phone, so G7 can be built.
-2. Orest's first real training with v0.138.1 to v0.146.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+2. Orest's first real training with v0.138.1 to v0.146.1 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -181,7 +181,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Own number pad (v0.146.0): kg and reps, Next, Tick, Done, hold − + and ⌫, RPE; no typed number lost (other cell, other exercise, Finish, scrolling, turning, lock, leaving the app), also with "Phone"; the question at Finish; rest time at the top while typing; the row always visible; small phone, 150%, on its side; TalkBack, real keyboard. A tap on the stickman in "Choose a body"; the names in Custom proportions.
+- Switches (v0.146.1): on and off clear at a glance, Day and Night, 150%; the block slides, at once with "Moving panels" off; a switch that can't be used (Post video while saving); TalkBack.
+- Own number pad (v0.146.0; confirmed: the pad opens and typing in a workout works): kg and reps, Next, Tick, Done, hold − + and ⌫, RPE; no typed number lost (other cell, other exercise, Finish, scrolling, turning, lock, leaving the app), also with "Phone"; the question at Finish; rest time at the top while typing; the row always visible; small phone, 150%, on its side; TalkBack, real keyboard. A tap on the stickman in "Choose a body"; the names in Custom proportions.
 - Prompt 9, second release (v0.145.0): body mechanics (tick on the chosen body, back arrow on the lift page, names under the slider, dots in the bar, phone on its side), the stickman moves as before with the same numbers; coach screens with a real coach and athlete (links, code, redeem, revoke, push template); crash screen; red dumbbell in the notifications; everything else looks as before.
 - Prompt 9, first release (v0.144.0; confirmed: Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text): everything in Settings is there and works (rest time, switches, slowest speed per lift, backup, updates, export); Restore asks first with the date of the backup; body measurements, range of motion list, week, recaps; a recap is red only with a PR; share cards and saved videos look as before; day, night, 150%.
 - Fixes (v0.143.1; the low strip under the label is confirmed with the phone upright): the strip at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;

@@ -1,5 +1,9 @@
 package com.saiyanstrong.presentation.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,13 +37,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.saiyanstrong.presentation.theme.LocalAppearance
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Slant
@@ -48,6 +60,7 @@ private val PanelLine = 3.dp
 private val ButtonLine = 3.dp
 private val ButtonShadow = 5.dp
 private val TouchSize = 48.dp
+private const val SWITCH_MS = 150
 
 /** The panel: ink line, slanted top edge, as high as its content. [halftone] adds a strip of dots at the bottom. */
 @Composable
@@ -218,15 +231,36 @@ fun SwitchRow(
             Text(label, style = SaiyanType.Body, color = if (enabled) colors.ink else colors.muted)
             hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
         }
-        MangaSwitch(on, seed = label)
+        MangaSwitch(on, seed = label, enabled = enabled)
     }
 }
 
+/**
+ * On: red, a big white block on the right with a tick. Off: an empty thin grey frame with a small grey block on the left.
+ * So the fill, the size, the place and the tick all say it, not only the colour. [SwitchRow] says it to TalkBack.
+ */
 @Composable
-private fun MangaSwitch(on: Boolean, seed: String) {
+private fun MangaSwitch(on: Boolean, seed: String, enabled: Boolean) {
     val colors = LocalManga.current
-    Box(
-        Modifier.width(60.dp).height(34.dp).cutBox("$seed switch", if (on) colors.ink else colors.panel, colors.ink, PanelLine).padding(6.dp),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
-    ) { Box(Modifier.size(22.dp).background(if (on) colors.onInk else colors.ink)) }
+    val moving = LocalAppearance.current.movingPanels
+    val progress by animateFloatAsState(if (on) 1f else 0f, if (moving) tween(SWITCH_MS) else snap(), label = "switch")
+    val grey = lerp(colors.muted, colors.panel, 0.25f)
+    Canvas(
+        Modifier.width(60.dp).height(34.dp).alpha(if (enabled) 1f else 0.45f).cutBox(
+            "$seed switch", colors.red.copy(alpha = progress), lerp(grey, colors.ink, progress), lerp(1.5.dp, PanelLine, progress)
+        )
+    ) {
+        val block = lerp(12.dp, 22.dp, progress).toPx()
+        val inset = lerp(8.dp, 6.dp, progress).toPx()
+        val left = inset + (size.width - 2 * inset - block) * progress
+        val top = (size.height - block) / 2f
+        drawRect(lerp(grey, colors.onRed, progress), Offset(left, top), Size(block, block))
+        val tick = Path().apply {
+            moveTo(left + block * 0.2f, top + block * 0.52f)
+            lineTo(left + block * 0.42f, top + block * 0.74f)
+            lineTo(left + block * 0.8f, top + block * 0.28f)
+        }
+        // Only in the last half of the move, when the block is nearly white.
+        drawPath(tick, colors.red, alpha = (progress * 2f - 1f).coerceIn(0f, 1f), style = Stroke(3.dp.toPx()))
+    }
 }
