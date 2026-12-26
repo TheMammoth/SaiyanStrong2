@@ -31,11 +31,6 @@ import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Slant
 
-/** Until the lift is loaded. */
-private val START_AND_BOTTOM = listOf(
-    BiomechanicsVisualizerViewModel.PhaseTick(0f, "Standing"), BiomechanicsVisualizerViewModel.PhaseTick(1f, "Bottom")
-)
-
 @Composable
 fun BiomechanicsVisualizerScreen(
     onBack: () -> Unit,
@@ -79,7 +74,7 @@ fun BiomechanicsVisualizerContent(
                 else -> StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.fillMaxSize())
             }
         },
-        slider = { RepSlider(uiState.sliderProgress, onSliderChanged, uiState.phaseTicks.ifEmpty { START_AND_BOTTOM }) },
+        slider = { RepSlider(uiState.sliderProgress, onSliderChanged, uiState.phaseTicks) },
         below = {
             uiState.demand?.let { JointDemandPanel(it, onLoadStep, onCompareStyle) }
             FactsPanel(uiState.mechanicalFacts)

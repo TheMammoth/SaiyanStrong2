@@ -46,6 +46,8 @@ fun StickmanCanvas(
     nodes: List<NodePosition>,
     activeJoint: NodeId? = null,
     showBar: Boolean = true,
+    /** false = taps and drags go to what is around it, like the card it stands in. */
+    canTurn: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -53,29 +55,29 @@ fun StickmanCanvas(
     val rotatedNodes = remember(nodes, yaw.value) { StickmanKinematics.applyYaw(nodes, yaw.value) }
 
     val colors = LocalManga.current
-    Canvas(
-        modifier
-            .fillMaxSize()
-            // Drag to spin; on release, snap to the nearest detent (front / three-quarter / side)
-            // with a short animation instead of leaving it at an arbitrary angle.
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragEnd = {
-                        scope.launch {
-                            yaw.animateTo(StickmanKinematics.nearestYawDetent(yaw.value), tween(220))
-                        }
+    val turning = if (!canTurn) Modifier else Modifier
+        // Drag to spin; on release, snap to the nearest detent (front / three-quarter / side)
+        // with a short animation instead of leaving it at an arbitrary angle.
+        .pointerInput(Unit) {
+            detectDragGestures(
+                onDragEnd = {
+                    scope.launch {
+                        yaw.animateTo(StickmanKinematics.nearestYawDetent(yaw.value), tween(220))
                     }
-                ) { change, dragAmount ->
-                    change.consume()
-                    val next = (yaw.value + dragAmount.x * DEGREES_PER_PIXEL)
-                        .coerceIn(-YAW_CLAMP, YAW_CLAMP)
-                    scope.launch { yaw.snapTo(next) }
                 }
+            ) { change, dragAmount ->
+                change.consume()
+                val next = (yaw.value + dragAmount.x * DEGREES_PER_PIXEL)
+                    .coerceIn(-YAW_CLAMP, YAW_CLAMP)
+                scope.launch { yaw.snapTo(next) }
             }
-            // Double-tap to reset to the front view.
-            .pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { scope.launch { yaw.animateTo(0f, tween(220)) } })
-            }
+        }
+        // Double-tap to reset to the front view.
+        .pointerInput(Unit) {
+            detectTapGestures(onDoubleTap = { scope.launch { yaw.animateTo(0f, tween(220)) } })
+        }
+    Canvas(
+        modifier.fillMaxSize().then(turning)
     ) {
         val w = size.width
         val h = size.height

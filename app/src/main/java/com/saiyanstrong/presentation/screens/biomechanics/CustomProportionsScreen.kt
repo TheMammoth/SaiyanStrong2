@@ -13,10 +13,6 @@ import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaSlider
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 
-private val TICKS = listOf(
-    BiomechanicsVisualizerViewModel.PhaseTick(0f, "Standing"), BiomechanicsVisualizerViewModel.PhaseTick(1f, "Bottom")
-)
-
 /** Slider range for each ratio — a first-pass default centered on the 4 fixed archetypes'
  * existing values; adjust if it turns out too tight or too loose once tried. Thigh/shank widened
  * (per user feedback that the default range felt too subtle) so a full drag visibly changes
@@ -73,7 +69,7 @@ fun CustomProportionsContent(
             // On its side: a square, so the body isn't stretched.
             StickmanCanvas(nodes = uiState.nodes, modifier = if (sideways) Modifier.aspectRatio(1f) else Modifier.fillMaxSize())
         },
-        slider = { RepSlider(uiState.sliderProgress, onScrubChanged, TICKS) },
+        slider = { RepSlider(uiState.sliderProgress, onScrubChanged, uiState.phaseTicks) },
         below = {
             RatioSlider("Femur (thigh)", uiState.ratios.thighRatio, RatioRanges.thigh, onThighChanged)
             RatioSlider("Shin (shank)", uiState.ratios.shankRatio, RatioRanges.shank, onShankChanged)
@@ -102,6 +98,7 @@ private fun CustomProportionsPreview() {
                     kneeHalfRatio = 0.05f, ankleHalfRatio = 0.045f, barRiseRatio = 0.04f, gripHalfRatio = 0.12f
                 ),
                 nodes = previewNodes,
+                phaseTicks = previewTicks,
                 isLoading = false
             ),
             onBack = {}, onScrubChanged = {}, onThighChanged = {}, onShankChanged = {},

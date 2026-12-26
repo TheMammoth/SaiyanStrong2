@@ -145,12 +145,12 @@ private fun ArchetypeCard(
         .padding(10.dp)
     if (sideBySide) {
         Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StickmanCanvas(nodes = standingNodes, showBar = true, modifier = Modifier.width(104.dp).aspectRatio(0.8f))
+            StickmanCanvas(nodes = standingNodes, showBar = true, canTurn = false, modifier = Modifier.width(104.dp).aspectRatio(0.8f))
             CardText(info, selected, Modifier.weight(1f))
         }
     } else {
         Column(box) {
-            StickmanCanvas(nodes = standingNodes, showBar = true, modifier = Modifier.fillMaxWidth().aspectRatio(0.8f))
+            StickmanCanvas(nodes = standingNodes, showBar = true, canTurn = false, modifier = Modifier.fillMaxWidth().aspectRatio(0.8f))
             CardText(info, selected, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }

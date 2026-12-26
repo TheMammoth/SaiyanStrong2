@@ -34,6 +34,8 @@ class CustomProportionsViewModel @Inject constructor(
         val ratios: LimbRatios = DEFAULT_RATIOS,
         val nodes: List<NodePosition> = emptyList(),
         val sliderProgress: Float = INITIAL_PROGRESS,
+        /** The names under the slider, the same as on the page of a lift. */
+        val phaseTicks: List<BiomechanicsVisualizerViewModel.PhaseTick> = emptyList(),
         val isLoading: Boolean = true,
         val justSaved: Boolean = false
     )
@@ -48,7 +50,7 @@ class CustomProportionsViewModel @Inject constructor(
             val template = getArchetypeAnimationUseCase.execute(Archetype.PROPORTIONAL, LiftType.SQUAT)
             keyframes = template.keyframes
             val savedRatios = userRepository.getCustomLimbRatios().first()
-            _uiState.update { it.copy(ratios = savedRatios, isLoading = false) }
+            _uiState.update { it.copy(ratios = savedRatios, phaseTicks = phaseTicks(keyframes), isLoading = false) }
             recompute(savedRatios, INITIAL_PROGRESS)
         }
     }

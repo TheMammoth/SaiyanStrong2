@@ -157,7 +157,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                     mechanicalFacts = animation.mechanicalFacts,
                     stanceCue = animation.stanceCue,
                     irrelevantCue = animation.irrelevantCue,
-                    phaseTicks = buildPhaseTicks(animation.keyframes),
+                    phaseTicks = phaseTicks(animation.keyframes),
                     isLoading = false
                 )
             }
@@ -181,33 +181,6 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
         val currentRatios = ratios ?: return
         val nodes = StickmanInterpolator.interpolate(keyframes, currentRatios, progress, lift)
         _uiState.update { it.copy(nodes = nodes, sliderProgress = progress) }
-    }
-
-    private fun buildPhaseTicks(keyframes: List<StickmanKeyframe>): List<PhaseTick> {
-        if (keyframes.size < 2) return emptyList()
-        val lastIndex = keyframes.size - 1
-        return keyframes.mapIndexedNotNull { index, keyframe ->
-            phaseLabel(keyframe.phase)?.let {
-                PhaseTick(fraction = index.toFloat() / lastIndex, label = it)
-            }
-        }
-    }
-
-    /** Short label per phase; unlabelled phases produce no tick (keeps the track uncrowded). */
-    private fun phaseLabel(phase: com.saiyanstrong.domain.model.BiomechanicsPhase): String? = when (phase) {
-        com.saiyanstrong.domain.model.BiomechanicsPhase.STANDING -> "STAND"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.PARALLEL -> "PARALLEL"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.BOTTOM -> "BOTTOM"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.ASCENT_STICK -> "GRIND"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.SETUP -> "FLOOR"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.KNEE_PASS -> "KNEES"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.LOCKOUT -> "LOCK"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.PRESS_RACK -> "RACK"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.PRESS_STICK -> "STICK"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.PRESS_LOCKOUT -> "LOCK"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.BENCH_TOP -> "LOCK"
-        com.saiyanstrong.domain.model.BiomechanicsPhase.BENCH_CHEST -> "CHEST"
-        else -> null
     }
 }
 
