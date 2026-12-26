@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 
 /** What every screen has to survive: day, night, big text and a small phone. */
@@ -32,7 +32,7 @@ import com.zudon.app.presentation.theme.Slant
 annotation class ScreenPreviews
 
 @Composable
-private fun PreviewPage(content: @Composable () -> Unit) = SaiyanTheme {
+private fun PreviewPage(content: @Composable () -> Unit) = ZudonTheme {
     Column(
         Modifier.background(LocalManga.current.paper).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -73,10 +73,10 @@ private fun SwitchesPreview() = PreviewPage {
 private fun PanelsPreview() = PreviewPage {
     val ink = LocalManga.current.ink
     MangaPanel("a", halftone = true) {
-        FitText("Close-grip bench press with a three second pause on the chest", SaiyanType.Title, ink, maxLines = 5)
+        FitText("Close-grip bench press with a three second pause on the chest", ZudonType.Title, ink, maxLines = 5)
     }
-    MangaPanel("b", slant = Slant.LEFT) { FitText("1,234,567.5 kg", SaiyanType.BigNumber, ink) }
-    MangaPanel("c", slant = Slant.NONE) { Text("No sets yet", style = SaiyanType.Body, color = LocalManga.current.muted) }
+    MangaPanel("b", slant = Slant.LEFT) { FitText("1,234,567.5 kg", ZudonType.BigNumber, ink) }
+    MangaPanel("c", slant = Slant.NONE) { Text("No sets yet", style = ZudonType.Body, color = LocalManga.current.muted) }
     MangaPanel("d", slant = Slant.NONE) {
         ValueRow("Knee travel in the squat", "—")
         RowLine()
@@ -91,7 +91,7 @@ private fun PanelsPreview() = PreviewPage {
 @PreviewLightDark
 @Composable
 private fun ArtPreview() = PreviewPage {
-    Burst { FitText("+2,450", SaiyanType.Display, LocalManga.current.ink) }
+    Burst { FitText("+2,450", ZudonType.Display, LocalManga.current.ink) }
     SpeechBubble("Your best squat in 8 weeks!")
     SoundWord("ドン", big = false)
     SoundWord("ドン", big = true)
@@ -101,7 +101,7 @@ private fun ArtPreview() = PreviewPage {
 @PreviewLightDark
 @Composable
 private fun HeroStagesPreview() = PreviewPage {
-    SaiyanStage.entries.chunked(2).forEach { pair ->
+    ZudonStage.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { Hero(HeroPose.PRESS, it, Modifier.weight(1f).height(130.dp)) }
         }
@@ -113,7 +113,7 @@ private fun HeroStagesPreview() = PreviewPage {
 private fun HeroPosesPreview() = PreviewPage {
     HeroPose.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { Hero(it, SaiyanStage.SSJ1, Modifier.weight(1f).height(130.dp)) }
+            pair.forEach { Hero(it, ZudonStage.INK, Modifier.weight(1f).height(130.dp)) }
         }
     }
 }

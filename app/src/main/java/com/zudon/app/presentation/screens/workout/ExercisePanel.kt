@@ -59,7 +59,7 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.domain.util.videosText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** One exercise of the running workout, as the screen shows it. Equal = nothing to redraw. */
 @Immutable
@@ -182,10 +182,10 @@ internal fun ExercisePanel(
                 }
             }
         ) {
-            FitText(lift.name, SaiyanType.Title, colors.ink, maxLines = 4)
-            exercise.target?.let { Text("Target $it", style = SaiyanType.Small, color = colors.ink) }
+            FitText(lift.name, ZudonType.Title, colors.ink, maxLines = 4)
+            exercise.target?.let { Text("Target $it", style = ZudonType.Small, color = colors.ink) }
             exercise.lastLine?.let {
-                Text(it, style = SaiyanType.Small, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(it, style = ZudonType.Small, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
@@ -228,7 +228,7 @@ private fun Notes(exercise: ExerciseView, onEdit: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(Icons.Default.Edit, contentDescription = "Note", tint = colors.ink, modifier = Modifier.size(18.dp))
-        Column { notes.forEach { Text(it, style = SaiyanType.Small, color = colors.ink) } }
+        Column { notes.forEach { Text(it, style = ZudonType.Small, color = colors.ink) } }
     }
 }
 

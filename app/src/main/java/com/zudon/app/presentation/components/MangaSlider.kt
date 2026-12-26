@@ -26,8 +26,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.roundToInt
 
 /** Pick one of many by dragging. The name and the value stand above the line, never under the handle. */
@@ -73,9 +73,9 @@ private fun SliderHead(label: String, value: String) {
         Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = SaiyanType.Body, color = colors.ink)
+        Text(label, style = ZudonType.Body, color = colors.ink)
         Text(
-            value, style = SaiyanType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp), color = colors.ink,
+            value, style = ZudonType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp), color = colors.ink,
             textAlign = TextAlign.End, modifier = Modifier.weight(1f)
         )
     }
@@ -122,7 +122,7 @@ internal fun SliderLine(
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun MangaSliderPreview() = SaiyanTheme {
+private fun MangaSliderPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.panel).padding(16.dp)) {
         MangaSlider("Sets", (1..10).toList(), 7, {})
         MangaSlider("Jumps", listOf("Even", "A little smaller at the top"), "A little smaller at the top", {})

@@ -8,7 +8,7 @@ import com.zudon.app.presentation.theme.LocalManga
 
 /** The one main action on a screen: red with a hard shadow. ([SecondaryButton] for the rest.) */
 @Composable
-fun SaiyanButton(
+fun ZudonButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,

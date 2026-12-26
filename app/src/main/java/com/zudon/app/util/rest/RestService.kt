@@ -87,7 +87,7 @@ class RestService : Service() {
         if (awakeForEndMs == endsMs) return
         awakeForEndMs = endsMs
         val lock = wakeLock ?: getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SaiyanStrong:rest").apply { setReferenceCounted(false) }.also { wakeLock = it }
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ZUDON:rest").apply { setReferenceCounted(false) }.also { wakeLock = it }
         val leftMs = (endsMs - System.currentTimeMillis()).coerceAtLeast(0)
         // Not counted, so taking it again replaces the old limit.
         runCatching { lock.acquire(leftMs + RestTimerController.GO_MS + SPARE_MS) }

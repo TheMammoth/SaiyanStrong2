@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** 6 to 10 in half steps; null = no RPE. */
 private val RPE_ROWS = listOf(listOf(6f, 6.5f, 7f, 7.5f, 8f), listOf(8.5f, 9f, 9.5f, 10f, null))
@@ -42,8 +42,8 @@ fun RpeBottomSheet(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("How hard was it?", style = SaiyanType.Title, color = colors.ink)
-        Text("RPE 10: not one rep more. RPE 8: two reps left.", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
+        Text("How hard was it?", style = ZudonType.Title, color = colors.ink)
+        Text("RPE 10: not one rep more. RPE 8: two reps left.", style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
         RPE_ROWS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { value -> RpeOption(value, isSelected = value != null && value == currentRpe, Modifier.weight(1f)) { onSelect(value) } }
@@ -62,7 +62,7 @@ private fun RpeOption(value: Float?, isSelected: Boolean, modifier: Modifier, on
         contentAlignment = Alignment.Center
     ) {
         val color = if (isSelected) colors.onInk else colors.ink
-        if (value == null) FitText("None", SaiyanType.Body, color, centered = true)
-        else FitText(value.rpeLabel(), SaiyanType.Number.copy(fontSize = 17.sp), color, centered = true)
+        if (value == null) FitText("None", ZudonType.Body, color, centered = true)
+        else FitText(value.rpeLabel(), ZudonType.Number.copy(fontSize = 17.sp), color, centered = true)
     }
 }

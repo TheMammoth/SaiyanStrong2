@@ -15,7 +15,7 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.TemplateSet
 import com.zudon.app.domain.model.WarmupStart
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 
 private fun exercise(id: Int, name: String, category: ExerciseCategory, muscle: MuscleGroup) =
     Exercise(id, name, category, listOf(muscle), emptyList(), "", "")
@@ -54,7 +54,7 @@ internal val barPreviewState = ActiveWorkoutUiState(
 )
 
 @Composable
-private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = SaiyanTheme {
+private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = ZudonTheme {
     ActiveWorkoutContent(uiState, RowInputs(), NoActions, WorkoutStart(START_MS, note = "Slept badly"), elapsedSeconds = { 1_471 }, restSeconds = { 84 })
 }
 

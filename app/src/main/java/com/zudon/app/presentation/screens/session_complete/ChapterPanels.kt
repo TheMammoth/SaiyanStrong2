@@ -38,8 +38,8 @@ import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.panelEnter
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 private val Gap = 10.dp
@@ -66,7 +66,7 @@ private fun TitlePanel(title: String, row: ExerciseRow?, prs: List<SetPr>, modif
     val box = modifier.fillMaxWidth().cutBox("chapter title panel", if (prs.isNotEmpty()) colors.red else colors.panel, colors.ink, clip = true)
     val name = @Composable { nameModifier: Modifier ->
         FitText(
-            title.uppercase(), SaiyanType.Display, colors.onInk, maxLines = 5,
+            title.uppercase(), ZudonType.Display, colors.onInk, maxLines = 5,
             modifier = nameModifier.cutBox("chapter title", colors.ink, colors.ink).padding(horizontal = 12.dp, vertical = 8.dp)
         )
     }
@@ -105,14 +105,14 @@ private fun LiftPanel(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
 private fun LiftWords(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(row.name, style = SaiyanType.Body, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        if (prs.isEmpty()) FitText("${WeightFormatter.format(row.bestWeightKg)} × ${row.bestReps}", SaiyanType.Number, colors.ink)
+        Text(row.name, style = ZudonType.Body, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (prs.isEmpty()) FitText("${WeightFormatter.format(row.bestWeightKg)} × ${row.bestReps}", ZudonType.Number, colors.ink)
         prs.forEach { record ->
             PrLabel(record, seed = "${record.pr.kind} ${row.logId}", Modifier.padding(top = 6.dp, bottom = 4.dp))
-            FitText("${WeightFormatter.format(record.set.weightKg)} × ${record.set.reps}", SaiyanType.Number, colors.ink)
-            Text(prText(record), style = SaiyanType.Small, color = colors.ink)
+            FitText("${WeightFormatter.format(record.set.weightKg)} × ${record.set.reps}", ZudonType.Number, colors.ink)
+            Text(prText(record), style = ZudonType.Small, color = colors.ink)
         }
-        estimateText(prs)?.let { Text(it, style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)) }
+        estimateText(prs)?.let { Text(it, style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)) }
     }
 }
 
@@ -121,7 +121,7 @@ private fun LiftWords(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
 internal fun PrLabel(record: SetPr, seed: String, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Text(
-        record.pr.kind.label, style = SaiyanType.Small, color = colors.onRed,
+        record.pr.kind.label, style = ZudonType.Small, color = colors.onRed,
         modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }
@@ -131,7 +131,7 @@ private fun NextChapter(day: String) {
     val colors = LocalManga.current
     Column(Modifier.fillMaxWidth().cutBox("next chapter", colors.ink, colors.ink).padding(14.dp)) {
         SpeechBubble("Next chapter: $day", Modifier.align(Alignment.End))
-        Text("To be continued…", style = SaiyanType.Title, color = colors.onInk)
+        Text("To be continued…", style = ZudonType.Title, color = colors.onInk)
     }
 }
 
@@ -171,7 +171,7 @@ internal fun previewPr(id: Int, name: String, weightKg: Double, reps: Int, kind:
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun ChapterPanelsPreview() = SaiyanTheme {
+private fun ChapterPanelsPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp)) {
         ChapterPanels("Deadlift night", previewRows, mapOf(2 to listOf(previewPr(2, "Squat (Barbell)", 200.0, 1, PrKind.ONE_RM), previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS))), nextDay = "Bench day")
     }
@@ -180,6 +180,6 @@ private fun ChapterPanelsPreview() = SaiyanTheme {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun RedTitlePreview() = SaiyanTheme {
+private fun RedTitlePreview() = ZudonTheme {
     ChapterPanels("Evening workout", previewRows.take(1), mapOf(1 to listOf(previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.ONE_RM))), nextDay = null)
 }

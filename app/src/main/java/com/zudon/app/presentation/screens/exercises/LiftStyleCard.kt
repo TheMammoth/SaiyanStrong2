@@ -44,7 +44,7 @@ import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.components.RowLine
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
@@ -53,8 +53,8 @@ import com.zudon.app.presentation.components.label
 import com.zudon.app.presentation.components.summary
 import com.zudon.app.presentation.screens.body.formatCm
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
@@ -73,11 +73,11 @@ internal fun LiftStyleCard(
     val active = styles.filter { !it.archived }
 
     ArmorCard("styles") {
-        Text("Styles", style = SaiyanType.Title, color = LocalManga.current.ink)
+        Text("Styles", style = ZudonType.Title, color = LocalManga.current.ink)
         Text(
             "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
                 "Pick a style at the top of the screen to measure its range of motion.",
-            style = SaiyanType.Small, color = LocalManga.current.muted
+            style = ZudonType.Small, color = LocalManga.current.muted
         )
         Spacer(Modifier.height(8.dp))
         active.forEachIndexed { index, style ->
@@ -156,10 +156,10 @@ private fun StyleEditorSheet(
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(if (initial.id == 0L) "ADD A STYLE" else "EDIT STYLE", style = SaiyanType.Title, color = LocalManga.current.ink)
+            Text(if (initial.id == 0L) "ADD A STYLE" else "EDIT STYLE", style = ZudonType.Title, color = LocalManga.current.ink)
             when (initial.role) {
-                StyleRole.COMPETITION -> Text("Used for new singles.", style = SaiyanType.Small, color = LocalManga.current.muted)
-                StyleRole.GYM -> Text("Used for new sets of 2 or more reps.", style = SaiyanType.Small, color = LocalManga.current.muted)
+                StyleRole.COMPETITION -> Text("Used for new singles.", style = ZudonType.Small, color = LocalManga.current.muted)
+                StyleRole.GYM -> Text("Used for new sets of 2 or more reps.", style = ZudonType.Small, color = LocalManga.current.muted)
                 StyleRole.CUSTOM -> Unit
             }
             StyleField("Name, like ${exampleName(lift)}", draft.name, KeyboardType.Text) { draft = draft.copy(name = it); error = null }
@@ -167,17 +167,17 @@ private fun StyleEditorSheet(
                 StyledLift.SQUAT -> {
                     Choices("Bar position", BarPosition.entries, draft.barPosition, { it.label }) { draft = draft.copy(barPosition = it) }
                     StyleField("Hip height at the bottom (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
-                    Text("Floor to the bony point on the side of your hip, at the bottom of this squat.", style = SaiyanType.Small, color = LocalManga.current.muted)
+                    Text("Floor to the bony point on the side of your hip, at the bottom of this squat.", style = ZudonType.Small, color = LocalManga.current.muted)
                     StyleField("Knee travel at the bottom (cm)", kneeText, KeyboardType.Decimal) { kneeText = it; error = null }
                     Text(
                         "How far your knee joint is in front of your ankle bone, straight along the floor. Used for joint demand.",
-                        style = SaiyanType.Small, color = LocalManga.current.muted
+                        style = ZudonType.Small, color = LocalManga.current.muted
                     )
                 }
                 StyledLift.BENCH -> {
                     Choices("Arch", BenchArch.entries, draft.arch, { it.label }) { draft = draft.copy(arch = it) }
                     StyleField("Grip width (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
-                    Text("Between your index fingers. The rings on a competition bar are 81 cm apart.", style = SaiyanType.Small, color = LocalManga.current.muted)
+                    Text("Between your index fingers. The rings on a competition bar are 81 cm apart.", style = ZudonType.Small, color = LocalManga.current.muted)
                     Choices("On the chest", RepStop.entries, draft.repStop, { it.label(lift) }) { draft = draft.copy(repStop = it) }
                 }
                 StyledLift.DEADLIFT -> {
@@ -187,9 +187,9 @@ private fun StyleEditorSheet(
             }
             Text(
                 "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
-                style = SaiyanType.Small, color = LocalManga.current.muted
+                style = ZudonType.Small, color = LocalManga.current.muted
             )
-            error?.let { Text("! $it", style = SaiyanType.Small, color = LocalManga.current.redText) }
+            error?.let { Text("! $it", style = ZudonType.Small, color = LocalManga.current.redText) }
             MangaButton("Save", ::save, Modifier.fillMaxWidth())
             if (initial.id != 0L) DeleteButton("Remove style", { confirmRemove = true }, Modifier.fillMaxWidth())
         }
@@ -218,10 +218,10 @@ private fun exampleName(lift: StyledLift) = when (lift) {
 @Composable
 private fun <T> Choices(title: String, options: List<T>, selected: T?, label: (T) -> String, onSelect: (T?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = SaiyanType.Small, color = LocalManga.current.muted)
+        Text(title, style = ZudonType.Small, color = LocalManga.current.muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
-                SaiyanChip(label(option), selected = option == selected, onClick = { onSelect(if (option == selected) null else option) })
+                ZudonChip(label(option), selected = option == selected, onClick = { onSelect(if (option == selected) null else option) })
             }
         }
     }
@@ -237,7 +237,7 @@ private fun StyleField(label: String, value: String, keyboardType: KeyboardType,
 
 @ScreenPreviews
 @Composable
-private fun LiftStylePreview() = SaiyanTheme {
+private fun LiftStylePreview() = ZudonTheme {
     val styles = listOf(
         LiftStyle(id = 1, exerciseId = 1, name = "Competition", barPosition = BarPosition.entries.first()),
         LiftStyle(id = 2, exerciseId = 1, name = "High bar with a very long pause at the bottom"),

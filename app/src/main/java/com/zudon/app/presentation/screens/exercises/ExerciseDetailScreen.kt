@@ -41,7 +41,7 @@ import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LiftPicture
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SegmentedChoice
 import com.zudon.app.presentation.components.StyleFilterRow
@@ -49,8 +49,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.lastUsedLabel
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 internal enum class ExerciseTab(val label: String) { ABOUT("About"), CHARTS("Charts"), RECORDS("Records"), HISTORY("History") }
@@ -83,8 +83,8 @@ fun ExerciseDetailScreen(
     Scaffold(containerColor = LocalManga.current.paper) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, bottom = SaiyanSpacing.Section),
-            verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+            contentPadding = PaddingValues(start = ZudonSpacing.Screen, end = ZudonSpacing.Screen, bottom = ZudonSpacing.Section),
+            verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
         ) {
             item(key = "top") { PageTop(uiState, nowMs, onBack) }
             item(key = "tabs") { TabBoxes(tab, onSelect = { tab = it }) }
@@ -139,7 +139,7 @@ private fun PageTop(uiState: ExerciseDetailUiState, nowMs: Long, onBack: () -> U
         val times = uiState.sessionHistory.size
         Text(
             "Last done ${lastUsedLabel(uiState.sessionHistory.maxOf { it.dateMs }, nowMs)}, ${if (times == 1) "once" else "$times times"}",
-            style = SaiyanType.Small, color = LocalManga.current.muted
+            style = ZudonType.Small, color = LocalManga.current.muted
         )
     }
 }
@@ -159,9 +159,9 @@ private fun BestOneRmPanel(uiState: ExerciseDetailUiState) {
     val colors = LocalManga.current
     Column(Modifier.fillMaxWidth().cutBox("best 1RM", colors.panel, colors.ink, clip = true)) {
         LiftPicture(uiState.exercise?.let(::artFor), "best 1RM words") {
-            Text("Best estimated 1RM", style = SaiyanType.Small, color = colors.ink)
-            FitText(WeightFormatter.formatOneRm(uiState.bestE1RmKg), SaiyanType.Display, colors.ink)
-            uiState.bestSingle?.let { Text("Best single: ${WeightFormatter.format(it.weightKg)}", style = SaiyanType.Small, color = colors.ink) }
+            Text("Best estimated 1RM", style = ZudonType.Small, color = colors.ink)
+            FitText(WeightFormatter.formatOneRm(uiState.bestE1RmKg), ZudonType.Display, colors.ink)
+            uiState.bestSingle?.let { Text("Best single: ${WeightFormatter.format(it.weightKg)}", style = ZudonType.Small, color = colors.ink) }
         }
     }
 }
@@ -174,14 +174,14 @@ private fun RomHint(onClick: () -> Unit) {
         withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.Bold)) { append("Measure it") }
     }
     Box(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-        Text(hint, style = SaiyanType.Small, color = colors.muted)
+        Text(hint, style = ZudonType.Small, color = colors.muted)
     }
 }
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun ExerciseRecordsPreview() = SaiyanTheme {
+private fun ExerciseRecordsPreview() = ZudonTheme {
     val sets = listOf(ExerciseSetHistory(1, 0, 1, 250.0, 1, isFailure = false), ExerciseSetHistory(2, 0, 1, 220.0, 5, isFailure = false))
     val uiState = ExerciseDetailUiState(
         exercise = Exercise(1, "Deadlift (Barbell)", ExerciseCategory.HINGE, listOf(MuscleGroup.GLUTEUS_MAXIMUS), emptyList(), "", ""),

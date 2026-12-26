@@ -1,6 +1,6 @@
 package com.zudon.app.domain.usecase
 
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.StageStep
 import com.zudon.app.domain.util.stageStep
@@ -29,5 +29,5 @@ class NewStageUseCase @Inject constructor(
     /** For a restored backup: its stage isn't news. */
     suspend fun rememberCurrent() = userRepository.setLastShownStage(currentStage())
 
-    private suspend fun currentStage(): SaiyanStage = getEvolutionStageUseCase.execute().first().stage
+    private suspend fun currentStage(): ZudonStage = getEvolutionStageUseCase.execute().first().stage
 }

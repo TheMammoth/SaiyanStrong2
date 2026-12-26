@@ -13,8 +13,8 @@ import com.zudon.app.domain.model.Exercise
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonType
+import com.zudon.app.presentation.theme.ZudonTheme
 
 /** The workout of a saved video has [setCount] sets of [oldName]: which of them were really [exercise]? */
 data class LiftQuestion(val exercise: Exercise, val oldName: String, val setCount: Int)
@@ -30,7 +30,7 @@ private fun LiftQuestionDialog(newName: String, oldName: String, setCount: Int, 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 "This workout has $others more ${if (others == 1) "set" else "sets"} of $oldName.",
-                style = SaiyanType.Body, color = LocalManga.current.ink
+                style = ZudonType.Body, color = LocalManga.current.ink
             )
             SmallButton("Only this set", { onAnswer(false) }, Modifier.fillMaxWidth())
             SmallButton("All $setCount sets", { onAnswer(true) }, Modifier.fillMaxWidth(), seed = "All sets")
@@ -42,5 +42,5 @@ private fun LiftQuestionDialog(newName: String, oldName: String, setCount: Int, 
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
 private fun LiftQuestionDialogPreview() {
-    SaiyanTheme { LiftQuestionDialog("Bench Press (Barbell)", "Squat (Barbell)", setCount = 4, onAnswer = {}, onDismiss = {}) }
+    ZudonTheme { LiftQuestionDialog("Bench Press (Barbell)", "Squat (Barbell)", setCount = 4, onAnswer = {}, onDismiss = {}) }
 }

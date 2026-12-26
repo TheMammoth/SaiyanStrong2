@@ -41,8 +41,8 @@ import com.zudon.app.presentation.components.burstPath
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.rest.RestState
 import com.zudon.app.util.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -138,7 +138,7 @@ private fun GoWord(widthDp: Float, color: Color) {
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        val style = SaiyanType.BigNumber.copy(fontSize = 100.sp, lineHeight = 110.sp)
+        val style = ZudonType.BigNumber.copy(fontSize = 100.sp, lineHeight = 110.sp)
         val widthAt100 = remember(measurer) { measurer.measure(GO, style).size.width / density.density }
         val size = 100 * widthDp / widthAt100
         Text(
@@ -155,12 +155,12 @@ private const val WORD_WIDTH = 0.5f
 
 @PreviewLightDark
 @Composable
-private fun GoFirstPreview() = SaiyanTheme { GoPicture(GO_FRAMES[0]) {} }
+private fun GoFirstPreview() = ZudonTheme { GoPicture(GO_FRAMES[0]) {} }
 
 @PreviewLightDark
 @Composable
-private fun GoSecondPreview() = SaiyanTheme { GoPicture(GO_FRAMES[1]) {} }
+private fun GoSecondPreview() = ZudonTheme { GoPicture(GO_FRAMES[1]) {} }
 
 @PreviewLightDark
 @Composable
-private fun GoLastPreview() = SaiyanTheme { GoPicture(GO_FRAMES[2]) {} }
+private fun GoLastPreview() = ZudonTheme { GoPicture(GO_FRAMES[2]) {} }

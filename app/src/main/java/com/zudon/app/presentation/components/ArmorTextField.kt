@@ -20,7 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** A text field with a [label]; [keyboardType] picks the keyboard. */
 @Composable
@@ -46,7 +46,7 @@ fun MangaTextField(
     label: String? = null,
     placeholder: String? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
-    textStyle: TextStyle = SaiyanType.Body,
+    textStyle: TextStyle = ZudonType.Body,
     singleLine: Boolean = true,
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -67,7 +67,7 @@ fun MangaTextField(
             TextFieldDefaults.DecorationBox(
                 value = value, innerTextField = inner, enabled = true, singleLine = singleLine,
                 visualTransformation = VisualTransformation.None, interactionSource = source, isError = isError,
-                label = label?.let { { Text(it, style = SaiyanType.Small) } },
+                label = label?.let { { Text(it, style = ZudonType.Small) } },
                 placeholder = placeholder?.let { { Text(it, style = textStyle) } },
                 leadingIcon = leadingIcon,
                 colors = TextFieldDefaults.colors(

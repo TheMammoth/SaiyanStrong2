@@ -14,7 +14,7 @@ import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseUsage
 import com.zudon.app.domain.util.ExerciseRanker
 import com.zudon.app.domain.util.artFor
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,8 +39,8 @@ fun LazyListScope.rankedExerciseItems(
     ranked.groupBy { it.section }.toSortedMap().forEach { (section, group) ->
         item(key = "section_${section.name}") {
             Text(
-                sectionTitle(section), style = SaiyanType.Title, color = LocalManga.current.ink,
-                modifier = Modifier.padding(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, top = 18.dp, bottom = 6.dp)
+                sectionTitle(section), style = ZudonType.Title, color = LocalManga.current.ink,
+                modifier = Modifier.padding(start = ZudonSpacing.Screen, end = ZudonSpacing.Screen, top = 18.dp, bottom = 6.dp)
             )
         }
         items(group, key = { it.exercise.id }) { item ->
@@ -61,11 +61,11 @@ private fun ExerciseListRow(exercise: Exercise, usage: ExerciseUsage?, nowMs: Lo
         seed = "list ${exercise.id}", title = exercise.name,
         detail = "$kind, $muscles" + if (bigText && used != null) "\n${used.first}, ${used.second}" else "",
         onClick = onClick, detailLines = if (bigText) 5 else 3,
-        modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp),
         end = if (bigText || used == null) null else ({
             Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
-                Text(used.first, style = SaiyanType.Heading, color = colors.ink, maxLines = 1)
-                Text(used.second, style = SaiyanType.Small, color = colors.muted, maxLines = 1)
+                Text(used.first, style = ZudonType.Heading, color = colors.ink, maxLines = 1)
+                Text(used.second, style = ZudonType.Small, color = colors.muted, maxLines = 1)
             }
         })
     ) { ExercisePicture(artFor(exercise), it, dark = true) }

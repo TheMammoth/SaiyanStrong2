@@ -32,11 +32,11 @@ import com.zudon.app.domain.model.CloudBackup
 import com.zudon.app.domain.util.toAnalyseText
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.RowLine
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 
 @Composable
 fun SettingsScreen(
@@ -123,7 +123,7 @@ fun SettingsScreen(
             ScreenHeader(title = "Settings")
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Section)
+                verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Section)
             ) {
                 SettingsGroup(0) { LookSection(appearance, viewModel::onChangeAppearance) }
                 SettingsGroup(1) {
@@ -183,7 +183,7 @@ private fun BodySection(bodyProfileLabel: String, onOpenBodyMeasurements: () -> 
 }
 
 @Composable
-private fun SettingsPreviewPage(isSignedIn: Boolean) = SaiyanTheme {
+private fun SettingsPreviewPage(isSignedIn: Boolean) = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         TrainingPreviewSection()
         SettingsGroup(2) { SlowestSpeedSection(emptyMap(), { _, _ -> }, {}) }

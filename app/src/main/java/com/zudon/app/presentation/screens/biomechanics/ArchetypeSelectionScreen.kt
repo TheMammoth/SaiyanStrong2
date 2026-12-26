@@ -32,15 +32,15 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.NodePosition
 import com.zudon.app.presentation.components.MangaDialog
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 @Composable
 fun ArchetypeSelectionScreen(
@@ -86,7 +86,7 @@ fun ArchetypeSelectionContent(
             Text(
                 "This tool shows how body proportions affect movement mechanics. It is not " +
                     "medical or coaching advice. Consult a qualified coach for individual programming.",
-                style = SaiyanType.Body, color = colors.ink
+                style = ZudonType.Body, color = colors.ink
             )
         }
     }
@@ -97,14 +97,14 @@ fun ArchetypeSelectionContent(
             // Two next to each other, more with the phone on its side. Big text: one per line.
             columns = GridCells.Adaptive(if (bigText) 280.dp else 150.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(SaiyanSpacing.Screen),
+            contentPadding = PaddingValues(ZudonSpacing.Screen),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("How is your body built?", style = SaiyanType.Title, color = colors.ink)
-                    Text("Pick yourself or a body type. You can change this anytime.", style = SaiyanType.Body, color = colors.muted)
+                    Text("How is your body built?", style = ZudonType.Title, color = colors.ink)
+                    Text("Pick yourself or a body type. You can change this anytime.", style = ZudonType.Body, color = colors.muted)
                 }
             }
 
@@ -161,17 +161,17 @@ private fun CardText(info: ArchetypeInfo, selected: Boolean, modifier: Modifier)
     val colors = LocalManga.current
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(info.name, style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+            Text(info.name, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
             if (selected) Icon(Icons.Default.Check, contentDescription = "Chosen", tint = colors.redText, modifier = Modifier.size(24.dp))
         }
-        Text(info.description, style = SaiyanType.Small, color = colors.muted)
+        Text(info.description, style = ZudonType.Small, color = colors.muted)
     }
 }
 
 @StickmanPreviews
 @Composable
 private fun ArchetypeSelectionPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         ArchetypeSelectionContent(
             uiState = ArchetypeSelectionViewModel.UiState(
                 archetypes = listOf(

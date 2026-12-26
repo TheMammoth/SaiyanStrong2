@@ -39,7 +39,7 @@ import com.zudon.app.presentation.components.ProgressBar
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.io.File
 import java.util.Locale
 
@@ -100,7 +100,7 @@ fun TrimStep(
             if (onNewVideo != null) NewVideoButton(onNewVideo, Modifier.padding(end = 12.dp))
         }
         VideoStepLayout(
-            top = { Text("Keep only the set. A shorter clip is analysed faster.", style = SaiyanType.Body, color = colors.ink) },
+            top = { Text("Keep only the set. A shorter clip is analysed faster.", style = ZudonType.Body, color = colors.ink) },
             picture = { modifier ->
                 Box(modifier.pictureFrame().background(Color.Black)) {
                     AndroidView(
@@ -129,12 +129,12 @@ fun TrimStep(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    trimLengthLabel(startMs, endMs, durationMs), style = SaiyanType.MovingNumber, color = colors.ink,
+                    trimLengthLabel(startMs, endMs, durationMs), style = ZudonType.MovingNumber, color = colors.ink,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                 )
                 if (isAutoTrimming) {
                     ProgressBar(autoTrimProgress, Modifier.fillMaxWidth())
-                    Text("Scanning for the lift…", style = SaiyanType.Body, color = colors.ink)
+                    Text("Scanning for the lift…", style = ZudonType.Body, color = colors.ink)
                 }
                 message?.let { WarningBox(it, "trim message") }
             },

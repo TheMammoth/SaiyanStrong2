@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /**
  * The top of a panel: a flat box with text on speed lines on the left, the lift on the right. With big text only the box.
@@ -86,9 +86,9 @@ fun LiftRow(
     ) {
         tile(Modifier.width(64.dp).fillMaxHeight())
         Column(Modifier.weight(1f).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.Center) {
-            over?.let { Text(it, style = SaiyanType.Small, color = colors.ink) }
-            Text(title, style = SaiyanType.Heading, color = colors.ink)
-            detail?.let { Text(it, style = SaiyanType.Small, color = colors.muted, maxLines = detailLines, overflow = TextOverflow.Ellipsis) }
+            over?.let { Text(it, style = ZudonType.Small, color = colors.ink) }
+            Text(title, style = ZudonType.Heading, color = colors.ink)
+            detail?.let { Text(it, style = ZudonType.Small, color = colors.muted, maxLines = detailLines, overflow = TextOverflow.Ellipsis) }
         }
         end?.invoke()
         arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 12.dp)) }
@@ -98,12 +98,12 @@ fun LiftRow(
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun LiftPartsPreview() = SaiyanTheme {
+private fun LiftPartsPreview() = ZudonTheme {
     Column(Modifier.padding(12.dp)) {
         MangaPanel("picture") {
             LiftPicture(LiftArt(null, HeroPose.DEADLIFT), "picture title", corner = { SmallButton("⋮", {}) }) {
-                FitText("Romanian Deadlift (Barbell)", SaiyanType.Title, LocalManga.current.ink, maxLines = 4)
-                Text("Target 3 × 8 at RPE 8", style = SaiyanType.Small, color = LocalManga.current.ink)
+                FitText("Romanian Deadlift (Barbell)", ZudonType.Title, LocalManga.current.ink, maxLines = 4)
+                Text("Target 3 × 8 at RPE 8", style = ZudonType.Small, color = LocalManga.current.ink)
             }
         }
         LiftRow("row", "Front squat", "3 × 6 at 110 kg", {}, arrow = Icons.Default.KeyboardArrowDown) { DarkDrawing(HeroPose.SQUAT, it) }

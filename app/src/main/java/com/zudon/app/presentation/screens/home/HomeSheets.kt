@@ -33,38 +33,38 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.BodyWeightLog
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.components.ProgressBar
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.StageDrawings
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 // ── Power Level info sheet ──────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: SaiyanStage?, onDismiss: () -> Unit) {
+internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: ZudonStage?, onDismiss: () -> Unit) {
     val colors = LocalManga.current
     MangaSheet("power level", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("WHAT IS POWER LEVEL?", style = SaiyanType.Title, color = colors.ink)
+            Text("WHAT IS POWER LEVEL?", style = ZudonType.Title, color = colors.ink)
             Spacer(Modifier.height(8.dp))
             Text(
                 "Every set you log adds to your Power Level. Heavier weight and more reps earn more, and " +
                     "heavy low-rep sets score a bigger multiplier than light high-rep ones. Cross a " +
                     "threshold below and you reach the next stage: your lifter gets a new drawing style.",
-                style = SaiyanType.Body, color = colors.muted
+                style = ZudonType.Body, color = colors.muted
             )
             Spacer(Modifier.height(12.dp))
-            Text("You're at %,d.".format(currentPower), style = SaiyanType.Heading, color = colors.ink)
+            Text("You're at %,d.".format(currentPower), style = ZudonType.Heading, color = colors.ink)
             Spacer(Modifier.height(18.dp))
             StageDrawings(current = currentStage)
         }
@@ -97,26 +97,26 @@ private fun BodyWeightContent(logs: List<BodyWeightLog>, firstInput: String = ""
         weightKg?.let(onSave)
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-        Text("BODYWEIGHT", style = SaiyanType.Title, color = colors.ink)
+        Text("BODYWEIGHT", style = ZudonType.Title, color = colors.ink)
         Spacer(Modifier.height(8.dp))
-        Text(latest?.let { WeightFormatter.format(it.weightKg) } ?: "Not logged yet", style = SaiyanType.Number, color = colors.ink)
+        Text(latest?.let { WeightFormatter.format(it.weightKg) } ?: "Not logged yet", style = ZudonType.Number, color = colors.ink)
         if (latest != null && previous != null) {
             val delta = latest.weightKg - previous.weightKg
-            Text("${if (delta >= 0) "+" else ""}${"%.1f".format(delta)} kg since last time", style = SaiyanType.Small, color = colors.muted)
+            Text("${if (delta >= 0) "+" else ""}${"%.1f".format(delta)} kg since last time", style = ZudonType.Small, color = colors.muted)
         }
         if (logs.size >= 2) {
             Spacer(Modifier.height(12.dp))
             SparkLine(logs.take(15).reversed().map { it.weightKg }, colors.ink, Modifier.fillMaxWidth().height(56.dp))
         }
-        Spacer(Modifier.height(SaiyanSpacing.Section))
+        Spacer(Modifier.height(ZudonSpacing.Section))
         MangaTextField(
             value = input, onValueChange = { input = it; isWrong = false }, label = "Today's weight (kg)",
-            textStyle = SaiyanType.MovingNumber, isError = isWrong,
+            textStyle = ZudonType.MovingNumber, isError = isWrong,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { save() }), modifier = Modifier.fillMaxWidth()
         )
-        if (isWrong) Text("! Enter 20 to 400 kg.", style = SaiyanType.Small, color = colors.redText, modifier = Modifier.padding(top = 6.dp))
-        Spacer(Modifier.height(SaiyanSpacing.Gap))
+        if (isWrong) Text("! Enter 20 to 400 kg.", style = ZudonType.Small, color = colors.redText, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(ZudonSpacing.Gap))
         MangaButton("Save", { save() }, Modifier.fillMaxWidth(), enabled = input.isNotBlank())
     }
 }
@@ -133,7 +133,7 @@ internal fun UpdateBanner(
     val colors = LocalManga.current
     val percent = (downloadState as? UpdateDownloadState.Downloading)?.percent
     Column(
-        Modifier.fillMaxWidth().padding(bottom = SaiyanSpacing.Gap).cutBox("update", colors.panel, colors.ink)
+        Modifier.fillMaxWidth().padding(bottom = ZudonSpacing.Gap).cutBox("update", colors.panel, colors.ink)
             .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -141,12 +141,12 @@ internal fun UpdateBanner(
             val version = tagName.removePrefix("v")
             Text(
                 if (percent == null) "Version $version is ready" else "Getting version $version, $percent%",
-                style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
             if (percent == null) {
                 // Not red: the red button is the workout.
                 Text(
-                    "Update", style = SaiyanType.Heading, color = colors.onInk,
+                    "Update", style = ZudonType.Heading, color = colors.onInk,
                     modifier = Modifier.cutBox("update now", colors.ink, colors.ink)
                         .clickable(role = Role.Button, onClick = onDownload).padding(horizontal = 16.dp, vertical = 13.dp)
                 )
@@ -159,7 +159,7 @@ internal fun UpdateBanner(
 
 @ScreenPreviews
 @Composable
-private fun BodyWeightPreview() = SaiyanTheme {
+private fun BodyWeightPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
         BodyWeightContent(listOf(BodyWeightLog(dateMs = 2, weightKg = 102.5), BodyWeightLog(dateMs = 1, weightKg = 103.0)), firstInput = "4000") {}
         BodyWeightContent(emptyList()) {}

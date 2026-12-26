@@ -5,7 +5,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import com.zudon.app.presentation.components.ScreenHeader
 import android.content.res.Configuration
@@ -165,7 +165,7 @@ fun DuoCompareScreen(onBack: () -> Unit, viewModel: DuoCompareViewModel = hiltVi
         ScreenHeader(title = "Compare", onBack = onBack)
         when {
             state.error != null -> WarningBox(state.error!!, "compare error", Modifier.padding(16.dp))
-            a == null || b == null -> Text("Loading…", style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.padding(16.dp))
+            a == null || b == null -> Text("Loading…", style = ZudonType.Body, color = LocalManga.current.ink, modifier = Modifier.padding(16.dp))
             else -> DuoContent(a, a.reps[state.repA], state.repA, b, b.reps[state.repB], state.repB)
         }
     }
@@ -219,7 +219,7 @@ private fun DuoContent(
 /** [relMs] is read in here, so only this line is built again while the videos play. */
 @Composable
 private fun TimeFromLiftOff(relMs: () -> Long) =
-    Text("%+.2f s from lift-off".format(relMs() / 1000.0), style = SaiyanType.Body, color = LocalManga.current.ink)
+    Text("%+.2f s from lift-off".format(relMs() / 1000.0), style = ZudonType.Body, color = LocalManga.current.ink)
 
 /** One clip with its own rep path (up to the current time) and, on A, clip B's ghost path. */
 @OptIn(UnstableApi::class)
@@ -293,7 +293,7 @@ private fun DuoPlayerView(
             }
         }
         Text(
-            if (isA) "A" else "B", color = color, style = SaiyanType.Heading,
+            if (isA) "A" else "B", color = color, style = ZudonType.Heading,
             modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(VideoColors.Dark.copy(alpha = 0.7f)).padding(horizontal = 8.dp)
         )
     }

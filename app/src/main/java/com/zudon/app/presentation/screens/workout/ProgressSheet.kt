@@ -33,8 +33,8 @@ import com.zudon.app.presentation.screens.exercises.EqualSets
 import com.zudon.app.presentation.screens.exercises.ExerciseProgress
 import com.zudon.app.presentation.screens.exercises.filterRange
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 /** The chart button of an exercise: how it went until today, without leaving the workout. */
@@ -56,10 +56,10 @@ private fun ProgressContent(exerciseName: String, uiState: ProgressUiState?, onO
     verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
     val colors = LocalManga.current
-    FitText(exerciseName, SaiyanType.Title, colors.ink, maxLines = 2)
+    FitText(exerciseName, ZudonType.Title, colors.ink, maxLines = 2)
     if (uiState != null) {
         val progress = uiState.progress
-        if (progress.e1RmChart.isEmpty()) Text("No earlier workouts with this lift.", style = SaiyanType.Body, color = colors.ink)
+        if (progress.e1RmChart.isEmpty()) Text("No earlier workouts with this lift.", style = ZudonType.Body, color = colors.ink)
         // Without kg there is no 1RM to show.
         if (progress.bestWeightKg > 0) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -68,14 +68,14 @@ private fun ProgressContent(exerciseName: String, uiState: ProgressUiState?, onO
             }
             val points = remember(progress) { filterRange(progress.e1RmChart, ChartRange.THREE_MONTHS, System.currentTimeMillis()) }
             if (points.size >= 2) ChartCard("Last 3 months (est. 1RM, kg)", points)
-            else Text("The chart needs two workouts with this lift in the last 3 months.", style = SaiyanType.Body, color = colors.ink)
+            else Text("The chart needs two workouts with this lift in the last 3 months.", style = ZudonType.Body, color = colors.ink)
         }
         if (uiState.lastTimes.isNotEmpty()) Column {
             uiState.lastTimes.forEachIndexed { index, time ->
                 if (index > 0) HorizontalDivider(thickness = 2.dp, color = colors.ink)
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(shortDate(time.dateMs), style = SaiyanType.Body, color = colors.muted, modifier = Modifier.weight(1f))
-                    Text(time.sets.joinToString(", ") { it.text() }, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(3f))
+                    Text(shortDate(time.dateMs), style = ZudonType.Body, color = colors.muted, modifier = Modifier.weight(1f))
+                    Text(time.sets.joinToString(", ") { it.text() }, style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(3f))
                 }
             }
         }
@@ -85,8 +85,8 @@ private fun ProgressContent(exerciseName: String, uiState: ProgressUiState?, onO
 
 @Composable
 private fun BestNumber(label: String, value: String, modifier: Modifier) = Column(modifier) {
-    Text(label, style = SaiyanType.Small, color = LocalManga.current.muted)
-    FitText(value, SaiyanType.Display, LocalManga.current.ink)
+    Text(label, style = ZudonType.Small, color = LocalManga.current.muted)
+    FitText(value, ZudonType.Display, LocalManga.current.ink)
 }
 
 /** "220 × 4 (3 sets)", or "12 reps" without kg. */
@@ -96,7 +96,7 @@ internal fun EqualSets.text(): String =
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f, widthDp = 320)
 @Composable
-private fun ProgressPreview() = SaiyanTheme {
+private fun ProgressPreview() = ZudonTheme {
     val now = System.currentTimeMillis()
     val week = 7 * 86_400_000L
     ProgressContent(

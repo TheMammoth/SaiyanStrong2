@@ -44,9 +44,9 @@ import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.screens.history.relativeSessionDate
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.components.SaiyanSpacing
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.components.ZudonSpacing
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.SizeFormatter
 import com.zudon.app.util.WeightFormatter
 
@@ -69,12 +69,12 @@ internal fun PendingClipsLine(onOpenClip: (PendingClip) -> Unit, viewModel: Pend
 private fun ClipsLine(rows: List<ClipRow>, onClick: () -> Unit) {
     val colors = LocalManga.current
     Row(
-        Modifier.fillMaxWidth().padding(top = SaiyanSpacing.Gap).heightIn(min = 48.dp).cutBox("videos to analyse", colors.panel, colors.ink, clip = true)
+        Modifier.fillMaxWidth().padding(top = ZudonSpacing.Gap).heightIn(min = 48.dp).cutBox("videos to analyse", colors.panel, colors.ink, clip = true)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.Videocam, contentDescription = null, tint = colors.ink, modifier = Modifier.size(24.dp))
-        Text("${toAnalyseText(rows.size)}, ${sizeText(rows)}", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        Text("${toAnalyseText(rows.size)}, ${sizeText(rows)}", style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))
     }
 }
 
@@ -103,8 +103,8 @@ private fun ClipList(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(toAnalyseText(rows.size), style = SaiyanType.Title, color = colors.ink)
-        Text("${sizeText(rows)} on this phone. Tap one to analyse it.", style = SaiyanType.Small, color = colors.muted)
+        Text(toAnalyseText(rows.size), style = ZudonType.Title, color = colors.ink)
+        Text("${sizeText(rows)} on this phone. Tap one to analyse it.", style = ZudonType.Small, color = colors.muted)
         oldRows(rows).takeIf { it.isNotEmpty() }?.let { old -> OldClips(old, onDelete, onKeep) }
         rows.forEach { row -> ClipBox(row, onOpen = { onOpen(row.clip) }, onDelete = { deleting = row }) }
     }
@@ -120,7 +120,7 @@ private fun oldRows(rows: List<ClipRow>): List<ClipRow> {
 @Composable
 private fun OldClips(old: List<ClipRow>, onDelete: (List<PendingClip>) -> Unit, onKeep: (List<PendingClip>) -> Unit) = MangaPanel("old videos") {
     val clips = old.map { it.clip }
-    Text(oldClipsQuestion(old.size, sizeText(old)), style = SaiyanType.Body, color = LocalManga.current.ink)
+    Text(oldClipsQuestion(old.size, sizeText(old)), style = ZudonType.Body, color = LocalManga.current.ink)
     SecondaryButton("Keep ${if (old.size == 1) "it" else "them"}", { onKeep(clips) }, Modifier.fillMaxWidth().padding(top = 10.dp), seed = "keep old videos")
     DeleteButton("Delete ${if (old.size == 1) "it" else "them"}", { onDelete(clips) }, Modifier.padding(top = 10.dp))
 }
@@ -133,9 +133,9 @@ private fun ClipBox(row: ClipRow, onOpen: () -> Unit, onDelete: () -> Unit) {
         Modifier.fillMaxWidth().cutBox("clip ${row.clip.id}", colors.panel, colors.ink, clip = true)
             .clickable(onClickLabel = "Analyse", onClick = onOpen).padding(14.dp)
     ) {
-        Text(row.exerciseName ?: "Exercise not known", style = SaiyanType.Heading, color = colors.ink)
-        Text(row.set?.let { "${WeightFormatter.format(it.weightKg)} × ${it.reps}" } ?: "Without a set", style = SaiyanType.Body, color = colors.ink)
-        Text("$date, ${SizeFormatter.format(row.sizeBytes)}", style = SaiyanType.Small, color = colors.muted)
+        Text(row.exerciseName ?: "Exercise not known", style = ZudonType.Heading, color = colors.ink)
+        Text(row.set?.let { "${WeightFormatter.format(it.weightKg)} × ${it.reps}" } ?: "Without a set", style = ZudonType.Body, color = colors.ink)
+        Text("$date, ${SizeFormatter.format(row.sizeBytes)}", style = ZudonType.Small, color = colors.muted)
         DeleteButton("Delete", onDelete, Modifier.padding(top = 8.dp))
     }
 }
@@ -147,7 +147,7 @@ private val previewRows = listOf(
 
 @ScreenPreviews
 @Composable
-private fun ClipListPreview() = SaiyanTheme {
+private fun ClipListPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper)) {
         ClipsLine(previewRows) {}
         ClipList(previewRows, {}, {}, {})

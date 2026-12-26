@@ -48,7 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.LoadSuggestion
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.util.HeroPose
@@ -61,7 +61,7 @@ import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.NumberPadLayout
 import com.zudon.app.presentation.components.PadState
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
@@ -70,7 +70,7 @@ import com.zudon.app.presentation.components.panelEnter
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import com.zudon.app.util.WorkFormatter
 import kotlinx.coroutines.delay
@@ -234,7 +234,7 @@ internal fun ActiveWorkoutContent(
                     }
                     LazyColumn(
                         Modifier.fillMaxSize(), state = listState,
-                        contentPadding = PaddingValues(SaiyanSpacing.Gap), verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+                        contentPadding = PaddingValues(ZudonSpacing.Gap), verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
                     ) {
                         item(key = "details") { WorkoutDetails(title, uiState, work) }
                         itemsIndexed(workoutSupersets.blocks(uiState.exerciseLogs), key = { _, block -> block.first().exercise.id }) { index, block ->
@@ -300,7 +300,7 @@ private fun KeepInPlace(listState: LazyListState, uiState: ActiveWorkoutUiState)
 private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: () -> String, canFinish: Boolean, onMinimise: () -> Unit, onFinish: () -> Unit) {
     val colors = LocalManga.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Gap).padding(top = 8.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Gap).padding(top = 8.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         MangaIconButton(Icons.Default.KeyboardArrowDown, "Minimise", onMinimise)
@@ -314,10 +314,10 @@ private fun WorkoutTopBar(elapsedSeconds: () -> Int, status: () -> String, canFi
 
 @Composable
 private fun Clock(elapsedSeconds: () -> Int) =
-    FitText(formatElapsed(elapsedSeconds()), SaiyanType.MovingNumber.copy(fontSize = 24.sp, lineHeight = 30.sp), LocalManga.current.ink, centered = true)
+    FitText(formatElapsed(elapsedSeconds()), ZudonType.MovingNumber.copy(fontSize = 24.sp, lineHeight = 30.sp), LocalManga.current.ink, centered = true)
 
 @Composable
-private fun Status(text: () -> String) = Text(text(), style = SaiyanType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center)
+private fun Status(text: () -> String) = Text(text(), style = ZudonType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center)
 
 /** "2 sets, 8.4 kJ" */
 private fun setsLine(uiState: ActiveWorkoutUiState, work: WorkSummary?): String {
@@ -342,7 +342,7 @@ private fun WorkoutDetails(title: @Composable () -> Unit, uiState: ActiveWorkout
                 "${WeightFormatter.formatVolume(sets.sumOf { it.volumeKg })} tonnage",
                 work?.let { missingSetsNote(it.missingSets) }
             ).joinToString(" · "),
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
     }
 }
@@ -358,8 +358,8 @@ private fun SupersetFrame(size: Int, modifier: Modifier, exercises: @Composable 
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.Link, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-            FitText("SUPERSET", SaiyanType.Title, ink, Modifier.weight(1f))
-            Text(if (size == 2) "Rest after both" else "Rest after all $size", style = SaiyanType.Small, color = ink)
+            FitText("SUPERSET", ZudonType.Title, ink, Modifier.weight(1f))
+            Text(if (size == 2) "Rest after both" else "Rest after all $size", style = ZudonType.Small, color = ink)
         }
         exercises()
     }
@@ -369,16 +369,16 @@ private fun SupersetFrame(size: Int, modifier: Modifier, exercises: @Composable 
 private fun BlankPage(title: @Composable () -> Unit, onAddExercise: () -> Unit) {
     val colors = LocalManga.current
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ZudonSpacing.Screen),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
     ) {
         Column { title() }
         Hero(
-            HeroPose.PRESS, SaiyanStage.BASE,
+            HeroPose.PRESS, ZudonStage.SKETCH,
             Modifier.fillMaxWidth().height(260.dp).cutBox("blank page", colors.panel, colors.ink, dashed = true, clip = true)
         )
-        FitText("A blank page", SaiyanType.Display, colors.ink, centered = true)
-        Text("Add your first exercise to start drawing.", style = SaiyanType.Body, color = colors.ink, textAlign = TextAlign.Center)
+        FitText("A blank page", ZudonType.Display, colors.ink, centered = true)
+        Text("Add your first exercise to start drawing.", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
         MangaButton("Add exercise", onAddExercise, Modifier.fillMaxWidth())
     }
 }
@@ -405,7 +405,7 @@ private fun UndoBar(undo: Undoable, text: String, actions: WorkoutActions, modif
             modifier.fillMaxWidth().padding(8.dp).background(ink).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text, style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
+            Text(text, style = ZudonType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
             SmallButton("Undo", actions::onUndo)
         }
     }

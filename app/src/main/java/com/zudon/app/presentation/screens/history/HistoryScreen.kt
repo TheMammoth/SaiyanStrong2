@@ -33,14 +33,14 @@ import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.components.LiftScene
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 
@@ -114,7 +114,7 @@ internal fun HistoryContent(
             if (!shelfScrolls) shelf(Modifier.padding(top = 8.dp))
             LazyColumn(
                 Modifier.fillMaxWidth().weight(1f), state = listState,
-                contentPadding = PaddingValues(bottom = SaiyanSpacing.Section), verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(bottom = ZudonSpacing.Section), verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (shelfScrolls) item(key = "shelf", contentType = "shelf") { shelf(Modifier.padding(top = 8.dp)) }
                 items(
@@ -127,7 +127,7 @@ internal fun HistoryContent(
                     },
                     contentType = { it::class }
                 ) { item ->
-                    Column(Modifier.padding(horizontal = SaiyanSpacing.Screen)) {
+                    Column(Modifier.padding(horizontal = ZudonSpacing.Screen)) {
                         when (item) {
                             is HistoryItem.MonthHeader -> MonthTitle(item)
                             is HistoryItem.SessionCard -> SwipeableHistoryCard(
@@ -144,11 +144,11 @@ internal fun HistoryContent(
 @Composable
 private fun NoWorkouts() {
     val colors = LocalManga.current
-    Column(Modifier.padding(SaiyanSpacing.Screen).fillMaxWidth().cutBox("history", colors.panel, colors.ink, clip = true)) {
+    Column(Modifier.padding(ZudonSpacing.Screen).fillMaxWidth().cutBox("history", colors.panel, colors.ink, clip = true)) {
         LiftScene(LiftArt(null, HeroPose.DEADLIFT), isPr = false, Modifier.fillMaxWidth().height(190.dp))
         Column(Modifier.fillMaxWidth().background(colors.panel).padding(16.dp)) {
-            Text("No workouts yet", style = SaiyanType.Title, color = colors.ink)
-            Text("Finish your first workout and it shows up here.", style = SaiyanType.Body, color = colors.muted)
+            Text("No workouts yet", style = ZudonType.Title, color = colors.ink)
+            Text("Finish your first workout and it shows up here.", style = ZudonType.Body, color = colors.muted)
         }
     }
 }
@@ -156,7 +156,7 @@ private fun NoWorkouts() {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-internal fun HistoryContentPreview() = SaiyanTheme {
+internal fun HistoryContentPreview() = ZudonTheme {
     val now = System.currentTimeMillis()
     HistoryContent(
         items = listOf(
@@ -175,4 +175,4 @@ internal fun HistoryContentPreview() = SaiyanTheme {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun NoWorkoutsPreview() = SaiyanTheme { HistoryContent(emptyList(), onSessionClick = {}, onDeleteSession = {}, onBack = {}) }
+private fun NoWorkoutsPreview() = ZudonTheme { HistoryContent(emptyList(), onSessionClick = {}, onDeleteSession = {}, onBack = {}) }

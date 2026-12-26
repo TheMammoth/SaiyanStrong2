@@ -6,12 +6,12 @@ import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.theme.LocalManga
 import androidx.compose.material.icons.filled.Delete
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SectionGap
 import com.zudon.app.presentation.components.StatRow
 import com.zudon.app.presentation.components.StatTile
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,11 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.BarPathAnalysis
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.presentation.components.ConfirmDialog
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.util.WeightFormatter
 import com.zudon.app.util.WorkFormatter
 import com.zudon.app.domain.util.StageStep
@@ -224,17 +224,17 @@ internal fun SessionCompleteContent(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = SaiyanSpacing.Screen)
+                .padding(horizontal = ZudonSpacing.Screen)
         ) {
             Spacer(Modifier.height(16.dp))
-            FitText("Chapter ${chapter?.number ?: "…"}", SaiyanType.Display, colors.ink)
+            FitText("Chapter ${chapter?.number ?: "…"}", ZudonType.Display, colors.ink)
             session?.let {
                 Text(
                     "${DateFormat.getDateInstance(DateFormat.FULL).format(Date(it.dateMs))}, ${formatDuration(it.durationMs)}",
-                    style = SaiyanType.Small, color = colors.muted
+                    style = ZudonType.Small, color = colors.muted
                 )
                 if (clipsBySetId.isNotEmpty()) Text(
-                    "${toAnalyseText(clipsBySetId.size)}. Open the lift and tap ▶ Analyse.", style = SaiyanType.Body, color = colors.ink,
+                    "${toAnalyseText(clipsBySetId.size)}. Open the lift and tap ▶ Analyse.", style = ZudonType.Body, color = colors.ink,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 Spacer(Modifier.height(10.dp))
@@ -242,21 +242,21 @@ internal fun SessionCompleteContent(
             }
 
             if (onRepeat != null) {
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                Spacer(Modifier.height(ZudonSpacing.Gap))
                 MangaButton("Do it again", onRepeat, Modifier.fillMaxWidth())
                 Text(
                     "Opens a new workout with the same exercises and all sets filled in.",
-                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
+                    style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
                 )
             }
 
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
             ResultNumbers(session, powerLevel, work, onWhyKj = { showWhyKj = true })
 
             if (showMeasureBodyCard) {
-                Spacer(Modifier.height(SaiyanSpacing.Gap))
+                Spacer(Modifier.height(ZudonSpacing.Gap))
                 MangaPanel("measure body") {
-                    Text("Measure your body once to see real work instead of tonnage.", style = SaiyanType.Body, color = colors.ink)
+                    Text("Measure your body once to see real work instead of tonnage.", style = ZudonType.Body, color = colors.ink)
                     Spacer(Modifier.height(10.dp))
                     TwoButtons(
                         { SecondaryButton("Not now", onDismissMeasureBody, it) },
@@ -269,11 +269,11 @@ internal fun SessionCompleteContent(
                 SectionGap()
                 Text(
                     "Your sets, ${exerciseRows.size} ${if (exerciseRows.size == 1) "exercise" else "exercises"}",
-                    style = SaiyanType.Title, color = colors.ink
+                    style = ZudonType.Title, color = colors.ink
                 )
                 Text(
                     "Tap a lift to see its sets. Tap a number to change it, hold a set to delete it.",
-                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(bottom = 8.dp)
+                    style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(bottom = 8.dp)
                 )
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     exerciseRows.forEach { row ->
@@ -303,7 +303,7 @@ internal fun SessionCompleteContent(
             Spacer(Modifier.height(8.dp))
             session?.let { StartAndEnd(it, onChangeTimes) }
 
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
             TwoButtons(
                 {
                     SecondaryButton(
@@ -312,7 +312,7 @@ internal fun SessionCompleteContent(
                 },
                 { SecondaryButton("Share card", onShare, it) }
             )
-            Spacer(Modifier.height(SaiyanSpacing.Section))
+            Spacer(Modifier.height(ZudonSpacing.Section))
         }
 
         // ── Pinned actions ──────────────────────────────────────────
@@ -329,7 +329,7 @@ internal fun SessionCompleteContent(
         // The number pad takes their place.
         if (pad?.isOpen != true) HorizontalDivider(thickness = 3.dp, color = colors.ink)
         if (pad?.isOpen != true) Row(
-            Modifier.fillMaxWidth().background(colors.paper).padding(horizontal = SaiyanSpacing.Screen, vertical = 10.dp),
+            Modifier.fillMaxWidth().background(colors.paper).padding(horizontal = ZudonSpacing.Screen, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -374,14 +374,14 @@ private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, wor
     val details = listOfNotNull(
         work?.kilojoules?.let { WorkFormatter.formatKwh(it, work.estimated) }, tonnage?.let { "$it tonnage" }, work?.let { missingSetsNote(it.missingSets) }
     )
-    if (details.isNotEmpty()) Text(details.joinToString(", "), style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
+    if (details.isNotEmpty()) Text(details.joinToString(", "), style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
     SmallButton("Why kJ?", onWhyKj, Modifier.padding(top = 8.dp))
 
     powerLevel?.let { level ->
-        Spacer(Modifier.height(SaiyanSpacing.Gap))
+        Spacer(Modifier.height(ZudonSpacing.Gap))
         MangaPanel("stage") {
-            Text("Power level", style = SaiyanType.Small, color = colors.muted)
-            FitText("%,d".format(level.current), SaiyanType.Display, colors.ink)
+            Text("Power level", style = ZudonType.Small, color = colors.muted)
+            FitText("%,d".format(level.current), ZudonType.Display, colors.ink)
             Spacer(Modifier.height(8.dp))
             StageLine(level)
         }
@@ -398,14 +398,14 @@ private fun formatDuration(ms: Long): String {
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
 internal fun SessionCompletePreview() {
-    SaiyanTheme {
+    ZudonTheme {
         SessionCompleteContent(
             session = WorkoutSession(
                 id = 1, dateMs = 1_700_000_000_000, durationMs = 3_720_000,
                 exerciseLogs = emptyList(), totalVolumeKg = 4250.0, powerEarned = 612
             ),
             powerLevel = PowerLevel(
-                current = 14_500, stage = SaiyanStage.SSJ1,
+                current = 14_500, stage = ZudonStage.INK,
                 nextStageThreshold = 50_000, progressToNext = 0.7f
             ),
             exerciseRows = previewRows,

@@ -1,7 +1,7 @@
 package com.zudon.app.domain.usecase
 
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import javax.inject.Inject
 
@@ -23,10 +23,10 @@ class CalculatePowerLevelUseCase @Inject constructor() {
 
     fun getPowerLevel(lifetimePowerEarned: Int): PowerLevel {
         val total = BASE_POWER + lifetimePowerEarned
-        val stage = SaiyanStage.entries
+        val stage = ZudonStage.entries
             .filter { it.threshold <= total }
-            .maxByOrNull { it.threshold } ?: SaiyanStage.BASE
-        val next = SaiyanStage.entries.firstOrNull { it.threshold > total }
+            .maxByOrNull { it.threshold } ?: ZudonStage.SKETCH
+        val next = ZudonStage.entries.firstOrNull { it.threshold > total }
         val progress = next?.let {
             val base = stage.threshold.coerceAtLeast(BASE_POWER)
             ((total - base).toFloat() / (it.threshold - base)).coerceIn(0f, 1f)

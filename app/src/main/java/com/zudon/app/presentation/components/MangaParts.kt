@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 
 private val PanelLine = 3.dp
@@ -119,7 +119,7 @@ internal fun ShadowButton(
         verticalAlignment = Alignment.CenterVertically
     ) {
         CompositionLocalProvider(LocalContentColor provides if (enabled) onFill else colors.muted) {
-            ProvideTextStyle(SaiyanType.Heading) { content() }
+            ProvideTextStyle(ZudonType.Heading) { content() }
         }
     }
 }
@@ -131,8 +131,8 @@ fun MangaButton(
     /** Give one if the text can change. */
     seed: String = text,
 ) =
-    SaiyanButton(onClick, modifier, enabled, seed = seed) {
-        Text(text.uppercase(), style = SaiyanType.Title.copy(fontSize = SaiyanType.Heading.fontSize), textAlign = TextAlign.Center)
+    ZudonButton(onClick, modifier, enabled, seed = seed) {
+        Text(text.uppercase(), style = ZudonType.Title.copy(fontSize = ZudonType.Heading.fontSize), textAlign = TextAlign.Center)
     }
 
 /** A flat button inside a panel, a bar or a dialog. [solid] = the one most people want there. */
@@ -154,7 +154,7 @@ fun SmallButton(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text, style = SaiyanType.Heading, textAlign = TextAlign.Center,
+            text, style = ZudonType.Heading, textAlign = TextAlign.Center,
             color = if (!enabled) colors.muted else if (solid) colors.onInk else colors.ink
         )
     }
@@ -180,7 +180,7 @@ private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, 
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = if (enabled) colors.redText else colors.muted, modifier = Modifier.size(22.dp))
-        Text(text, style = SaiyanType.Heading, color = ink, textAlign = TextAlign.Center)
+        Text(text, style = ZudonType.Heading, color = ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -212,7 +212,7 @@ fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (
                     .selectable(on, role = Role.RadioButton) { onSelect(value) }
                     .padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
-            ) { Text(label, style = SaiyanType.Body, color = if (on) colors.onInk else colors.ink, textAlign = TextAlign.Center) }
+            ) { Text(label, style = ZudonType.Body, color = if (on) colors.onInk else colors.ink, textAlign = TextAlign.Center) }
         }
     }
 }
@@ -229,8 +229,8 @@ fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, style = SaiyanType.Body, color = if (enabled) colors.ink else colors.muted)
-            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+            Text(label, style = ZudonType.Body, color = if (enabled) colors.ink else colors.muted)
+            hint?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
         }
         MangaSwitch(on, seed = label, enabled = enabled)
     }

@@ -23,12 +23,12 @@ import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.NodePosition
 import com.zudon.app.domain.util.JointDemand
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.SaiyanChip
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonChip
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 
 @Composable
@@ -87,12 +87,12 @@ fun BiomechanicsVisualizerContent(
 @Composable
 private fun StyleChoice(styles: List<LiftStyle>, styleId: Long?, onStyleSelected: (Long?) -> Unit) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = SaiyanSpacing.Screen),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ZudonSpacing.Screen),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SaiyanChip("No style", styleId == null, { onStyleSelected(null) }, Modifier.minimumInteractiveComponentSize())
+        ZudonChip("No style", styleId == null, { onStyleSelected(null) }, Modifier.minimumInteractiveComponentSize())
         styles.forEach { style ->
-            SaiyanChip(style.name, style.id == styleId, { onStyleSelected(style.id) }, Modifier.minimumInteractiveComponentSize())
+            ZudonChip(style.name, style.id == styleId, { onStyleSelected(style.id) }, Modifier.minimumInteractiveComponentSize())
         }
     }
 }
@@ -103,7 +103,7 @@ private fun TwoStickmen(first: List<NodePosition>, second: List<NodePosition>, n
         listOf(first, second).forEachIndexed { index, nodes ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    names.getOrElse(index) { "" }, style = SaiyanType.Body, color = LocalManga.current.ink, textAlign = TextAlign.Center,
+                    names.getOrElse(index) { "" }, style = ZudonType.Body, color = LocalManga.current.ink, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 StickmanCanvas(nodes = nodes, modifier = Modifier.weight(1f, fill = false).aspectRatio(1f))
@@ -117,11 +117,11 @@ private fun FactsPanel(facts: List<String>) {
     val colors = LocalManga.current
     MangaPanel("facts", slant = Slant.LEFT) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("What's happening mechanically", style = SaiyanType.Heading, color = colors.ink)
+            Text("What's happening mechanically", style = ZudonType.Heading, color = colors.ink)
             facts.forEach { fact ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("•", style = SaiyanType.Body, color = colors.ink)
-                    Text(fact, style = SaiyanType.Body, color = colors.ink)
+                    Text("•", style = ZudonType.Body, color = colors.ink)
+                    Text(fact, style = ZudonType.Body, color = colors.ink)
                 }
             }
         }
@@ -133,16 +133,16 @@ private fun CuePanel(irrelevantCue: String, stanceCue: String) {
     val colors = LocalManga.current
     MangaPanel("cues") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Coaching cue that doesn't apply here", style = SaiyanType.Heading, color = colors.ink)
-            Text(irrelevantCue, style = SaiyanType.Body, color = colors.muted)
-            Text("Try this instead", style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.padding(top = 12.dp))
-            Text(stanceCue, style = SaiyanType.Body, color = colors.ink)
+            Text("Coaching cue that doesn't apply here", style = ZudonType.Heading, color = colors.ink)
+            Text(irrelevantCue, style = ZudonType.Body, color = colors.muted)
+            Text("Try this instead", style = ZudonType.Heading, color = colors.ink, modifier = Modifier.padding(top = 12.dp))
+            Text(stanceCue, style = ZudonType.Body, color = colors.ink)
         }
     }
 }
 
 @Composable
-private fun PreviewPage(uiState: BiomechanicsVisualizerViewModel.UiState) = SaiyanTheme {
+private fun PreviewPage(uiState: BiomechanicsVisualizerViewModel.UiState) = ZudonTheme {
     BiomechanicsVisualizerContent(uiState = uiState, onBack = {}, onCompare = {}, onSliderChanged = {})
 }
 

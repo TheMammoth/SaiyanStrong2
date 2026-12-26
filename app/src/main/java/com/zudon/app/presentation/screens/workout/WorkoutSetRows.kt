@@ -40,7 +40,7 @@ import com.zudon.app.presentation.components.SetTypeChip
 import com.zudon.app.presentation.components.SetWorkLabel
 import com.zudon.app.presentation.components.toNumberOrNull
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** A set that is done: solid ink with a red tick. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -282,7 +282,7 @@ private fun deleteAsking(hasClip: Boolean, name: String, onDelete: () -> Unit): 
 /** Text between the chips, on the same height. */
 @Composable
 private fun ChipText(text: String, color: Color) = Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-    Text(text, style = SaiyanType.Small, color = color)
+    Text(text, style = ZudonType.Small, color = color)
 }
 
 @Composable

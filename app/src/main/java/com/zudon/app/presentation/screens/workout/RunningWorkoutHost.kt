@@ -29,12 +29,12 @@ import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.navigation.Screen
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -99,10 +99,10 @@ fun RunningWorkoutCard(draft: WorkoutDraft, onContinue: () -> Unit, onThrowAway:
     val colors = LocalManga.current
     var showConfirm by remember { mutableStateOf(false) }
     if (showConfirm) ThrowAwayDialog(draft, onConfirm = { onThrowAway(draft) }, onDismiss = { showConfirm = false })
-    MangaPanel("running workout", Modifier.padding(bottom = SaiyanSpacing.Gap)) {
+    MangaPanel("running workout", Modifier.padding(bottom = ZudonSpacing.Gap)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FitText("Workout running", SaiyanType.Title, colors.ink)
-            Text("${draft.setsText()}, started ${draft.startText()}", style = SaiyanType.Body, color = colors.ink)
+            FitText("Workout running", ZudonType.Title, colors.ink)
+            Text("${draft.setsText()}, started ${draft.startText()}", style = ZudonType.Body, color = colors.ink)
             MangaButton("Continue", onContinue, Modifier.fillMaxWidth())
             DeleteButton("Throw away", { showConfirm = true }, Modifier.fillMaxWidth())
         }
@@ -125,7 +125,7 @@ private fun StartAnotherDialog(draft: WorkoutDraft, onContinue: () -> Unit, onTh
     ) {
         Text(
             "${draft.setsText()}, started ${draft.startText()}. Finish it or throw it away before you start another one.",
-            style = SaiyanType.Body, color = LocalManga.current.ink
+            style = ZudonType.Body, color = LocalManga.current.ink
         )
     }
 }
@@ -156,7 +156,7 @@ private fun WorkoutDraft.startText(): String {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun RunningWorkoutPreview() = SaiyanTheme {
+private fun RunningWorkoutPreview() = ZudonTheme {
     RunningWorkoutCard(
         WorkoutDraft(startedMs = 1_766_600_000_000, exercises = listOf(DraftExercise(1, List(4) { SetLog(setNumber = it + 1, weightKg = 100.0, reps = 5) }))),
         onContinue = {}, onThrowAway = {}

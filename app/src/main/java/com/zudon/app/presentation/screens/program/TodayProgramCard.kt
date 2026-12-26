@@ -39,12 +39,12 @@ import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LiftPicture
 import com.zudon.app.presentation.components.MangaButton
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -141,14 +141,14 @@ private fun TodayProgramContent(
         )
     }
     Column(
-        Modifier.fillMaxWidth().padding(bottom = SaiyanSpacing.Gap).cutBox("program today", colors.panel, colors.ink, clip = true)
+        Modifier.fillMaxWidth().padding(bottom = ZudonSpacing.Gap).cutBox("program today", colors.panel, colors.ink, clip = true)
     ) {
         DayPicture(active, art, showsProgramName)
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 today?.template?.exerciseNames?.joinToString(", ")?.ifEmpty { null } ?: "No exercises planned",
-                style = SaiyanType.Small, color = colors.muted, maxLines = 3, overflow = TextOverflow.Ellipsis
+                style = ZudonType.Small, color = colors.muted, maxLines = 3, overflow = TextOverflow.Ellipsis
             )
             val start = { today?.let(onStart); Unit }
             val startLabel = "Start day ${active.position.day}"
@@ -166,16 +166,16 @@ private fun TodayProgramContent(
 @Composable
 private fun DayPicture(active: ActiveProgram, art: LiftArt?, showsProgramName: Boolean) = LiftPicture(art, "program day") {
     val colors = LocalManga.current
-    FitText(active.today?.template?.name ?: active.program.name, SaiyanType.Title, colors.ink, maxLines = 4)
-    Text(if (showsProgramName) active.program.name else "Today", style = SaiyanType.Small, color = colors.ink)
-    Text("Week ${active.position.week}, day ${active.position.day}", style = SaiyanType.Small, color = colors.ink)
+    FitText(active.today?.template?.name ?: active.program.name, ZudonType.Title, colors.ink, maxLines = 4)
+    Text(if (showsProgramName) active.program.name else "Today", style = ZudonType.Small, color = colors.ink)
+    Text("Week ${active.position.week}, day ${active.position.day}", style = ZudonType.Small, color = colors.ink)
 }
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
 private fun TodayProgramPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         Column {
             TodayProgramContent(previewActiveProgram, LiftArt(null, HeroPose.BENCH), isMainAction = true, onStart = {}, onSkip = {}, onBack = {})
             TodayProgramContent(previewActiveProgram, LiftArt(null, HeroPose.SQUAT), isMainAction = false, onStart = {}, onSkip = {}, onBack = {})

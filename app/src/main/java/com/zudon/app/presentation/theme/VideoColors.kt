@@ -2,7 +2,7 @@ package com.zudon.app.presentation.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 
 /**
  * Fixed colours for everything drawn over a video. They don't follow day or night: a saved video must always
@@ -23,13 +23,13 @@ object VideoColors {
     private val StageUltra = Color(0xFFD9DDE6)
 
     /** The colour of the dot, and of the path when it isn't coloured by speed. */
-    fun accentFor(stage: SaiyanStage): Color = when (stage) {
-        SaiyanStage.BASE -> StageBase
-        SaiyanStage.SSJ1, SaiyanStage.SSJ2, SaiyanStage.SSJ3 -> Gold
-        SaiyanStage.SSJ_GOD -> StageGod
-        SaiyanStage.ULTRA -> StageUltra
+    fun accentFor(stage: ZudonStage): Color = when (stage) {
+        ZudonStage.SKETCH -> StageBase
+        ZudonStage.INK, ZudonStage.TONE, ZudonStage.IMPACT -> Gold
+        ZudonStage.RED_PRINT -> StageGod
+        ZudonStage.FULL_COLOUR -> StageUltra
     }
 }
 
 /** [VideoColors.accentFor] the user's stage. */
-val LocalVideoAccent = staticCompositionLocalOf { VideoColors.accentFor(SaiyanStage.BASE) }
+val LocalVideoAccent = staticCompositionLocalOf { VideoColors.accentFor(ZudonStage.SKETCH) }

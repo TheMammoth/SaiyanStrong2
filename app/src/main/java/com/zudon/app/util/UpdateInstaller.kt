@@ -72,7 +72,7 @@ class UpdateInstaller @Inject constructor(
             }
             connection.disconnect()
 
-            FileProvider.getUriForFile(context, "com.zudon.app.fileprovider", apkFile)
+            FileProvider.getUriForFile(context, FILE_PROVIDER_AUTHORITY, apkFile)
         }
     }
 

@@ -13,12 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private val LIFTS = listOf(
     LiftType.SQUAT to "Squat", LiftType.DEADLIFT to "Deadlift", LiftType.OVERHEAD_PRESS to "Overhead press", LiftType.BENCH to "Bench press"
@@ -34,12 +34,12 @@ fun LiftSelectorScreen(
     Column(Modifier.fillMaxSize().background(colors.paper)) {
         ScreenHeader(title = "Pick a lift", onBack = onBack)
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen),
-            verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(ZudonSpacing.Screen),
+            verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
         ) {
             Text(
                 if (archetype == Archetype.ME) "With your own body" else "For the ${archetype.displayName()} build",
-                style = SaiyanType.Body, color = colors.ink
+                style = ZudonType.Body, color = colors.ink
             )
             LIFTS.forEach { (lift, name) -> SecondaryButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth()) }
         }
@@ -49,7 +49,7 @@ fun LiftSelectorScreen(
 @StickmanPreviews
 @Composable
 private fun LiftSelectorPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         LiftSelectorScreen(archetype = Archetype.LONG_FEMUR, onBack = {}, onLiftChosen = {})
     }
 }

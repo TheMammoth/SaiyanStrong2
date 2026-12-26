@@ -45,8 +45,8 @@ import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private const val MIN_REST = 10
 private const val MAX_REST = 600
@@ -69,7 +69,7 @@ internal fun RestLine(seconds: Int, isOwn: Boolean, onClick: () -> Unit, modifie
         Box(rule)
         Text(
             if (left != null) "Resting ${formatElapsed(left)}" else formatRestLabel(seconds),
-            style = if (left != null) SaiyanType.Small.copy(fontFeatureSettings = "tnum") else SaiyanType.Small, color = color
+            style = if (left != null) ZudonType.Small.copy(fontFeatureSettings = "tnum") else ZudonType.Small, color = color
         )
         if (isOwn) Icon(Icons.Default.Edit, contentDescription = "Only this set", tint = color, modifier = Modifier.size(14.dp))
         Box(rule)
@@ -102,11 +102,11 @@ internal fun RestSheet(
     ) {
         val colors = LocalManga.current
         val isBig = isBigText()
-        FitText("Rest after set $setNumber", SaiyanType.Title, colors.ink)
+        FitText("Rest after set $setNumber", ZudonType.Title, colors.ink)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(MIN_REST) })
             FitText(
-                formatRestLabel(seconds), SaiyanType.MovingNumber.copy(fontSize = 32.sp, lineHeight = 38.sp), colors.ink,
+                formatRestLabel(seconds), ZudonType.MovingNumber.copy(fontSize = 32.sp, lineHeight = 38.sp), colors.ink,
                 Modifier.weight(1f), centered = true
             )
             SmallButton("+15 s", { seconds = (seconds + 15).coerceAtMost(MAX_REST) })
@@ -145,13 +145,13 @@ private fun TimeBox(seconds: Int, isChosen: Boolean, modifier: Modifier, onClick
         modifier.heightIn(min = 48.dp).cutBox("rest $seconds", if (isChosen) colors.ink else colors.panel, colors.ink)
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = isChosen }.padding(horizontal = 4.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
-    ) { FitText(formatRestLabel(seconds), SaiyanType.Heading, if (isChosen) colors.onInk else colors.ink, centered = true) }
+    ) { FitText(formatRestLabel(seconds), ZudonType.Heading, if (isChosen) colors.onInk else colors.ink, centered = true) }
 }
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun RestLinePreview() = SaiyanTheme {
+private fun RestLinePreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.panel).padding(12.dp)) {
         RestLine(240, isOwn = false, onClick = {}, running = { 139 })
         RestLine(240, isOwn = false, onClick = {})

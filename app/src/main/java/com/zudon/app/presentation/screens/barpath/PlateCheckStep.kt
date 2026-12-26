@@ -32,7 +32,7 @@ import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import com.zudon.app.util.barpath.BiggestPlate
 import com.zudon.app.util.barpath.PlateLine
@@ -80,9 +80,9 @@ internal fun PlateCheckStep(
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Is the line on the biggest plate?", style = SaiyanType.Title, color = colors.ink)
+        Text("Is the line on the biggest plate?", style = ZudonType.Title, color = colors.ink)
         if (check != null) {
-            Text("If not, tap that picture.", style = SaiyanType.Body, color = colors.muted)
+            Text("If not, tap that picture.", style = ZudonType.Body, color = colors.muted)
             PlatePictures(check, uiState.videoWidthPx, uiState.videoHeightPx, onOpen = { openAtMs = it })
             // Once answered the app doesn't come back to it; a plate that is cut off is always said.
             check.warning?.takeIf { it == PlateWarning.OUT_OF_PICTURE || check.askAtMs != null }
@@ -90,7 +90,7 @@ internal fun PlateCheckStep(
             if (check.askAtMs != null) SecondaryButton("The line is right", onLineIsRight, Modifier.fillMaxWidth(), enabled = !uiState.isCheckingPlate)
         }
         if (check == null && uiState.errorMessage == null || uiState.isCheckingPlate) {
-            Text(if (check == null) "Loading the pictures…" else "Checking the size…", style = SaiyanType.Body, color = colors.muted)
+            Text(if (check == null) "Loading the pictures…" else "Checking the size…", style = ZudonType.Body, color = colors.muted)
         }
 
         PlateSizeFields(uiState.plateDiameterCm, uiState.plateCm(), onPlateDiameterChanged)
@@ -113,8 +113,8 @@ internal fun PlateCheckStep(
         } else {
             MangaButton("Analyse", onConfirm, Modifier.fillMaxWidth(), enabled = ready)
             SecondaryButton("Back to the video", onBack, Modifier.fillMaxWidth())
-            if (uiState.isImportedVideo) Text("For your next video: $FILMING_LINE", style = SaiyanType.Small, color = colors.muted)
-            Text(PRIVACY_NOTE, style = SaiyanType.Small, color = colors.muted)
+            if (uiState.isImportedVideo) Text("For your next video: $FILMING_LINE", style = ZudonType.Small, color = colors.muted)
+            Text(PRIVACY_NOTE, style = ZudonType.Small, color = colors.muted)
         }
     }
 }
@@ -159,8 +159,8 @@ private fun PlatePictureCard(
                 drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx, colors.redText)
             }
         }
-        Text(picture.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-        if (isAsked) Text("! Not sure", style = SaiyanType.Small, color = colors.redText)
+        Text(picture.label, style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        if (isAsked) Text("! Not sure", style = ZudonType.Small, color = colors.redText)
     }
 }
 

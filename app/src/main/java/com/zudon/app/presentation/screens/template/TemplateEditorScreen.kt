@@ -42,13 +42,13 @@ import com.zudon.app.presentation.components.AddButton
 import com.zudon.app.presentation.components.ArmorTextField
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.MangaButton
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.screens.workout.ExercisePickerSheet
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.util.WeightFormatter
 
 @Composable
@@ -107,7 +107,7 @@ private fun TemplateEditorContent(
         containerColor = LocalManga.current.paper,
         bottomBar = {
             Row(
-                Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().padding(ZudonSpacing.Screen).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // With big text it stands at the end of the list.
                 if (!isBig) SecondaryButton("+ Exercise", onAddExercise, Modifier.weight(1f).fillMaxHeight(), enabled = !uiState.isLoading)
@@ -128,7 +128,7 @@ private fun TemplateEditorContent(
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item { ArmorTextField(uiState.name, onNameChange, if (uiState.isProgramDay) "Day name" else "Template name", Modifier.fillMaxWidth()) }
@@ -179,7 +179,7 @@ private fun EditorExercise.meaningOf(key: Int, target: TemplateSet): String? {
 @Composable
 private fun TemplateEditorPreview() {
     val squat = Exercise(1, "Squat (Barbell)", ExerciseCategory.SQUAT, emptyList(), emptyList(), "", "")
-    SaiyanTheme {
+    ZudonTheme {
         TemplateEditorContent(
             TemplateEditorUiState(
                 isLoading = false, name = "Heavy squat", openIds = setOf(1),

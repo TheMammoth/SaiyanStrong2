@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The kg or reps of a set: everything is selected on a tap, and the line is red while typing. A long number gets smaller. */
 @Composable
@@ -106,7 +106,7 @@ fun SetCell(
 
 /** 17 sp, or as much smaller as [text] needs to fit in [widthPx], but not under 14 sp. */
 internal fun fittingStyle(text: String, widthPx: Int, measurer: TextMeasurer): TextStyle {
-    fun styleOf(sizeSp: Int) = SaiyanType.MovingNumber.copy(fontSize = sizeSp.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+    fun styleOf(sizeSp: Int) = ZudonType.MovingNumber.copy(fontSize = sizeSp.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
     if (widthPx == 0) return styleOf(17)
     return styleOf((17 downTo 15).firstOrNull { measurer.measure(text, styleOf(it), softWrap = false).size.width <= widthPx } ?: 14)
 }
@@ -121,7 +121,7 @@ fun StepperRow(stepLabel: String, onStep: (Int) -> Unit) {
                 Modifier.weight(1f).heightIn(min = 48.dp).cutBox("step $direction", colors.panel, colors.ink, 2.dp)
                     .clickable(role = Role.Button) { onStep(direction) },
                 contentAlignment = Alignment.Center
-            ) { Text(label, style = SaiyanType.Number.copy(fontSize = 17.sp), color = colors.ink) }
+            ) { Text(label, style = ZudonType.Number.copy(fontSize = 17.sp), color = colors.ink) }
         }
     }
 }

@@ -43,7 +43,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.ProgressBar
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import com.zudon.app.util.barpath.LiveTrackEvent
 import com.zudon.app.util.barpath.PlateOutline
@@ -191,16 +191,16 @@ fun AnalysisProgressStep(
         },
         middle = {
             MangaPanel("analysing", Modifier.fillMaxWidth()) {
-                FitText("$percent%", SaiyanType.BigNumber, colors.ink)
-                Text(status, style = SaiyanType.Heading, color = colors.ink)
+                FitText("$percent%", ZudonType.BigNumber, colors.ink)
+                Text(status, style = ZudonType.Heading, color = colors.ink)
                 val detail = buildString {
                     append(framesLabel(framesProcessed, framesTotal))
                     if (analysisPhase == null && lostFrame == null) secondsLeft?.let { append(" · ").append(etaLabel(it)) }
                 }
-                Text(detail, style = SaiyanType.Body, color = colors.muted)
+                Text(detail, style = ZudonType.Body, color = colors.muted)
                 ProgressBar(percent / 100f, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
-            Text(PRIVACY_NOTE, style = SaiyanType.Small, color = colors.muted)
+            Text(PRIVACY_NOTE, style = ZudonType.Small, color = colors.muted)
         },
         main = { SecondaryButton("Stop", onCancel, Modifier.fillMaxWidth()) }
     )
@@ -254,7 +254,7 @@ private fun RetapView(
     var boxSize by remember { mutableStateOf(Size.Zero) }
     val colors = LocalManga.current
     VideoStepLayout(
-        top = { Text("Tap the plate, anywhere on it, to go on from here", style = SaiyanType.Heading, color = colors.ink) },
+        top = { Text("Tap the plate, anywhere on it, to go on from here", style = ZudonType.Heading, color = colors.ink) },
         picture = { modifier ->
             Canvas(
                 modifier.pictureFrame()

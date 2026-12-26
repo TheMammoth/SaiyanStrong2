@@ -71,8 +71,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.toNumberOrNull
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.PowerFormatter
 import com.zudon.app.domain.util.videosText
 import com.zudon.app.util.WeightFormatter
@@ -119,9 +119,9 @@ internal fun ExerciseResultCard(
 
         if (isOpen) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
-                Text("Set",  style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.width(NumberWidth + 6.dp), textAlign = TextAlign.Center)
-                Text("kg",   style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                Text("Reps", style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Set",  style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.width(NumberWidth + 6.dp), textAlign = TextAlign.Center)
+                Text("kg",   style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Reps", style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
             row.sets.forEach { set ->
                 EditableResultSetRow(
@@ -254,7 +254,7 @@ private fun EditableResultSetRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (editFail) "F" else "${set.setNumber}", style = SaiyanType.Heading,
+                    if (editFail) "F" else "${set.setNumber}", style = ZudonType.Heading,
                     color = if (editFail) LocalManga.current.redText else LocalManga.current.ink
                 )
             }
@@ -293,7 +293,7 @@ private fun EditableResultSetRow(
             }
             val numbers = @Composable {
                 powerOf(analysis, set.weightKg)?.let {
-                    Text(PowerFormatter.format(it.watts, it.estimated), style = SaiyanType.Small, color = LocalManga.current.ink, maxLines = 1)
+                    Text(PowerFormatter.format(it.watts, it.estimated), style = ZudonType.Small, color = LocalManga.current.ink, maxLines = 1)
                 }
                 work?.let { SetWorkLabel(it) }
             }
@@ -333,7 +333,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
             .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = LocalManga.current.ink)
+        if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = ZudonType.Body.copy(fontWeight = FontWeight.SemiBold), color = LocalManga.current.ink)
         BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs), speed)
         BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs), speed)
         BarPathStatLine("Peak power (approx.)", PowerFormatter.formatBoth(analysis.peakPowerWatts), power)
@@ -347,20 +347,20 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
 private fun BarPathStatLine(label: String, value: String, display: MetricDisplay) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = SaiyanType.Small, color = LocalManga.current.muted)
-            if (display is MetricDisplay.Hidden) Text(display.reason, style = SaiyanType.Small, color = LocalManga.current.ink)
+            Text(label, style = ZudonType.Small, color = LocalManga.current.muted)
+            if (display is MetricDisplay.Hidden) Text(display.reason, style = ZudonType.Small, color = LocalManga.current.ink)
         }
         val shown = when (display) {
             is MetricDisplay.Hidden -> "—"
             is MetricDisplay.Shown -> value + if (display.estimated) " est." else ""
         }
-        Text(shown, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = LocalManga.current.ink)
+        Text(shown, style = ZudonType.Small.copy(fontFeatureSettings = "tnum"), color = LocalManga.current.ink)
     }
 }
 
 @ScreenPreviews
 @Composable
-private fun ExerciseResultPreview() = SaiyanTheme {
+private fun ExerciseResultPreview() = ZudonTheme {
     val sets = listOf(SetLog(1, 1, 102.5, 5), SetLog(2, 12, 0.0, 12, isFailure = true))
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(true, false).forEach { isOpen ->

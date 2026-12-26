@@ -33,14 +33,14 @@ import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.components.LiftPicture
 import com.zudon.app.presentation.components.MangaTextField
-import com.zudon.app.presentation.components.SaiyanChip
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonChip
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.rankedExerciseItems
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 @Composable
 fun ExerciseBrowserScreen(
@@ -78,19 +78,19 @@ fun ExerciseBrowserScreen(
             MangaTextField(
                 value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalManga.current.muted) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 12.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 12.dp)
             )
 
             // ── Filter chips ──────────────────────────────────────────
             LazyRow(
-                contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen),
+                contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
-                item { SaiyanChip("A–Z", alphabetical, { alphabetical = !alphabetical }) }
-                item { SaiyanChip("All", selectedCategory == null, { selectedCategory = null }) }
+                item { ZudonChip("A–Z", alphabetical, { alphabetical = !alphabetical }) }
+                item { ZudonChip("All", selectedCategory == null, { selectedCategory = null }) }
                 items(ExerciseCategory.entries.toList()) { cat ->
-                    SaiyanChip(cat.name.lowercase().replaceFirstChar { it.uppercase() }, selectedCategory == cat, {
+                    ZudonChip(cat.name.lowercase().replaceFirstChar { it.uppercase() }, selectedCategory == cat, {
                         selectedCategory = if (selectedCategory == cat) null else cat
                     })
                 }
@@ -105,8 +105,8 @@ fun ExerciseBrowserScreen(
                 item(key = "count") {
                     Text(
                         if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
-                        style = SaiyanType.Small, color = LocalManga.current.muted,
-                        modifier = Modifier.padding(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, top = 12.dp, bottom = 4.dp)
+                        style = ZudonType.Small, color = LocalManga.current.muted,
+                        modifier = Modifier.padding(start = ZudonSpacing.Screen, end = ZudonSpacing.Screen, top = 12.dp, bottom = 4.dp)
                     )
                 }
                 rankedExerciseItems(ranked, usage, nowMs, showSections) { exercise -> onExerciseClick(exercise.id) }
@@ -119,12 +119,12 @@ fun ExerciseBrowserScreen(
 private fun BodyMechanicsCard(onClick: () -> Unit) {
     val colors = LocalManga.current
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen).padding(top = 4.dp)
+        Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen).padding(top = 4.dp)
             .cutBox("body mechanics", colors.panel, colors.ink, clip = true).clickable(role = Role.Button, onClick = onClick)
     ) {
         LiftPicture(LiftArt(null, HeroPose.SQUAT), "body mechanics title") {
-            Text("Body mechanics", style = SaiyanType.Title, color = colors.ink)
-            Text("See how your proportions change the squat, deadlift, press and bench.", style = SaiyanType.Small, color = colors.ink)
+            Text("Body mechanics", style = ZudonType.Title, color = colors.ink)
+            Text("See how your proportions change the squat, deadlift, press and bench.", style = ZudonType.Small, color = colors.ink)
         }
     }
 }
@@ -132,4 +132,4 @@ private fun BodyMechanicsCard(onClick: () -> Unit) {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun BodyMechanicsPreview() = SaiyanTheme { BodyMechanicsCard {} }
+private fun BodyMechanicsPreview() = ZudonTheme { BodyMechanicsCard {} }

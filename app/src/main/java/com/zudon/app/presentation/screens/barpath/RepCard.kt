@@ -30,8 +30,8 @@ import com.zudon.app.presentation.components.ShareCardPage
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import com.zudon.app.util.PowerFormatter
 import com.zudon.app.util.WeightFormatter
@@ -106,10 +106,10 @@ internal fun repCardLine(data: RepCardData): String =
 internal fun RepShareCard(data: RepCardData) = ShareCardPage {
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (data.exerciseName.isNotBlank()) FitText(data.exerciseName.uppercase(), SaiyanType.Display, colors.ink, Modifier.fillMaxWidth(), maxLines = 2)
+        if (data.exerciseName.isNotBlank()) FitText(data.exerciseName.uppercase(), ZudonType.Display, colors.ink, Modifier.fillMaxWidth(), maxLines = 2)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FitText(repCardLine(data), SaiyanType.Title, colors.ink, Modifier.weight(1f))
-            Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(data.dateMs)), style = SaiyanType.Small, color = colors.muted)
+            FitText(repCardLine(data), ZudonType.Title, colors.ink, Modifier.weight(1f))
+            Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(data.dateMs)), style = ZudonType.Small, color = colors.muted)
         }
         // A bar path is high and narrow, so it stands next to the numbers.
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,11 +120,11 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
         }
         repCardPower(data)?.let { (horsepower, watts) ->
             Column(Modifier.fillMaxWidth().cutBox("card power", colors.ink, colors.ink).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                FitText(horsepower, SaiyanType.Display, colors.onInk, Modifier.fillMaxWidth(), centered = true)
-                Text(watts, style = SaiyanType.Body, color = colors.onInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                FitText(horsepower, ZudonType.Display, colors.onInk, Modifier.fillMaxWidth(), centered = true)
+                Text(watts, style = ZudonType.Body, color = colors.onInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
-        Text("Tracked with ZUDON", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("Tracked with ZUDON", style = ZudonType.Heading, color = colors.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -132,10 +132,10 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
 private fun NumberBox(name: String, value: String, unit: String, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.cutBox(name, colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp), verticalArrangement = Arrangement.Center) {
-        Text(name, style = SaiyanType.Small, color = colors.muted, maxLines = 1)
+        Text(name, style = ZudonType.Small, color = colors.muted, maxLines = 1)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(value, style = SaiyanType.Title, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
-            Text(unit, style = SaiyanType.Small, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(value, style = ZudonType.Title, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(unit, style = ZudonType.Small, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
         }
     }
 }
@@ -181,17 +181,17 @@ private fun previewCard(level: ConfidenceLevel): RepCardData {
 
 @Preview(name = "Rep card", widthDp = 360, heightDp = 640)
 @Composable
-private fun RepCardPreview() = SaiyanTheme { RepShareCard(previewCard(ConfidenceLevel.AMBER)) }
+private fun RepCardPreview() = ZudonTheme { RepShareCard(previewCard(ConfidenceLevel.AMBER)) }
 
 @Preview(name = "Rep card, no sticking point", widthDp = 360, heightDp = 640)
 @Composable
-private fun RepCardNoStickingPointPreview() = SaiyanTheme {
+private fun RepCardNoStickingPointPreview() = ZudonTheme {
     RepShareCard(previewCard(ConfidenceLevel.GREEN).let { it.copy(metrics = it.metrics?.copy(stickingPoint = null)) })
 }
 
 @Preview(name = "Rep card, path only", widthDp = 360, heightDp = 640)
 @Composable
-private fun RepCardPathOnlyPreview() = SaiyanTheme { RepShareCard(previewCard(ConfidenceLevel.RED)) }
+private fun RepCardPathOnlyPreview() = ZudonTheme { RepShareCard(previewCard(ConfidenceLevel.RED)) }
 
 // ── Pure, unit-testable geometry ─────────────────────────────────────────────────────────────
 

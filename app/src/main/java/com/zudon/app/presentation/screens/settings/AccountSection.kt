@@ -15,7 +15,7 @@ import com.zudon.app.presentation.components.RowLine
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.DateFormat
 import java.util.Date
 
@@ -33,7 +33,7 @@ internal fun AccountSection(
             Column(Modifier.padding(horizontal = SettingsPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "Sign in to back up your training history to the cloud. The app works fully offline either way.",
-                    style = SaiyanType.Body, color = LocalManga.current.ink
+                    style = ZudonType.Body, color = LocalManga.current.ink
                 )
                 SmallButton(
                     if (isSigningIn) "Signing in…" else "Sign in with Google", onSignIn, Modifier.fillMaxWidth(),

@@ -18,7 +18,7 @@ import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** An exercise's own rest time; "Use default" clears it. */
 @Composable
@@ -38,19 +38,19 @@ internal fun RestTimerDialog(
         }
     ) {
         val colors = LocalManga.current
-        Text(exerciseName, style = SaiyanType.Heading, color = colors.ink)
+        Text(exerciseName, style = ZudonType.Heading, color = colors.ink)
         Row(
             Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(10) })
             FitText(
-                formatRestLabel(seconds), SaiyanType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), colors.ink,
+                formatRestLabel(seconds), ZudonType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), colors.ink,
                 Modifier.weight(1f), centered = true
             )
             SmallButton("+15 s", { seconds = (seconds + 15).coerceAtMost(600) })
         }
-        Text("Default ${formatRestLabel(defaultSeconds)}, set in Settings", style = SaiyanType.Small, color = colors.muted)
+        Text("Default ${formatRestLabel(defaultSeconds)}, set in Settings", style = ZudonType.Small, color = colors.muted)
     }
 }
 

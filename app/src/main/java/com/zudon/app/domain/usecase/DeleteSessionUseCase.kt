@@ -8,7 +8,7 @@ import javax.inject.Inject
 
 /**
  * Deleting a session must reverse the lifetime power it earned — otherwise Power Level
- * (and the Saiyan stage derived from it) stays inflated by sessions that no longer exist.
+ * (and the stage derived from it) stays inflated by sessions that no longer exist.
  * CompleteSessionUseCase is the only other place lifetime power changes, so this is the
  * one place a deletion needs to undo that.
  */

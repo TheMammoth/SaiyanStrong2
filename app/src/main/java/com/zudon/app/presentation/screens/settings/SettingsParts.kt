@@ -24,7 +24,7 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.panelEnter
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Padding left and right of a line in a settings panel; the lines themselves go from edge to edge. */
 internal val SettingsPadding = 14.dp
@@ -36,8 +36,8 @@ internal fun SettingsGroup(index: Int, content: @Composable ColumnScope.() -> Un
 
 @Composable
 internal fun SectionHeader(title: String, hint: String? = null) = Column {
-    Text(title, style = SaiyanType.Title, color = LocalManga.current.ink)
-    hint?.let { Text(it, style = SaiyanType.Small, color = LocalManga.current.muted) }
+    Text(title, style = ZudonType.Title, color = LocalManga.current.ink)
+    hint?.let { Text(it, style = ZudonType.Small, color = LocalManga.current.muted) }
 }
 
 /** One box for all lines of a group. Put a [com.zudon.app.presentation.components.RowLine] between them. */
@@ -61,15 +61,15 @@ internal fun StepRow(label: String, value: String, onStep: (Int) -> Unit, hint: 
     val colors = LocalManga.current
     val name = @Composable { modifier: Modifier ->
         Column(modifier) {
-            Text(label, style = SaiyanType.Body, color = colors.ink)
-            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+            Text(label, style = ZudonType.Body, color = colors.ink)
+            hint?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
         }
     }
     val buttons = @Composable {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MangaIconButton(Icons.Filled.Remove, "$label, less", { onStep(-1) })
             Text(
-                value, style = SaiyanType.MovingNumber.copy(fontSize = SaiyanType.Heading.fontSize), color = colors.ink, maxLines = 1,
+                value, style = ZudonType.MovingNumber.copy(fontSize = ZudonType.Heading.fontSize), color = colors.ink, maxLines = 1,
                 textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 56.dp)
             )
             MangaIconButton(Icons.Filled.Add, "$label, more", { onStep(1) })
@@ -88,6 +88,6 @@ internal fun StepRow(label: String, value: String, onStep: (Int) -> Unit, hint: 
 /** Something went wrong: "!" and words, never only a colour. */
 @Composable
 internal fun SettingsError(text: String) = Text(
-    "! $text", style = SaiyanType.Small, color = LocalManga.current.redText,
+    "! $text", style = ZudonType.Small, color = LocalManga.current.redText,
     modifier = Modifier.padding(horizontal = SettingsPadding, vertical = 8.dp)
 )

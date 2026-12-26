@@ -37,7 +37,7 @@ import com.zudon.app.domain.model.SeriesPoint
 import com.zudon.app.presentation.components.burstPath
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 private val PLOT_HEIGHT = 110.dp
 private val PLOT_END = 10.dp
@@ -53,7 +53,7 @@ private class ChartLine(val value: Double, val number: TextLayoutResult)
 internal fun HeightVelocityCharts(reps: List<RepMetrics>, estimated: Boolean, positionMs: (() -> Long)?, modifier: Modifier = Modifier) {
     val time = remember(reps) { chartTimeRange(reps) } ?: return
     val measurer = rememberTextMeasurer()
-    val small = SaiyanType.Small
+    val small = ZudonType.Small
     val density = LocalDensity.current
     fun linesOf(values: List<Double>, format: (Double) -> String) = chartLines(values).map { ChartLine(it, measurer.measure(format(it), small)) }
     val heights = remember(reps, density) { linesOf(reps.flatMap { r -> r.series.map { it.heightM * 100 } }, ::formatHeightCm) }
@@ -76,7 +76,7 @@ internal fun HeightVelocityCharts(reps: List<RepMetrics>, estimated: Boolean, po
 
 @Composable
 private fun ChartTitle(text: String, estimated: Boolean) = Text(
-    if (estimated) "$text, est." else text, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = LocalManga.current.ink,
+    if (estimated) "$text, est." else text, style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = LocalManga.current.ink,
     modifier = Modifier.padding(bottom = 4.dp)
 )
 
@@ -113,8 +113,8 @@ private fun Chart(
                         markerSample(point, rep.series)?.let { shape to Offset(x(it.tMs), y(value(it))) }
                     }
                 }
-                val up = if (upAndDown) measurer.measure("up", SaiyanType.Small) else null
-                val down = if (upAndDown) measurer.measure("down", SaiyanType.Small) else null
+                val up = if (upAndDown) measurer.measure("up", ZudonType.Small) else null
+                val down = if (upAndDown) measurer.measure("down", ZudonType.Small) else null
                 onDrawBehind {
                     lines.forEach { line ->
                         val lineY = y(line.value)
@@ -171,7 +171,7 @@ internal fun ChartWords(words: List<Pair<ChartShape?, String>>, modifier: Modifi
         words.forEach { (shape, text) ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (shape != null) Canvas(Modifier.size(24.dp)) { drawChartShape(shape, center, colors) }
-                Text(text, style = SaiyanType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                Text(text, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
             }
         }
     }

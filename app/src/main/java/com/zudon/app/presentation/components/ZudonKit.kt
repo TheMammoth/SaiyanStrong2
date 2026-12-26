@@ -33,12 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 // The shared building blocks every screen is rebuilt from, so spacing, type and shapes match.
 
 /** Standard screen padding and gaps. */
-object SaiyanSpacing {
+object ZudonSpacing {
     val Screen = 16.dp
     val Gap = 12.dp
     val Section = 24.dp
@@ -56,7 +56,7 @@ fun ScreenHeader(
 ) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .padding(horizontal = horizontalPadding ?: if (onBack == null) SaiyanSpacing.Screen else 4.dp),
+            .padding(horizontal = horizontalPadding ?: if (onBack == null) ZudonSpacing.Screen else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
@@ -64,7 +64,7 @@ fun ScreenHeader(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = LocalManga.current.ink)
             }
         }
-        FitText(title.uppercase(), SaiyanType.Display, LocalManga.current.ink, Modifier.weight(1f).padding(vertical = 8.dp), maxLines = 2)
+        FitText(title.uppercase(), ZudonType.Display, LocalManga.current.ink, Modifier.weight(1f).padding(vertical = 8.dp), maxLines = 2)
         actions()
     }
 }
@@ -73,10 +73,10 @@ fun ScreenHeader(
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
+        Text(text, style = ZudonType.Title, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
-                action, style = SaiyanType.Small, color = LocalManga.current.ink,
+                action, style = ZudonType.Small, color = LocalManga.current.ink,
                 modifier = Modifier.clickable(onClick = onAction).padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
@@ -92,7 +92,7 @@ fun ArmorCard(
     content: @Composable ColumnScope.() -> Unit,
 ) = MangaPanel(seed, modifier, onClick = onClick, content = content)
 
-/** The second action. (The main action is [SaiyanButton].) */
+/** The second action. (The main action is [ZudonButton].) */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -128,8 +128,8 @@ fun StatTile(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         NumberWithUnit(value, unit, valueColor)
-        Text(label, style = SaiyanType.Small, color = LocalManga.current.muted, maxLines = 1)
-        if (caption != null) Text(caption, style = SaiyanType.Small, color = LocalManga.current.muted, maxLines = caption.lines().size)
+        Text(label, style = ZudonType.Small, color = LocalManga.current.muted, maxLines = 1)
+        if (caption != null) Text(caption, style = ZudonType.Small, color = LocalManga.current.muted, maxLines = caption.lines().size)
     }
 }
 
@@ -137,9 +137,9 @@ fun StatTile(
 @Composable
 fun NumberWithUnit(value: String, unit: String?, color: Color, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Bottom) {
-        FitText(value, SaiyanType.Number, color, Modifier.weight(1f, fill = false))
+        FitText(value, ZudonType.Number, color, Modifier.weight(1f, fill = false))
         if (unit != null) {
-            Text(unit, style = SaiyanType.Small, color = color, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+            Text(unit, style = ZudonType.Small, color = color, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
         }
     }
 }
@@ -156,11 +156,11 @@ fun StatRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> U
 
 /** A selectable chip (filters, set type, options): solid ink when selected. */
 @Composable
-fun SaiyanChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ZudonChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Text(
         text,
-        style = SaiyanType.Small,
+        style = ZudonType.Small,
         color = if (selected) colors.onInk else colors.ink,
         modifier = modifier
             .cutBox(text, if (selected) colors.ink else colors.panel, colors.ink, 2.dp)
@@ -174,7 +174,7 @@ fun SaiyanChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 fun SetChip(text: String, isSet: Boolean, seed: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Text(
-        text, style = SaiyanType.Small, color = if (isSet) colors.ink else colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        text, style = ZudonType.Small, color = if (isSet) colors.ink else colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .minimumInteractiveComponentSize()
             .cutBox(seed, colors.panel, colors.ink, 2.dp)
@@ -193,7 +193,7 @@ fun ValueRow(
     value: String?,
     modifier: Modifier = Modifier,
     hint: String? = null,
-    valueStyle: TextStyle = SaiyanType.Heading,
+    valueStyle: TextStyle = ZudonType.Heading,
     sidePadding: Dp = 0.dp,
     enabled: Boolean = true,
     /** Drawn at the right edge, like an arrow. */
@@ -214,9 +214,9 @@ fun ValueRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = SaiyanType.Body, color = ink)
+            Text(label, style = ZudonType.Body, color = ink)
             if (bigText && value != null) Text(value, style = valueStyle, color = ink)
-            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+            hint?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
         }
         if (!bigText && value != null) Text(
             value, style = valueStyle, color = ink, textAlign = TextAlign.End,
@@ -236,4 +236,4 @@ fun RowLine() = HorizontalDivider(thickness = 2.dp, color = LocalManga.current.i
 
 /** Gap between stacked sections on a screen. */
 @Composable
-fun SectionGap() = Spacer(Modifier.height(SaiyanSpacing.Section))
+fun SectionGap() = Spacer(Modifier.height(ZudonSpacing.Section))

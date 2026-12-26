@@ -55,7 +55,7 @@ import com.zudon.app.presentation.screens.workout.setTypeLetter
 import com.zudon.app.presentation.screens.workout.summary
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 /** What can be done with one exercise of the editor. */
@@ -101,7 +101,7 @@ internal fun EditorExercisePanel(
         Column(Modifier.padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (options.isLinked) SupersetLabel()
             if (row.sets.isEmpty()) {
-                Text("No planned sets: it starts with one empty row.", style = SaiyanType.Small, color = colors.muted)
+                Text("No planned sets: it starts with one empty row.", style = ZudonType.Small, color = colors.muted)
             }
             row.sets.forEachIndexed { index, set ->
                 key(set.key) {
@@ -133,8 +133,8 @@ private fun TitleBar(number: Int, row: EditorExercise, isProgramDay: Boolean, op
         OnInk {
             val colors = LocalManga.current
             Column(Modifier.weight(1f).heightIn(min = 68.dp).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
-                FitText("$number. ${row.exercise.name}", SaiyanType.Title, colors.ink, maxLines = 4)
-                Text(sets, style = SaiyanType.Small, color = colors.ink)
+                FitText("$number. ${row.exercise.name}", ZudonType.Title, colors.ink, maxLines = 4)
+                Text(sets, style = ZudonType.Small, color = colors.ink)
             }
             Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = colors.ink)
             Box(Modifier.padding(start = 4.dp, end = 10.dp)) { EditorExerciseMenu(row, sets, isProgramDay, options, actions) }
@@ -174,7 +174,7 @@ private fun ProgressionField(row: EditorExercise, isProgramDay: Boolean, onChang
             "Kg you add with \"Copy week\" comes on top."
         else -> "The kg here goes up after a workout with all reps done at the planned kg. For a range, reach the top number."
     }
-    Text(hint, style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp))
+    Text(hint, style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 4.dp))
 }
 
 /** One planned set. The red line = its sheet is open. */
@@ -194,11 +194,11 @@ private fun SetRow(seed: String, number: Int, target: TemplateSet, weightKg: Dou
             .clickable(onClickLabel = "Edit", role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        FitText(setTypeLetter(target.setType) ?: "$number", SaiyanType.Number, colors.ink, Modifier.width(30.dp))
+        FitText(setTypeLetter(target.setType) ?: "$number", ZudonType.Number, colors.ink, Modifier.width(30.dp))
         Column(Modifier.weight(1f)) {
-            Text(target.summary(), style = SaiyanType.Heading, color = colors.ink)
-            if (details.isNotEmpty()) Text(details.joinToString(" · "), style = SaiyanType.Small, color = colors.muted)
+            Text(target.summary(), style = ZudonType.Heading, color = colors.ink)
+            if (details.isNotEmpty()) Text(details.joinToString(" · "), style = ZudonType.Small, color = colors.muted)
         }
-        if (!isBig) Text(target.setType.label, style = SaiyanType.Small, color = colors.muted)
+        if (!isBig) Text(target.setType.label, style = ZudonType.Small, color = colors.muted)
     }
 }

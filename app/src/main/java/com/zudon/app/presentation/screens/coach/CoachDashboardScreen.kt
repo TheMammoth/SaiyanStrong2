@@ -16,16 +16,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.AthleteSummary
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.RowLine
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -53,8 +53,8 @@ private fun CoachDashboardContent(uiState: CoachDashboardUiState, onBack: () -> 
                 uiState.athletes.isEmpty() -> CoachMessage("No athletes yet. Share your invite code from Coach Mode settings.")
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(SaiyanSpacing.Screen),
-                    verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+                    contentPadding = PaddingValues(ZudonSpacing.Screen),
+                    verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
                 ) {
                     items(uiState.athletes) { athlete ->
                         AthleteSummaryCard(athlete) { onAthleteClick(athlete.athleteId) }
@@ -69,11 +69,11 @@ private fun CoachDashboardContent(uiState: CoachDashboardUiState, onBack: () -> 
 private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
     val colors = LocalManga.current
     MangaPanel("athlete ${athlete.athleteId}", line = if (athlete.isStale) colors.redText else colors.ink, onClick = onClick) {
-        Text(athlete.displayName ?: athlete.email ?: "Athlete", style = SaiyanType.Heading, color = colors.ink)
-        if (athlete.isStale) Text("! No recent session", style = SaiyanType.Body, color = colors.redText)
+        Text(athlete.displayName ?: athlete.email ?: "Athlete", style = ZudonType.Heading, color = colors.ink)
+        if (athlete.isStale) Text("! No recent session", style = ZudonType.Body, color = colors.redText)
         Text(
             athlete.lastSessionDateMs?.let { "Last session ${daysAgoLabel(it)}" } ?: "No sessions logged yet",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
         ValueRow("This week", WeightFormatter.formatVolume(athlete.weeklyVolumeKg))
         RowLine()
@@ -93,8 +93,8 @@ private fun daysAgoLabel(dateMs: Long): String {
 
 @ScreenPreviews
 @Composable
-private fun CoachDashboardPreview() = SaiyanTheme {
-    val power = PowerLevel(62_000, SaiyanStage.SSJ2, 120_000, 0.2f)
+private fun CoachDashboardPreview() = ZudonTheme {
+    val power = PowerLevel(62_000, ZudonStage.TONE, 120_000, 0.2f)
     CoachDashboardContent(
         CoachDashboardUiState(
             isLoading = false,
@@ -109,6 +109,6 @@ private fun CoachDashboardPreview() = SaiyanTheme {
 
 @ScreenPreviews
 @Composable
-private fun CoachDashboardErrorPreview() = SaiyanTheme {
+private fun CoachDashboardErrorPreview() = ZudonTheme {
     CoachDashboardContent(CoachDashboardUiState(isLoading = false, error = "Couldn't load athletes"), {}, {})
 }

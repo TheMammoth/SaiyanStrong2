@@ -29,9 +29,9 @@ data class FastestRep(val exerciseName: String, /** (weight kg, mean velocity m/
 data class PowerProgress(
     val earned: Int,
     val totalAtEnd: Int,
-    val stageAtStart: SaiyanStage,
-    val stage: SaiyanStage,
-    val nextStage: SaiyanStage?,
+    val stageAtStart: ZudonStage,
+    val stage: ZudonStage,
+    val nextStage: ZudonStage?,
     /** 0..1 of the way from [stage] to [nextStage]. */
     val progress: Float,
 )
@@ -56,7 +56,7 @@ data class Recap(
 /**
  * One milestone from `assets/recaps/milestones.json`. Types: FIRST_ANALYSIS; LIFT_WEIGHT (lift, kg —
  * first set at or above); E1RM_HIGH (lift or "ANY" — a new estimated-1RM high, can repeat);
- * SESSIONS_IN_MONTH (count — can repeat); POWER_STAGE (stage — a SaiyanStage name); TOTAL_SESSIONS (count).
+ * SESSIONS_IN_MONTH (count — can repeat); POWER_STAGE (stage — a ZudonStage name); TOTAL_SESSIONS (count).
  * Lifts: DEADLIFT, SQUAT, BENCH, OVERHEAD_PRESS.
  */
 @Serializable

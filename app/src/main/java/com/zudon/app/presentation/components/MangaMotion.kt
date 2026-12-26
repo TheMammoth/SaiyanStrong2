@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.delay
 
 private const val ENTER_TOTAL_MS = 250
@@ -67,7 +67,7 @@ fun SoundWord(
     outlineColor: Color = LocalManga.current.panel,
 ) {
     val lines = word.lines().size
-    val style = SaiyanType.BigNumber.copy(fontSize = if (big) 56.sp else 38.sp, lineHeight = if (big) 62.sp else 44.sp)
+    val style = ZudonType.BigNumber.copy(fontSize = if (big) 56.sp else 38.sp, lineHeight = if (big) 62.sp else 44.sp)
     val outline = with(LocalDensity.current) { Stroke(8.dp.toPx(), join = StrokeJoin.Round) }
     // Not graphicsLayer: that stays empty in a share card.
     Box(modifier.drawWithContent { rotate(-8f) { this@drawWithContent.drawContent() } }.clearAndSetSemantics {}) {

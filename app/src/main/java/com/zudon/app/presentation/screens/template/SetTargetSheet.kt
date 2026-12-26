@@ -38,12 +38,12 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.TemplateSet
 import com.zudon.app.presentation.components.ArmorTextField
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.SetTypeChips
 import com.zudon.app.presentation.components.toNumberOrNull
 import com.zudon.app.presentation.screens.workout.fmtKg
 import com.zudon.app.presentation.screens.workout.formatRestLabel
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 private val RPE_CHOICES = (12..20).map { it / 2f }
 private const val DEFAULT_REST_SEC = 120
@@ -99,7 +99,7 @@ internal fun SetTargetSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(exerciseName, style = SaiyanType.Title, color = LocalManga.current.ink)
+            Text(exerciseName, style = ZudonType.Title, color = LocalManga.current.ink)
             SetTypeChips(input.setType, { input = input.copy(setType = it) })
 
             Label("Reps")
@@ -114,7 +114,7 @@ internal fun SetTargetSheet(
 
             Label("Weight")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TargetLoad.entries.forEach { mode -> SaiyanChip(mode.label(), input.loadMode == mode, { input = input.copy(loadMode = mode) }) }
+                TargetLoad.entries.forEach { mode -> ZudonChip(mode.label(), input.loadMode == mode, { input = input.copy(loadMode = mode) }) }
             }
             when (input.loadMode) {
                 TargetLoad.NONE -> Hint("The row starts with last time's weight.")
@@ -125,13 +125,13 @@ internal fun SetTargetSheet(
                     if (!hasOtherTopSet) Hint("Mark another set of this exercise as Top set, so there is a weight to work from.")
                 }
                 TargetLoad.RPE -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RPE_CHOICES.forEach { rpe -> SaiyanChip(rpe.toDouble().fmtKg(), input.rpe == rpe, { input = input.copy(rpe = rpe) }) }
+                    RPE_CHOICES.forEach { rpe -> ZudonChip(rpe.toDouble().fmtKg(), input.rpe == rpe, { input = input.copy(rpe = rpe) }) }
                 }
             }
 
             target?.let(meaningOf)?.let {
                 Text(
-                    it, style = SaiyanType.Body, color = LocalManga.current.ink,
+                    it, style = ZudonType.Body, color = LocalManga.current.ink,
                     modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
@@ -141,7 +141,7 @@ internal fun SetTargetSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SmallButton("−15 s", { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) - 15).coerceAtLeast(10)) }, Modifier.weight(1f))
                 Text(
-                    rest?.let(::formatRestLabel) ?: "Default", style = SaiyanType.Heading, color = LocalManga.current.ink,
+                    rest?.let(::formatRestLabel) ?: "Default", style = ZudonType.Heading, color = LocalManga.current.ink,
                     textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
                 )
                 SmallButton("+15 s", { input = input.copy(restSec = ((rest ?: DEFAULT_REST_SEC) + 15).coerceAtMost(600)) }, Modifier.weight(1f))
@@ -155,7 +155,7 @@ internal fun SetTargetSheet(
 }
 
 @Composable
-private fun OrMoreChip(isOn: Boolean, onChange: (Boolean) -> Unit) = SaiyanChip("Or more", isOn, { onChange(!isOn) })
+private fun OrMoreChip(isOn: Boolean, onChange: (Boolean) -> Unit) = ZudonChip("Or more", isOn, { onChange(!isOn) })
 
 private val SetTargetInputSaver = Saver<SetTargetInput, String>(save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<SetTargetInput>(it) })
 
@@ -171,7 +171,7 @@ private fun TargetLoad.label(): String = when (this) {
 }
 
 @Composable
-private fun Label(text: String) = Text(text, style = SaiyanType.Heading, color = LocalManga.current.ink)
+private fun Label(text: String) = Text(text, style = ZudonType.Heading, color = LocalManga.current.ink)
 
 @Composable
-private fun Hint(text: String) = Text(text, style = SaiyanType.Small, color = LocalManga.current.muted)
+private fun Hint(text: String) = Text(text, style = ZudonType.Small, color = LocalManga.current.muted)

@@ -30,12 +30,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.burstPath
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.halftonePath
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,7 +65,7 @@ internal fun LazyListScope.chartItems(
     if (uiState.e1RmChart.size >= 2) {
         item(key = "range") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChartRange.entries.forEach { r -> SaiyanChip(r.label, range == r, { onRange(r) }) }
+                ChartRange.entries.forEach { r -> ZudonChip(r.label, range == r, { onRange(r) }) }
             }
         }
         item(key = "chart 1RM") { ChartCard("Best set (est. 1RM, kg)", filterRange(uiState.e1RmChart, range, nowMs)) }
@@ -90,16 +90,16 @@ internal fun ChartCard(title: String, points: List<ChartPoint>, decimals: Int = 
     var selected by remember(points) { mutableStateOf<Int?>(null) }
     val fmt = "%.${decimals}f"
     Column(Modifier.fillMaxWidth().cutBox(title, colors.panel, colors.ink).padding(14.dp)) {
-        Text(title, style = SaiyanType.Heading, color = colors.ink)
+        Text(title, style = ZudonType.Heading, color = colors.ink)
         if (points.isNotEmpty()) {
             val shown = selected?.let { points.getOrNull(it) }
             Text(
                 shown?.let { "${shortDate(it.dateMs)}: ${fmt.format(it.value)}" } ?: "Peak ${fmt.format(points.maxOf { it.value })}",
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = colors.ink
+                style = ZudonType.Body.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = colors.ink
             )
         }
         if (points.size < 2) {
-            Text("Not enough sessions in this range.", style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(vertical = 24.dp))
+            Text("Not enough sessions in this range.", style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(vertical = 24.dp))
             return@Column
         }
         DetailLineChart(
@@ -109,10 +109,10 @@ internal fun ChartCard(title: String, points: List<ChartPoint>, decimals: Int = 
             modifier = Modifier.fillMaxWidth().height(160.dp).padding(top = 10.dp)
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(shortDate(points.first().dateMs), style = SaiyanType.Small, color = colors.muted)
-            Text(shortDate(points.last().dateMs), style = SaiyanType.Small, color = colors.muted)
+            Text(shortDate(points.first().dateMs), style = ZudonType.Small, color = colors.muted)
+            Text(shortDate(points.last().dateMs), style = ZudonType.Small, color = colors.muted)
         }
-        Text("Tap a point", style = SaiyanType.Small, color = colors.muted)
+        Text("Tap a point", style = ZudonType.Small, color = colors.muted)
     }
 }
 

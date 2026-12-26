@@ -36,10 +36,10 @@ import com.zudon.app.domain.model.WarmupGoal
 import com.zudon.app.domain.model.WarmupSet
 import com.zudon.app.domain.model.WarmupStart
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
-private val BarText = SaiyanType.Number.copy(fontSize = 14.sp, lineHeight = 20.sp)
+private val BarText = ZudonType.Number.copy(fontSize = 14.sp, lineHeight = 20.sp)
 private val Gap = 6.dp
 private val WidestBar = 72.dp
 /** From 0 kg to the work set. */
@@ -63,7 +63,7 @@ internal fun WarmupBars(
     val lowestBar = textHeight + 10.dp
     BoxWithConstraints(Modifier.fillMaxWidth().height(textHeight + lowestBar + BarRange), contentAlignment = Alignment.Center) {
         if (message != null) {
-            Text(message, style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center)
+            Text(message, style = ZudonType.Heading, color = colors.ink, textAlign = TextAlign.Center)
             return@BoxWithConstraints
         }
         val labels = sets.map { if (goal.isEmptyBar(it.weightKg)) "Bar" else it.weightKg.fmtKg() } + goal.weightKg.fmtKg()

@@ -1,7 +1,7 @@
 package com.zudon.app.presentation.theme
 
 import androidx.compose.ui.graphics.toArgb
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,9 +23,9 @@ class VideoColorsTest {
     @Test
     fun `the dot follows the stage`() {
         val expected = mapOf(
-            SaiyanStage.BASE to "FFCFE3FF", SaiyanStage.SSJ1 to "FFFFC83D", SaiyanStage.SSJ2 to "FFFFC83D",
-            SaiyanStage.SSJ3 to "FFFFC83D", SaiyanStage.SSJ_GOD to "FFFF3D5A", SaiyanStage.ULTRA to "FFD9DDE6"
+            ZudonStage.SKETCH to "FFCFE3FF", ZudonStage.INK to "FFFFC83D", ZudonStage.TONE to "FFFFC83D",
+            ZudonStage.IMPACT to "FFFFC83D", ZudonStage.RED_PRINT to "FFFF3D5A", ZudonStage.FULL_COLOUR to "FFD9DDE6"
         )
-        SaiyanStage.entries.forEach { assertEquals(expected[it], hex(VideoColors.accentFor(it).toArgb())) }
+        ZudonStage.entries.forEach { assertEquals(expected[it], hex(VideoColors.accentFor(it).toArgb())) }
     }
 }

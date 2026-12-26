@@ -24,8 +24,8 @@ import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.screens.workout.formatElapsed
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.SizeFormatter
 
 /** After STOP: the set is ticked, the rest runs and the video is safe. What now? */
@@ -46,13 +46,13 @@ internal fun FilmedStep(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FitText("Set ${set.setNumber} is filmed", SaiyanType.Display, colors.ink)
-        Text(set.load, style = SaiyanType.Title, color = colors.ink)
+        FitText("Set ${set.setNumber} is filmed", ZudonType.Display, colors.ink)
+        Text(set.load, style = ZudonType.Title, color = colors.ink)
         Text(
             listOfNotNull(
                 filmed.lengthMs.takeIf { it > 0 }?.let { formatElapsed((it / 1000).toInt()) }, SizeFormatter.format(filmed.sizeBytes)
             ).joinToString(" · "),
-            style = SaiyanType.Body, color = colors.muted
+            style = ZudonType.Body, color = colors.muted
         )
         filmed.problem?.let { WarningBox(it, "video not kept") }
         MangaButton("Later", onLater, Modifier.fillMaxWidth().padding(top = 12.dp), enabled = !isBusy)
@@ -63,13 +63,13 @@ internal fun FilmedStep(
 
 @ScreenPreviews
 @Composable
-private fun FilmedStepPreview() = SaiyanTheme {
+private fun FilmedStepPreview() = ZudonTheme {
     AlwaysNight { FilmedStep(WorkoutSetUi(3, "Deadlift", "140 kg × 5", isTicked = true), FilmedUi(24_000, 48_000_000), false, {}, {}, {}) }
 }
 
 @ScreenPreviews
 @Composable
-private fun NotKeptPreview() = SaiyanTheme {
+private fun NotKeptPreview() = ZudonTheme {
     AlwaysNight {
         FilmedStep(
             WorkoutSetUi(3, "Deadlift", "140 kg × 5", isTicked = true),

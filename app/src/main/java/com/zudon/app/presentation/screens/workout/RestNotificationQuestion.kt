@@ -17,7 +17,7 @@ import androidx.core.content.ContextCompat
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Once, at the first rest (Android 13 and newer): why the app wants to show notifications, then the question of Android itself. */
 @Composable
@@ -44,7 +44,7 @@ internal fun RestNotificationQuestion(onAsked: () -> Unit, onAllowed: () -> Unit
     ) {
         Text(
             "See the time that is left when the phone is locked, with −30, +30 and Skip. Android asks for your OK.",
-            style = SaiyanType.Body, color = LocalManga.current.ink
+            style = ZudonType.Body, color = LocalManga.current.ink
         )
     }
 }

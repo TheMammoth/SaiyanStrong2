@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.DuoCandidate
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSheet
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -77,7 +77,7 @@ private fun DuoPicker(
     LazyColumn(
         Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Text("Compare with…", style = SaiyanType.Title, color = colors.ink) }
+        item { Text("Compare with…", style = ZudonType.Title, color = colors.ink) }
         item { RepChoice("Rep from this video (A)", repCount, repA) { repA = it } }
         if (repCount > 1) {
             item { RepChoice("Same set, compare with rep (B)", repCount, repB) { repB = it } }
@@ -88,10 +88,10 @@ private fun DuoPicker(
                 )
             }
         }
-        item { Text("Other sets of this lift", style = SaiyanType.Heading, color = colors.ink) }
+        item { Text("Other sets of this lift", style = ZudonType.Heading, color = colors.ink) }
         when {
-            !canCompareOthers -> item { Text("Save first to compare with other sets.", style = SaiyanType.Body, color = colors.ink) }
-            candidates.isEmpty() -> item { Text("No other saved analyses of this lift yet.", style = SaiyanType.Body, color = colors.ink) }
+            !canCompareOthers -> item { Text("Save first to compare with other sets.", style = ZudonType.Body, color = colors.ink) }
+            candidates.isEmpty() -> item { Text("No other saved analyses of this lift yet.", style = ZudonType.Body, color = colors.ink) }
             else -> items(candidates, key = { it.id }) { candidate ->
                 Row(
                     Modifier.fillMaxWidth().cutBox("analysis ${candidate.id}", colors.panel, colors.ink, 2.dp)
@@ -100,10 +100,10 @@ private fun DuoPicker(
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(candidate.massKg?.takeIf { it > 0 }?.let { WeightFormatter.format(it) } ?: "—", style = SaiyanType.Heading, color = colors.ink)
-                        Text(date.format(Date(candidate.createdAtMs)), style = SaiyanType.Small, color = colors.muted)
+                        Text(candidate.massKg?.takeIf { it > 0 }?.let { WeightFormatter.format(it) } ?: "—", style = ZudonType.Heading, color = colors.ink)
+                        Text(date.format(Date(candidate.createdAtMs)), style = ZudonType.Small, color = colors.muted)
                     }
-                    Text(candidate.meanVelocityMs?.let { "${formatSpeed(it)} m/s" } ?: "—", style = SaiyanType.Heading, color = colors.ink)
+                    Text(candidate.meanVelocityMs?.let { "${formatSpeed(it)} m/s" } ?: "—", style = ZudonType.Heading, color = colors.ink)
                 }
             }
         }
@@ -114,9 +114,9 @@ private fun DuoPicker(
 @Composable
 private fun RepChoice(title: String, count: Int, selected: Int, onSelect: (Int) -> Unit) {
     Column {
-        Text(title, style = SaiyanType.Body, color = LocalManga.current.ink)
+        Text(title, style = ZudonType.Body, color = LocalManga.current.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(count) { i -> SaiyanChip("Rep ${i + 1}", i == selected, { onSelect(i) }, Modifier.minimumInteractiveComponentSize()) }
+            repeat(count) { i -> ZudonChip("Rep ${i + 1}", i == selected, { onSelect(i) }, Modifier.minimumInteractiveComponentSize()) }
         }
     }
 }
@@ -124,7 +124,7 @@ private fun RepChoice(title: String, count: Int, selected: Int, onSelect: (Int) 
 @Preview(name = "Compare with", widthDp = 360)
 @Preview(name = "Small phone, big text", widthDp = 320, fontScale = 1.5f)
 @Composable
-private fun DuoPickerPreview() = SaiyanTheme {
+private fun DuoPickerPreview() = ZudonTheme {
     AlwaysNight {
         Column(Modifier.background(LocalManga.current.paper).padding(top = 16.dp)) {
             DuoPicker(

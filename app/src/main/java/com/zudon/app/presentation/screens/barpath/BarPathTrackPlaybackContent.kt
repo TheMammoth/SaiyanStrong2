@@ -41,7 +41,7 @@ import androidx.media3.ui.PlayerView
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.io.File
 
 /**
@@ -107,7 +107,7 @@ fun BarPathTrackPlaybackContent(
             if (onNewVideo != null) NewVideoButton({ exoPlayer.pause(); onNewVideo() }, Modifier.padding(end = 12.dp))
         }
         VideoStepLayout(
-            top = { Text("Pause near the start, then tap the plate, anywhere on it", style = SaiyanType.Body, color = colors.ink) },
+            top = { Text("Pause near the start, then tap the plate, anywhere on it", style = ZudonType.Body, color = colors.ink) },
             picture = { modifier ->
                 Box(
                     modifier.pictureFrame()
@@ -138,7 +138,7 @@ fun BarPathTrackPlaybackContent(
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(color = colors.ink)
-                        Text("Finding the plate…", style = SaiyanType.Body, color = colors.ink)
+                        Text("Finding the plate…", style = ZudonType.Body, color = colors.ink)
                     }
                     else errorMessage?.let { WarningBox(it, "tap message", Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
                 }

@@ -44,7 +44,7 @@ import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -87,7 +87,7 @@ internal fun SwipeableHistoryCard(item: HistoryItem.SessionCard, onClick: () -> 
             Box(
                 Modifier.fillMaxSize().cutBox("session ${session.id}", colors.ink, colors.ink).padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd
-            ) { Text("Delete", style = SaiyanType.Heading, color = colors.onInk) }
+            ) { Text("Delete", style = ZudonType.Heading, color = colors.onInk) }
         },
         enableDismissFromStartToEnd = false
     ) { HistoryCard(item, onClick) }
@@ -136,29 +136,29 @@ private fun HistoryWords(item: HistoryItem.SessionCard, modifier: Modifier) {
     val session = item.session
     val date = remember(session.dateMs) { relativeSessionDate(session.dateMs, System.currentTimeMillis()) }
     Column(modifier) {
-        Text("Chapter ${item.chapter}", style = SaiyanType.Small, color = colors.muted)
+        Text("Chapter ${item.chapter}", style = ZudonType.Small, color = colors.muted)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(session.shownName, style = SaiyanType.Title, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
+            Text(session.shownName, style = ZudonType.Title, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
             if (item.hasVideo && item.toAnalyse == 0) {
                 Icon(Icons.Default.Videocam, contentDescription = "Has a video analysis", tint = colors.ink, modifier = Modifier.padding(start = 8.dp).size(20.dp))
             }
         }
         if (item.toAnalyse > 0) Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Videocam, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 6.dp).size(20.dp))
-            Text("${item.toAnalyse} to analyse", style = SaiyanType.Small, color = colors.ink)
+            Text("${item.toAnalyse} to analyse", style = ZudonType.Small, color = colors.ink)
         }
-        item.programDay?.let { Text(it, style = SaiyanType.Small, color = colors.ink) }
-        Text(date, style = SaiyanType.Small, color = colors.muted)
-        Text("${formatDuration(session.durationMs)}, ${WeightFormatter.formatVolume(session.totalVolumeKg)}", style = SaiyanType.Small, color = colors.muted)
+        item.programDay?.let { Text(it, style = ZudonType.Small, color = colors.ink) }
+        Text(date, style = ZudonType.Small, color = colors.muted)
+        Text("${formatDuration(session.durationMs)}, ${WeightFormatter.formatVolume(session.totalVolumeKg)}", style = ZudonType.Small, color = colors.muted)
         if (session.notes.isNotBlank()) {
             Text(
-                session.notes.lineSequence().first { it.isNotBlank() }, style = SaiyanType.Small, color = colors.ink,
+                session.notes.lineSequence().first { it.isNotBlank() }, style = ZudonType.Small, color = colors.ink,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
         if (item.prCount > 0) {
             Text(
-                if (item.prCount == 1) "1 PR" else "${item.prCount} PRs", style = SaiyanType.Small, color = colors.onRed,
+                if (item.prCount == 1) "1 PR" else "${item.prCount} PRs", style = ZudonType.Small, color = colors.onRed,
                 modifier = Modifier.padding(top = 6.dp).cutBox("pr ${session.id}", colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
             )
         }
@@ -175,15 +175,15 @@ private fun ExerciseLines(session: WorkoutSession) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.take(MAX_EXERCISE_LINES).forEach { (sets, name, best) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("$sets × $name", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+                Text("$sets × $name", style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))
                 Text(
                     "${WeightFormatter.format(best.weightKg)} × ${best.reps}" + if (best.isFailure) " F" else "",
-                    style = SaiyanType.Body.copy(fontFeatureSettings = "tnum"), color = if (best.isFailure) colors.redText else colors.muted
+                    style = ZudonType.Body.copy(fontFeatureSettings = "tnum"), color = if (best.isFailure) colors.redText else colors.muted
                 )
             }
         }
         if (session.exerciseLogs.size > MAX_EXERCISE_LINES) {
-            Text("+${session.exerciseLogs.size - MAX_EXERCISE_LINES} more", style = SaiyanType.Small, color = colors.muted)
+            Text("+${session.exerciseLogs.size - MAX_EXERCISE_LINES} more", style = ZudonType.Small, color = colors.muted)
         }
     }
 }

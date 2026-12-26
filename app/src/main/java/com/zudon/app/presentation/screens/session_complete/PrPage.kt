@@ -38,7 +38,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.RedLifter
 import com.zudon.app.presentation.components.SHARE_CARD_HEIGHT_PX
 import com.zudon.app.presentation.components.SHARE_CARD_WIDTH_PX
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.ShareCardCapture
 import com.zudon.app.presentation.components.ShareCardPage
@@ -49,8 +49,8 @@ import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import kotlinx.coroutines.launch
 
@@ -62,10 +62,10 @@ internal fun PrPage(prs: List<SetPr>, onShare: (Bitmap) -> Unit, onContinue: () 
     val top = topLift(prs)
     val shareCard = remember { ShareCardCapture() }
     HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) { PrShareCard(prs) }
-    Column(Modifier.fillMaxSize().background(colors.paper).padding(horizontal = SaiyanSpacing.Screen)) {
+    Column(Modifier.fillMaxSize().background(colors.paper).padding(horizontal = ZudonSpacing.Screen)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+            verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
         ) {
             PrPoster(top, Modifier.fillMaxWidth(), if (isBigText()) 190.dp else 290.dp)
             if (prs.size > top.size) MoreRecords(prs - top.toSet())
@@ -95,7 +95,7 @@ private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 records.forEach {
                     Text(
-                        "${it.pr.kind.label}!", style = SaiyanType.Title, color = colors.ink,
+                        "${it.pr.kind.label}!", style = ZudonType.Title, color = colors.ink,
                         modifier = Modifier.cutBox("new pr ${it.pr.kind}", colors.panel, colors.ink).padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
@@ -109,18 +109,18 @@ private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp
             Burst(Modifier.fillMaxWidth(), PaddingValues(horizontal = 52.dp, vertical = 34.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        exercise.name, style = SaiyanType.Body, color = colors.ink,
+                        exercise.name, style = ZudonType.Body, color = colors.ink,
                         textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
                     )
                     records.forEachIndexed { i, it ->
                         val reps = it.set.reps
                         FitText(
                             WeightFormatter.format(it.set.weightKg) + if (reps > 1) " × $reps" else "",
-                            if (i == 0) SaiyanType.BigNumber.copy(fontSize = SaiyanType.Display.fontSize * 1.3f) else SaiyanType.Title, colors.ink, centered = true
+                            if (i == 0) ZudonType.BigNumber.copy(fontSize = ZudonType.Display.fontSize * 1.3f) else ZudonType.Title, colors.ink, centered = true
                         )
-                        Text(prText(it), style = SaiyanType.Small, color = colors.ink, textAlign = TextAlign.Center)
+                        Text(prText(it), style = ZudonType.Small, color = colors.ink, textAlign = TextAlign.Center)
                     }
-                    estimateText(records)?.let { Text(it, style = SaiyanType.Small, color = colors.ink, textAlign = TextAlign.Center) }
+                    estimateText(records)?.let { Text(it, style = ZudonType.Small, color = colors.ink, textAlign = TextAlign.Center) }
                 }
             }
         }
@@ -131,12 +131,12 @@ private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp
 private fun MoreRecords(prs: List<SetPr>) {
     val colors = LocalManga.current
     MangaPanel("more records") {
-        Text(if (prs.size == 1) "One more PR" else "${prs.size} more PRs", style = SaiyanType.Title, color = colors.ink)
+        Text(if (prs.size == 1) "One more PR" else "${prs.size} more PRs", style = ZudonType.Title, color = colors.ink)
         prs.forEach {
-            Text(it.exercise.name, style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.padding(top = 10.dp))
-            Text("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", style = SaiyanType.Body, color = colors.ink)
-            Text(prText(it), style = SaiyanType.Small, color = colors.muted)
-            estimateText(listOf(it))?.let { text -> Text(text, style = SaiyanType.Small, color = colors.muted) }
+            Text(it.exercise.name, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.padding(top = 10.dp))
+            Text("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", style = ZudonType.Body, color = colors.ink)
+            Text(prText(it), style = ZudonType.Small, color = colors.muted)
+            estimateText(listOf(it))?.let { text -> Text(text, style = ZudonType.Small, color = colors.muted) }
         }
     }
 }
@@ -150,8 +150,8 @@ private fun PrShareCard(prs: List<SetPr>) = ShareCardPage {
         PrPoster(top, Modifier.fillMaxWidth().weight(1f), pictureHeight = null)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("ZUDON", style = SaiyanType.Heading, color = colors.ink)
-            if (more > 0) Text("and $more more ${if (more == 1) "PR" else "PRs"}", style = SaiyanType.Body, color = colors.ink)
+            Text("ZUDON", style = ZudonType.Heading, color = colors.ink)
+            if (more > 0) Text("and $more more ${if (more == 1) "PR" else "PRs"}", style = ZudonType.Body, color = colors.ink)
         }
     }
 }
@@ -172,8 +172,8 @@ private val previewPrs = listOf(
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun PrPagePreview() = SaiyanTheme { PrPage(previewPrs, onShare = {}, onContinue = {}) }
+private fun PrPagePreview() = ZudonTheme { PrPage(previewPrs, onShare = {}, onContinue = {}) }
 
 @Preview(name = "Card", widthDp = 360, heightDp = 450)
 @Composable
-private fun PrCardPreview() = SaiyanTheme { PrShareCard(previewPrs) }
+private fun PrCardPreview() = ZudonTheme { PrShareCard(previewPrs) }

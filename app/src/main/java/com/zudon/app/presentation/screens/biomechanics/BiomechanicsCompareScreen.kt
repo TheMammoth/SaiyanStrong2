@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.Archetype
-import com.zudon.app.presentation.components.SaiyanChip
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonChip
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private val TICKS = listOf(
     BiomechanicsVisualizerViewModel.PhaseTick(0f, "Start"), BiomechanicsVisualizerViewModel.PhaseTick(1f, "End of rep")
@@ -68,11 +68,11 @@ fun BiomechanicsCompareContent(
 @Composable
 private fun BuildChoice(choices: List<Archetype>, choice: Archetype?, onChoice: (Archetype) -> Unit) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = SaiyanSpacing.Screen),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ZudonSpacing.Screen),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         choices.forEach { build ->
-            SaiyanChip(build.displayName(), build == choice, { onChoice(build) }, Modifier.minimumInteractiveComponentSize())
+            ZudonChip(build.displayName(), build == choice, { onChoice(build) }, Modifier.minimumInteractiveComponentSize())
         }
     }
 }
@@ -117,13 +117,13 @@ private fun CompareCell(
 ) {
     val colors = LocalManga.current
     Column(modifier.padding(4.dp).cutBox(entry.archetype.name, colors.panel, colors.ink, 2.dp).padding(8.dp)) {
-        Text(entry.archetype.displayName(), style = SaiyanType.Body, color = colors.ink)
+        Text(entry.archetype.displayName(), style = ZudonType.Body, color = colors.ink)
         stickman()
     }
 }
 
 @Composable
-private fun ComparePreview(entries: List<Archetype>, choices: List<Archetype> = emptyList()) = SaiyanTheme {
+private fun ComparePreview(entries: List<Archetype>, choices: List<Archetype> = emptyList()) = ZudonTheme {
     BiomechanicsCompareContent(
         uiState = BiomechanicsCompareViewModel.UiState(
             entries = entries.map { BiomechanicsCompareViewModel.CompareEntry(it, previewNodes) },

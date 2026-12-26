@@ -16,19 +16,19 @@ import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Saved, and there are more videos in the list on Home. */
 @Composable
 internal fun NextClipStep(left: Int, onNext: () -> Unit, onDone: () -> Unit) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-    FitText("Saved", SaiyanType.Display, LocalManga.current.ink)
+    FitText("Saved", ZudonType.Display, LocalManga.current.ink)
     MangaButton("Next video, $left left", onNext, Modifier.fillMaxWidth().padding(top = 12.dp), seed = "next video")
     SecondaryButton("Back to Home", onDone, Modifier.fillMaxWidth())
 }
 
 @ScreenPreviews
 @Composable
-private fun NextClipPreview() = SaiyanTheme { AlwaysNight { NextClipStep(2, {}, {}) } }
+private fun NextClipPreview() = ZudonTheme { AlwaysNight { NextClipStep(2, {}, {}) } }

@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** A bottom-bar tab: [prefixes] are the routes that belong to it (its own screen and the ones opened from it). */
 internal data class BottomTab(
@@ -64,7 +64,7 @@ private const val MAX_TAB_FONT_SCALE = 1.1f
 
 /** Home · History · (raised Workout) · Exercises · Settings. Black in both editions. */
 @Composable
-internal fun SaiyanBottomBar(currentRoute: String, onSelect: (BottomTab) -> Unit) = AlwaysNight {
+internal fun ZudonBottomBar(currentRoute: String, onSelect: (BottomTab) -> Unit) = AlwaysNight {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_FONT_SCALE))) {
         Box(Modifier.fillMaxWidth().background(LocalManga.current.paper).navigationBarsPadding()) {
@@ -83,7 +83,7 @@ internal fun SaiyanBottomBar(currentRoute: String, onSelect: (BottomTab) -> Unit
 private fun TabLabel(text: String, selected: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Text(
-        text, style = SaiyanType.Small.copy(fontWeight = if (selected) FontWeight.Black else FontWeight.Medium),
+        text, style = ZudonType.Small.copy(fontWeight = if (selected) FontWeight.Black else FontWeight.Medium),
         color = if (selected) colors.ink else colors.muted, maxLines = 1, softWrap = false, modifier = modifier
     )
 }

@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import com.zudon.app.presentation.components.SaiyanChip
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonChip
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,19 +79,19 @@ fun ExercisePickerSheet(
                 MangaTextField(
                     value = searchQuery, onValueChange = { searchQuery = it }, placeholder = "Search exercises",
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = LocalManga.current.muted) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 8.dp)
                 )
 
                 // ── Filter chips ──────────────────────────────────────
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen),
+                    contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
-                    item { SaiyanChip("A–Z", alphabetical, { alphabetical = !alphabetical }) }
-                    item { SaiyanChip("All", selectedCategory == null, { selectedCategory = null }) }
+                    item { ZudonChip("A–Z", alphabetical, { alphabetical = !alphabetical }) }
+                    item { ZudonChip("All", selectedCategory == null, { selectedCategory = null }) }
                     items(ExerciseCategory.entries.toList()) { category ->
-                        SaiyanChip(category.name.lowercase().replaceFirstChar { it.uppercase() }, selectedCategory == category, {
+                        ZudonChip(category.name.lowercase().replaceFirstChar { it.uppercase() }, selectedCategory == category, {
                             selectedCategory = if (selectedCategory == category) null else category
                         })
                     }
@@ -99,8 +99,8 @@ fun ExercisePickerSheet(
 
                 Text(
                     if (ranked.size == 1) "1 exercise" else "${ranked.size} exercises",
-                    style = SaiyanType.Small, color = LocalManga.current.muted,
-                    modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
+                    style = ZudonType.Small, color = LocalManga.current.muted,
+                    modifier = Modifier.padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp)
                 )
 
                 // ── Exercise list ─────────────────────────────────────

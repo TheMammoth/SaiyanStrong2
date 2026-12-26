@@ -25,7 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.AppLook
 import com.zudon.app.domain.model.Appearance
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.presentation.components.Hero
 import com.zudon.app.presentation.components.SwitchRow
@@ -33,8 +33,8 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
 import com.zudon.app.presentation.theme.MangaDay
 import com.zudon.app.presentation.theme.MangaNight
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Day, night or like the phone; moving panels; sound words. Changes the whole app at once. */
 @Composable
@@ -84,7 +84,7 @@ private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, mod
                     AppLook.NIGHT -> "Night"
                     AppLook.PHONE -> "Like phone"
                 },
-                style = SaiyanType.Body, color = if (selected) colors.onInk else colors.ink, textAlign = TextAlign.Center
+                style = ZudonType.Body, color = if (selected) colors.onInk else colors.ink, textAlign = TextAlign.Center
             )
         }
     }
@@ -92,13 +92,13 @@ private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, mod
 
 @Composable
 private fun LookDrawing(edition: MangaColors, modifier: Modifier) = CompositionLocalProvider(LocalManga provides edition) {
-    Hero(HeroPose.PRESS, SaiyanStage.SSJ3, modifier.fillMaxHeight())
+    Hero(HeroPose.PRESS, ZudonStage.IMPACT, modifier.fillMaxHeight())
 }
 
 @PreviewLightDark
 @Composable
 private fun LookSectionPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LookSection(Appearance(), onChange = {})
         }

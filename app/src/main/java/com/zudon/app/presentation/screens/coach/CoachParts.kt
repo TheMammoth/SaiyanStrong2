@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Loading, an error or an empty list, in the middle of the page. An error gets a "!". */
 @Composable
@@ -21,7 +21,7 @@ internal fun CoachMessage(text: String, isError: Boolean = false) {
     val colors = LocalManga.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-            if (isError) "! $text" else text, style = SaiyanType.Body, color = if (isError) colors.redText else colors.muted,
+            if (isError) "! $text" else text, style = ZudonType.Body, color = if (isError) colors.redText else colors.muted,
             textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp)
         )
     }

@@ -17,7 +17,7 @@ import com.zudon.app.presentation.components.RowLine
 import com.zudon.app.presentation.components.SegmentedChoice
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Seconds that one tap on − or + changes the default rest. */
 private const val REST_STEP_SECONDS = 15
@@ -50,19 +50,19 @@ internal fun TrainingSection(
         SwitchRow("Drop sound", dropSound, onDropSound, hint = "A heavy bar hits the floor when you finish a workout. Bigger with a PR.")
         RowLine()
         Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Number pad", style = SaiyanType.Body, color = LocalManga.current.ink)
+            Text("Number pad", style = ZudonType.Body, color = LocalManga.current.ink)
             SegmentedChoice(listOf(true to "ZUDON", false to "Phone"), hasOwnNumberPad, onNumberPad)
-            Text("What you type kg and reps with in a workout.", style = SaiyanType.Small, color = LocalManga.current.muted)
+            Text("What you type kg and reps with in a workout.", style = ZudonType.Small, color = LocalManga.current.muted)
         }
         RowLine()
         RecapNotificationsRow(recapNotifications, onRecapNotifications)
         RowLine()
         Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("DOTS formula", style = SaiyanType.Body, color = LocalManga.current.ink)
+            Text("DOTS formula", style = ZudonType.Body, color = LocalManga.current.ink)
             SegmentedChoice(listOf(false to "Male", true to "Female"), useFemaleDots, onUseFemaleDots)
             Text(
                 "DOTS scores your squat + bench + deadlift total relative to bodyweight.",
-                style = SaiyanType.Small, color = LocalManga.current.muted
+                style = ZudonType.Small, color = LocalManga.current.muted
             )
         }
     }

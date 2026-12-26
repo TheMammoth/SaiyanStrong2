@@ -33,14 +33,14 @@ import com.zudon.app.domain.model.WorkoutTemplate
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.RowLine
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -76,11 +76,11 @@ private fun AthleteDetailContent(
         Column(Modifier.fillMaxSize().padding(padding)) {
             ScreenHeader(title = "Athlete history", onBack = onBack)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Read-only", style = SaiyanType.Body, color = LocalManga.current.muted, modifier = Modifier.weight(1f))
+                Text("Read-only", style = ZudonType.Body, color = LocalManga.current.muted, modifier = Modifier.weight(1f))
                 SmallButton(
                     if (uiState.isPushing) "Pushing…" else "Push template", onPushTemplate, enabled = !uiState.isPushing, seed = "push template"
                 )
@@ -92,8 +92,8 @@ private fun AthleteDetailContent(
                 uiState.sessions.isEmpty() -> CoachMessage("No sessions logged yet.")
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(SaiyanSpacing.Screen),
-                    verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+                    contentPadding = PaddingValues(ZudonSpacing.Screen),
+                    verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
                 ) {
                     items(uiState.sessions) { session -> ReadOnlySessionCard(session) }
                 }
@@ -106,12 +106,12 @@ private fun AthleteDetailContent(
 @Composable
 private fun TemplateList(templates: List<WorkoutTemplate>, onPick: (WorkoutTemplate) -> Unit) {
     val colors = LocalManga.current
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen)) {
-        Text("Push a template", style = SaiyanType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ZudonSpacing.Screen)) {
+        Text("Push a template", style = ZudonType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
         if (templates.isEmpty()) {
             Text(
                 "You don't have any templates yet — save one from a finished workout first.",
-                style = SaiyanType.Body, color = colors.muted
+                style = ZudonType.Body, color = colors.muted
             )
         }
         templates.forEachIndexed { index, template ->
@@ -126,8 +126,8 @@ private fun ReadOnlySessionCard(session: WorkoutSession) {
     val colors = LocalManga.current
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(session.dateMs))
     MangaPanel("session ${session.id}") {
-        Text(session.title.ifBlank { date }, style = SaiyanType.Heading, color = colors.ink)
-        Text(date, style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(bottom = 4.dp))
+        Text(session.title.ifBlank { date }, style = ZudonType.Heading, color = colors.ink)
+        Text(date, style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(bottom = 4.dp))
         session.exerciseLogs.forEach { log ->
             val bestSet = log.sets.maxByOrNull { it.weightKg }
             ValueRow("${log.sets.size} × ${log.exercise.name}", bestSet?.let { "${WeightFormatter.format(it.weightKg)} × ${it.reps}" })
@@ -144,7 +144,7 @@ private fun previewLog(name: String, weightKg: Double) = ExerciseLog(
 
 @ScreenPreviews
 @Composable
-private fun AthleteDetailPreview() = SaiyanTheme {
+private fun AthleteDetailPreview() = ZudonTheme {
     val session = WorkoutSession(
         id = 1, dateMs = 1_760_000_000_000, durationMs = 0, totalVolumeKg = 8_250.0, powerEarned = 9_100, title = "Heavy lower body, week 3",
         exerciseLogs = listOf(previewLog("Squat (Barbell)", 182.5), previewLog("Romanian Deadlift with a long name (Barbell)", 140.0))
@@ -156,12 +156,12 @@ private fun AthleteDetailPreview() = SaiyanTheme {
 
 @ScreenPreviews
 @Composable
-private fun AthleteDetailEmptyPreview() = SaiyanTheme {
+private fun AthleteDetailEmptyPreview() = ZudonTheme {
     AthleteDetailContent(AthleteDetailUiState(isLoading = false, isPushing = true), {}, {}, SnackbarHostState())
 }
 
 @ScreenPreviews
 @Composable
-private fun TemplateListPreview() = SaiyanTheme {
+private fun TemplateListPreview() = ZudonTheme {
     TemplateList(listOf(WorkoutTemplate(1, "Heavy lower body", 0, emptyList()), WorkoutTemplate(2, "Bench and back, light", 0, emptyList())), {})
 }

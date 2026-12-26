@@ -19,7 +19,7 @@ import com.zudon.app.domain.repository.SessionRepository
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -72,6 +72,6 @@ private fun PhoneContentLines(content: PhoneContent?) = listOf(
 
 @ScreenPreviews
 @Composable
-private fun PhoneContentPreview() = SaiyanTheme {
+private fun PhoneContentPreview() = ZudonTheme {
     SettingsPanel("technical details") { PhoneContentLines(PhoneContent(214, 4310, 6, 2, 88, 41, 1_234_567)) }
 }

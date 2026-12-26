@@ -16,12 +16,12 @@ import com.zudon.app.domain.usecase.RestoreBackupUseCase
 import com.zudon.app.domain.usecase.SignInWithGoogleUseCase
 import com.zudon.app.domain.util.userText
 import com.zudon.app.presentation.components.MangaDialog
-import com.zudon.app.presentation.components.SaiyanButton
+import com.zudon.app.presentation.components.ZudonButton
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,19 +90,19 @@ private fun RestoreOfferDialog(uiState: RestoreOfferUiState, onRestore: () -> Un
         "We found your backup", onNotNow,
         buttons = {
             SmallButton("Not now", onNotNow, Modifier.weight(1f), enabled = !uiState.isRestoring)
-            SaiyanButton(onRestore, Modifier.weight(1f), enabled = !uiState.isRestoring) {
+            ZudonButton(onRestore, Modifier.weight(1f), enabled = !uiState.isRestoring) {
                 Text(if (uiState.isRestoring) "Restoring…" else "Restore", textAlign = TextAlign.Center)
             }
         }
     ) {
         val colors = LocalManga.current
-        Text("From ${found.dateText()}. Do you want it on this phone?", style = SaiyanType.Body, color = colors.ink)
-        uiState.error?.let { Text("! $it", style = SaiyanType.Body, color = colors.redText) }
+        Text("From ${found.dateText()}. Do you want it on this phone?", style = ZudonType.Body, color = colors.ink)
+        uiState.error?.let { Text("! $it", style = ZudonType.Body, color = colors.redText) }
     }
 }
 
 @ScreenPreviews
 @Composable
-private fun RestoreOfferPreview() = SaiyanTheme {
+private fun RestoreOfferPreview() = ZudonTheme {
     RestoreOfferDialog(RestoreOfferUiState(CloudBackup.Found(1_766_700_000_000L, 198, isOurs = false), error = RESTORE_FAILED_TEXT), {}, {})
 }

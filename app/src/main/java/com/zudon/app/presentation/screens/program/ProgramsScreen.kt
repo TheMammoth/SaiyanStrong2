@@ -39,11 +39,11 @@ import com.zudon.app.domain.model.TemplateExercise
 import com.zudon.app.domain.model.WorkoutTemplate
 import com.zudon.app.domain.repository.BuiltInProgramRepository
 import com.zudon.app.domain.repository.ProgramRepository
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SectionTitle
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -124,22 +124,22 @@ private fun ProgramsContent(
     Scaffold(
         containerColor = colors.paper,
         bottomBar = {
-            MangaButton("New program", { showNew = true }, Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen), enabled = !uiState.isCreating)
+            MangaButton("New program", { showNew = true }, Modifier.fillMaxWidth().padding(ZudonSpacing.Screen), enabled = !uiState.isCreating)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             ScreenHeader(title = "Programs", onBack = onBack)
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item { programCard() }
                 if (uiState.programs.isEmpty() && !uiState.isLoading) item {
                     MangaPanel("no programs") {
-                        Text("No programs yet", style = SaiyanType.Heading, color = colors.ink)
+                        Text("No programs yet", style = ZudonType.Heading, color = colors.ink)
                         Text(
                             "A program is a plan of weeks and days. The app shows you the next workout and moves on when you finish it.",
-                            style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
+                            style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                 }
@@ -183,5 +183,5 @@ internal val previewActiveProgram: ActiveProgram = run {
 @PreviewLightDark
 @Composable
 private fun ProgramsPreview() {
-    SaiyanTheme { ProgramsContent(ProgramsUiState(false, listOf(previewActiveProgram.program), 1, listOf(previewBuiltInProgram))) }
+    ZudonTheme { ProgramsContent(ProgramsUiState(false, listOf(previewActiveProgram.program), 1, listOf(previewBuiltInProgram))) }
 }

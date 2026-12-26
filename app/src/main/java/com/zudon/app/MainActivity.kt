@@ -47,8 +47,8 @@ import com.zudon.app.presentation.components.ExerciseArtBook
 import com.zudon.app.presentation.components.LocalExerciseArt
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.navigation.NavGraph
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         if (crash != null) {
             // Show the last crash instead of the normal UI, so it can't re-crash before it's seen.
             setContent {
-                SaiyanTheme {
+                ZudonTheme {
                     SystemBars(night = LocalManga.current.isNight)
                     CrashReportScreen(
                         trace = crash,
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
             val appearance by themeViewModel.appearance.collectAsStateWithLifecycle()
             val drawings by themeViewModel.exerciseDrawings.collectAsStateWithLifecycle()
             val artBook = remember(drawings) { drawings?.let(::ExerciseArtBook) }
-            SaiyanTheme(stage = stage, appearance = appearance ?: return@setContent) {
+            ZudonTheme(stage = stage, appearance = appearance ?: return@setContent) {
                 CompositionLocalProvider(LocalExerciseArt provides artBook) { NavGraph() }
             }
         }
@@ -129,7 +129,7 @@ private fun CrashReportScreen(trace: String, onCopy: () -> Unit, onDismiss: () -
         Modifier.fillMaxSize().background(colors.paper).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("The app crashed. Copy this and send it:", style = SaiyanType.Title, color = colors.ink)
+        Text("The app crashed. Copy this and send it:", style = ZudonType.Title, color = colors.ink)
         CrashButton("Copy crash", colors.red, colors.onRed, onCopy)
         CrashButton("Dismiss & continue", colors.panel, colors.ink, onDismiss)
         Text(
@@ -144,11 +144,11 @@ private fun CrashButton(text: String, fill: Color, onFill: Color, onClick: () ->
     Modifier.fillMaxWidth().heightIn(min = 52.dp).background(fill).border(3.dp, LocalManga.current.ink)
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center
-) { Text(text, style = SaiyanType.Heading, color = onFill, textAlign = TextAlign.Center) }
+) { Text(text, style = ZudonType.Heading, color = onFill, textAlign = TextAlign.Center) }
 
 @ScreenPreviews
 @Composable
-private fun CrashReportPreview() = SaiyanTheme {
+private fun CrashReportPreview() = ZudonTheme {
     CrashReportScreen(
         "Thread: main\nTime: 1760000000000\n\njava.lang.IllegalStateException: Something went wrong\n" +
             "\tat com.zudon.app.presentation.screens.home.HomeScreenKt.HomeScreen(HomeScreen.kt:120)\n".repeat(12), {}, {}

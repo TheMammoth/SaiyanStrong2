@@ -17,7 +17,7 @@ import com.zudon.app.domain.util.metricDisplay
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.PowerFormatter
 
 /** Details: the average power of one rep, horsepower big and watts small, or why it isn't shown. [repTitle] says which rep; null = there is only one. */
@@ -28,23 +28,23 @@ internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWe
     Column(
         modifier.fillMaxWidth().cutBox("horsepower", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        if (repTitle != null) Text(repTitle, style = SaiyanType.Heading, color = colors.ink)
+        if (repTitle != null) Text(repTitle, style = ZudonType.Heading, color = colors.ink)
         when (display) {
             is MetricDisplay.Hidden -> {
-                Text("—", style = SaiyanType.Display, color = colors.ink)
-                Text(display.reason, style = SaiyanType.Small, color = colors.ink)
+                Text("—", style = ZudonType.Display, color = colors.ink)
+                Text(display.reason, style = ZudonType.Small, color = colors.ink)
             }
             is MetricDisplay.Shown -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FitText(PowerFormatter.format(meanPowerWatts), SaiyanType.BigNumber, colors.ink, Modifier.weight(1f, fill = false))
-                    if (display.estimated) Text("est.", style = SaiyanType.Body, color = colors.ink)
+                    FitText(PowerFormatter.format(meanPowerWatts), ZudonType.BigNumber, colors.ink, Modifier.weight(1f, fill = false))
+                    if (display.estimated) Text("est.", style = ZudonType.Body, color = colors.ink)
                 }
-                Text(PowerFormatter.formatWatts(meanPowerWatts), style = SaiyanType.Body, color = colors.ink)
+                Text(PowerFormatter.formatWatts(meanPowerWatts), style = ZudonType.Body, color = colors.ink)
             }
         }
         Text(
             "Average power on the bar",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
     }
 }

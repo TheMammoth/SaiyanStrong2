@@ -17,17 +17,17 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
-        android:name=".SaiyanStrongApp"
+        android:name=".ZudonApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SaiyanStrong">
+        android:theme="@style/Theme.Zudon">
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.zudon.app.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

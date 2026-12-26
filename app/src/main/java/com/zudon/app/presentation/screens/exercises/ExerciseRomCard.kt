@@ -48,8 +48,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.screens.body.formatCm
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,10 +71,10 @@ internal fun ExerciseRomCard(
     ArmorCard("range of motion", onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Title, color = LocalManga.current.ink)
+                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = ZudonType.Title, color = LocalManga.current.ink)
                 Text(
                     result?.let { (if (it.estimated) "≈ " else "") + "${formatCm(it.romCm)} cm" } ?: "—",
-                    style = SaiyanType.Number, color = LocalManga.current.ink
+                    style = ZudonType.Number, color = LocalManga.current.ink
                 )
             }
             if (result != null) RomSourceBadge(rom)
@@ -86,13 +86,13 @@ internal fun ExerciseRomCard(
             else -> null
         }
         if (hint != null) {
-            Text(hint, style = SaiyanType.Small, color = LocalManga.current.muted)
+            Text(hint, style = ZudonType.Small, color = LocalManga.current.muted)
             Spacer(Modifier.height(10.dp))
         }
         if (result == null) {
             Text(
                 "Add your height to get an estimate, or measure this lift.",
-                style = SaiyanType.Small, color = LocalManga.current.muted
+                style = ZudonType.Small, color = LocalManga.current.muted
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -137,7 +137,7 @@ internal fun ExerciseRomSheets(
             } else {
                 Text(
                     "Filming needs a round plate on the bar, so this exercise is measured by tape.",
-                    style = SaiyanType.Small, color = LocalManga.current.muted
+                    style = ZudonType.Small, color = LocalManga.current.muted
                 )
             }
             MeasureOption("Tape method", "A broomstick, a wall and a tape measure. Takes two minutes.") {
@@ -161,7 +161,7 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
     val measured = !rom.fromNormal && (source == RomSource.VIDEO || source == RomSource.TAPE)
     Text(
         if (rom.fromNormal) "Normal" else source.label,
-        style = SaiyanType.Small,
+        style = ZudonType.Small,
         color = if (measured) LocalManga.current.ink else LocalManga.current.muted,
         modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 6.dp)
     )
@@ -171,21 +171,21 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
 private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
     val result = rom.result ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = SaiyanType.Number, color = LocalManga.current.ink)
+        Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = ZudonType.Number, color = LocalManga.current.ink)
         RomSourceBadge(rom)
     }
-    Text(sourceText(rom), style = SaiyanType.Body, color = LocalManga.current.ink)
+    Text(sourceText(rom), style = ZudonType.Body, color = LocalManga.current.ink)
     val tape = rom.tape
     if (tape != null && result.source == RomSource.VIDEO) {
         Text(
             "You also measured ${formatCm(tape.romCm)} cm by tape on ${formatDate(tape.measuredAtMs)}. Video is used first.",
-            style = SaiyanType.Body, color = LocalManga.current.muted
+            style = ZudonType.Body, color = LocalManga.current.muted
         )
     }
     Text(
         if (styleName == null) "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise."
         else "Order: Video, then Tape, then the style's squat depth, then the lift's normal number. A new number applies to all your past sets with this style.",
-        style = SaiyanType.Small, color = LocalManga.current.muted
+        style = ZudonType.Small, color = LocalManga.current.muted
     )
 }
 
@@ -220,8 +220,8 @@ private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
 @Composable
 private fun MeasureOption(title: String, text: String, onClick: () -> Unit) {
     ArmorCard(title, onClick = onClick) {
-        Text(title, style = SaiyanType.Heading, color = LocalManga.current.ink)
-        Text(text, style = SaiyanType.Body, color = LocalManga.current.muted)
+        Text(title, style = ZudonType.Heading, color = LocalManga.current.ink)
+        Text(text, style = ZudonType.Body, color = LocalManga.current.muted)
     }
 }
 
@@ -231,24 +231,24 @@ private fun TapeForm(exercise: Exercise, rom: ExerciseRom, onSave: (Double) -> U
     var end by rememberSaveable { mutableStateOf("") }
     val romCm = TapeRomCalculator.romCm(start, end)
 
-    Text(exercise.name, style = SaiyanType.Heading, color = LocalManga.current.ink)
+    Text(exercise.name, style = ZudonType.Heading, color = LocalManga.current.ink)
     Text(
         "Only the difference in height counts. If the weight moves in a curve, ignore the curve.",
-        style = SaiyanType.Body, color = LocalManga.current.muted
+        style = ZudonType.Body, color = LocalManga.current.muted
     )
     tapeSteps(exercise.category, rom.mechanics).forEachIndexed { index, step ->
-        Text("${index + 1}. $step", style = SaiyanType.Body, color = LocalManga.current.ink)
+        Text("${index + 1}. $step", style = ZudonType.Body, color = LocalManga.current.ink)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HeightField("Start height (cm)", start, ImeAction.Next, Modifier.weight(1f)) { start = it }
         HeightField("End height (cm)", end, ImeAction.Done, Modifier.weight(1f)) { end = it }
     }
     when {
-        romCm != null -> Text("ROM: ${formatCm(romCm)} cm", style = SaiyanType.Number, color = LocalManga.current.ink)
+        romCm != null -> Text("ROM: ${formatCm(romCm)} cm", style = ZudonType.Number, color = LocalManga.current.ink)
         start.isNotBlank() && end.isNotBlank() -> Text(
             "! Check the two heights. They should be ${formatCm(TapeRomCalculator.MIN_CM)} to " +
                 "${formatCm(TapeRomCalculator.MAX_CM)} cm apart.",
-            style = SaiyanType.Small, color = LocalManga.current.redText
+            style = ZudonType.Small, color = LocalManga.current.redText
         )
     }
     MangaButton("Save", { romCm?.let(onSave) }, Modifier.fillMaxWidth(), enabled = romCm != null)
@@ -284,7 +284,7 @@ private fun tapeSteps(category: ExerciseCategory, mechanics: ExerciseMechanics):
 @Composable
 private fun HeightField(label: String, value: String, imeAction: ImeAction, modifier: Modifier, onChange: (String) -> Unit) {
     MangaTextField(
-        value = value, onValueChange = onChange, modifier = modifier, label = label, textStyle = SaiyanType.MovingNumber,
+        value = value, onValueChange = onChange, modifier = modifier, label = label, textStyle = ZudonType.MovingNumber,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction)
     )
 }
@@ -303,7 +303,7 @@ private fun RomBottomSheet(title: String, onDismiss: () -> Unit, content: @Compo
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title.uppercase(), style = SaiyanType.Title, color = LocalManga.current.ink)
+            Text(title.uppercase(), style = ZudonType.Title, color = LocalManga.current.ink)
             content()
         }
     }
@@ -313,7 +313,7 @@ private fun formatDate(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale
 
 @ScreenPreviews
 @Composable
-private fun ExerciseRomPreview() = SaiyanTheme {
+private fun ExerciseRomPreview() = ZudonTheme {
     val measured = ExerciseRom(ExerciseMechanics(1, "Squat"), RomResult(58.5, RomSource.VIDEO, estimated = false), tape = null, videoCount = 3)
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExerciseRomCard(measured, {}, {}, hasStyles = true)

@@ -44,15 +44,15 @@ import com.zudon.app.domain.util.ExerciseRanker
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.MangaTextField
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.screens.body.formatCm
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Every exercise with its range of motion and where the number comes from. Tap one to measure it. */
 @Composable
@@ -80,17 +80,17 @@ private fun RomListContent(uiState: RomListUiState, onBack: () -> Unit, onExerci
         MangaTextField(
             value = query, onValueChange = { query = it }, placeholder = "Search exercises",
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.muted) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 8.dp)
         )
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "explanation") {
                 Text(
                     "Your recent lifts come first. ≈ means an estimate. Tap an exercise to measure it.",
-                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
+                    style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp)
                 )
             }
             if (ranked.isEmpty() && !uiState.isLoading) item(key = "nothing") {
-                Text("No exercise found.", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(SaiyanSpacing.Screen))
+                Text("No exercise found.", style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(ZudonSpacing.Screen))
             }
             items(ranked, key = { it.exercise.id }) { row -> RomRow(row) { onExerciseClick(row.exercise.id) } }
         }
@@ -102,7 +102,7 @@ private fun RomListContent(uiState: RomListUiState, onBack: () -> Unit, onExerci
 private fun RomRow(row: RomListRow, onClick: () -> Unit) {
     val colors = LocalManga.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp).height(IntrinsicSize.Min)
+        Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp).height(IntrinsicSize.Min)
             .cutBox("range ${row.exercise.id}", colors.panel, colors.ink, clip = true).clickable(role = Role.Button, onClick = onClick)
     ) {
         ExercisePicture(artFor(row.exercise), Modifier.width(64.dp).fillMaxHeight(), dark = true)
@@ -122,7 +122,7 @@ private fun RomLine(name: String, rom: ExerciseRom, isStyle: Boolean) {
     val colors = LocalManga.current
     val result = rom.result
     val title = @Composable { modifier: Modifier ->
-        Text(name, style = if (isStyle) SaiyanType.Small else SaiyanType.Heading, color = if (isStyle) colors.muted else colors.ink, modifier = modifier)
+        Text(name, style = if (isStyle) ZudonType.Small else ZudonType.Heading, color = if (isStyle) colors.muted else colors.ink, modifier = modifier)
     }
     val number = @Composable {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +132,7 @@ private fun RomLine(name: String, rom: ExerciseRom, isStyle: Boolean) {
                     result.estimated -> "≈ ${formatCm(result.romCm)} cm"
                     else -> "${formatCm(result.romCm)} cm"
                 },
-                style = SaiyanType.Body, color = if (result?.estimated == false) colors.ink else colors.muted, maxLines = 1
+                style = ZudonType.Body, color = if (result?.estimated == false) colors.ink else colors.muted, maxLines = 1
             )
             if (result != null) RomSourceBadge(rom)
         }
@@ -154,7 +154,7 @@ private fun previewRom(result: RomResult?) = ExerciseRom(ExerciseMechanics(1, "S
 
 @ScreenPreviews
 @Composable
-private fun RomListPreview() = SaiyanTheme {
+private fun RomListPreview() = ZudonTheme {
     val measured = RomResult(58.5, RomSource.VIDEO, estimated = false)
     val rows = listOf(
         previewRow(1, "Squat (Barbell)", measured, listOf(StyleRomRow(1, "Competition", previewRom(measured)))),

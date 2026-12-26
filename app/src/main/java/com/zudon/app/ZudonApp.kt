@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class SaiyanStrongApp : Application(), Configuration.Provider {
+class ZudonApp : Application(), Configuration.Provider {
 
     @Inject lateinit var exerciseDao: ExerciseDao
     @Inject lateinit var liftStyleDao: com.zudon.app.data.local.dao.LiftStyleDao
@@ -43,16 +43,12 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
         val startedMs = System.currentTimeMillis()
         // Downloaded update APKs are done with once the app starts again: free the space.
         applicationScope.launch(Dispatchers.IO) {
-            runCatching { UpdateInstaller.clearDownloadedUpdates(this@SaiyanStrongApp) }
-            runCatching { com.zudon.app.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
-            runCatching { com.zudon.app.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
-            runCatching { com.zudon.app.util.barpath.RecordingCache.clear(this@SaiyanStrongApp, beforeMs = startedMs) }
-            // Shared files from before the app was called ZUDON (v0.149.0).
-            runCatching { java.io.File(cacheDir, "shares").listFiles { file -> file.name.startsWith("saiyanstrong-") }?.forEach { it.delete() } }
+            runCatching { UpdateInstaller.clearDownloadedUpdates(this@ZudonApp) }
+            runCatching { com.zudon.app.util.DataExportWriter.clearExports(this@ZudonApp) }
+            runCatching { com.zudon.app.util.barpath.PathVideoExporter.clearExports(this@ZudonApp) }
+            runCatching { com.zudon.app.util.barpath.RecordingCache.clear(this@ZudonApp, beforeMs = startedMs) }
             // Videos nobody knows go into the list on Home.
             runCatching { pendingClipRepository.tidyUp(beforeMs = startedMs) }
-            // Exercise photos from the internet, gone since v0.135.0. Nothing fills this folder any more.
-            runCatching { java.io.File(cacheDir, "image_cache").deleteRecursively() }
         }
         // Daily check for a new weekly/monthly recap to announce (KEEP: scheduled once).
         runCatching {

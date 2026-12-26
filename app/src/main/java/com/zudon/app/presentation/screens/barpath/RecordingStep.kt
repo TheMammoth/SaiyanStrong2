@@ -50,7 +50,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.barpath.BarPathVideoRecorder
 import com.zudon.app.util.barpath.CameraProblem
 import com.zudon.app.util.barpath.StabilityMonitor
@@ -108,11 +108,11 @@ internal fun RecordingStep(
     val colors = LocalManga.current
     VideoStepLayout(
         top = {
-            if (workoutSet != null) Text(workoutSet.load, style = SaiyanType.Title, color = colors.ink)
+            if (workoutSet != null) Text(workoutSet.load, style = ZudonType.Title, color = colors.ink)
             // Asked again after every recording.
             val space = remember(film.phase == FilmPhase.READY) { littleSpaceText(freeBytes()) }
-            space?.let { Text("! $it", style = SaiyanType.Body, color = colors.redText) }
-            Text(FILMING_LINE, style = SaiyanType.Body, color = colors.muted)
+            space?.let { Text("! $it", style = ZudonType.Body, color = colors.redText) }
+            Text(FILMING_LINE, style = ZudonType.Body, color = colors.muted)
             if (!tipsDismissed) BarPathTipsCard(onDismiss = onDismissTips)
             if (isStandalone) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("Record", { cameraProblem = null; showCamera = true }, Modifier.weight(1f).fillMaxHeight(), solid = showCamera)
@@ -127,7 +127,7 @@ internal fun RecordingStep(
             val problem = cameraProblem
             when {
                 !hasPermission -> Box(modifier.pictureFrame().background(colors.panel), contentAlignment = Alignment.Center) {
-                    Text("Camera permission required", style = SaiyanType.Body, color = colors.ink, textAlign = TextAlign.Center)
+                    Text("Camera permission required", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
                 }
                 problem != null -> NoPicture(
                     problem, onStartAgain = { cameraProblem = null },
@@ -159,7 +159,7 @@ internal fun RecordingStep(
             Text(
                 // A blank line keeps the place, so the picture doesn't jump when the camera starts.
                 cameraInUse?.line() ?: " ",
-                style = SaiyanType.Small, textAlign = TextAlign.Center,
+                style = ZudonType.Small, textAlign = TextAlign.Center,
                 color = if (cameraInUse?.isMainLens == false) colors.redText else colors.muted,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
             )
@@ -195,9 +195,9 @@ private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport
         Text(
             if (problem.isTurnedOff) "The camera is turned off on your phone. Look for 'Sensors off' or 'Camera access' in the quick settings."
             else "The camera gives no picture.",
-            style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center
+            style = ZudonType.Heading, color = colors.ink, textAlign = TextAlign.Center
         )
-        Text(problem.details, style = SaiyanType.Small, color = colors.muted, textAlign = TextAlign.Center)
+        Text(problem.details, style = ZudonType.Small, color = colors.muted, textAlign = TextAlign.Center)
         MangaButton("Start again", onStartAgain, Modifier.fillMaxWidth())
         if (onImport != null) SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
     }
@@ -235,7 +235,7 @@ private fun FilmingHints(modifier: Modifier = Modifier) {
 private fun FilmingHint(text: String, isGood: Boolean) {
     val colors = LocalManga.current
     Text(
-        if (isGood) "✓ $text" else "! $text", style = SaiyanType.Small, color = if (isGood) colors.ink else colors.redText,
+        if (isGood) "✓ $text" else "! $text", style = ZudonType.Small, color = if (isGood) colors.ink else colors.redText,
         modifier = Modifier.background(colors.paper).padding(horizontal = 8.dp, vertical = 4.dp)
     )
 }
@@ -245,7 +245,7 @@ private fun BarPathTipsCard(onDismiss: () -> Unit) {
     val colors = LocalManga.current
     MangaPanel("filming tips") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Before you film", style = SaiyanType.Title, color = colors.ink, modifier = Modifier.weight(1f))
+            Text("Before you film", style = ZudonType.Title, color = colors.ink, modifier = Modifier.weight(1f))
             SmallButton("Got it", onDismiss)
         }
         listOf(
@@ -257,7 +257,7 @@ private fun BarPathTipsCard(onDismiss: () -> Unit) {
             Row(Modifier.padding(top = 8.dp)) {
                 Box(Modifier.padding(top = 7.dp).size(7.dp).background(colors.ink))
                 Spacer(Modifier.width(10.dp))
-                Text(tip, style = SaiyanType.Body, color = colors.ink)
+                Text(tip, style = ZudonType.Body, color = colors.ink)
             }
         }
     }

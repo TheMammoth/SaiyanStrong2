@@ -34,7 +34,7 @@ import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.RowLine
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SmallButton
@@ -42,8 +42,8 @@ import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.WhyKjSheet
 import com.zudon.app.presentation.components.missingSetsNote
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 import com.zudon.app.util.WeightFormatter
 import com.zudon.app.util.WorkFormatter
@@ -71,13 +71,13 @@ private fun WeekPage(state: WeekUiState?, onBack: () -> Unit, onWhy: () -> Unit,
         })
         if (state == null) return@Column
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = SaiyanSpacing.Screen).padding(bottom = SaiyanSpacing.Section),
-            verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ZudonSpacing.Screen).padding(bottom = ZudonSpacing.Section),
+            verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
         ) {
             WeekPicker(state, onEarlier, onLater)
             if (state.summary.sets == 0) {
                 Text(
-                    "No sets logged this week.", style = SaiyanType.Body, color = colors.ink, textAlign = TextAlign.Center,
+                    "No sets logged this week.", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
                 )
             } else {
@@ -92,7 +92,7 @@ private fun WeekPicker(state: WeekUiState, onEarlier: () -> Unit, onLater: () ->
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         MangaIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Earlier week", onEarlier, enabled = state.hasEarlier)
         Text(
-            weekLabel(state.week, state.weeksAgo), style = SaiyanType.Title, color = LocalManga.current.ink,
+            weekLabel(state.week, state.weeksAgo), style = ZudonType.Title, color = LocalManga.current.ink,
             textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         MangaIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Later week", onLater, enabled = state.weeksAgo > 0)
@@ -104,36 +104,36 @@ private fun WeekContent(state: WeekUiState) {
     val summary = state.summary
     val colors = LocalManga.current
     MangaPanel("week") {
-        Text("Work", style = SaiyanType.Body, color = colors.ink)
-        FitText(summary.kilojoules?.let { WorkFormatter.format(it, summary.estimated) } ?: "—", SaiyanType.Display, colors.ink)
+        Text("Work", style = ZudonType.Body, color = colors.ink)
+        FitText(summary.kilojoules?.let { WorkFormatter.format(it, summary.estimated) } ?: "—", ZudonType.Display, colors.ink)
         summary.kilojoules?.let {
-            Text(WorkFormatter.formatKwh(it, summary.estimated), style = SaiyanType.Body, color = colors.ink)
+            Text(WorkFormatter.formatKwh(it, summary.estimated), style = ZudonType.Body, color = colors.ink)
         }
         Text(
             "${summary.hardSets} hard ${if (summary.hardSets == 1) "set" else "sets"} of ${summary.sets}",
-            style = SaiyanType.Body, color = colors.ink
+            style = ZudonType.Body, color = colors.ink
         )
         Text(
             "${WeightFormatter.formatVolume(summary.tonnageKg)} tonnage, ${state.sessions} ${if (state.sessions == 1) "session" else "sessions"}",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
         missingSetsNote(summary.missingSets)?.let {
-            Text("$it. Open the workout in History and tap \"— kJ\" to see why.", style = SaiyanType.Small, color = colors.muted)
+            Text("$it. Open the workout in History and tap \"— kJ\" to see why.", style = ZudonType.Small, color = colors.muted)
         }
     }
 
     if (summary.perLift.isNotEmpty()) MangaPanel("work per lift", slant = Slant.LEFT) {
-        Text("Work per lift", style = SaiyanType.Title, color = colors.ink)
+        Text("Work per lift", style = ZudonType.Title, color = colors.ink)
         val max = summary.perLift.first().kilojoules
         summary.perLift.forEach { LiftBar(it, max) }
     }
 
     if (summary.hardSetsByMuscle.isNotEmpty()) MangaPanel("week list") {
-        Text("Hard sets per muscle", style = SaiyanType.Title, color = colors.ink)
-        Text("Main muscles count 1 per hard set, helpers 0.5.", style = SaiyanType.Small, color = colors.muted)
+        Text("Hard sets per muscle", style = ZudonType.Title, color = colors.ink)
+        Text("Main muscles count 1 per hard set, helpers 0.5.", style = ZudonType.Small, color = colors.muted)
         summary.hardSetsByMuscle.entries.forEachIndexed { index, (muscle, sets) ->
             if (index > 0) RowLine()
-            ValueRow(muscle.label, WorkFormatter.formatSets(sets), valueStyle = SaiyanType.Number)
+            ValueRow(muscle.label, WorkFormatter.formatSets(sets), valueStyle = ZudonType.Number)
         }
     }
 }
@@ -166,7 +166,7 @@ private val previewSummary = WorkSummary(
 )
 
 @Composable
-private fun WeekPreviewOf(summary: WorkSummary) = SaiyanTheme {
+private fun WeekPreviewOf(summary: WorkSummary) = ZudonTheme {
     WeekPage(WeekUiState(TrainingWeek.of(1_700_000_000_000), weeksAgo = 0, sessions = 1, summary = summary, hasEarlier = true), {}, {}, {}, {})
 }
 

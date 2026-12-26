@@ -44,8 +44,8 @@ import com.zudon.app.domain.model.MilestoneStatus
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
 import com.zudon.app.domain.usecase.RecapSummary
-import com.zudon.app.presentation.components.SaiyanChip
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonChip
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SegmentedChoice
@@ -53,8 +53,8 @@ import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 private val TABS = listOf(0 to "Weekly", 1 to "Monthly", 2 to "Milestones")
@@ -88,13 +88,13 @@ private fun RecapsContent(state: RecapsUiState, onBack: () -> Unit, onOpenRecap:
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().background(colors.paper)) {
         ScreenHeader(title = "Recaps", onBack = onBack)
-        val tabs = Modifier.fillMaxWidth().padding(horizontal = SaiyanSpacing.Screen, vertical = 4.dp)
+        val tabs = Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp)
         // "Milestones" doesn't fit in a third of a small screen.
         if (isBigText()) FlowRow(tabs, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TABS.forEach { (index, title) -> SaiyanChip(title, tab == index, { tab = index }, Modifier.minimumInteractiveComponentSize()) }
+            TABS.forEach { (index, title) -> ZudonChip(title, tab == index, { tab = index }, Modifier.minimumInteractiveComponentSize()) }
         } else SegmentedChoice(TABS, tab, { tab = it }, tabs)
         when {
-            state.loading -> Text("Loading…", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(16.dp))
+            state.loading -> Text("Loading…", style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(16.dp))
             tab == 2 -> MilestoneList(state)
             else -> {
                 val list = if (tab == 0) state.weekly else state.monthly
@@ -102,7 +102,7 @@ private fun RecapsContent(state: RecapsUiState, onBack: () -> Unit, onOpenRecap:
                     Text(
                         if (tab == 0) "No weekly recap yet. A recap is ready each Monday for a week with sessions."
                         else "No monthly recap yet. A recap is ready on the 1st for a month with sessions.",
-                        style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(16.dp)
+                        style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(16.dp)
                     )
                 } else {
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,10 +123,10 @@ private fun SummaryRow(summary: RecapSummary, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(periodLabel(summary.period), style = SaiyanType.Heading, color = colors.ink)
+            Text(periodLabel(summary.period), style = ZudonType.Heading, color = colors.ink)
             Text(
                 "${summary.sessions} session" + (if (summary.sessions == 1) "" else "s") + ", " + WeightFormatter.formatVolume(summary.volumeKg),
-                style = SaiyanType.Small, color = colors.muted
+                style = ZudonType.Small, color = colors.muted
             )
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.ink)
@@ -138,7 +138,7 @@ private fun MilestoneList(state: RecapsUiState) {
     val colors = LocalManga.current
     val reached = remember(state.milestones) { state.milestones.count { it.firstReachedMs != null } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { Text("$reached of ${state.milestones.size} reached", style = SaiyanType.Heading, color = colors.ink) }
+        item { Text("$reached of ${state.milestones.size} reached", style = ZudonType.Heading, color = colors.ink) }
         items(state.milestones, key = { it.def.id }) { m ->
             val done = m.firstReachedMs != null
             val color = if (done) colors.ink else colors.muted
@@ -146,7 +146,7 @@ private fun MilestoneList(state: RecapsUiState) {
                 Modifier.fillMaxWidth().cutBox(m.def.id, colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (done) "★" else "☆", style = SaiyanType.Heading, color = color, modifier = Modifier.padding(end = 10.dp))
+                Text(if (done) "★" else "☆", style = ZudonType.Heading, color = color, modifier = Modifier.padding(end = 10.dp))
                 ValueRow(m.def.title, m.firstReachedMs?.let { shortDate(it) } ?: "locked", enabled = done)
             }
         }
@@ -164,12 +164,12 @@ private val previewRecaps = RecapsUiState(
 
 @ScreenPreviews
 @Composable
-private fun RecapsPreview() = SaiyanTheme { RecapsContent(previewRecaps, {}, { _, _ -> }) }
+private fun RecapsPreview() = ZudonTheme { RecapsContent(previewRecaps, {}, { _, _ -> }) }
 
 @ScreenPreviews
 @Composable
-private fun MilestonesPreview() = SaiyanTheme { RecapsContent(previewRecaps, {}, { _, _ -> }, firstTab = 2) }
+private fun MilestonesPreview() = ZudonTheme { RecapsContent(previewRecaps, {}, { _, _ -> }, firstTab = 2) }
 
 @ScreenPreviews
 @Composable
-private fun NoRecapsPreview() = SaiyanTheme { RecapsContent(RecapsUiState(loading = false), {}, { _, _ -> }) }
+private fun NoRecapsPreview() = ZudonTheme { RecapsContent(RecapsUiState(loading = false), {}, { _, _ -> }) }

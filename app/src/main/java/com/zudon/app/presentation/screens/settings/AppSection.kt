@@ -15,7 +15,7 @@ import com.zudon.app.presentation.components.RowLine
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The same text as PRIVACY_POLICY.md; GitHub Pages serves docs/ of the branch `main`. */
 internal const val PRIVACY_URL = "https://themammoth.github.io/ZUDON/privacy.html"
@@ -65,14 +65,14 @@ private fun UpdateLines(checkState: UpdateCheckState, downloadState: DownloadSta
     val colors = LocalManga.current
     val update = checkState.update
     Column(Modifier.padding(horizontal = SettingsPadding).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("You have v${BuildConfig.VERSION_NAME}. The latest is ${update.tagName}.", style = SaiyanType.Body, color = colors.ink)
+        Text("You have v${BuildConfig.VERSION_NAME}. The latest is ${update.tagName}.", style = ZudonType.Body, color = colors.ink)
         when (downloadState) {
             is DownloadState.InProgress -> {
-                Text("Downloading… ${downloadState.percent}%", style = SaiyanType.Body, color = colors.ink)
+                Text("Downloading… ${downloadState.percent}%", style = ZudonType.Body, color = colors.ink)
                 ProgressBar(downloadState.percent / 100f, Modifier.fillMaxWidth())
             }
             is DownloadState.Failed -> {
-                Text("! ${downloadState.reason}", style = SaiyanType.Small, color = colors.redText)
+                Text("! ${downloadState.reason}", style = ZudonType.Small, color = colors.redText)
                 SmallButton("Retry download", { onDownload(update) }, Modifier.fillMaxWidth(), solid = true)
             }
             else -> SmallButton("Download ${update.tagName}", { onDownload(update) }, Modifier.fillMaxWidth(), solid = true, seed = "download")

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnPage
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** A question before something happens. Deleting, or replacing what is there, is never a red button: Cancel is the solid one. */
 @Composable
@@ -39,9 +39,9 @@ fun ConfirmDialog(
         buttons = {
             SmallButton(dismissLabel, onDismiss, Modifier.weight(1f), solid = destructive)
             if (destructive) DeleteButton(label, confirm, Modifier.weight(1f))
-            else SaiyanButton(confirm, Modifier.weight(1f)) { Text(label, textAlign = TextAlign.Center) }
+            else ZudonButton(confirm, Modifier.weight(1f)) { Text(label, textAlign = TextAlign.Center) }
         }
-    ) { Text(message, style = SaiyanType.Body, color = LocalManga.current.ink) }
+    ) { Text(message, style = ZudonType.Body, color = LocalManga.current.ink) }
 }
 
 /** A small window with a hard shadow. The content scrolls if it's too high, the buttons stay. */
@@ -55,7 +55,7 @@ fun MangaDialog(title: String, onDismiss: () -> Unit, buttons: @Composable RowSc
                 .cutBox(title, colors.panel, colors.ink, 4.dp, shadow = 5.dp).padding(18.dp)
         ) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Text(title, style = SaiyanType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
+                Text(title, style = ZudonType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
                 content()
             }
             Row(

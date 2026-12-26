@@ -22,7 +22,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.StartAndFinish
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.PowerFormatter
 import com.zudon.app.util.WeightFormatter
 import java.text.DateFormat
@@ -47,11 +47,11 @@ internal fun LazyListScope.aboutItems(
     if (steps.isNotEmpty()) item(key = "instructions") {
         val colors = LocalManga.current
         MangaPanel("instructions") {
-            Text("Instructions", style = SaiyanType.Title, color = colors.ink)
+            Text("Instructions", style = ZudonType.Title, color = colors.ink)
             steps.forEachIndexed { index, step ->
                 Row(Modifier.padding(top = 8.dp)) {
-                    Text("${index + 1}.", style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.padding(end = 8.dp))
-                    Text(step, style = SaiyanType.Body, color = colors.ink)
+                    Text("${index + 1}.", style = ZudonType.Body.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.padding(end = 8.dp))
+                    Text(step, style = ZudonType.Body, color = colors.ink)
                 }
             }
         }
@@ -96,9 +96,9 @@ internal fun LazyListScope.historyItems(uiState: ExerciseDetailUiState, styleNam
 private fun RecordPanel(label: String, value: String, detail: String? = null) {
     val colors = LocalManga.current
     MangaPanel(label) {
-        Text(label, style = SaiyanType.Body, color = colors.ink)
-        FitText(value, SaiyanType.Display, colors.ink)
-        detail?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+        Text(label, style = ZudonType.Body, color = colors.ink)
+        FitText(value, ZudonType.Display, colors.ink)
+        detail?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
     }
 }
 
@@ -106,8 +106,8 @@ private fun RecordPanel(label: String, value: String, detail: String? = null) {
 private fun TextPanel(title: String, text: String) {
     val colors = LocalManga.current
     MangaPanel(title) {
-        Text(title, style = SaiyanType.Small, color = colors.muted)
-        Text(text, style = SaiyanType.Body, color = colors.ink)
+        Text(title, style = ZudonType.Small, color = colors.muted)
+        Text(text, style = ZudonType.Body, color = colors.ink)
     }
 }
 
@@ -117,21 +117,21 @@ private fun RepTable(records: List<RepMaxRecord>) {
     val colors = LocalManga.current
     val bigText = isBigText()
     MangaPanel("rep table") {
-        Text("Best set per number of reps", style = SaiyanType.Title, color = colors.ink)
+        Text("Best set per number of reps", style = ZudonType.Title, color = colors.ink)
         records.forEachIndexed { i, record ->
             if (i > 0) HorizontalDivider(thickness = 2.dp, color = colors.ink)
             val estimate = "Est. 1RM ${WeightFormatter.formatOneRm(record.estimatedOneRmKg)}"
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.widthIn(min = 56.dp).padding(end = 12.dp)) {
-                    Text("${record.reps}", style = SaiyanType.Number, color = colors.ink)
-                    Text(if (record.reps == 1) "rep" else "reps", style = SaiyanType.Small, color = colors.muted)
+                    Text("${record.reps}", style = ZudonType.Number, color = colors.ink)
+                    Text(if (record.reps == 1) "rep" else "reps", style = ZudonType.Small, color = colors.muted)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(WeightFormatter.format(record.weightKg), style = SaiyanType.Heading, color = colors.ink)
-                    Text(formatShortDate(record.dateMs), style = SaiyanType.Small, color = colors.muted)
-                    if (bigText) Text(estimate, style = SaiyanType.Small, color = colors.ink)
+                    Text(WeightFormatter.format(record.weightKg), style = ZudonType.Heading, color = colors.ink)
+                    Text(formatShortDate(record.dateMs), style = ZudonType.Small, color = colors.muted)
+                    if (bigText) Text(estimate, style = ZudonType.Small, color = colors.ink)
                 }
-                if (!bigText) Text(estimate, style = SaiyanType.Small, color = colors.ink)
+                if (!bigText) Text(estimate, style = ZudonType.Small, color = colors.ink)
             }
         }
     }
@@ -142,27 +142,27 @@ private fun WorkoutPanel(group: SessionHistoryGroup, uiState: ExerciseDetailUiSt
     val colors = LocalManga.current
     val best = group.sets.maxByOrNull { epley(it.weightKg, it.reps) }
     MangaPanel("history ${group.dateMs}") {
-        Text(formatFullDate(group.dateMs), style = SaiyanType.Title, color = colors.ink)
+        Text(formatFullDate(group.dateMs), style = ZudonType.Title, color = colors.ink)
         Text(
             "${group.sets.size} ${if (group.sets.size == 1) "set" else "sets"}, ${WeightFormatter.formatVolume(group.sets.sumOf { it.weightKg * it.reps })}",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
         group.sets.forEachIndexed { index, set ->
             val isBest = set === best
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${index + 1}", style = SaiyanType.Body, color = colors.muted, modifier = Modifier.widthIn(min = 24.dp))
+                Text("${index + 1}", style = ZudonType.Body, color = colors.muted, modifier = Modifier.widthIn(min = 24.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "${WeightFormatter.format(set.weightKg)} × ${set.reps}" + if (set.isFailure) "  F" else "",
-                        style = SaiyanType.Body.copy(fontWeight = if (isBest) FontWeight.Bold else FontWeight.Normal),
+                        style = ZudonType.Body.copy(fontWeight = if (isBest) FontWeight.Bold else FontWeight.Normal),
                         color = if (set.isFailure) colors.redText else colors.ink
                     )
                     uiState.powerBySetId[set.setLogId]?.let {
-                        Text(PowerFormatter.format(it.watts, it.estimated), style = SaiyanType.Small, color = colors.ink)
+                        Text(PowerFormatter.format(it.watts, it.estimated), style = ZudonType.Small, color = colors.ink)
                     }
-                    styleNames[set.styleId]?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+                    styleNames[set.styleId]?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
                 }
-                if (isBest) Text("Best", style = SaiyanType.Heading, color = colors.ink)
+                if (isBest) Text("Best", style = ZudonType.Heading, color = colors.ink)
             }
         }
     }
@@ -170,7 +170,7 @@ private fun WorkoutPanel(group: SessionHistoryGroup, uiState: ExerciseDetailUiSt
 
 @Composable
 internal fun EmptyTabPanel(message: String) = MangaPanel("empty tab") {
-    Text(message, style = SaiyanType.Body, color = LocalManga.current.ink)
+    Text(message, style = ZudonType.Body, color = LocalManga.current.ink)
 }
 
 private fun epley(weightKg: Double, reps: Int): Double = if (reps <= 1) weightKg else weightKg * (1.0 + reps / 30.0)

@@ -7,7 +7,7 @@ import com.zudon.app.domain.model.MilestoneDef
 import com.zudon.app.domain.model.RecapAnalysis
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.WorkoutSession
@@ -56,8 +56,8 @@ class RecapCalculatorTest {
         assertEquals(190.0, r.liftBests.single().e1rmKg, 1e-9)
         assertEquals(10.0, r.liftBests.single().changeKg!!, 1e-9)
         assertEquals(10_000, r.power.earned)
-        assertEquals(SaiyanStage.SSJ1, r.power.stage)
-        assertEquals(SaiyanStage.BASE, r.power.stageAtStart)
+        assertEquals(ZudonStage.INK, r.power.stage)
+        assertEquals(ZudonStage.SKETCH, r.power.stageAtStart)
         assertEquals(5_000f / 30_000f, r.power.progress, 1e-4f)
     }
 
@@ -81,7 +81,7 @@ class RecapCalculatorTest {
     fun `milestones from JSON definitions`() {
         val defs = listOf(
             MilestoneDef("dl200", "First 200 kg deadlift", "LIFT_WEIGHT", lift = "DEADLIFT", kg = 200.0),
-            MilestoneDef("ssj1", "Reached Super Saiyan", "POWER_STAGE", stage = "SSJ1"),
+            MilestoneDef("ink", "Reached Ink", "POWER_STAGE", stage = "INK"),
             MilestoneDef("first", "First analysed set", "FIRST_ANALYSIS"),
             MilestoneDef("total2", "2 sessions", "TOTAL_SESSIONS", count = 2),
         )
@@ -92,7 +92,7 @@ class RecapCalculatorTest {
         val analyses = listOf(RecapAnalysis(day(2026, 12, 10), 2, "Deadlift (Barbell)", 180.0, 0.3, null, null))
         val hits = RecapCalculator.milestoneHits(defs, sessions, analyses).associate { it.id to it.atMs }
         assertEquals(day(2026, 12, 15), hits["dl200"])
-        assertEquals(day(2026, 12, 15), hits["ssj1"])
+        assertEquals(day(2026, 12, 15), hits["ink"])
         assertEquals(day(2026, 12, 10), hits["first"])
         assertEquals(day(2026, 12, 15), hits["total2"])
         val statuses = RecapCalculator.milestoneStatuses(defs + MilestoneDef("x", "Locked", "TOTAL_SESSIONS", count = 99), sessions, analyses)

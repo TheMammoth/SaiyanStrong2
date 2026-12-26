@@ -36,8 +36,8 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import kotlin.math.abs
 
@@ -63,7 +63,7 @@ internal fun DuoNames(labelA: String, labelB: String, modifier: Modifier = Modif
                 Canvas(Modifier.width(36.dp).height(12.dp)) {
                     drawPath(Path().apply { moveTo(0f, center.y); lineTo(size.width, center.y) }, color, style = duoLine(dashed))
                 }
-                Text(label, style = SaiyanType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
+                Text(label, style = ZudonType.Body, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -77,7 +77,7 @@ internal fun SpeedByHeightChart(repA: RepMetrics, repB: RepMetrics, estimated: B
     if (seriesA.size < 2 && seriesB.size < 2) return
     val colors = LocalManga.current
     val measurer = rememberTextMeasurer()
-    val small = SaiyanType.Small
+    val small = ZudonType.Small
     val bold = small.copy(fontWeight = FontWeight.Bold)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (estimated) "Speed, m/s, est." else "Speed, m/s", style = bold, color = colors.ink)
@@ -136,7 +136,7 @@ internal fun keptApart(a: Float, b: Float, distance: Float): Pair<Float, Float> 
 @Composable
 internal fun DuoTable(rows: List<DuoDeltaRow>, estimated: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    val bold = SaiyanType.Small.copy(fontWeight = FontWeight.Bold)
+    val bold = ZudonType.Small.copy(fontWeight = FontWeight.Bold)
     val bigText = isBigText()
     MangaPanel("compare table", modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,15 +148,15 @@ internal fun DuoTable(rows: List<DuoDeltaRow>, estimated: Boolean, modifier: Mod
             }
             rows.forEach { row ->
                 // With big text the name gets its own line.
-                if (bigText) Text(row.label, style = SaiyanType.Small, color = colors.muted)
+                if (bigText) Text(row.label, style = ZudonType.Small, color = colors.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!bigText) Text(row.label, style = SaiyanType.Small, color = colors.muted, modifier = Modifier.weight(1.3f))
-                    Text(row.a, style = SaiyanType.Small, color = colors.ink, modifier = Modifier.weight(1f))
-                    Text(row.b, style = SaiyanType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                    if (!bigText) Text(row.label, style = ZudonType.Small, color = colors.muted, modifier = Modifier.weight(1.3f))
+                    Text(row.a, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                    Text(row.b, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
                     Text(row.delta, style = bold, color = colors.ink, modifier = Modifier.weight(1f))
                 }
             }
-            if (estimated) Text("est.: the phone moved a little in at least one clip.", style = SaiyanType.Small, color = colors.ink)
+            if (estimated) Text("est.: the phone moved a little in at least one clip.", style = ZudonType.Small, color = colors.ink)
         }
     }
 }
@@ -165,7 +165,7 @@ internal fun DuoTable(rows: List<DuoDeltaRow>, estimated: Boolean, modifier: Mod
 @Preview(name = "Small phone, big text", widthDp = 320, fontScale = 1.5f)
 @Preview(name = "On its side", widthDp = 640)
 @Composable
-private fun DuoPreview() = SaiyanTheme {
+private fun DuoPreview() = ZudonTheme {
     AlwaysNight {
         val a = previewRep(1, 0, 0.41).analysis.metrics!!
         val b = previewRep(2, 4000, 0.37).analysis.metrics!!.let { it.copy(series = it.series.map { p -> p.copy(velocityMs = p.velocityMs * 0.8) }) }

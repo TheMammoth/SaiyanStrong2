@@ -52,7 +52,7 @@ import com.zudon.app.presentation.components.isPadBeside
 import com.zudon.app.presentation.components.keepInView
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 private val SetNumberWidth = 34.dp
 private val TickWidth = 48.dp
@@ -168,7 +168,7 @@ internal fun SetRowBox(
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), content = chips)
                 end()
             } else if (summary != null) {
-                Text(summary, style = SaiyanType.Small, color = LocalManga.current.ink, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+                Text(summary, style = ZudonType.Small, color = LocalManga.current.ink, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
             }
             if (pad == null) when (fields.focused) {
                 "kg" -> StepperRow(stepKg.fmtKg()) { onStep(it, 0) }
@@ -214,7 +214,7 @@ internal fun SetNumberCell(
             Modifier.width(SetNumberWidth).heightIn(min = 48.dp).clickable(onClickLabel = "Set options", role = Role.Button) { onMenu(true) }
                 .semantics { contentDescription = "Set $setNumber" },
             contentAlignment = Alignment.Center
-        ) { FitText(label, SaiyanType.Number.copy(fontSize = 18.sp), LocalManga.current.ink, centered = true) }
+        ) { FitText(label, ZudonType.Number.copy(fontSize = 18.sp), LocalManga.current.ink, centered = true) }
         MangaMenu("set menu", isMenuOpen, onDismiss = { onMenu(false) }) {
             SetType.entries.map { MenuEntry(it.label, isChecked = it == setType) { onSetType(it) } } +
                 MenuEntry("To failure", isChecked = isFailure, onClick = onToggleFailure) +
@@ -230,15 +230,15 @@ private fun SetLog.short() = "${weightKg.fmtKg()} × $reps${if (isFailure) " F" 
 private fun PreviousCell(previousSet: SetLog?, modifier: Modifier) {
     val muted = LocalManga.current.muted
     Column(modifier.heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
-        FitText(previousSet?.short() ?: "—", SaiyanType.Small, muted)
-        previousSet?.rpe?.let { FitText(rpeText(it), SaiyanType.Small, muted) }
+        FitText(previousSet?.short() ?: "—", ZudonType.Small, muted)
+        previousSet?.rpe?.let { FitText(rpeText(it), ZudonType.Small, muted) }
     }
 }
 
 @Composable
 private fun PreviousLine(previousSet: SetLog, modifier: Modifier) = Text(
     "Last: ${previousSet.short()}" + previousSet.rpe?.let { ", ${rpeText(it)}" }.orEmpty(),
-    style = SaiyanType.Small, color = LocalManga.current.ink, modifier = Modifier.fillMaxWidth().then(modifier).padding(vertical = 8.dp)
+    style = ZudonType.Small, color = LocalManga.current.ink, modifier = Modifier.fillMaxWidth().then(modifier).padding(vertical = 8.dp)
 )
 
 private fun Modifier.tap(label: String, onClick: (() -> Unit)?) =

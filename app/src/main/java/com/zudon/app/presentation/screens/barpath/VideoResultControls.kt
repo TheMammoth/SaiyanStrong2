@@ -54,7 +54,7 @@ import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -113,7 +113,7 @@ internal fun PlaybackRow(
                     .clickable(role = Role.Button, onClick = onCycleSpeed)
                     .semantics { contentDescription = "Playback speed ${speedLabel(speed)}" },
                 contentAlignment = Alignment.Center
-            ) { Text(speedLabel(speed), style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink, maxLines = 1, softWrap = false) }
+            ) { Text(speedLabel(speed), style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -167,7 +167,7 @@ private fun RowScope.ActionButton(action: ResultAction, isMain: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(action.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Text(action.label, style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1, softWrap = false)
+        Text(action.label, style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1, softWrap = false)
     }
 }
 
@@ -193,7 +193,7 @@ internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) = WarningBox
 internal fun SpeedLegend(peakMs: Double, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("slow ${formatSpeed(0.0)}", style = SaiyanType.Small, color = colors.ink)
+        Text("slow ${formatSpeed(0.0)}", style = ZudonType.Small, color = colors.ink)
         Canvas(Modifier.width(72.dp).height(10.dp)) {
             val steps = 24
             val w = size.width / steps
@@ -204,7 +204,7 @@ internal fun SpeedLegend(peakMs: Double, modifier: Modifier = Modifier) {
                 )
             }
         }
-        Text("${formatSpeed(peakMs)} m/s fast", style = SaiyanType.Small, color = colors.ink)
+        Text("${formatSpeed(peakMs)} m/s fast", style = ZudonType.Small, color = colors.ink)
     }
 }
 

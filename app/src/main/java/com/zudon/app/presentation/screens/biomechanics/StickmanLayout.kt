@@ -29,11 +29,11 @@ import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.domain.model.PoseAngles
 import com.zudon.app.domain.util.StickmanKinematics
 import com.zudon.app.presentation.components.SLIDER_HANDLE
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SliderLine
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.roundToInt
 
 /**
@@ -53,12 +53,12 @@ internal fun StickmanLayout(
     below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalManga.current.paper)) {
-        val paddedSlider = @Composable { Box(Modifier.padding(horizontal = SaiyanSpacing.Screen)) { slider() } }
+        val paddedSlider = @Composable { Box(Modifier.padding(horizontal = ZudonSpacing.Screen)) { slider() } }
         val text: @Composable (Modifier) -> Unit = { modifier ->
             Column(
                 modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = SaiyanSpacing.Screen).padding(top = 8.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+                    .padding(horizontal = ZudonSpacing.Screen).padding(top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
             ) { below?.invoke(this) }
         }
         if (maxWidth > maxHeight) {
@@ -101,7 +101,7 @@ private fun PhaseTicks(ticks: List<BiomechanicsVisualizerViewModel.PhaseTick>) {
     val handle = SLIDER_HANDLE
     Layout(
         content = {
-            ticks.forEach { Text(it.label.asTickName(), style = SaiyanType.Small, color = ink, maxLines = 1, softWrap = false) }
+            ticks.forEach { Text(it.label.asTickName(), style = ZudonType.Small, color = ink, maxLines = 1, softWrap = false) }
         },
         modifier = Modifier.fillMaxWidth().drawBehind {
             ticks.forEach { tick ->

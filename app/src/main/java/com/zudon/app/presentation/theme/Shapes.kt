@@ -10,4 +10,4 @@ private val Square = RoundedCornerShape(0.dp)
 /** Which end of a panel's top edge is higher. The box itself is drawn by `Modifier.cutBox`. */
 enum class Slant { RIGHT, LEFT, NONE }
 
-val SaiyanShapes = Shapes(extraSmall = Square, small = Square, medium = Square, large = Square, extraLarge = Square)
+val ZudonShapes = Shapes(extraSmall = Square, small = Square, medium = Square, large = Square, extraLarge = Square)

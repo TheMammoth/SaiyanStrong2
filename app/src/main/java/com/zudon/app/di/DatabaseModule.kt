@@ -50,7 +50,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "saiyanstrong.db")
+        Room.databaseBuilder(context, AppDatabase::class.java, "zudon.db")
             .addMigrations(
                 object : androidx.room.migration.Migration(1, 2) {
                     override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {

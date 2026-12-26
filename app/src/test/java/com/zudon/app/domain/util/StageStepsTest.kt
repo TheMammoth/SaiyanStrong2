@@ -1,6 +1,6 @@
 package com.zudon.app.domain.util
 
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -8,20 +8,20 @@ import org.junit.Test
 class StageStepsTest {
     @Test
     fun `a higher stage than the one shown last is a new stage`() {
-        assertEquals(StageStep(SaiyanStage.BASE, SaiyanStage.SSJ1), stageStep(SaiyanStage.BASE, SaiyanStage.SSJ1))
+        assertEquals(StageStep(ZudonStage.SKETCH, ZudonStage.INK), stageStep(ZudonStage.SKETCH, ZudonStage.INK))
         // Two stages in one workout: one page, from the old drawing to the newest.
-        assertEquals(StageStep(SaiyanStage.SSJ1, SaiyanStage.SSJ3), stageStep(SaiyanStage.SSJ1, SaiyanStage.SSJ3))
+        assertEquals(StageStep(ZudonStage.INK, ZudonStage.IMPACT), stageStep(ZudonStage.INK, ZudonStage.IMPACT))
     }
 
     @Test
     fun `the same or a lower stage shows nothing`() {
-        assertNull(stageStep(SaiyanStage.SSJ2, SaiyanStage.SSJ2))
-        assertNull(stageStep(SaiyanStage.SSJ2, SaiyanStage.SSJ1)) // workouts deleted
+        assertNull(stageStep(ZudonStage.TONE, ZudonStage.TONE))
+        assertNull(stageStep(ZudonStage.TONE, ZudonStage.INK)) // workouts deleted
     }
 
     @Test
     fun `nothing is shown when no stage was remembered yet`() {
-        assertNull(stageStep(null, SaiyanStage.ULTRA))
+        assertNull(stageStep(null, ZudonStage.FULL_COLOUR))
     }
 
     @Test

@@ -46,8 +46,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private val SidePadding = 12.dp
 private const val TOO_SOON_MS = 1_000L
@@ -126,11 +126,11 @@ private fun RestPart(uiState: ActiveWorkoutUiState, seconds: () -> Int?, actions
     when {
         rest != null -> RunningRestPart(rest, seconds, actions, size, padding)
         skipped != null -> Row(size.then(padding), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text("Rest skipped", style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+            Text("Rest skipped", style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
             if (skipped.canUndo) SmallButton("Undo", actions::onUndoSkipRest, solid = true)
         }
         else -> Box(size.then(padding), contentAlignment = Alignment.Center) {
-            Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) { Text("GO!", style = SaiyanType.Title, color = colors.ink) }
+            Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) { Text("GO!", style = ZudonType.Title, color = colors.ink) }
         }
     }
 }
@@ -166,7 +166,7 @@ private fun RunningRestPart(rest: RunningRest, seconds: () -> Int?, actions: Wor
 private fun RestTime(seconds: () -> Int?, lightWidth: () -> Float, modifier: Modifier) {
     val colors = LocalManga.current
     val text = formatElapsed(seconds() ?: 0)
-    val style = SaiyanType.MovingNumber.copy(fontSize = 38.sp, lineHeight = 44.sp)
+    val style = ZudonType.MovingNumber.copy(fontSize = 38.sp, lineHeight = 44.sp)
     Box(modifier) {
         FitText(
             text, style, colors.ink,
@@ -224,8 +224,8 @@ private fun TwoLines(small: String?, big: String, onClick: (() -> Unit)? = null,
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))) {
-            if (small != null) Text(small, style = SaiyanType.Small, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            FitText(big, SaiyanType.Title, colors.ink, maxLines = 2)
+            if (small != null) Text(small, style = ZudonType.Small, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            FitText(big, ZudonType.Title, colors.ink, maxLines = 2)
         }
         button()
     }
@@ -234,7 +234,7 @@ private fun TwoLines(small: String?, big: String, onClick: (() -> Unit)? = null,
 @Preview
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun WorkoutBarPreview() = SaiyanTheme {
+private fun WorkoutBarPreview() = ZudonTheme {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val rest = RunningRest(1, 0, null, totalSec = 240)
         val bar = @Composable { state: ActiveWorkoutUiState, seconds: Int? -> WorkoutBar(state, RowInputs(), { seconds }, NoActions, {}, { _, _ -> }, {}) }

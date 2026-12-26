@@ -31,7 +31,7 @@ import com.zudon.app.presentation.screens.biomechanics.CustomProportionsScreen
 import com.zudon.app.presentation.screens.biomechanics.LiftSelectorScreen
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.StageStep
 import com.zudon.app.presentation.screens.coach.AthleteDetailScreen
 import com.zudon.app.presentation.screens.coach.CoachDashboardScreen
@@ -104,7 +104,7 @@ fun NavGraph() {
         containerColor = if (isNight) MangaNight.paper else LocalManga.current.paper,
         bottomBar = {
             if (showBottomBar) {
-                SaiyanBottomBar(currentRoute = currentRoute) { tab ->
+                ZudonBottomBar(currentRoute = currentRoute) { tab ->
                     navController.navigate(tab.route) {
                         popUpTo(Screen.Home.route) { saveState = true }
                         launchSingleTop = true
@@ -288,7 +288,7 @@ fun NavGraph() {
             }
 
             composable(Screen.NewStage.route) { entry ->
-                fun stage(name: String) = SaiyanStage.valueOf(checkNotNull(entry.arguments?.getString(name)))
+                fun stage(name: String) = ZudonStage.valueOf(checkNotNull(entry.arguments?.getString(name)))
                 NewStageScreen(StageStep(stage("from"), stage("to")), onContinue = { navController.popBackStack() })
             }
 

@@ -31,7 +31,7 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** "Rep 2, your best rep" or "Rep 3". */
 internal fun repTitle(index: Int, bestIndex: Int): String = if (index == bestIndex) "Rep $index, your best rep" else "Rep $index"
@@ -41,21 +41,21 @@ internal fun repTitle(index: Int, bestIndex: Int): String = if (index == bestInd
 internal fun SpeedLossPanel(loss: Double?, level: ConfidenceLevel, limitPct: Int, onChangeLimit: (Int) -> Unit) = MangaPanel("speed loss") {
     val colors = LocalManga.current
     if (level == ConfidenceLevel.RED || loss == null) {
-        Text("Speed loss: —", style = SaiyanType.Title, color = colors.ink)
-        if (level == ConfidenceLevel.RED) Text(REASON_PHONE_MOVED, style = SaiyanType.Small, color = colors.muted)
+        Text("Speed loss: —", style = ZudonType.Title, color = colors.ink)
+        if (level == ConfidenceLevel.RED) Text(REASON_PHONE_MOVED, style = ZudonType.Small, color = colors.muted)
     } else {
         Text(
-            "%.0f%%".format(loss * 100) + if (level == ConfidenceLevel.AMBER) " est." else "", style = SaiyanType.Display, color = colors.ink
+            "%.0f%%".format(loss * 100) + if (level == ConfidenceLevel.AMBER) " est." else "", style = ZudonType.Display, color = colors.ink
         )
-        Text("speed loss, best to last rep", style = SaiyanType.Body, color = colors.ink)
+        Text("speed loss, best to last rep", style = ZudonType.Body, color = colors.ink)
     }
-    Text("Your limit for this lift is $limitPct%.", style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 8.dp))
+    Text("Your limit for this lift is $limitPct%.", style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(top = 8.dp))
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SmallButton("−5%", { onChangeLimit(-5) }, Modifier.weight(1f))
         SmallButton("+5%", { onChangeLimit(5) }, Modifier.weight(1f))
     }
     if (level != ConfidenceLevel.RED) Text(
-        "Speed loss within a set is the most reliable number: same video, same scale.", style = SaiyanType.Small, color = colors.muted
+        "Speed loss within a set is the most reliable number: same video, same scale.", style = ZudonType.Small, color = colors.muted
     )
 }
 
@@ -67,7 +67,7 @@ internal fun RepRows(reps: List<RepResult>, shownIndex: Int, level: ConfidenceLe
     val fastest = reps.maxOf { it.analysis.meanConcentricVelocityMs }.coerceAtLeast(0.01)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(if (level == ConfidenceLevel.AMBER) "Each rep, est." else "Each rep")
-        if (hidden) Text(REASON_PHONE_MOVED, style = SaiyanType.Small, color = colors.ink)
+        if (hidden) Text(REASON_PHONE_MOVED, style = ZudonType.Small, color = colors.ink)
         reps.forEach { rep ->
             val isShown = rep.index == shownIndex
             Box(
@@ -81,7 +81,7 @@ internal fun RepRows(reps: List<RepResult>, shownIndex: Int, level: ConfidenceLe
         }
         Text(
             if (onPlay != null) "Tap a rep to see its numbers, ▶ plays it." else "Tap a rep to see its numbers.",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
     }
 }
@@ -100,16 +100,16 @@ private fun RepRow(rep: RepResult, hidden: Boolean, share: Float?, onPlay: (() -
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             if (isBigText()) {
-                Text(name, style = SaiyanType.Body, color = colors.ink)
-                Text("$average, $rom", style = SaiyanType.Heading, color = colors.ink)
+                Text(name, style = ZudonType.Body, color = colors.ink)
+                Text("$average, $rom", style = ZudonType.Heading, color = colors.ink)
                 SpeedBar(share, Modifier.fillMaxWidth())
             } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = SaiyanType.Body, color = colors.ink)
-                Text(average, style = SaiyanType.Heading, color = colors.ink)
+                Text(name, style = ZudonType.Body, color = colors.ink)
+                Text(average, style = ZudonType.Heading, color = colors.ink)
                 SpeedBar(share, Modifier.weight(1f))
-                Text(rom, style = SaiyanType.Body, color = colors.ink)
+                Text(rom, style = ZudonType.Body, color = colors.ink)
             }
-            Text("Peak $peak, down $down", style = SaiyanType.Small, color = colors.ink)
+            Text("Peak $peak, down $down", style = ZudonType.Small, color = colors.ink)
         }
         if (onPlay != null) IconButton(onClick = onPlay) { Icon(Icons.Filled.PlayArrow, contentDescription = "Play rep ${rep.index}", tint = colors.ink) }
     }

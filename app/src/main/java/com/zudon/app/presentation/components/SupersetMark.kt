@@ -6,7 +6,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** A thick line on the left of a card that is part of a superset. */
 @Composable
@@ -19,4 +19,4 @@ fun Modifier.supersetBar(isLinked: Boolean): Modifier {
 }
 
 @Composable
-fun SupersetLabel() = FitText("SUPERSET", SaiyanType.Title, LocalManga.current.ink)
+fun SupersetLabel() = FitText("SUPERSET", ZudonType.Title, LocalManga.current.ink)

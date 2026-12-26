@@ -30,7 +30,7 @@ import com.zudon.app.domain.model.PowerProgress
 import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HiddenShareCard
 import com.zudon.app.presentation.components.LiftScene
@@ -49,8 +49,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 import com.zudon.app.util.WeightFormatter
 import java.util.Locale
@@ -79,8 +79,8 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onSha
         ScreenHeader(title = recap?.let { periodLabel(it.period) } ?: "Recap", onBack = onBack, horizontalPadding = 0.dp)
         when {
             recap != null -> RecapBody(recap, onShare)
-            missing -> Text("This recap isn't available.", style = SaiyanType.Body, color = colors.ink)
-            else -> Text("Loading…", style = SaiyanType.Body, color = colors.ink)
+            missing -> Text("This recap isn't available.", style = ZudonType.Body, color = colors.ink)
+            else -> Text("Loading…", style = ZudonType.Body, color = colors.ink)
         }
     }
 }
@@ -91,18 +91,18 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
     TotalsPanel(r)
     MangaPanel("recap power level") {
         PanelTitle("Power level")
-        ValueRow("Earned", "+${"%,d".format(r.power.earned)}", hint = "${"%,d".format(r.power.totalAtEnd)} total", valueStyle = SaiyanType.Number)
+        ValueRow("Earned", "+${"%,d".format(r.power.earned)}", hint = "${"%,d".format(r.power.totalAtEnd)} total", valueStyle = ZudonType.Number)
         if (r.power.stageAtStart != r.power.stage) {
-            Text("New stage: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", style = SaiyanType.Heading, color = colors.ink)
+            Text("New stage: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", style = ZudonType.Heading, color = colors.ink)
         }
-        Text(powerProgressLabel(r.power), style = SaiyanType.Body, color = colors.ink)
+        Text(powerProgressLabel(r.power), style = ZudonType.Body, color = colors.ink)
         ProgressBar(r.power.progress, Modifier.fillMaxWidth().padding(top = 6.dp))
     }
     if (r.liftBests.isNotEmpty()) MangaPanel("recap best", slant = Slant.LEFT) {
         PanelTitle("Best estimated 1RM")
         r.liftBests.forEach { best ->
             RowLine()
-            ValueRow(best.exerciseName, WeightFormatter.formatOneRm(best.e1rmKg), hint = changeLabel(best.changeKg), valueStyle = SaiyanType.Number)
+            ValueRow(best.exerciseName, WeightFormatter.formatOneRm(best.e1rmKg), hint = changeLabel(best.changeKg), valueStyle = ZudonType.Number)
         }
     }
     MangaPanel("recap speed") {
@@ -111,12 +111,12 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
         val loss = r.avgSpeedLoss
         ValueRow(
             "Average speed loss (work sets)", loss?.let { "%.0f%%".format(Locale.US, it * 100) } ?: "—",
-            hint = if (loss == null) "No analysed sets" else count(r.speedLossSets, "set"), valueStyle = SaiyanType.Number
+            hint = if (loss == null) "No analysed sets" else count(r.speedLossSets, "set"), valueStyle = ZudonType.Number
         )
         r.fastestReps.forEach { lift ->
             lift.byWeight.forEach { (kg, speed) ->
                 RowLine()
-                ValueRow("${lift.exerciseName}, ${WeightFormatter.format(kg)}", "%.2f m/s".format(Locale.US, speed), valueStyle = SaiyanType.Number)
+                ValueRow("${lift.exerciseName}, ${WeightFormatter.format(kg)}", "%.2f m/s".format(Locale.US, speed), valueStyle = ZudonType.Number)
             }
         }
     }
@@ -132,7 +132,7 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
 
 @Composable
 private fun PanelTitle(text: String) =
-    Text(text, style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp))
+    Text(text, style = ZudonType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp))
 
 /** The totals next to the best lift; red when the period has a PR. With big text only the box. */
 @Composable
@@ -145,10 +145,10 @@ private fun TotalsPanel(r: Recap) {
         Box(Modifier.weight(1.5f).fillMaxHeight().heightIn(min = 170.dp), contentAlignment = Alignment.CenterStart) {
             SpeedLines(Modifier.matchParentSize(), if (isPr) FullColour.Line else colors.ink)
             Column(Modifier.padding(12.dp).cutBox("recap lifted", colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text("You lifted", style = SaiyanType.Body, color = colors.ink)
-                FitText(WeightFormatter.formatVolume(r.volumeKg), SaiyanType.Display, colors.ink)
-                Text("${count(r.sessions, "session")}, ${count(r.sets, "set")}", style = SaiyanType.Body, color = colors.ink)
-                Text(count(r.prCount, "PR"), style = SaiyanType.Title, color = colors.ink)
+                Text("You lifted", style = ZudonType.Body, color = colors.ink)
+                FitText(WeightFormatter.formatVolume(r.volumeKg), ZudonType.Display, colors.ink)
+                Text("${count(r.sessions, "session")}, ${count(r.sets, "set")}", style = ZudonType.Body, color = colors.ink)
+                Text(count(r.prCount, "PR"), style = ZudonType.Title, color = colors.ink)
             }
         }
         if (!isBigText()) LiftScene(r.art(), isPr, Modifier.weight(1f).fillMaxHeight())
@@ -159,14 +159,14 @@ private fun previewRecap(prCount: Int) = Recap(
     period = RecapPeriod(RecapKind.WEEK, 1_700_000_000_000, 1_700_600_000_000), sessions = 1, sets = 212, volumeKg = 86_400.0, prCount = prCount,
     liftBests = emptyList(), avgSpeedLoss = if (prCount == 0) null else 0.18, speedLossSets = 4,
     fastestReps = listOf(FastestRep("Close-grip bench press with a pause", listOf(100.0 to 0.41, 112.5 to 0.33))),
-    power = PowerProgress(4_310, 18_600, SaiyanStage.BASE, SaiyanStage.BASE, SaiyanStage.SSJ1, 0.62f),
+    power = PowerProgress(4_310, 18_600, ZudonStage.SKETCH, ZudonStage.SKETCH, ZudonStage.INK, 0.62f),
     milestones = listOf(MilestoneHit("a", "250 kg deadlift", 1_700_000_000_000))
 )
 
 @ScreenPreviews
 @Composable
-private fun RecapPreview() = SaiyanTheme { RecapPage(previewRecap(3), missing = false, {}, {}) }
+private fun RecapPreview() = ZudonTheme { RecapPage(previewRecap(3), missing = false, {}, {}) }
 
 @ScreenPreviews
 @Composable
-private fun RecapWithoutPrPreview() = SaiyanTheme { RecapPage(previewRecap(0), missing = false, {}, {}) }
+private fun RecapWithoutPrPreview() = ZudonTheme { RecapPage(previewRecap(0), missing = false, {}, {}) }

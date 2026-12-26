@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.presentation.screens.workout.formatElapsed
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.flow.StateFlow
 
 /** The rest that runs while the user works on the video. It stays when the rest is over, so the picture under it doesn't jump. */
@@ -29,7 +29,7 @@ internal fun RestStrip(restSeconds: StateFlow<Int?>) {
     val colors = LocalManga.current
     Text(
         seconds?.let { "Rest ${formatElapsed(it)}" } ?: "Rest is over",
-        style = SaiyanType.Small, color = colors.ink, textAlign = TextAlign.Center, maxLines = 1,
+        style = ZudonType.Small, color = colors.ink, textAlign = TextAlign.Center, maxLines = 1,
         modifier = Modifier.fillMaxWidth().background(colors.panel).padding(vertical = 4.dp)
     )
 }

@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.Program
 import com.zudon.app.domain.model.WeekChange
 import com.zudon.app.presentation.components.ArmorTextField
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.screens.workout.fmtKg
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Name, weeks and days per week, for a new program ([program] null) or an existing one. */
 @Composable
@@ -87,7 +87,7 @@ private fun NumberPicker(label: String, value: Int, max: Int, onChange: (Int) ->
 }
 
 @Composable
-private fun Warning(text: String) = Text("! $text", style = SaiyanType.Body, color = LocalManga.current.redText)
+private fun Warning(text: String) = Text("! $text", style = ZudonType.Body, color = LocalManga.current.redText)
 
 private val WeekChangeSaver = listSaver<WeekChange, Any>(
     save = { listOf(it.percentPoints, it.kg, it.rpe, it.sets) },
@@ -108,7 +108,7 @@ internal fun CopyWeekDialog(week: Int, replacesExercises: Boolean, onCopy: (Week
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 "Choose what changes. Leave it all at 0 for a plain copy. Warm-ups keep their load.",
-                style = SaiyanType.Small, color = LocalManga.current.muted
+                style = ZudonType.Small, color = LocalManga.current.muted
             )
             ChangeRow("% of max", listOf(-10.0, -5.0, 0.0, 1.0, 2.5, 5.0), change.percentPoints, "%") { change = change.copy(percentPoints = it) }
             ChangeRow("Fixed kg", listOf(-10.0, -5.0, 0.0, 1.0, 2.5, 5.0), change.kg, " kg") { change = change.copy(kg = it) }
@@ -123,7 +123,7 @@ internal fun CopyWeekDialog(week: Int, replacesExercises: Boolean, onCopy: (Week
 @Composable
 private fun ChangeRow(label: String, options: List<Double>, selected: Double, unit: String, onSelect: (Double) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = SaiyanType.Body, color = LocalManga.current.ink)
+        Text(label, style = ZudonType.Body, color = LocalManga.current.ink)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { option ->
                 val sign = when {
@@ -131,7 +131,7 @@ private fun ChangeRow(label: String, options: List<Double>, selected: Double, un
                     option < 0 -> "−"
                     else -> ""
                 }
-                SaiyanChip(sign + kotlin.math.abs(option).fmtKg() + unit, selected = option == selected, onClick = { onSelect(option) })
+                ZudonChip(sign + kotlin.math.abs(option).fmtKg() + unit, selected = option == selected, onClick = { onSelect(option) })
             }
         }
     }
@@ -152,7 +152,7 @@ internal fun WorkingDialog(text: String) {
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             CircularProgressIndicator(color = colors.redText)
-            Text(text, style = SaiyanType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+            Text(text, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
         }
     }
 }

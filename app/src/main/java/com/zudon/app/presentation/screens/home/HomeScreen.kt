@@ -39,12 +39,12 @@ import com.zudon.app.domain.model.BuiltInProgram
 import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseUsage
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.usecase.BarPathQuota
 import com.zudon.app.presentation.components.QuotaDialog
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.PowerPanel
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SectionGap
 import com.zudon.app.presentation.components.SectionTitle
@@ -52,8 +52,8 @@ import com.zudon.app.presentation.components.StageLine
 import com.zudon.app.presentation.components.panelEnter
 import com.zudon.app.presentation.screens.workout.ExercisePickerSheet
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 @Composable
@@ -215,7 +215,7 @@ internal fun HomeContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(SaiyanSpacing.Screen)
+                .padding(ZudonSpacing.Screen)
         ) {
             AnimatedVisibility(
                 visible = updateAvailable != null,
@@ -232,11 +232,11 @@ internal fun HomeContent(
 
             runningCard?.invoke()
             PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = { showPowerInfoSheet = true })
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
             StageLine(shownPower)
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
             Box(Modifier.panelEnter(1)) { StatTiles(dashboardStats, thisWeekStats, dots, onOpenWeek) }
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
 
             // One red button: the running workout, else the program's day (both on their cards), else a free workout.
             programCard()
@@ -249,7 +249,7 @@ internal fun HomeContent(
             }
 
             clipsLine()
-            Spacer(Modifier.height(SaiyanSpacing.Gap))
+            Spacer(Modifier.height(ZudonSpacing.Gap))
             ScanCard(
                 barPathQuota, onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true },
                 modifier = Modifier.panelEnter(3)
@@ -271,11 +271,11 @@ internal fun HomeContent(
             SectionTitle("Last 12 weeks", action = "History", onAction = onViewHistory)
             WeekBoxes(dashboardStats?.heat.orEmpty(), Modifier.fillMaxWidth().clickable(onClickLabel = "History", onClick = onViewHistory))
             Text(
-                "Workouts per week. The last box is this week.", style = SaiyanType.Small, color = LocalManga.current.muted,
+                "Workouts per week. The last box is this week.", style = ZudonType.Small, color = LocalManga.current.muted,
                 modifier = Modifier.padding(top = 4.dp)
             )
 
-            Spacer(Modifier.height(SaiyanSpacing.Section))
+            Spacer(Modifier.height(ZudonSpacing.Section))
             VersionLine(updateStatus, onRetryUpdateCheck)
         }
     }
@@ -288,7 +288,7 @@ private fun VersionLine(updateStatus: String, onRetryUpdateCheck: () -> Unit) {
     val version = "ZUDON ${BuildConfig.VERSION_NAME}"
     Text(
         if (isGithubDistribution && updateStatus.isNotBlank()) "$version: $updateStatus. Tap to check again." else version,
-        style = SaiyanType.Small, color = LocalManga.current.muted, textAlign = TextAlign.Center,
+        style = ZudonType.Small, color = LocalManga.current.muted, textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
             .then(if (isGithubDistribution) Modifier.clickable(onClick = onRetryUpdateCheck) else Modifier)
@@ -297,7 +297,7 @@ private fun VersionLine(updateStatus: String, onRetryUpdateCheck: () -> Unit) {
 }
 
 @Composable
-private fun HomePreviewOf(start: HomeStart?, power: PowerLevel?, dashboard: DashboardStats?, programCard: @Composable () -> Unit = {}) = SaiyanTheme {
+private fun HomePreviewOf(start: HomeStart?, power: PowerLevel?, dashboard: DashboardStats?, programCard: @Composable () -> Unit = {}) = ZudonTheme {
     val hasWorkouts = start?.hasWorkouts == true
     HomeContent(
         start = start,
@@ -325,7 +325,7 @@ private fun HomePreviewOf(start: HomeStart?, power: PowerLevel?, dashboard: Dash
 @Composable
 private fun HomePreview() = HomePreviewOf(
     HomeStart(hasWorkouts = true, hasProgram = false),
-    PowerLevel(current = 32_450, stage = SaiyanStage.SSJ1, nextStageThreshold = 50_000, progressToNext = 0.41f),
+    PowerLevel(current = 32_450, stage = ZudonStage.INK, nextStageThreshold = 50_000, progressToNext = 0.41f),
     DashboardStats(
         streakWeeks = 4,
         bigThree = listOf(
@@ -341,7 +341,7 @@ private fun HomePreview() = HomePreviewOf(
 @Composable
 private fun HomeFirstDayPreview() = HomePreviewOf(
     HomeStart(hasWorkouts = false, hasProgram = false),
-    PowerLevel(current = 0, stage = SaiyanStage.BASE, nextStageThreshold = 20_000, progressToNext = 0f),
+    PowerLevel(current = 0, stage = ZudonStage.SKETCH, nextStageThreshold = 20_000, progressToNext = 0f),
     DashboardStats(bigThree = listOf("SQ", "BP", "DL").map { LiftStat(it, 0.0, emptyList()) }, heat = List(12) { 0 })
 )
 

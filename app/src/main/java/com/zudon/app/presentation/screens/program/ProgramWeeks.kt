@@ -39,8 +39,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** More boxes than this go under the name of the week. */
 private const val MAX_DAYS_BESIDE = 5
@@ -65,7 +65,7 @@ internal fun WeekLine(week: Int, days: List<DayBox>, isCurrent: Boolean, isOpen:
             ) {
                 val isBeside = days.size <= MAX_DAYS_BESIDE && !isBigText()
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FitText("Week $week", SaiyanType.Title.copy(fontSize = 18.sp), LocalManga.current.ink, Modifier.weight(1f))
+                    FitText("Week $week", ZudonType.Title.copy(fontSize = 18.sp), LocalManga.current.ink, Modifier.weight(1f))
                     if (isBeside) days.forEach { DayBoxView(week, it, Modifier.width(34.dp)) }
                     Icon(
                         if (isOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null,
@@ -94,7 +94,7 @@ private fun DayBoxView(week: Int, box: DayBox, modifier: Modifier) {
             .padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        val number = SaiyanType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp)
+        val number = ZudonType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp)
         when (box.state) {
             ProgramDayState.DONE -> Icon(Icons.Default.Check, contentDescription = null, tint = colors.onInk, modifier = Modifier.size(22.dp))
             ProgramDayState.SKIPPED -> FitText("–", number, colors.ink, centered = true)
@@ -108,7 +108,7 @@ private fun DayBoxView(week: Int, box: DayBox, modifier: Modifier) {
 @Composable
 internal fun WeeksTile(weeks: Int, modifier: Modifier) = AlwaysNight {
     Box(modifier.background(LocalManga.current.paper).padding(8.dp), contentAlignment = Alignment.Center) {
-        FitText("$weeks", SaiyanType.Display, LocalManga.current.ink, centered = true)
+        FitText("$weeks", ZudonType.Display, LocalManga.current.ink, centered = true)
     }
 }
 
@@ -139,7 +139,7 @@ private fun weekDescription(week: Int, days: List<DayBox>): String {
 @Preview(name = "Big text", fontScale = 1.5f)
 @Preview(name = "Narrow", widthDp = 320)
 @Composable
-private fun WeekLinePreview() = SaiyanTheme {
+private fun WeekLinePreview() = ZudonTheme {
     val states = listOf(ProgramDayState.DONE, ProgramDayState.SKIPPED, ProgramDayState.TODAY) + List(4) { ProgramDayState.OPEN }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WeekLine(1, listOf(DayBox(1)), isCurrent = false, isOpen = false, onTap = {})

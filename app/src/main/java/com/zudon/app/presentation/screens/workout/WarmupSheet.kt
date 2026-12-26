@@ -43,8 +43,8 @@ import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 private val SetCounts = (1..WarmupPlanner.MAX_SETS).toList()
@@ -73,8 +73,8 @@ internal fun WarmupSheet(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FitText("Warm-up", SaiyanType.Title, LocalManga.current.ink)
-        Text("Type the kg of your work set in its row first.", style = SaiyanType.Body, color = LocalManga.current.ink)
+        FitText("Warm-up", ZudonType.Title, LocalManga.current.ink)
+        Text("Type the kg of your work set in its row first.", style = ZudonType.Body, color = LocalManga.current.ink)
         SmallButton("OK", onDismiss, Modifier.fillMaxWidth())
     }
 }
@@ -133,14 +133,14 @@ private fun WarmupContent(
 private fun Title(exerciseName: String, goal: WarmupGoal, isAutomatic: Boolean, onAutomatic: () -> Unit) = Column {
     val colors = LocalManga.current
     Row(Modifier.heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FitText("Warm-up", SaiyanType.Title, colors.ink, Modifier.weight(1f))
+        FitText("Warm-up", ZudonType.Title, colors.ink, Modifier.weight(1f))
         if (!isAutomatic) SmallButton("Automatic", onAutomatic)
     }
     Text(
-        "$exerciseName, work set ${WeightFormatter.format(goal.weightKg)} × ${goal.reps}", style = SaiyanType.Small, color = colors.muted
+        "$exerciseName, work set ${WeightFormatter.format(goal.weightKg)} × ${goal.reps}", style = ZudonType.Small, color = colors.muted
     )
     goal.doneKg?.let {
-        Text("${WeightFormatter.format(it)} is done, so only heavier sets are added.", style = SaiyanType.Small, color = colors.muted)
+        Text("${WeightFormatter.format(it)} is done, so only heavier sets are added.", style = ZudonType.Small, color = colors.muted)
     }
 }
 
@@ -148,7 +148,7 @@ private fun Title(exerciseName: String, goal: WarmupGoal, isAutomatic: Boolean, 
 @Composable
 private fun ChangeSet(set: WarmupSet?, onChange: (set: WarmupSet, steps: Int, reps: Int) -> Unit, onReset: (WarmupSet) -> Unit) {
     if (set == null) return Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-        Text("Tap a bar to change its kg or reps.", style = SaiyanType.Small, color = LocalManga.current.muted)
+        Text("Tap a bar to change its kg or reps.", style = ZudonType.Small, color = LocalManga.current.muted)
     }
     val kg = @Composable { modifier: Modifier ->
         Stepper(WeightFormatter.format(set.weightKg), "Less weight", "More weight", { onChange(set, it, 0) }, modifier)
@@ -169,7 +169,7 @@ private fun Stepper(text: String, less: String, more: String, onStep: (Int) -> U
     modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
 ) {
     SmallButton("−", { onStep(-1) }, Modifier.width(48.dp).semantics { contentDescription = less }, seed = less)
-    FitText(text, SaiyanType.MovingNumber, LocalManga.current.ink, Modifier.weight(1f), centered = true)
+    FitText(text, ZudonType.MovingNumber, LocalManga.current.ink, Modifier.weight(1f), centered = true)
     SmallButton("+", { onStep(1) }, Modifier.width(48.dp).semantics { contentDescription = more }, seed = more)
 }
 
@@ -197,7 +197,7 @@ internal fun addLabel(count: Int, openCount: Int): String = when {
 }
 
 @Composable
-private fun WarmupPreviewOf(goal: WarmupGoal, saved: WarmupSettings = WarmupSettings(), openCount: Int = 0) = SaiyanTheme {
+private fun WarmupPreviewOf(goal: WarmupGoal, saved: WarmupSettings = WarmupSettings(), openCount: Int = 0) = ZudonTheme {
     Box(Modifier.background(LocalManga.current.panel).padding(top = 16.dp)) { WarmupContent("Squat (Barbell)", goal, saved, openCount) { _, _, _ -> } }
 }
 

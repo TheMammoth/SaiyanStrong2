@@ -43,7 +43,7 @@ import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Width of everything next to the picture when the phone is on its side. */
 private val SIDE_WIDTH = 300.dp
@@ -100,9 +100,9 @@ internal fun WarningBox(text: String, seed: String, modifier: Modifier = Modifie
         modifier.fillMaxWidth().cutBox(seed, colors.ink, colors.ink).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("!", style = SaiyanType.Display, color = colors.onInk)
+        Text("!", style = ZudonType.Display, color = colors.onInk)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text, style = SaiyanType.Body, color = colors.onInk)
+            Text(text, style = ZudonType.Body, color = colors.onInk)
             if (buttonBelow) button()
         }
         if (!buttonBelow) button()
@@ -117,7 +117,7 @@ internal fun NoticeBox(text: String, seed: String, modifier: Modifier = Modifier
         modifier.fillMaxWidth().cutBox(seed, colors.panel, colors.ink).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        Text(text, style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))
         if (action != null) SmallButton(action, onAction)
     }
 }
@@ -174,7 +174,7 @@ internal fun ScrubLine(
 @Composable
 private fun VideoStepLayoutPreview() = AlwaysNight {
     VideoStepLayout(
-        top = { Text("Pause near the start, then tap the plate, anywhere on it", style = SaiyanType.Body, color = LocalManga.current.ink) },
+        top = { Text("Pause near the start, then tap the plate, anywhere on it", style = ZudonType.Body, color = LocalManga.current.ink) },
         picture = { modifier -> Canvas(modifier.pictureFrame()) {} },
         middle = {
             ScrubLine({ 0.4f }, {}, Modifier.fillMaxWidth())

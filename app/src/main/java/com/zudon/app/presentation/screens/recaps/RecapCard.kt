@@ -23,7 +23,7 @@ import com.zudon.app.domain.model.PowerProgress
 import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.domain.util.artFor
@@ -34,8 +34,8 @@ import com.zudon.app.presentation.components.ShareCardPage
 import com.zudon.app.presentation.components.SpeedLines
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.util.Locale
 
@@ -45,34 +45,34 @@ internal fun RecapShareCard(recap: Recap) = ShareCardPage {
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("ZUDON", style = SaiyanType.Heading, color = colors.ink)
-            Text(periodLabel(recap.period), style = SaiyanType.Small, color = colors.muted)
+            Text("ZUDON", style = ZudonType.Heading, color = colors.ink)
+            Text(periodLabel(recap.period), style = ZudonType.Small, color = colors.muted)
         }
         // The picture takes the height that the numbers leave.
         TotalsPanel(recap, Modifier.fillMaxWidth().weight(1f))
         Column(Modifier.fillMaxWidth().cutBox("recap power", colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Power level +${"%,d".format(recap.power.earned)}", style = SaiyanType.Heading, color = colors.ink)
-            Text(powerProgressLabel(recap.power), style = SaiyanType.Small, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Power level +${"%,d".format(recap.power.earned)}", style = ZudonType.Heading, color = colors.ink)
+            Text(powerProgressLabel(recap.power), style = ZudonType.Small, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             ProgressBar(recap.power.progress, Modifier.fillMaxWidth().padding(top = 4.dp))
         }
         if (recap.liftBests.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
-            Text("Best estimated 1RM", style = SaiyanType.Small, color = colors.muted)
+            Text("Best estimated 1RM", style = ZudonType.Small, color = colors.muted)
             recap.liftBests.take(3).forEach { best ->
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        best.exerciseName, style = SaiyanType.Body, color = colors.ink,
+                        best.exerciseName, style = ZudonType.Body, color = colors.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                     )
-                    Text(WeightFormatter.formatOneRm(best.e1rmKg), style = SaiyanType.Heading, color = colors.ink)
+                    Text(WeightFormatter.formatOneRm(best.e1rmKg), style = ZudonType.Heading, color = colors.ink)
                 }
             }
         }
         recap.avgSpeedLoss?.let {
-            Text("Average speed loss %.0f%%".format(Locale.US, it * 100), style = SaiyanType.Body, color = colors.ink)
+            Text("Average speed loss %.0f%%".format(Locale.US, it * 100), style = ZudonType.Body, color = colors.ink)
         }
         if (recap.milestones.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
             recap.milestones.take(2).forEach {
-                Text("★ ${it.title}", style = SaiyanType.Body, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("★ ${it.title}", style = ZudonType.Body, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -98,12 +98,12 @@ private fun TotalsPanel(recap: Recap, modifier: Modifier) {
             SpeedLines(Modifier.matchParentSize(), colors.ink)
             Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.cutBox("recap volume", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    Text(kind, style = SaiyanType.Small, color = colors.onInk)
-                    FitText(WeightFormatter.formatVolume(recap.volumeKg), SaiyanType.Display, colors.onInk)
+                    Text(kind, style = ZudonType.Small, color = colors.onInk)
+                    FitText(WeightFormatter.formatVolume(recap.volumeKg), ZudonType.Display, colors.onInk)
                 }
                 Column(Modifier.cutBox("recap counts", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                    FitText("${count(recap.sessions, "workout")}, ${count(recap.sets, "set")}", SaiyanType.Body, colors.ink)
-                    FitText(count(recap.prCount, "PR"), SaiyanType.Heading, colors.ink)
+                    FitText("${count(recap.sessions, "workout")}, ${count(recap.sets, "set")}", ZudonType.Body, colors.ink)
+                    FitText(count(recap.prCount, "PR"), ZudonType.Heading, colors.ink)
                 }
             }
         }
@@ -115,7 +115,7 @@ internal fun count(number: Int, name: String) = if (number == 1) "1 $name" else 
 
 @Preview(name = "Card", widthDp = 360, heightDp = 450)
 @Composable
-private fun RecapShareCardPreview() = SaiyanTheme {
+private fun RecapShareCardPreview() = ZudonTheme {
     fun exercise(id: Int, name: String) = Exercise(id, name, ExerciseCategory.HINGE, listOf(MuscleGroup.GLUTEUS_MAXIMUS), emptyList(), "", "")
     RecapShareCard(
         Recap(
@@ -125,7 +125,7 @@ private fun RecapShareCardPreview() = SaiyanTheme {
                 LiftBest(exercise(3, "Bench Press (Barbell)"), 126.0, 3.0)
             ),
             avgSpeedLoss = 0.18, speedLossSets = 9, fastestReps = emptyList(),
-            power = PowerProgress(4_310, 39_200, SaiyanStage.SSJ1, SaiyanStage.SSJ1, SaiyanStage.SSJ2, 0.64f),
+            power = PowerProgress(4_310, 39_200, ZudonStage.INK, ZudonStage.INK, ZudonStage.TONE, 0.64f),
             milestones = listOf(MilestoneHit("a", "First analysed video", 0), MilestoneHit("b", "250 kg deadlift", 0))
         )
     )

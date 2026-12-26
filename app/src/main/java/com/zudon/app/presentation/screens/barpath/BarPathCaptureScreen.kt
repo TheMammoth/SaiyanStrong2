@@ -41,7 +41,7 @@ import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.screens.workout.ExercisePickerSheet
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /**
  * The VBT flow: record (or import) a set → trim → tap the plate → the app follows it and finds the biggest plate →
@@ -361,7 +361,7 @@ private fun CaptureSteps(
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     CircularProgressIndicator(color = LocalManga.current.ink)
-                    Text("Preparing video…", style = SaiyanType.Heading, color = LocalManga.current.ink)
+                    Text("Preparing video…", style = ZudonType.Heading, color = LocalManga.current.ink)
                 }
             }
         }
@@ -384,7 +384,7 @@ private fun ErrorStep(message: String?, workoutSet: WorkoutSetUi?, onRetry: () -
         WarningBox(message ?: "Something went wrong.", "video error")
         if (workoutSet != null) Text(
             if (workoutSet.isTicked) "Set ${workoutSet.setNumber} stays ticked." else "The set isn't ticked.",
-            style = SaiyanType.Heading, color = LocalManga.current.ink
+            style = ZudonType.Heading, color = LocalManga.current.ink
         )
         MangaButton("Try again", onRetry, Modifier.fillMaxWidth())
         if (workoutSet != null) SecondaryButton("Back to the workout", onBack, Modifier.fillMaxWidth())

@@ -55,12 +55,12 @@ import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.MangaMenu
 import com.zudon.app.presentation.components.MenuEntry
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -181,7 +181,7 @@ private fun ProgramEditorContent(
             // While it runs, the red button is on today's card.
             if (program != null && !uiState.isRunning) MangaButton(
                 "Start program", { if (uiState.active != null) dialog = EditorDialog.SWITCH else onStart() },
-                Modifier.fillMaxWidth().padding(SaiyanSpacing.Screen), enabled = program.days.any { it.template.exercises.isNotEmpty() }
+                Modifier.fillMaxWidth().padding(ZudonSpacing.Screen), enabled = program.days.any { it.template.exercises.isNotEmpty() }
             )
         }
     ) { padding ->
@@ -191,7 +191,7 @@ private fun ProgramEditorContent(
             })
             if (program != null) LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item(key = "top") {
@@ -277,17 +277,17 @@ private fun ContentsTitle(program: Program, currentWeek: Int?, onGoToWeek: (Int)
     val colors = LocalManga.current
     Column {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { Text("Contents", style = SaiyanType.Title, color = colors.ink) }
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { Text("Contents", style = ZudonType.Title, color = colors.ink) }
             if (currentWeek != null) Box(
                 Modifier.heightIn(min = 48.dp).clickable(onClickLabel = "Go to this week", role = Role.Button) { onGoToWeek(currentWeek) },
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
-                    "Week $currentWeek of ${program.weeks}", style = SaiyanType.Body.copy(textDecoration = TextDecoration.Underline), color = colors.ink
+                    "Week $currentWeek of ${program.weeks}", style = ZudonType.Body.copy(textDecoration = TextDecoration.Underline), color = colors.ink
                 )
             }
         }
-        Text("${program.sizeLabel()}. Tap a week to open it, then a day to plan it.", style = SaiyanType.Small, color = colors.muted)
+        Text("${program.sizeLabel()}. Tap a week to open it, then a day to plan it.", style = ZudonType.Small, color = colors.muted)
     }
 }
 
@@ -310,7 +310,7 @@ private fun DayRow(day: ProgramDay, state: ProgramDayState?, onClick: () -> Unit
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun ProgramEditorPreview() = SaiyanTheme {
+private fun ProgramEditorPreview() = ZudonTheme {
     ProgramEditorContent(
         ProgramEditorUiState(previewActiveProgram.program, previewActiveProgram, ProgramDays.states(previewActiveProgram, setOf(10)))
     )

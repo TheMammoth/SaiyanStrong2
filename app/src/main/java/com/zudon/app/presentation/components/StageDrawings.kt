@@ -13,17 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The hero in all six drawing styles, with the power each one needs. [current] = the user's stage, if it should be marked. */
 @Composable
-fun StageDrawings(modifier: Modifier = Modifier, current: SaiyanStage? = null) {
+fun StageDrawings(modifier: Modifier = Modifier, current: ZudonStage? = null) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SaiyanStage.entries.chunked(if (isVeryBigText()) 1 else 2).forEach { stages ->
+        ZudonStage.entries.chunked(if (isVeryBigText()) 1 else 2).forEach { stages ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 stages.forEach { StageDrawing(it, isCurrent = it == current, Modifier.weight(1f)) }
             }
@@ -32,24 +32,24 @@ fun StageDrawings(modifier: Modifier = Modifier, current: SaiyanStage? = null) {
 }
 
 @Composable
-private fun StageDrawing(stage: SaiyanStage, isCurrent: Boolean, modifier: Modifier) {
+private fun StageDrawing(stage: ZudonStage, isCurrent: Boolean, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Hero(HeroPose.PRESS, stage, Modifier.fillMaxWidth().height(120.dp).cutBox(stage.name, colors.panel, colors.ink, clip = true))
         Text(
             "${stage.ordinal + 1}. ${stage.label}" + if (isCurrent) " (you)" else "",
-            style = SaiyanType.Heading, color = if (isCurrent) colors.onInk else colors.ink,
+            style = ZudonType.Heading, color = if (isCurrent) colors.onInk else colors.ink,
             modifier = if (isCurrent) Modifier.background(colors.ink).padding(horizontal = 6.dp) else Modifier
         )
         Text(
             if (stage.threshold == 0) "where everyone starts" else "from ${"%,d".format(stage.threshold)} power",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun StageDrawingsPreview() = SaiyanTheme {
-    StageDrawings(Modifier.background(LocalManga.current.paper).padding(16.dp), current = SaiyanStage.SSJ1)
+private fun StageDrawingsPreview() = ZudonTheme {
+    StageDrawings(Modifier.background(LocalManga.current.paper).padding(16.dp), current = ZudonStage.INK)
 }

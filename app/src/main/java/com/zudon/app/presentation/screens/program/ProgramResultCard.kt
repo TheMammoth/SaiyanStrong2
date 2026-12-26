@@ -15,12 +15,12 @@ import com.zudon.app.domain.model.LiftChange
 import com.zudon.app.domain.model.ProgramResult
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import kotlin.math.abs
 
@@ -29,22 +29,22 @@ import kotlin.math.abs
 internal fun ProgramResultCard(result: ProgramResult, onRunAgain: () -> Unit, onClose: () -> Unit) {
     val colors = LocalManga.current
     val program = result.run.program
-    MangaPanel("program finished", modifier = Modifier.padding(bottom = SaiyanSpacing.Gap)) {
+    MangaPanel("program finished", modifier = Modifier.padding(bottom = ZudonSpacing.Gap)) {
         Text(
-            "Program finished", style = SaiyanType.Body, color = colors.onInk,
+            "Program finished", style = ZudonType.Body, color = colors.onInk,
             modifier = Modifier.cutBox("program finished label", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 4.dp)
         )
-        FitText(program.name, SaiyanType.Title, colors.ink, Modifier.padding(top = 8.dp), maxLines = 3)
-        Text("${result.daysDone} of ${program.weeks * program.daysPerWeek} workouts done", style = SaiyanType.Small, color = colors.muted)
+        FitText(program.name, ZudonType.Title, colors.ink, Modifier.padding(top = 8.dp), maxLines = 3)
+        Text("${result.daysDone} of ${program.weeks * program.daysPerWeek} workouts done", style = ZudonType.Small, color = colors.muted)
         if (result.lifts.isNotEmpty()) {
             Text(
-                "Best estimated 1RM, 90 days before → during the program", style = SaiyanType.Small, color = colors.muted,
+                "Best estimated 1RM, 90 days before → during the program", style = ZudonType.Small, color = colors.muted,
                 modifier = Modifier.padding(top = 8.dp)
             )
             result.lifts.forEach { lift ->
                 PictureLine(lift.exerciseId, "result ${lift.exerciseId}", Modifier.padding(top = 8.dp)) {
-                    Text(lift.name, style = SaiyanType.Body, color = colors.ink)
-                    Text(lift.label(), style = SaiyanType.Body, color = colors.ink)
+                    Text(lift.name, style = ZudonType.Body, color = colors.ink)
+                    Text(lift.label(), style = ZudonType.Body, color = colors.ink)
                 }
             }
         }
@@ -68,7 +68,7 @@ private fun LiftChange.label(): String {
 @PreviewLightDark
 @Composable
 private fun ProgramResultPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         ProgramResultCard(
             ProgramResult(
                 FinishedRun(1, previewActiveProgram.program, 0, 1), daysDone = 5,

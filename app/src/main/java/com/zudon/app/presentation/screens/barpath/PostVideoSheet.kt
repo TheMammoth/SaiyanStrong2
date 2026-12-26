@@ -44,8 +44,8 @@ import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.VideoGallerySaver
 
 private val SIDE_CHOICES_WIDTH = 340.dp
@@ -91,7 +91,7 @@ internal fun PostVideoSheet(
         ) {
             VideoChoices(post, enabled = !running, onOptionsChanged)
             Text(
-                "You get exactly what you see here.", style = SaiyanType.Small, color = colors.ink,
+                "You get exactly what you see here.", style = ZudonType.Small, color = colors.ink,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
             )
             ExportButtons(post.export, onExport = { share -> onExport(painter, share) }, onCancel = onCancel)
@@ -139,7 +139,7 @@ private fun ExportButtons(export: VideoExport, onExport: (share: Boolean) -> Uni
     val context = LocalContext.current
     when (export) {
         is VideoExport.Running -> {
-            Text("Making the video: ${export.percent}%", style = SaiyanType.Body, color = LocalManga.current.ink)
+            Text("Making the video: ${export.percent}%", style = ZudonType.Body, color = LocalManga.current.ink)
             ProgressBar(export.percent / 100f, Modifier.fillMaxWidth())
             SecondaryButton("Cancel", onClick = onCancel, modifier = Modifier.fillMaxWidth())
             return
@@ -165,7 +165,7 @@ private fun ExportButtons(export: VideoExport, onExport: (share: Boolean) -> Uni
 @Preview(name = "Making the video", widthDp = 360)
 @Preview(name = "Small phone, big text", widthDp = 320, fontScale = 1.5f)
 @Composable
-private fun SaveVideoPreview() = SaiyanTheme {
+private fun SaveVideoPreview() = ZudonTheme {
     AlwaysNight {
         Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             VideoChoices(PostVideoState(repNumber = 2), enabled = true, onChange = {})

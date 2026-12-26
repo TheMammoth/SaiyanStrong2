@@ -26,7 +26,7 @@ import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.RepStop
 import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.util.Locale
 
 /** What stopping between reps is called on [lift]. */
@@ -70,14 +70,14 @@ private fun StylePickerSheet(currentId: Long?, styles: List<LiftStyle>, onSelect
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp)
         ) {
-            Text("STYLE", style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp))
+            Text("STYLE", style = ZudonType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp))
             styles.filter { !it.archived || it.id == currentId }.forEach { style ->
                 StyleOption(style.name, style.summary(), selected = style.id == currentId) { onSelect(style.id) }
             }
             StyleOption("No style", null, selected = currentId == null) { onSelect(null) }
             Text(
                 "Add or change styles on the lift's About tab in Exercises.",
-                style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 12.dp)
+                style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 12.dp)
             )
         }
     }
@@ -93,10 +93,10 @@ private fun StyleOption(name: String, detail: String?, selected: Boolean, onClic
             .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
         Text(
-            name, style = SaiyanType.Body.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
+            name, style = ZudonType.Body.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
             color = if (selected) colors.onInk else colors.ink
         )
-        detail?.let { Text(it, style = SaiyanType.Small, color = if (selected) colors.onInk else colors.muted) }
+        detail?.let { Text(it, style = ZudonType.Small, color = if (selected) colors.onInk else colors.muted) }
     }
 }
 
@@ -105,9 +105,9 @@ private fun StyleOption(name: String, detail: String?, selected: Boolean, onClic
 @Composable
 fun StyleChoiceRow(styles: List<LiftStyle>, choice: Long, onSelect: (Long) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SaiyanChip("By reps", selected = choice == LiftStyle.AUTO_ID, onClick = { onSelect(LiftStyle.AUTO_ID) })
-        styles.forEach { SaiyanChip(it.name, selected = it.id == choice, onClick = { onSelect(it.id) }) }
-        SaiyanChip("No style", selected = choice == LiftStyle.NONE_ID, onClick = { onSelect(LiftStyle.NONE_ID) })
+        ZudonChip("By reps", selected = choice == LiftStyle.AUTO_ID, onClick = { onSelect(LiftStyle.AUTO_ID) })
+        styles.forEach { ZudonChip(it.name, selected = it.id == choice, onClick = { onSelect(it.id) }) }
+        ZudonChip("No style", selected = choice == LiftStyle.NONE_ID, onClick = { onSelect(LiftStyle.NONE_ID) })
     }
 }
 
@@ -115,7 +115,7 @@ fun StyleChoiceRow(styles: List<LiftStyle>, choice: Long, onSelect: (Long) -> Un
 @Composable
 fun StyleFilterRow(styles: List<LiftStyle>, selectedId: Long?, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SaiyanChip("All", selected = selectedId == null, onClick = { onSelect(null) })
-        styles.forEach { SaiyanChip(it.name, selected = it.id == selectedId, onClick = { onSelect(it.id) }) }
+        ZudonChip("All", selected = selectedId == null, onClick = { onSelect(null) })
+        styles.forEach { ZudonChip(it.name, selected = it.id == selectedId, onClick = { onSelect(it.id) }) }
     }
 }

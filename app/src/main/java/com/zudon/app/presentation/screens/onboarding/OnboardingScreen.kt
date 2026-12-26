@@ -45,7 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.R
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaPanel
@@ -55,8 +55,8 @@ import com.zudon.app.presentation.components.StageDrawings
 import com.zudon.app.presentation.components.StageLine
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -99,7 +99,7 @@ private fun OnboardingPager(viewModel: OnboardingViewModel, onFinished: () -> Un
     val skip = @Composable {
         if (!isLastPage) {
             TextButton(onClick = onFinished) {
-                Text("Skip", style = SaiyanType.Body, color = LocalManga.current.muted)
+                Text("Skip", style = ZudonType.Body, color = LocalManga.current.muted)
             }
         }
     }
@@ -188,7 +188,7 @@ private fun ZudonPage() {
             modifier = Modifier.weight(1f, fill = false).aspectRatio(ZUDON_PICTURE_RATIO)
         )
         Text(
-            "The sound of heavy weight.", style = SaiyanType.Heading, color = LocalManga.current.ink, textAlign = TextAlign.Center,
+            "The sound of heavy weight.", style = ZudonType.Heading, color = LocalManga.current.ink, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         )
     }
@@ -207,7 +207,7 @@ private fun LogSetsPage() {
         body = "Every set, every rep, every kg — tracked in seconds."
     ) {
         MangaPanel("log your sets") {
-            Text("Bench press (barbell)", style = SaiyanType.Heading, color = colors.ink)
+            Text("Bench press (barbell)", style = ZudonType.Heading, color = colors.ink)
             Spacer(Modifier.height(10.dp))
             MockRow(listOf("Set", "Previous", "kg", "Reps", ""), List(5) { colors.muted })
             MockSetRow(set = "1", prev = "80×8", kg = "82.5", reps = "8", done = true)
@@ -224,7 +224,7 @@ private fun MockRow(cells: List<String>, colors: List<Color>, modifier: Modifier
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         cells.forEachIndexed { index, text ->
             Text(
-                text, style = SaiyanType.Small, color = colors[index], textAlign = TextAlign.Center, maxLines = 1,
+                text, style = ZudonType.Small, color = colors[index], textAlign = TextAlign.Center, maxLines = 1,
                 modifier = Modifier.weight(MOCK_WIDTHS[index])
             )
         }
@@ -257,8 +257,8 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
         }
     }
     val progress by animateFloatAsState(target, tween(900), label = "power")
-    val stage = SaiyanStage.SSJ1
-    val nextThreshold = SaiyanStage.SSJ2.threshold
+    val stage = ZudonStage.INK
+    val nextThreshold = ZudonStage.TONE.threshold
     val power = PowerLevel(stage.threshold + ((nextThreshold - stage.threshold) * progress).toInt(), stage, nextThreshold, progress)
 
     OnboardingPageScaffold(
@@ -303,7 +303,7 @@ private fun FinalPage(
         Spacer(Modifier.height(14.dp))
         if (signedIn) {
             Text(
-                "✓ Signed in — backups enabled", style = SaiyanType.Body, color = colors.ink,
+                "✓ Signed in — backups enabled", style = ZudonType.Body, color = colors.ink,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
             )
         } else {
@@ -313,7 +313,7 @@ private fun FinalPage(
             )
             if (signInError != null) {
                 Text(
-                    signInError, style = SaiyanType.Small, color = colors.redText,
+                    signInError, style = ZudonType.Small, color = colors.redText,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center
                 )
             }
@@ -340,12 +340,12 @@ private fun OnboardingPageScaffold(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(eyebrow, style = SaiyanType.Small, color = colors.muted)
+        Text(eyebrow, style = ZudonType.Small, color = colors.muted)
         Spacer(Modifier.height(6.dp))
-        FitText(title.uppercase(), SaiyanType.Display, colors.ink, maxLines = 2, centered = true)
+        FitText(title.uppercase(), ZudonType.Display, colors.ink, maxLines = 2, centered = true)
         Spacer(Modifier.height(10.dp))
         Text(
-            body, style = SaiyanType.Body, color = colors.muted,
+            body, style = ZudonType.Body, color = colors.muted,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(20.dp))
@@ -358,10 +358,10 @@ private fun OnboardingPageScaffold(
 @Preview(name = "On its side", widthDp = 740, heightDp = 340)
 @Preview(name = "On its side, big text", fontScale = 1.5f, widthDp = 640, heightDp = 312)
 @Composable
-private fun ZudonPreview() = SaiyanTheme {
+private fun ZudonPreview() = ZudonTheme {
     Box(Modifier.background(LocalManga.current.paper)) {
         OnboardingLayout(
-            skip = { TextButton({}) { Text("Skip", style = SaiyanType.Body, color = LocalManga.current.muted) } }, pages = { Box(it) { ZudonPage() } },
+            skip = { TextButton({}) { Text("Skip", style = ZudonType.Body, color = LocalManga.current.muted) } }, pages = { Box(it) { ZudonPage() } },
             next = { MangaButton("Next", {}, it) }, indicator = { PageIndicator(PAGE_COUNT, 0, it) }
         )
     }
@@ -370,15 +370,15 @@ private fun ZudonPreview() = SaiyanTheme {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun LogSetsPreview() = SaiyanTheme { Box(Modifier.background(LocalManga.current.paper)) { LogSetsPage() } }
+private fun LogSetsPreview() = ZudonTheme { Box(Modifier.background(LocalManga.current.paper)) { LogSetsPage() } }
 
 @PreviewLightDark
 @Composable
-private fun EvolvePreview() = SaiyanTheme { Box(Modifier.background(LocalManga.current.paper)) { EvolvePage() } }
+private fun EvolvePreview() = ZudonTheme { Box(Modifier.background(LocalManga.current.paper)) { EvolvePage() } }
 
 @PreviewLightDark
 @Composable
-private fun FinalPreview() = SaiyanTheme {
+private fun FinalPreview() = ZudonTheme {
     Box(Modifier.background(LocalManga.current.paper)) {
         FinalPage(isSigningIn = false, signInError = "Sign-in failed", signedIn = false, onSignIn = {}, onBegin = {})
     }

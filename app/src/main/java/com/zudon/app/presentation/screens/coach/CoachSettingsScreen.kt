@@ -36,7 +36,7 @@ import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.MangaTextField
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SecondaryButton
@@ -44,8 +44,8 @@ import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.DateFormat
 import java.util.Date
 
@@ -120,8 +120,8 @@ private fun CoachSettingsContent(
             ScreenHeader(title = "Coach mode", onBack = onBack)
 
             Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen),
-                verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Section)
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(ZudonSpacing.Screen),
+                verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Section)
             ) {
                 if (uiState.isCoach) {
                     MangaButton("View coach dashboard", onViewDashboard, Modifier.fillMaxWidth())
@@ -141,8 +141,8 @@ private fun CoachSection(title: String, hint: String? = null, content: @Composab
     val colors = LocalManga.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column {
-            Text(title, style = SaiyanType.Title, color = colors.ink)
-            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+            Text(title, style = ZudonType.Title, color = colors.ink)
+            hint?.let { Text(it, style = ZudonType.Small, color = colors.muted) }
         }
         content()
     }
@@ -160,7 +160,7 @@ private fun InviteSection(uiState: CoachSettingsUiState, onShareCode: (String) -
             Modifier.fillMaxWidth().cutBox("invite code", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
         ) {
-            FitText(code, SaiyanType.Title, colors.ink, Modifier.weight(1f))
+            FitText(code, ZudonType.Title, colors.ink, Modifier.weight(1f))
             SmallButton("Share", { onShareCode(code) })
         }
     }
@@ -213,8 +213,8 @@ private fun RedeemSection(uiState: CoachSettingsUiState, onCodeChange: (String) 
 private fun LinkedCoachesSection(uiState: CoachSettingsUiState, onRevoke: (CoachLink) -> Unit) = CoachSection("Linked coaches") {
     val colors = LocalManga.current
     when {
-        uiState.isLoadingLinkedCoaches -> Text("Loading…", style = SaiyanType.Body, color = colors.muted)
-        uiState.linkedCoaches.isEmpty() -> Text("You haven't linked to a coach yet.", style = SaiyanType.Body, color = colors.muted)
+        uiState.isLoadingLinkedCoaches -> Text("Loading…", style = ZudonType.Body, color = colors.muted)
+        uiState.linkedCoaches.isEmpty() -> Text("You haven't linked to a coach yet.", style = ZudonType.Body, color = colors.muted)
         else -> uiState.linkedCoaches.forEach { link -> LinkedCoachRow(link) { onRevoke(link) } }
     }
 }
@@ -228,10 +228,10 @@ private fun LinkedCoachRow(link: CoachLink, onRevoke: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(link.coachDisplayName ?: link.coachEmail ?: "Coach", style = SaiyanType.Heading, color = colors.ink)
+            Text(link.coachDisplayName ?: link.coachEmail ?: "Coach", style = ZudonType.Heading, color = colors.ink)
             Text(
                 "Linked ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(link.linkedAtMs))}",
-                style = SaiyanType.Small, color = colors.muted
+                style = ZudonType.Small, color = colors.muted
             )
             if (bigText) DeleteButton("Revoke", onRevoke, Modifier.padding(top = 8.dp))
         }
@@ -251,12 +251,12 @@ private fun ConsentDialog(code: String, onConfirm: () -> Unit, onDismiss: () -> 
         "Redeeming code \"$code\" will let that coach see your workout history, exercise records, " +
             "charts, and Power Level — starting now, until you revoke it. You can revoke access " +
             "anytime from Settings → Coach Mode → Linked Coaches.",
-        style = SaiyanType.Body, color = LocalManga.current.ink
+        style = ZudonType.Body, color = LocalManga.current.ink
     )
 }
 
 @Composable
-private fun PreviewPage(uiState: CoachSettingsUiState) = SaiyanTheme {
+private fun PreviewPage(uiState: CoachSettingsUiState) = ZudonTheme {
     CoachSettingsContent(uiState, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {})
 }
 

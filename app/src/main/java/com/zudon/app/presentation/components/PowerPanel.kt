@@ -25,15 +25,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.nextStage
 import com.zudon.app.domain.util.powerBubble
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The bar of the drawing is above this; the sound word and the bubble start below it. */
 private val UnderTheBar = 104.dp
@@ -73,8 +73,8 @@ fun PowerPanel(
                 if (isFirstDay) ChapterTitle("Chapter 1", "The first lift", Modifier.weight(1f)) else {
                     Burst(Modifier.weight(1f)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Power level", style = SaiyanType.Body, color = colors.ink, textAlign = TextAlign.Center)
-                            FitText(power?.let { "%,d".format(it.current) } ?: "…", SaiyanType.Display, colors.ink, centered = true)
+                            Text("Power level", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
+                            FitText(power?.let { "%,d".format(it.current) } ?: "…", ZudonType.Display, colors.ink, centered = true)
                         }
                     }
                 }
@@ -90,16 +90,16 @@ private const val INFO_LABEL = "What is Power Level?"
 private fun ChapterTitle(chapter: String, title: String, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier.cutBox("chapter", colors.ink, colors.ink).padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Text(chapter, style = SaiyanType.Body, color = colors.onInk)
-        FitText(title.uppercase(), SaiyanType.Display, colors.onInk, maxLines = 2)
+        Text(chapter, style = ZudonType.Body, color = colors.onInk)
+        FitText(title.uppercase(), ZudonType.Display, colors.onInk, maxLines = 2)
     }
 }
 
 /** A sound word on the hero's drawing, unless sound words are off. On the red drawing it's white. */
 @Composable
-fun HeroSoundWord(word: String, stage: SaiyanStage, big: Boolean, modifier: Modifier = Modifier) {
+fun HeroSoundWord(word: String, stage: ZudonStage, big: Boolean, modifier: Modifier = Modifier) {
     if (!LocalAppearance.current.soundWords) return
-    if (stage == SaiyanStage.SSJ_GOD) SoundWord(word, big, modifier, FullColour.White, FullColour.Line) else SoundWord(word, big, modifier)
+    if (stage == ZudonStage.RED_PRINT) SoundWord(word, big, modifier, FullColour.White, FullColour.Line) else SoundWord(word, big, modifier)
 }
 
 /** The stage's name, a bar and "62% to Ink". [power] null = still loading. */
@@ -116,7 +116,7 @@ fun StageLine(power: PowerLevel?, modifier: Modifier = Modifier) {
     val progress = if (power != null && next == null) 1f else power?.progressToNext ?: 0f
     val name = @Composable {
         Text(
-            power?.stage?.label ?: "…", style = SaiyanType.Title, color = colors.onInk, maxLines = 1,
+            power?.stage?.label ?: "…", style = ZudonType.Title, color = colors.onInk, maxLines = 1,
             modifier = Modifier.cutBox("stage name", colors.ink, colors.ink).padding(horizontal = 12.dp, vertical = 4.dp)
         )
     }
@@ -124,13 +124,13 @@ fun StageLine(power: PowerLevel?, modifier: Modifier = Modifier) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             name()
             ProgressBar(progress, Modifier.fillMaxWidth())
-            Text(left, style = SaiyanType.Body, color = colors.ink)
+            Text(left, style = ZudonType.Body, color = colors.ink)
         }
     } else {
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             name()
             ProgressBar(progress, Modifier.weight(1f))
-            Text(left, style = SaiyanType.Body, color = colors.ink, maxLines = 1)
+            Text(left, style = ZudonType.Body, color = colors.ink, maxLines = 1)
         }
     }
 }
@@ -145,7 +145,7 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PowerPreview(current: Int, stage: SaiyanStage, progress: Float, isFirstDay: Boolean = false) = SaiyanTheme {
+private fun PowerPreview(current: Int, stage: ZudonStage, progress: Float, isFirstDay: Boolean = false) = ZudonTheme {
     val power = PowerLevel(current, stage, nextStage(current)?.threshold ?: current, progress)
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PowerPanel(power, isFirstDay = isFirstDay, onInfo = {})
@@ -156,17 +156,17 @@ private fun PowerPreview(current: Int, stage: SaiyanStage, progress: Float, isFi
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun SketchPreview() = PowerPreview(12_480, SaiyanStage.BASE, 0.62f)
+private fun SketchPreview() = PowerPreview(12_480, ZudonStage.SKETCH, 0.62f)
 
 @PreviewLightDark
 @Composable
-private fun FirstDayPreview() = PowerPreview(0, SaiyanStage.BASE, 0f, isFirstDay = true)
+private fun FirstDayPreview() = PowerPreview(0, ZudonStage.SKETCH, 0f, isFirstDay = true)
 
 @PreviewLightDark
 @Composable
-private fun RedPrintPreview() = PowerPreview(512_000, SaiyanStage.SSJ_GOD, 0.47f)
+private fun RedPrintPreview() = PowerPreview(512_000, ZudonStage.RED_PRINT, 0.47f)
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun TopStagePreview() = PowerPreview(1_250_000, SaiyanStage.ULTRA, 1f)
+private fun TopStagePreview() = PowerPreview(1_250_000, ZudonStage.FULL_COLOUR, 1f)

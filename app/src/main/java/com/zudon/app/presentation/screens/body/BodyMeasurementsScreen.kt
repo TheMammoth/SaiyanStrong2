@@ -41,8 +41,8 @@ import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -93,16 +93,16 @@ private fun SetupStep(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Step ${state.stepIndex + 1} of ${steps.size}", style = SaiyanType.Small, color = colors.muted)
+            Text("Step ${state.stepIndex + 1} of ${steps.size}", style = ZudonType.Small, color = colors.muted)
             if (steps.isNotEmpty()) ProgressBar((state.stepIndex + 1f) / steps.size, Modifier.fillMaxWidth())
         }
         Text(
             if (field.required) field.label else "${field.label} (optional)",
-            style = SaiyanType.Title, color = colors.ink
+            style = ZudonType.Title, color = colors.ink
         )
-        Text(field.instruction(), style = SaiyanType.Body, color = colors.ink)
+        Text(field.instruction(), style = ZudonType.Body, color = colors.ink)
         // Until the measuring videos exist.
-        Text("Video guide coming soon", style = SaiyanType.Small, color = colors.muted)
+        Text("Video guide coming soon", style = ZudonType.Small, color = colors.muted)
         MangaTextField(
             value = state.texts[field].orEmpty(),
             onValueChange = onTextChange,
@@ -114,9 +114,9 @@ private fun SetupStep(
                 imeAction = if (isLast) ImeAction.Done else ImeAction.Next
             ),
             keyboardActions = KeyboardActions(onAny = { onNext() }),
-            textStyle = SaiyanType.MovingNumber
+            textStyle = ZudonType.MovingNumber
         )
-        state.error?.let { Text("! $it", style = SaiyanType.Small, color = colors.redText) }
+        state.error?.let { Text("! $it", style = ZudonType.Small, color = colors.redText) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (state.stepIndex > 0) {
                 SecondaryButton(text = "Back", onClick = onBack, modifier = Modifier.weight(1f))
@@ -141,7 +141,7 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Measured $date", style = SaiyanType.Small, color = LocalManga.current.muted)
+        Text("Measured $date", style = ZudonType.Small, color = LocalManga.current.muted)
         MangaPanel("body summary") {
             MeasurementRow("Height", profile.heightCm)
             MeasurementRow("Knee height", profile.kneeHeightCm)
@@ -155,11 +155,11 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             if (profile.calfRangeCm == null && profile.footLeverCm != null) MeasurementRow("Foot lever", profile.footLeverCm)
             else MeasurementRow("Calf range", profile.calfRangeCm)
             MeasurementRow("Curl range", profile.curlRangeCm)
-            ValueRow("Bodyweight (latest log)", bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", valueStyle = SaiyanType.Number)
+            ValueRow("Bodyweight (latest log)", bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", valueStyle = ZudonType.Number)
         }
         Text(
             "These set the lift distance for your work numbers. Anything you skip uses an estimate from your height.",
-            style = SaiyanType.Small, color = LocalManga.current.muted
+            style = ZudonType.Small, color = LocalManga.current.muted
         )
         MangaButton("Measure again", onMeasureAgain, Modifier.fillMaxWidth())
     }
@@ -167,7 +167,7 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
 
 @Composable
 private fun MeasurementRow(label: String, valueCm: Double?) {
-    ValueRow(label, valueCm?.let { "${formatCm(it)} cm" } ?: "—", valueStyle = SaiyanType.Number)
+    ValueRow(label, valueCm?.let { "${formatCm(it)} cm" } ?: "—", valueStyle = ZudonType.Number)
     RowLine()
 }
 
@@ -176,7 +176,7 @@ internal fun formatCm(value: Double): String =
 
 @ScreenPreviews
 @Composable
-private fun SetupStepPreview() = SaiyanTheme {
+private fun SetupStepPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper)) {
         ScreenHeader(title = "BODY MEASUREMENTS", onBack = {})
         SetupStep(
@@ -188,7 +188,7 @@ private fun SetupStepPreview() = SaiyanTheme {
 
 @ScreenPreviews
 @Composable
-private fun BodySummaryPreview() = SaiyanTheme {
+private fun BodySummaryPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper)) {
         ScreenHeader(title = "BODY MEASUREMENTS", onBack = {})
         Summary(BodyProfile(measuredAtMs = 1_700_000_000_000, heightCm = 180.0, kneeHeightCm = 51.5), bodyweightKg = 102.5) {}

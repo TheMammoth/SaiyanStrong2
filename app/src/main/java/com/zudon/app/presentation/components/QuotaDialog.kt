@@ -4,7 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Stays false until coach mode can be bought: then "Become a coach" and "Upgrade" come back. Coaches and codes work either way. */
 const val COACH_PURCHASE_READY = false
@@ -21,6 +21,6 @@ fun QuotaDialog(limit: Int, onUpgrade: () -> Unit, onDismiss: () -> Unit, more: 
         onDismiss = onDismiss
     )
     else MangaDialog("Free limit reached", onDismiss, buttons = { SmallButton("OK", onDismiss, Modifier.weight(1f), solid = true) }) {
-        Text("$used You get new ones on the 1st. $more".trim(), style = SaiyanType.Body, color = LocalManga.current.ink)
+        Text("$used You get new ones on the 1st. $more".trim(), style = ZudonType.Body, color = LocalManga.current.ink)
     }
 }

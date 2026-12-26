@@ -11,7 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSlider
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 
 /** Slider range for each ratio — a first-pass default centered on the 4 fixed archetypes'
  * existing values; adjust if it turns out too tight or too loose once tried. Thigh/shank widened
@@ -89,7 +89,7 @@ private fun RatioSlider(label: String, value: Float, range: ClosedFloatingPointR
 @StickmanPreviews
 @Composable
 private fun CustomProportionsPreview() {
-    SaiyanTheme {
+    ZudonTheme {
         CustomProportionsContent(
             uiState = CustomProportionsViewModel.UiState(
                 ratios = LimbRatios(

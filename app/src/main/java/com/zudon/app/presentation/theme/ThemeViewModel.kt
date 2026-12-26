@@ -6,7 +6,7 @@ import com.zudon.app.domain.model.ExerciseDrawings
 import com.zudon.app.domain.repository.ExerciseDrawingRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.usecase.GetEvolutionStageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** Feeds the Look settings and the user's stage to [SaiyanTheme], and the drawings of the exercises to every screen. */
+/** Feeds the Look settings and the user's stage to [ZudonTheme], and the drawings of the exercises to every screen. */
 @HiltViewModel
 class ThemeViewModel @Inject constructor(
     getEvolutionStageUseCase: GetEvolutionStageUseCase, userRepository: UserRepository, exerciseDrawingRepository: ExerciseDrawingRepository
@@ -30,7 +30,7 @@ class ThemeViewModel @Inject constructor(
     val appearance: StateFlow<Appearance?> = userRepository.getAppearance()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val stage: StateFlow<SaiyanStage?> = getEvolutionStageUseCase.execute()
+    val stage: StateFlow<ZudonStage?> = getEvolutionStageUseCase.execute()
         .map { it.stage }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)

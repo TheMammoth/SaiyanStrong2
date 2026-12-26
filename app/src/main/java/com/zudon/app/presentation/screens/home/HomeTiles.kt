@@ -45,7 +45,7 @@ import com.zudon.app.presentation.components.isVeryBigText
 import com.zudon.app.presentation.components.splitUnit
 import com.zudon.app.presentation.screens.program.sizeLabel
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import com.zudon.app.util.WorkFormatter
 
@@ -91,14 +91,14 @@ internal fun ScanCard(quota: BarPathQuota, onClick: () -> Unit, modifier: Modifi
         modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox("scan a lift", colors.panel, colors.ink, clip = true).clickable(onClick = onClick)
     ) {
         Column(Modifier.weight(1.5f).padding(16.dp)) {
-            Text("Scan a lift", style = SaiyanType.Title, color = colors.ink)
+            Text("Scan a lift", style = ZudonType.Title, color = colors.ink)
             Text(
                 "Record or upload a set to see bar speed, path and sticking point. " + when {
                     quota.isUnlimited -> "Unlimited with Coach."
                     quota.isExhausted -> "Monthly free limit reached."
                     else -> "${quota.usedThisMonth} of ${quota.limit} free this month."
                 },
-                style = SaiyanType.Small, color = colors.ink
+                style = ZudonType.Small, color = colors.ink
             )
         }
         DarkDrawing(HeroPose.PLATE, Modifier.weight(1f).fillMaxHeight().heightIn(min = 120.dp), speedLines = true)
@@ -124,8 +124,8 @@ private fun ToolTile(icon: ImageVector, title: String, caption: String, onClick:
     ) {
         Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = SaiyanType.Body, color = colors.ink)
-            Text(caption, style = SaiyanType.Small, color = colors.muted)
+            Text(title, style = ZudonType.Body, color = colors.ink)
+            Text(caption, style = ZudonType.Small, color = colors.muted)
         }
     }
 }
@@ -138,7 +138,7 @@ internal fun BestLifts(lifts: List<LiftStat>?) {
     } else {
         Text(
             if (lifts == null) LOADING else "Log a squat, bench press or deadlift and your best lands here.",
-            style = SaiyanType.Body, color = LocalManga.current.muted
+            style = ZudonType.Body, color = LocalManga.current.muted
         )
     }
 }
@@ -156,7 +156,7 @@ private fun LiftTile(lift: LiftStat, modifier: Modifier) {
         ExercisePicture(art, Modifier.fillMaxWidth().height(84.dp), dark = true)
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             NumberWithUnit(value, unit, colors.ink)
-            Text(name, style = SaiyanType.Small, color = colors.ink)
+            Text(name, style = ZudonType.Small, color = colors.ink)
             SparkLine(lift.spark, colors.ink, Modifier.fillMaxWidth().padding(top = 4.dp).height(16.dp))
         }
     }
@@ -203,7 +203,7 @@ private fun WeekBox(count: Int, isThisWeek: Boolean, modifier: Modifier) {
         ) {
             if (count > 0) {
                 Text(
-                    "$count", style = SaiyanType.Number.copy(fontSize = SaiyanType.Small.fontSize), color = if (isFull) colors.onInk else colors.ink,
+                    "$count", style = ZudonType.Number.copy(fontSize = ZudonType.Small.fontSize), color = if (isFull) colors.onInk else colors.ink,
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Visible
                 )
             }
@@ -223,8 +223,8 @@ internal fun StarterPrograms(programs: List<BuiltInProgram>, onOpen: (key: Strin
                 Modifier.fillMaxWidth().cutBox(program.key, colors.panel, colors.ink, clip = true).clickable { onOpen(program.key) }
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                Text(program.name, style = SaiyanType.Title, color = colors.ink)
-                Text("${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", style = SaiyanType.Small, color = colors.muted)
+                Text(program.name, style = ZudonType.Title, color = colors.ink)
+                Text("${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", style = ZudonType.Small, color = colors.muted)
             }
         }
         SecondaryButton("See all programs", onSeeAll, Modifier.fillMaxWidth())

@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnPage
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 class MenuEntry(
     val text: String,
@@ -49,7 +49,7 @@ fun MangaMenu(seed: String, isOpen: Boolean, onDismiss: () -> Unit, entries: () 
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 if (entry.isDelete) Icon(Icons.Default.Close, contentDescription = null, tint = colors.redText, modifier = Modifier.size(22.dp))
-                Text(entry.text, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+                Text(entry.text, style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))
                 if (entry.isChecked) Icon(Icons.Default.Check, contentDescription = "Chosen", tint = colors.ink, modifier = Modifier.size(22.dp))
             }
         }

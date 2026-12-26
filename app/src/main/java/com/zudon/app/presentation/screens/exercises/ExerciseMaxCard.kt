@@ -19,14 +19,14 @@ import com.zudon.app.domain.usecase.ExerciseMax
 import com.zudon.app.presentation.components.ArmorCard
 import com.zudon.app.presentation.components.ArmorTextField
 import com.zudon.app.presentation.components.MangaDialog
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.toNumberOrNull
 import com.zudon.app.presentation.screens.workout.fmtKg
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 
 private const val MAX_KG = 1000.0
@@ -36,19 +36,19 @@ private const val MAX_KG = 1000.0
 internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
     ArmorCard("max") {
-        Text("Max for %", style = SaiyanType.Title, color = LocalManga.current.ink)
-        Text(max.kg?.let(WeightFormatter::format) ?: "No max yet", style = SaiyanType.Number, color = LocalManga.current.ink)
+        Text("Max for %", style = ZudonType.Title, color = LocalManga.current.ink)
+        Text(max.kg?.let(WeightFormatter::format) ?: "No max yet", style = ZudonType.Number, color = LocalManga.current.ink)
         Text(
             when {
                 max.fixedKg != null -> "The weight you typed. Templates use it for % and RPE targets."
                 max.autoKg != null -> "Your best estimated 1RM of the last 90 days. Templates use it for % and RPE targets."
                 else -> "Log a set of 1 to 10 reps, or type your max. Templates use it for % and RPE targets."
             },
-            style = SaiyanType.Small, color = LocalManga.current.muted
+            style = ZudonType.Small, color = LocalManga.current.muted
         )
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SaiyanChip("Auto", max.fixedKg == null, { onSetFixedMax(null) })
-            SaiyanChip("Fixed kg", max.fixedKg != null, { showDialog = true })
+            ZudonChip("Auto", max.fixedKg == null, { onSetFixedMax(null) })
+            ZudonChip("Fixed kg", max.fixedKg != null, { showDialog = true })
         }
     }
     if (showDialog) {
@@ -65,7 +65,7 @@ internal fun ExerciseMaxCard(max: ExerciseMax, onSetFixedMax: (Double?) -> Unit)
 
 @ScreenPreviews
 @Composable
-private fun ExerciseMaxPreview() = SaiyanTheme {
+private fun ExerciseMaxPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExerciseMaxCard(ExerciseMax(autoKg = 257.5, fixedKg = null)) {}
         ExerciseMaxCard(ExerciseMax(autoKg = null, fixedKg = null)) {}

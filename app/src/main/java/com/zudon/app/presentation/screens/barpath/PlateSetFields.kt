@@ -23,14 +23,14 @@ import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.components.RpeBottomSheet
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SetTypeChips
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.StyleChoiceRow
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The real size of the biggest plate. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -38,14 +38,14 @@ import com.zudon.app.presentation.theme.SaiyanType
 internal fun PlateSizeFields(plateDiameterCm: String, plateCm: Double?, onPlateDiameterChanged: (String) -> Unit) {
     val colors = LocalManga.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Plate size", style = SaiyanType.Heading, color = colors.ink)
+        Text("Plate size", style = ZudonType.Heading, color = colors.ink)
         Text(
             "Bumpers and 20/25 kg plates are 45 cm. Steel plates: 15 kg 40 cm, 10 kg 32.5 cm, 5 kg 23 cm.",
-            style = SaiyanType.Small, color = colors.muted
+            style = ZudonType.Small, color = colors.muted
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PLATE_PRESETS_CM.forEach { cm ->
-                SaiyanChip("$cm cm", selected = plateCm == cm.toDouble(), onClick = { onPlateDiameterChanged(cm) })
+                ZudonChip("$cm cm", selected = plateCm == cm.toDouble(), onClick = { onPlateDiameterChanged(cm) })
             }
         }
         MangaTextField(
@@ -63,7 +63,7 @@ internal fun LiftFields(
 ) {
     var showRpeSheet by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Exercise", style = SaiyanType.Heading, color = LocalManga.current.ink)
+        Text("Exercise", style = ZudonType.Heading, color = LocalManga.current.ink)
         SecondaryButton(liftName ?: "…", onChangeLift, Modifier.fillMaxWidth(), seed = "exercise")
         val weight: @Composable (Modifier) -> Unit = { modifier ->
             MangaTextField(
@@ -96,10 +96,10 @@ internal fun SetFields(
 ) {
     val colors = LocalManga.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Set type", style = SaiyanType.Heading, color = colors.ink)
+        Text("Set type", style = ZudonType.Heading, color = colors.ink)
         SetTypeChips(selected = setType, onSelect = onSetTypeSelected)
         if (styles.isNotEmpty()) {
-            Text("Style", style = SaiyanType.Heading, color = colors.ink)
+            Text("Style", style = ZudonType.Heading, color = colors.ink)
             StyleChoiceRow(styles, styleChoice, onStyleSelected)
         }
     }

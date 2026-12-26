@@ -22,8 +22,8 @@ import com.zudon.app.presentation.components.ArmorCard
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -36,14 +36,14 @@ data class WeakPointUi(val data: WeakPoint, val note: String?)
 internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
     val data = ui.data
     ArmorCard("weak point") {
-        Text("Where it slows", style = SaiyanType.Title, color = LocalManga.current.ink)
+        Text("Where it slows", style = ZudonType.Title, color = LocalManga.current.ink)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val pattern = data.pattern) {
                 is StickingPattern.Found -> FoundContent(pattern, data, onOpenExercise)
-                else -> Text(notFoundText(pattern), style = SaiyanType.Body, color = LocalManga.current.ink)
+                else -> Text(notFoundText(pattern), style = ZudonType.Body, color = LocalManga.current.ink)
             }
-            ui.note?.let { Text(it, style = SaiyanType.Small, color = LocalManga.current.muted) }
-            Text(heavyText(data.heavyFromKg), style = SaiyanType.Small, color = LocalManga.current.muted)
+            ui.note?.let { Text(it, style = ZudonType.Small, color = LocalManga.current.muted) }
+            Text(heavyText(data.heavyFromKg), style = ZudonType.Small, color = LocalManga.current.muted)
         }
     }
 }
@@ -52,24 +52,24 @@ internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
 private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenExercise: (Int) -> Unit) {
     Text(
         "${found.heightCm.roundToInt()} of ${found.romCm.roundToInt()} cm, ${(100 * found.fraction).roundToInt()}% up",
-        style = SaiyanType.Number, color = LocalManga.current.ink
+        style = ZudonType.Number, color = LocalManga.current.ink
     )
-    Text("In ${found.matching} of your last ${found.sets} heavy filmed sets.", style = SaiyanType.Body, color = LocalManga.current.ink)
-    data.joint?.let { Text(jointText(it), style = SaiyanType.Body, color = LocalManga.current.ink) }
+    Text("In ${found.matching} of your last ${found.sets} heavy filmed sets.", style = ZudonType.Body, color = LocalManga.current.ink)
+    data.joint?.let { Text(jointText(it), style = ZudonType.Body, color = LocalManga.current.ink) }
     if (data.accessories.isEmpty()) return
-    Text("Worth trying", style = SaiyanType.Small, color = LocalManga.current.muted)
+    Text("Worth trying", style = ZudonType.Small, color = LocalManga.current.muted)
     data.accessories.forEach { accessory ->
         Column(
             Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                 .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Text(accessory.name, style = SaiyanType.Body, color = LocalManga.current.ink)
-            Text(accessory.reason, style = SaiyanType.Small, color = LocalManga.current.muted)
+            Text(accessory.name, style = ZudonType.Body, color = LocalManga.current.ink)
+            Text(accessory.reason, style = ZudonType.Small, color = LocalManga.current.muted)
         }
     }
     Text(
         "A bar can slow for more than one reason, and no study has tested picking lifts this way. Treat these as ideas.",
-        style = SaiyanType.Small, color = LocalManga.current.muted
+        style = ZudonType.Small, color = LocalManga.current.muted
     )
 }
 
@@ -101,7 +101,7 @@ private fun heavyText(heavyFromKg: Double?): String {
 
 @ScreenPreviews
 @Composable
-private fun WeakPointPreview() = SaiyanTheme {
+private fun WeakPointPreview() = ZudonTheme {
     val found = WeakPoint(
         StickingPattern.Found(fraction = 0.35, romCm = 58.0, massKg = 180.0, matching = 3, sets = 4), heavyFromKg = 178.0, joint = JointAnswer.TooClose,
         accessories = listOf(Accessory(1, "Close-grip bench press with a three second pause", "More work at the height where you slow down."))

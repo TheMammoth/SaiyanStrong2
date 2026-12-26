@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.io.File
 
 /** One chip per set type; the selected one is lit. With big text they go on to a new line. */
@@ -37,7 +37,7 @@ fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modif
     val colors = LocalManga.current
     if (isBigText()) {
         FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SetType.entries.forEach { type -> SaiyanChip(type.label, type == selected, { onSelect(type) }) }
+            SetType.entries.forEach { type -> ZudonChip(type.label, type == selected, { onSelect(type) }) }
         }
         return
     }
@@ -46,7 +46,7 @@ fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modif
             val on = type == selected
             Text(
                 type.label,
-                style = SaiyanType.Small,
+                style = ZudonType.Small,
                 color = if (on) colors.onInk else colors.ink,
                 maxLines = 1,
                 modifier = Modifier
@@ -69,7 +69,7 @@ fun SetTypeChip(type: SetType, seed: String, onClick: () -> Unit, modifier: Modi
 @Composable
 fun PrBadge(label: String, modifier: Modifier = Modifier) {
     Text(
-        label, style = SaiyanType.Title.copy(fontSize = 18.sp, lineHeight = 20.sp), color = LocalManga.current.onRed,
+        label, style = ZudonType.Title.copy(fontSize = 18.sp, lineHeight = 20.sp), color = LocalManga.current.onRed,
         modifier = modifier
             .cutBox("PR", LocalManga.current.red, LocalManga.current.red, 2.dp)
             .padding(horizontal = 10.dp, vertical = 3.dp)
@@ -96,7 +96,7 @@ fun AnalysisThumbnail(path: String?, isPr: Boolean, onClick: () -> Unit, modifie
         Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = LocalManga.current.ink, modifier = Modifier.size(18.dp))
         if (isPr) {
             Text(
-                "PR", style = SaiyanType.Small.copy(fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold), color = LocalManga.current.onRed,
+                "PR", style = ZudonType.Small.copy(fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold), color = LocalManga.current.onRed,
                 modifier = Modifier.align(Alignment.TopEnd).background(LocalManga.current.red).padding(horizontal = 3.dp)
             )
         }

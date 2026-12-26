@@ -10,7 +10,7 @@ import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapAnalysis
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.WorkoutSession
 import java.time.DayOfWeek
@@ -98,11 +98,11 @@ object RecapCalculator {
         )
     }
 
-    fun stageFor(total: Int): SaiyanStage = SaiyanStage.entries.filter { it.threshold <= total }.maxByOrNull { it.threshold } ?: SaiyanStage.BASE
+    fun stageFor(total: Int): ZudonStage = ZudonStage.entries.filter { it.threshold <= total }.maxByOrNull { it.threshold } ?: ZudonStage.SKETCH
 
     fun powerProgress(startTotal: Int, endTotal: Int): PowerProgress {
         val stage = stageFor(endTotal)
-        val next = SaiyanStage.entries.firstOrNull { it.threshold > endTotal }
+        val next = ZudonStage.entries.firstOrNull { it.threshold > endTotal }
         val progress = next?.let { ((endTotal - stage.threshold).toFloat() / (it.threshold - stage.threshold)).coerceIn(0f, 1f) } ?: 1f
         return PowerProgress(endTotal - startTotal, endTotal, stageFor(startTotal), stage, next, progress)
     }
@@ -139,7 +139,7 @@ object RecapCalculator {
                         .forEach { (_, list) -> if (list.size >= count) hits += MilestoneHit(def.id, def.title, list[count - 1].dateMs) }
                 }
                 "POWER_STAGE" -> {
-                    val stage = SaiyanStage.entries.firstOrNull { it.name == def.stage } ?: return@forEach
+                    val stage = ZudonStage.entries.firstOrNull { it.name == def.stage } ?: return@forEach
                     var total = 0
                     ordered.firstOrNull { total += it.powerEarned; total >= stage.threshold && stage.threshold > 0 }
                         ?.let { hits += MilestoneHit(def.id, def.title, it.dateMs) }

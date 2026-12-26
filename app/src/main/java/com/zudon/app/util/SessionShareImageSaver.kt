@@ -21,7 +21,7 @@ class SessionShareImageSaver @Inject constructor(
             val sharesDir = File(context.cacheDir, "shares").apply { mkdirs() }
             val file = File(sharesDir, fileName)
             file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-            FileProvider.getUriForFile(context, "com.zudon.app.fileprovider", file)
+            FileProvider.getUriForFile(context, FILE_PROVIDER_AUTHORITY, file)
         }
 
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -39,7 +39,7 @@ class SessionShareImageSaver @Inject constructor(
 
     /** Shares a file already in cache/shares/ (e.g. the tracking-problem zip). */
     fun shareFile(file: File, mimeType: String, title: String) {
-        val uri = FileProvider.getUriForFile(context, "com.zudon.app.fileprovider", file)
+        val uri = FileProvider.getUriForFile(context, FILE_PROVIDER_AUTHORITY, file)
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -56,7 +56,7 @@ class SessionShareImageSaver @Inject constructor(
             val sharesDir = File(context.cacheDir, "shares").apply { mkdirs() }
             val file = File(sharesDir, fileName)
             file.writeText(text)
-            FileProvider.getUriForFile(context, "com.zudon.app.fileprovider", file)
+            FileProvider.getUriForFile(context, FILE_PROVIDER_AUTHORITY, file)
         }
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType

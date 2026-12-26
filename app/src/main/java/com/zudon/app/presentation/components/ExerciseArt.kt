@@ -42,14 +42,14 @@ import com.zudon.app.domain.model.DrawingLayer
 import com.zudon.app.domain.model.DrawingSide
 import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseDrawings
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
 import androidx.compose.ui.graphics.Color
 import com.zudon.app.presentation.theme.MangaColors
 import com.zudon.app.presentation.theme.MangaNight
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Half of it is outside the shape: the line that keeps an arm apart from the body. */
 private val OUTLINE_STROKE = Stroke(6f, join = StrokeJoin.Round)
@@ -120,7 +120,7 @@ fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSi
     val isLoading = art.exerciseId != null && book == null
     if (layers == null && !isLoading) {
         // Always solid ink: only the hero of the Power Level changes with the stage.
-        if (dark) DarkDrawing(art.pose, modifier) else Hero(art.pose, SaiyanStage.SSJ3, modifier)
+        if (dark) DarkDrawing(art.pose, modifier) else Hero(art.pose, ZudonStage.IMPACT, modifier)
         return
     }
     val colors = if (dark) MangaNight else LocalManga.current
@@ -267,5 +267,5 @@ private fun SideLabel(side: DrawingSide, modifier: Modifier) = Text(
         DrawingSide.START -> "Start"
         DrawingSide.FINISH -> "Finish"
     },
-    style = SaiyanType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center, modifier = modifier.padding(top = 6.dp)
+    style = ZudonType.Small, color = LocalManga.current.ink, textAlign = TextAlign.Center, modifier = modifier.padding(top = 6.dp)
 )

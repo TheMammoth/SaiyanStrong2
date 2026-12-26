@@ -25,8 +25,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.util.TimeProblem
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -81,7 +81,7 @@ fun WorkoutTimeDialog(
                 keyboardType = KeyboardType.Number, imeAction = ImeAction.Next, onImeAction = { minuteFocus.requestFocus() },
                 focusRequester = remember { FocusRequester() }, modifier = Modifier.weight(1f).semantics { contentDescription = "Hour" }
             )
-            Text(":", style = SaiyanType.Title, color = colors.ink)
+            Text(":", style = ZudonType.Title, color = colors.ink)
             SetCell(
                 seed = "$title minutes", value = minute, onValueChange = { minute = it.twoDigits() ?: minute }, hint = "min",
                 keyboardType = KeyboardType.Number, imeAction = ImeAction.Done, onImeAction = { focus.clearFocus() },
@@ -97,9 +97,9 @@ fun WorkoutTimeDialog(
         Text(
             if (pickedMs == null) "Type an hour from 0 to 23 and minutes from 0 to 59."
             else "${dayText(pickedMs)}, ${clockText(pickedMs)}." + if (reason == null) " Duration ${durationText(durationMs(pickedMs))}." else "",
-            style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 12.dp)
+            style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(top = 12.dp)
         )
-        reason?.let { Text(it.text, style = SaiyanType.Body, color = colors.redText) }
+        reason?.let { Text(it.text, style = ZudonType.Body, color = colors.redText) }
     }
 }
 
@@ -125,7 +125,7 @@ private fun durationText(ms: Long): String {
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f, widthDp = 320)
 @Composable
-private fun WorkoutTimePreview() = SaiyanTheme {
+private fun WorkoutTimePreview() = ZudonTheme {
     val now = System.currentTimeMillis()
     WorkoutTimeDialog("Start time", now, pick = { _, _ -> now }, problem = { null }, durationMs = { 65 * MINUTE_MS }, onSave = {}, onDismiss = {})
 }

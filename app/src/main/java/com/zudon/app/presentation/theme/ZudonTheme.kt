@@ -12,7 +12,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.zudon.app.domain.model.AppLook
 import com.zudon.app.domain.model.Appearance
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 
 /** The Look part of the settings: day or night, moving panels, sound words. */
 val LocalAppearance = staticCompositionLocalOf { Appearance() }
@@ -27,10 +27,10 @@ fun AppLook.isNight(): Boolean = when (this) {
 
 /** The manga theme in its day or night edition. [stage] only colours the dot and path in videos. */
 @Composable
-fun SaiyanTheme(stage: SaiyanStage? = null, appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
+fun ZudonTheme(stage: ZudonStage? = null, appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAppearance provides appearance,
-        LocalVideoAccent provides VideoColors.accentFor(stage ?: SaiyanStage.BASE),
+        LocalVideoAccent provides VideoColors.accentFor(stage ?: ZudonStage.SKETCH),
     ) {
         MangaEdition(if (appearance.look.isNight()) MangaNight else MangaDay, content)
     }
@@ -70,7 +70,7 @@ private fun MangaEdition(colors: MangaColors, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalManga provides colors) {
         MaterialTheme(
             colorScheme = if (colors.isNight) NightScheme else DayScheme,
-            typography = SaiyanTypography, shapes = SaiyanShapes, content = content
+            typography = ZudonTypography, shapes = ZudonShapes, content = content
         )
     }
 }

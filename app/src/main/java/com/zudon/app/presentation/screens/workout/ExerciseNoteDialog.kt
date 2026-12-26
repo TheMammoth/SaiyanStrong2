@@ -14,7 +14,7 @@ import com.zudon.app.presentation.components.ArmorTextField
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** The user's own note on an exercise; saving it empty clears it. */
 @Composable
@@ -28,7 +28,7 @@ internal fun ExerciseNoteDialog(exerciseName: String, note: String, onSave: (Str
         }
     ) {
         Text(
-            "Shows every time you do this exercise. Leave it empty to clear it.", style = SaiyanType.Small, color = LocalManga.current.muted,
+            "Shows every time you do this exercise. Leave it empty to clear it.", style = ZudonType.Small, color = LocalManga.current.muted,
             modifier = Modifier.padding(bottom = 10.dp)
         )
         ArmorTextField(text, { text = it }, "Note", Modifier.fillMaxWidth(), singleLine = false)

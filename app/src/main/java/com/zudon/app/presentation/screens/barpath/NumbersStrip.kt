@@ -17,7 +17,7 @@ import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.util.ConfidenceLevel
 import com.zudon.app.domain.util.MeasurementConfidence
-import com.zudon.app.presentation.theme.SaiyanTheme
+import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.VideoColors
 
 // All sizes are in 1/390 of the picture's width, like in OverlayPainter, before [stripScale].
@@ -235,7 +235,7 @@ internal class StripPainter(private val scene: OverlayScene, fonts: OverlayFonts
 
 /** [topShare] = how high the bar gets, as a share of the picture's height. */
 @Composable
-private fun OverlayPreview(videoWidthPx: Int, videoHeightPx: Int, topShare: Double = 0.5) = SaiyanTheme {
+private fun OverlayPreview(videoWidthPx: Int, videoHeightPx: Int, topShare: Double = 0.5) = ZudonTheme {
     val rep = previewRep(1, 0, 0.41)
     val samples = (0..40).map { i ->
         BarPathSample(timestampMs = i * 40L, xPx = videoWidthPx * 0.6, yPx = videoHeightPx * (0.8 - (0.8 - topShare) * i / 40))

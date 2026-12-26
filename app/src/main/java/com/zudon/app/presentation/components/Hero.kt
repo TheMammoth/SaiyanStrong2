@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
@@ -36,11 +36,11 @@ private const val PLATE_MIDDLE_RADIUS = 11f
  * [speedLines] = speed lines around the figure at Sketch and Ink too, whose own background is plain.
  */
 @Composable
-fun Hero(pose: HeroPose, stage: SaiyanStage, modifier: Modifier = Modifier, speedLines: Boolean = false) {
+fun Hero(pose: HeroPose, stage: ZudonStage, modifier: Modifier = Modifier, speedLines: Boolean = false) {
     val colors = LocalManga.current
     Spacer(modifier.clipDrawing().drawWithCache {
-        val isPlain = stage == SaiyanStage.BASE || stage == SaiyanStage.SSJ1
-        val background = backgroundOf(if (speedLines && isPlain) SaiyanStage.SSJ3 else stage, colors, size, 1.dp.toPx())
+        val isPlain = stage == ZudonStage.SKETCH || stage == ZudonStage.INK
+        val background = backgroundOf(if (speedLines && isPlain) ZudonStage.IMPACT else stage, colors, size, 1.dp.toPx())
         val figure = figureColors(stage, colors)
         val strokes = strokesOf(pose)
         val shapes = shapePaths(strokes)
@@ -74,17 +74,17 @@ internal fun DrawScope.drawDarkHero(pose: HeroPose, strokes: List<HeroStroke>, s
 }
 
 /** Fill and outline of the figure. */
-private fun figureColors(stage: SaiyanStage, colors: MangaColors): Pair<Color, Color> = when (stage) {
-    SaiyanStage.BASE -> colors.panel to colors.muted
-    SaiyanStage.SSJ1 -> colors.panel to colors.ink
-    SaiyanStage.SSJ2, SaiyanStage.SSJ3 -> colors.ink to colors.panel
-    SaiyanStage.SSJ_GOD -> FullColour.White to FullColour.Line
-    SaiyanStage.ULTRA -> FullColour.Suit to FullColour.White
+private fun figureColors(stage: ZudonStage, colors: MangaColors): Pair<Color, Color> = when (stage) {
+    ZudonStage.SKETCH -> colors.panel to colors.muted
+    ZudonStage.INK -> colors.panel to colors.ink
+    ZudonStage.TONE, ZudonStage.IMPACT -> colors.ink to colors.panel
+    ZudonStage.RED_PRINT -> FullColour.White to FullColour.Line
+    ZudonStage.FULL_COLOUR -> FullColour.Suit to FullColour.White
 }
 
-private fun backgroundOf(stage: SaiyanStage, colors: MangaColors, size: Size, dp: Float): DrawScope.() -> Unit = when (stage) {
+private fun backgroundOf(stage: ZudonStage, colors: MangaColors, size: Size, dp: Float): DrawScope.() -> Unit = when (stage) {
     // Help lines of a sketch.
-    SaiyanStage.BASE -> {
+    ZudonStage.SKETCH -> {
         {
             val middle = Offset(size.width / 2f, size.height / 2f)
             drawRect(colors.panel)
@@ -93,22 +93,22 @@ private fun backgroundOf(stage: SaiyanStage, colors: MangaColors, size: Size, dp
             drawCircle(colors.muted, size.height * 0.24f, middle, style = Stroke(dp))
         }
     }
-    SaiyanStage.SSJ1 -> {
+    ZudonStage.INK -> {
         { drawRect(colors.panel) }
     }
-    SaiyanStage.SSJ2 -> {
+    ZudonStage.TONE -> {
         val dots = halftonePath(size, 8 * dp, 1.4f * dp);
         { drawRect(colors.panel); drawPath(dots, colors.ink) }
     }
-    SaiyanStage.SSJ3 -> {
+    ZudonStage.IMPACT -> {
         val lines = speedLinesPath(size);
         { drawRect(colors.panel); drawPath(lines, colors.ink) }
     }
-    SaiyanStage.SSJ_GOD -> {
+    ZudonStage.RED_PRINT -> {
         val lines = speedLinesPath(size);
         { drawRect(colors.red); drawPath(lines, FullColour.Line) }
     }
-    SaiyanStage.ULTRA -> {
+    ZudonStage.FULL_COLOUR -> {
         val dots = halftonePath(size, 8 * dp, 1.2f * dp)
         val star = burstPath(size, points = 12)
         val core = burstPath(size, inset = size.minDimension * 0.14f, points = 12);

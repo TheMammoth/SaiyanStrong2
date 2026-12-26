@@ -61,8 +61,8 @@ import com.zudon.app.domain.util.PadCellKind
 import com.zudon.app.domain.util.PadKey
 import com.zudon.app.domain.util.PadNumber
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -364,8 +364,8 @@ private fun KeyIcon(icon: ImageVector) = Icon(icon, contentDescription = null, t
 private fun KeyText(text: String, color: Color, isNumber: Boolean = false) {
     val density = LocalDensity.current
     val style = with(density) {
-        if (isNumber) SaiyanType.Number.copy(fontSize = 26.dp.toSp(), lineHeight = 34.dp.toSp())
-        else SaiyanType.Heading.copy(fontSize = 19.dp.toSp(), lineHeight = 26.dp.toSp())
+        if (isNumber) ZudonType.Number.copy(fontSize = 26.dp.toSp(), lineHeight = 34.dp.toSp())
+        else ZudonType.Heading.copy(fontSize = 19.dp.toSp(), lineHeight = 26.dp.toSp())
     }
     FitText(text, style, color, centered = true)
 }
@@ -380,7 +380,7 @@ private class PreviewCell(override val labels: PadLabels) : PadTarget {
 }
 
 @Composable
-private fun PadPreviewOf(labels: PadLabels) = SaiyanTheme {
+private fun PadPreviewOf(labels: PadLabels) = ZudonTheme {
     val pad = remember { PadState().apply { open(PreviewCell(labels)) } }
     NumberPadLayout(pad, Modifier.background(LocalManga.current.paper)) { Box(Modifier.weight(1f)) }
 }

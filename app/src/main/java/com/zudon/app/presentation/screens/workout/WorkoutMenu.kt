@@ -33,7 +33,7 @@ import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.WorkoutTimeDialog
 import com.zudon.app.presentation.components.clockText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 private enum class WorkoutDialog { NAME, NOTE, START, THROW_AWAY }
 
@@ -45,7 +45,7 @@ internal fun WorkoutTitle(start: WorkoutStart, draft: () -> WorkoutDraft, action
     var dialog by rememberSaveable { mutableStateOf<WorkoutDialog?>(null) }
     val close = { dialog = null }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FitText(start.name, SaiyanType.Title, colors.ink, Modifier.weight(1f), maxLines = 2)
+        FitText(start.name, ZudonType.Title, colors.ink, Modifier.weight(1f), maxLines = 2)
         Box {
             MangaIconButton(Icons.Default.MoreVert, "Workout options", { isOpen = true })
             MangaMenu("workout menu", isOpen, onDismiss = { isOpen = false }) {
@@ -63,7 +63,7 @@ internal fun WorkoutTitle(start: WorkoutStart, draft: () -> WorkoutDraft, action
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(Icons.Default.Edit, contentDescription = "Note", tint = colors.ink, modifier = Modifier.size(18.dp))
-        Text(start.note, style = SaiyanType.Small, color = colors.ink)
+        Text(start.note, style = ZudonType.Small, color = colors.ink)
     }
     when (dialog) {
         WorkoutDialog.NAME -> TextDialog(
@@ -102,7 +102,7 @@ private fun TextDialog(title: String, hint: String, label: String, saved: String
             SmallButton("Save", { onSave(text); onDismiss() }, Modifier.weight(1f), solid = true)
         }
     ) {
-        Text(hint, style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(bottom = 10.dp))
+        Text(hint, style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(bottom = 10.dp))
         ArmorTextField(text, { text = it }, label, Modifier.fillMaxWidth(), singleLine = singleLine)
     }
 }

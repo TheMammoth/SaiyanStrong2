@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.VideoColors
 import com.zudon.app.util.barpath.PlateOutline
 import kotlin.math.roundToInt
@@ -82,7 +82,7 @@ internal fun PlatePictureEditor(
         top = {
             Text(
                 if (isAsked) DRAG_THE_LINE else "Tap the biggest plate, or drag the line onto its outside edge.",
-                style = SaiyanType.Body, color = colors.ink
+                style = ZudonType.Body, color = colors.ink
             )
         },
         picture = { modifier ->
@@ -130,7 +130,7 @@ internal fun PlatePictureEditor(
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CircularProgressIndicator(color = colors.ink)
-                    Text("Checking the size…", style = SaiyanType.Body, color = colors.ink)
+                    Text("Checking the size…", style = ZudonType.Body, color = colors.ink)
                 }
             }
         },

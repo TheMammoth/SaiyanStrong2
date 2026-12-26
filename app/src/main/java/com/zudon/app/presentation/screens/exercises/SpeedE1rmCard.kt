@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.util.LoadVelocityPoint
 import com.zudon.app.domain.util.LoadVelocityProfile
 import com.zudon.app.domain.util.ProfileResult
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -27,32 +27,32 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
     val data = ui.data
     val colors = LocalManga.current
     MangaPanel("speed based 1RM") {
-        Text("Speed-based 1RM", style = SaiyanType.Title, color = colors.ink)
+        Text("Speed-based 1RM", style = ZudonType.Title, color = colors.ink)
         val result = data.result
         when (result) {
             ProfileResult.NeedsMoreLoads -> Text(
                 "Analyse sets at ${LoadVelocityProfile.MIN_LOADS} different weights, each at least 10% heavier than the last, to unlock this.",
-                style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp)
+                style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp)
             )
             is ProfileResult.NoSlope -> Text(
                 "Your heavier sets weren't slower, so no estimate yet. Analyse a few more sets.",
-                style = SaiyanType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp)
+                style = ZudonType.Body, color = colors.ink, modifier = Modifier.padding(top = 6.dp)
             )
             is ProfileResult.Estimate -> {
                 val low = result.e1rmKg - result.standardErrorKg
                 val high = result.e1rmKg + result.standardErrorKg
-                FitText(kg(result.e1rmKg), SaiyanType.Display, colors.ink)
-                ui.singlesMaxKg?.let { Text("Singles log: ${kg(it)}", style = SaiyanType.Body, color = colors.ink) }
-                Text("Range ${kg(low)} – ${kg(high)} (±1 standard error)", style = SaiyanType.Body, color = colors.ink)
-                Text("Rough estimate · R² %.2f".format(result.fit.r2), style = SaiyanType.Body, color = colors.ink)
-                if (result.rough) Text("Your sets don't line up well, so trust this even less.", style = SaiyanType.Body, color = colors.ink)
+                FitText(kg(result.e1rmKg), ZudonType.Display, colors.ink)
+                ui.singlesMaxKg?.let { Text("Singles log: ${kg(it)}", style = ZudonType.Body, color = colors.ink) }
+                Text("Range ${kg(low)} – ${kg(high)} (±1 standard error)", style = ZudonType.Body, color = colors.ink)
+                Text("Rough estimate · R² %.2f".format(result.fit.r2), style = ZudonType.Body, color = colors.ink)
+                if (result.rough) Text("Your sets don't line up well, so trust this even less.", style = ZudonType.Body, color = colors.ink)
                 Text(
                     "Studies find this off by 10–15% for one person. Your logged singles are the real number.",
-                    style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
+                    style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
-        ui.note?.let { Text(it, style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)) }
+        ui.note?.let { Text(it, style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)) }
         if (data.points.isNotEmpty()) {
             ProfileChart(data.points, result, data.mvtMs, Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp))
         }
@@ -63,9 +63,9 @@ internal fun SpeedE1rmCard(ui: SpeedE1rmUi) {
         }
         Text(
             "MVT %.2f m/s (%s) · %d sets, last 90 days".format(data.mvtMs, mvtSource, data.points.size),
-            style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 6.dp)
+            style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 6.dp)
         )
-        Text("A second opinion. It doesn't change your max.", style = SaiyanType.Small, color = colors.muted)
+        Text("A second opinion. It doesn't change your max.", style = ZudonType.Small, color = colors.muted)
     }
 }
 

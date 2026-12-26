@@ -32,15 +32,15 @@ import com.zudon.app.domain.util.JointDemand
 import com.zudon.app.domain.util.JointDemandCalculator
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.NumberWithUnit
-import com.zudon.app.presentation.components.SaiyanChip
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.halftonePath
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.splitUnit
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import kotlin.math.abs
 import kotlin.math.max
@@ -107,37 +107,37 @@ internal fun demandNotes(me: MyStickman, other: MyStickman?, shares: List<Demand
 internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, onCompare: (Long?) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     MangaPanel("joint demand", modifier) {
-        Text("Joint demand, estimate", style = SaiyanType.Heading, color = colors.ink)
+        Text("Joint demand, estimate", style = ZudonType.Heading, color = colors.ink)
         val shares = demand.shares
         if (shares == null) {
-            Text("Log your bodyweight on Home to see this.", style = SaiyanType.Body, color = colors.muted)
+            Text("Log your bodyweight on Home to see this.", style = ZudonType.Body, color = colors.muted)
             return@MangaPanel
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
             demand.now?.let { DemandNow(it) }
-            Text("At the hardest point", style = SaiyanType.Small, color = colors.muted)
+            Text("At the hardest point", style = ZudonType.Small, color = colors.muted)
             shares.forEach { ShareBar(it, showName = shares.size > 1) }
-            demand.notes.forEach { Text(it, style = SaiyanType.Small, color = colors.ink) }
+            demand.notes.forEach { Text(it, style = ZudonType.Small, color = colors.ink) }
 
             Text(
-                WeightFormatter.format(demand.loadKg), style = SaiyanType.Number, color = colors.ink,
+                WeightFormatter.format(demand.loadKg), style = ZudonType.Number, color = colors.ink,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
             )
             LoadSteps(onLoadStep)
 
             if (demand.compareOptions.isNotEmpty()) {
-                Text("Compare with", style = SaiyanType.Small, color = colors.muted)
+                Text("Compare with", style = ZudonType.Small, color = colors.muted)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     demand.compareOptions.forEach { (id, name) ->
                         val selected = id == demand.compareId
-                        SaiyanChip(name, selected, { onCompare(if (selected) null else id) }, Modifier.minimumInteractiveComponentSize())
+                        ZudonChip(name, selected, { onCompare(if (selected) null else id) }, Modifier.minimumInteractiveComponentSize())
                     }
                 }
             }
             Text(
                 "Turning force on both legs together, for a slow lift seen from the side. The lower back overlaps with the hips, " +
                     "so it isn't in the split. 0 means the weight helps to straighten that joint.",
-                style = SaiyanType.Small, color = colors.muted
+                style = ZudonType.Small, color = colors.muted
             )
         }
     }
@@ -149,14 +149,14 @@ private fun DemandNow(now: JointDemand) {
     val colors = LocalManga.current
     val joints = listOf("Hips" to now.hipNm, "Knees" to now.kneeNm, "Lower back" to now.backNm)
     if (isBigText()) {
-        Column { joints.forEach { (name, value) -> ValueRow(name, nm(value), valueStyle = SaiyanType.Number) } }
+        Column { joints.forEach { (name, value) -> ValueRow(name, nm(value), valueStyle = ZudonType.Number) } }
     } else {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             joints.forEach { (name, value) ->
                 val (number, unit) = splitUnit(nm(value))
                 Column(Modifier.weight(1f)) {
                     NumberWithUnit(number, unit, colors.ink)
-                    Text(name, style = SaiyanType.Small, color = colors.muted)
+                    Text(name, style = ZudonType.Small, color = colors.muted)
                 }
             }
         }
@@ -184,8 +184,8 @@ private fun LoadSteps(onLoadStep: (Double) -> Unit) {
 private fun ShareBar(share: DemandShare, showName: Boolean) {
     val colors = LocalManga.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showName) Text(share.name, style = SaiyanType.Small, color = colors.muted)
-        Text(share.text, style = SaiyanType.Body, color = colors.ink)
+        if (showName) Text(share.name, style = ZudonType.Small, color = colors.muted)
+        Text(share.text, style = ZudonType.Body, color = colors.ink)
         Spacer(
             Modifier.fillMaxWidth().height(18.dp).background(colors.panel).border(2.dp, colors.ink).padding(2.dp).drawWithCache {
                 val low = size.width * share.low / 100f
@@ -207,7 +207,7 @@ private fun ShareBar(share: DemandShare, showName: Boolean) {
 @Preview(name = "Big text", fontScale = 1.5f)
 @Preview(name = "Small phone", widthDp = 320)
 @Composable
-private fun JointDemandPreview() = SaiyanTheme {
+private fun JointDemandPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         JointDemandPanel(previewDemand, {}, {})
         JointDemandPanel(DemandUi(100.0, shares = null), {}, {})

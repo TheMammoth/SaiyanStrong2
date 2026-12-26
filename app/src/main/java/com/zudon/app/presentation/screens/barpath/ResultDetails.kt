@@ -56,8 +56,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.presentation.theme.Slant
 import com.zudon.app.presentation.theme.VideoColors
 import kotlin.math.PI
@@ -146,7 +146,7 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
             if (!hasVideo && uiState.trackedFrames.size >= 2) SecondaryButton("Share rep card", actions.onShareRepCard, Modifier.fillMaxWidth())
             // Every tracked frame: positions, confidence, homography, height, speed.
             if (BuildConfig.DEBUG && uiState.trackedSamples.isNotEmpty()) TextButton(onClick = actions.onExportCsv, modifier = Modifier.fillMaxWidth()) {
-                Text("Export CSV (debug)", style = SaiyanType.Small, color = LocalManga.current.muted)
+                Text("Export CSV (debug)", style = ZudonType.Small, color = LocalManga.current.muted)
             }
             if (!hasVideo && !uiState.isReopened) MangaButton(
                 if (uiState.isSaved) "Saving…" else "Save to set", actions.onSave, Modifier.fillMaxWidth(), enabled = !uiState.isSaved, seed = "save"
@@ -174,9 +174,9 @@ private fun DetailsTop(uiState: BarPathCaptureUiState, level: ConfidenceLevel) {
     if (asksWhy) uiState.confidence?.let { ConfidenceSheet(it, onDismiss = { asksWhy = false }) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val name = uiState.liftName
-        if (name != null) Text(name, style = SaiyanType.Display, color = colors.ink)
-        uiState.resultLabel?.let { Text(if (name != null) it.removePrefix("$name · ") else it, style = SaiyanType.Body, color = colors.ink) }
-        uiState.changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }?.let { Text(it, style = SaiyanType.Heading, color = colors.ink) }
+        if (name != null) Text(name, style = ZudonType.Display, color = colors.ink)
+        uiState.resultLabel?.let { Text(if (name != null) it.removePrefix("$name · ") else it, style = ZudonType.Body, color = colors.ink) }
+        uiState.changeVsLastTime?.takeIf { level != ConfidenceLevel.RED }?.let { Text(it, style = ZudonType.Heading, color = colors.ink) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (uiState.confidence != null) ConfidenceChip(level, onClick = { asksWhy = true })
             uiState.prLabel?.let { PrBadge(it, Modifier.align(Alignment.CenterVertically)) }
@@ -196,14 +196,14 @@ private fun NumberTiles(analysis: BarPathAnalysis, level: ConfidenceLevel) {
         val colors = LocalManga.current
         Column(modifier.cutBox(label, colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
             NumberWithUnit(if (hidden) "—" else value, unit.takeIf { !hidden }, colors.ink)
-            Text(if (level == ConfidenceLevel.AMBER) "$label, est." else label, style = SaiyanType.Small, color = colors.muted)
+            Text(if (level == ConfidenceLevel.AMBER) "$label, est." else label, style = ZudonType.Small, color = colors.muted)
         }
     }
     if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { tiles.forEach { tile(it, Modifier.fillMaxWidth()) } }
     else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
     }
-    if (hidden) Text(REASON_PHONE_MOVED, style = SaiyanType.Small, color = LocalManga.current.ink)
+    if (hidden) Text(REASON_PHONE_MOVED, style = ZudonType.Small, color = LocalManga.current.ink)
 }
 
 @Composable
@@ -233,12 +233,12 @@ private fun CoachSummary(uiState: BarPathCaptureUiState, shown: RepResult, level
     val colors = LocalManga.current
     MangaPanel("coach summary") {
         Text(
-            if (uiState.repResults.size >= 2) "Coach summary, rep ${shown.index}" else "Coach summary", style = SaiyanType.Title, color = colors.ink,
+            if (uiState.repResults.size >= 2) "Coach summary, rep ${shown.index}" else "Coach summary", style = ZudonType.Title, color = colors.ink,
             modifier = Modifier.padding(bottom = 6.dp)
         )
-        if (summary != null) Text(summary, style = SaiyanType.Body, color = colors.ink)
+        if (summary != null) Text(summary, style = ZudonType.Body, color = colors.ink)
         else {
-            Text("Sends this rep's numbers (no video) to make the summary.", style = SaiyanType.Body, color = colors.ink)
+            Text("Sends this rep's numbers (no video) to make the summary.", style = ZudonType.Body, color = colors.ink)
             SmallButton(
                 if (uiState.coachSummaryLoading) "Getting the summary…" else "Get the summary", { onAsk(shown.index) },
                 Modifier.fillMaxWidth().padding(top = 10.dp), enabled = !uiState.coachSummaryLoading, seed = "get summary"
@@ -250,13 +250,13 @@ private fun CoachSummary(uiState: BarPathCaptureUiState, shown: RepResult, level
 @Composable
 private fun HowItWasMeasured(uiState: BarPathCaptureUiState) = MangaPanel("how it was measured", slant = Slant.LEFT) {
     val colors = LocalManga.current
-    Text("How it was measured", style = SaiyanType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 6.dp))
+    Text("How it was measured", style = ZudonType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 6.dp))
     listOfNotNull(
         uiState.scaleLabel?.let { "Scale: $it" },
         uiState.confidence?.tiltDeg?.let(::tiltLabel),
         uiState.confidence?.phoneLean?.description()?.let { "$it · corrected" },
         "Average speed = lift height ÷ time from lift-off (bar faster than 0.05 m/s) to the end of the lift.",
-    ).forEach { Text(it, style = SaiyanType.Small, color = colors.ink, modifier = Modifier.padding(vertical = 3.dp)) }
+    ).forEach { Text(it, style = ZudonType.Small, color = colors.ink, modifier = Modifier.padding(vertical = 3.dp)) }
 }
 
 @Composable
@@ -270,7 +270,7 @@ private fun PathColour(uiState: BarPathCaptureUiState, level: ConfidenceLevel, o
 /** The path over a still picture, to see at a glance if the app followed the bar. Gold = start, red = end. */
 @Composable
 private fun TrackedPath(frame: Bitmap, samples: List<BarPathSample>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("The path should follow the bar in a clean line.", style = SaiyanType.Body, color = LocalManga.current.ink)
+    Text("The path should follow the bar in a clean line.", style = ZudonType.Body, color = LocalManga.current.ink)
     Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 280.dp).pictureFrame().aspectRatio(frame.width.toFloat() / frame.height)) {
         Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize()) {
@@ -305,7 +305,7 @@ private val previewState = BarPathCaptureUiState(
 
 @Preview(name = "No video", widthDp = 390, heightDp = 2000)
 @Composable
-private fun NoVideoPreview() = SaiyanTheme {
+private fun NoVideoPreview() = ZudonTheme {
     ResultDetails(
         previewState.copy(repResults = listOf(previewRep(1, 0, 0.41)), isVideoMissing = true, isReopened = true), selectedIndex = null, positionMs = null,
         ResultDetailsActions({}, null, {}, {}, {}, {}, {}, {}, {}, {})

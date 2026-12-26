@@ -29,7 +29,7 @@ import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 
 /** In front of the word, so the level isn't only a colour. */
 private fun ConfidenceLevel.symbol(): String = when (this) {
@@ -59,8 +59,8 @@ internal fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifie
             .clickable(role = Role.Button, onClickLabel = "Why", onClick = onClick).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(level.symbol(), style = SaiyanType.Heading, color = colors.ink)
-        Text(level.chipLabel(), style = SaiyanType.Heading, color = colors.ink)
+        Text(level.symbol(), style = ZudonType.Heading, color = colors.ink)
+        Text(level.chipLabel(), style = ZudonType.Heading, color = colors.ink)
     }
 }
 
@@ -71,7 +71,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
     MangaSheet("confidence", onDismiss) {
         val ink = LocalManga.current.ink
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("${confidence.level.symbol()} ${confidence.level.chipLabel()}", style = SaiyanType.Title, color = ink)
+            Text("${confidence.level.symbol()} ${confidence.level.chipLabel()}", style = ZudonType.Title, color = ink)
             Spacer(Modifier.height(8.dp))
             Text(
                 when (confidence.level) {
@@ -90,7 +90,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
                     ConfidenceLevel.RED -> "The phone moved too much, or too many frames couldn't be used, to " +
                         "measure height or speed. Only the bar path is shown."
                 },
-                style = SaiyanType.Body, color = ink
+                style = ZudonType.Body, color = ink
             )
             Spacer(Modifier.height(14.dp))
             SheetHeading("What we measured during the lift")
@@ -120,7 +120,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
                 "Keep the whole plate in the picture for the whole set, with nothing in front of it.",
                 "Record at 60 fps if your phone offers it.",
             ).forEach { tip ->
-                Text("• $tip", style = SaiyanType.Body, color = ink, modifier = Modifier.padding(vertical = 2.dp))
+                Text("• $tip", style = ZudonType.Body, color = ink, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
     }
@@ -132,14 +132,14 @@ private fun onlyOffSquare(c: MeasurementConfidence): Boolean = MeasurementConfid
 
 @Composable
 private fun SheetHeading(text: String) =
-    Text(text, style = SaiyanType.Heading, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 6.dp))
+    Text(text, style = ZudonType.Heading, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 6.dp))
 
 @Composable
 private fun SheetRow(label: String, value: String, hint: String) {
     val colors = LocalManga.current
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         LabelAndValue(label, value)
-        Text(hint, style = SaiyanType.Small, color = colors.muted)
+        Text(hint, style = ZudonType.Small, color = colors.muted)
     }
 }
 
@@ -148,11 +148,11 @@ private fun SheetRow(label: String, value: String, hint: String) {
 private fun LabelAndValue(label: String, value: String) {
     val colors = LocalManga.current
     if (isBigText()) Column(Modifier.fillMaxWidth()) {
-        Text(label, style = SaiyanType.Body, color = colors.ink)
-        Text(value, style = SaiyanType.Heading, color = colors.ink)
+        Text(label, style = ZudonType.Body, color = colors.ink)
+        Text(value, style = ZudonType.Heading, color = colors.ink)
     } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = SaiyanType.Body, color = colors.ink, modifier = Modifier.weight(1f))
-        Text(value, style = SaiyanType.Heading, color = colors.ink)
+        Text(label, style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))
+        Text(value, style = ZudonType.Heading, color = colors.ink)
     }
 }
 
@@ -166,6 +166,6 @@ internal fun ConfidenceMetricRow(
     val isEstimated = display is MetricDisplay.Shown && display.estimated && value.any(Char::isDigit)
     Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         LabelAndValue(label, confidenceValue(display, value) + if (isEstimated) " est." else "")
-        if (display is MetricDisplay.Hidden) Text(display.reason, style = SaiyanType.Small, color = LocalManga.current.muted)
+        if (display is MetricDisplay.Hidden) Text(display.reason, style = ZudonType.Small, color = LocalManga.current.muted)
     }
 }

@@ -49,7 +49,7 @@ import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.model.TrackedFrame
 import com.zudon.app.domain.util.ConfidenceLevel
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import java.io.File
 import kotlin.math.abs
 
@@ -264,8 +264,8 @@ private fun ReplayNumbers(analysis: BarPathAnalysis, level: ConfidenceLevel, spe
 @Composable
 private fun NumberLine(label: String, value: () -> String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = SaiyanType.Small, color = VideoColors.Light)
-        Text(value(), style = SaiyanType.Small.copy(fontWeight = FontWeight.Bold), color = VideoColors.Light)
+        Text(label, style = ZudonType.Small, color = VideoColors.Light)
+        Text(value(), style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = VideoColors.Light)
     }
 }
 

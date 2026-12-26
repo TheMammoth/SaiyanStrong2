@@ -23,7 +23,7 @@ val ZenKaku = FontFamily(
 )
 
 /** The sizes the app uses. Nothing smaller than 14 sp. */
-object SaiyanType {
+object ZudonType {
     val BigNumber = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 56.sp, lineHeight = 62.sp)
     val Display = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 30.sp, lineHeight = 36.sp)
     val Title = TextStyle(fontFamily = DelaGothic, fontWeight = FontWeight.Normal, fontSize = 20.sp, lineHeight = 26.sp)
@@ -35,20 +35,20 @@ object SaiyanType {
     val MovingNumber = Number.copy(fontFeatureSettings = "tnum")
 }
 
-val SaiyanTypography = Typography(
-    displayLarge = SaiyanType.Display,
-    displayMedium = SaiyanType.Display,
-    displaySmall = SaiyanType.Display,
-    headlineLarge = SaiyanType.Display,
-    headlineMedium = SaiyanType.Title,
-    headlineSmall = SaiyanType.Title,
-    titleLarge = SaiyanType.Title,
-    titleMedium = SaiyanType.Heading,
-    titleSmall = SaiyanType.Heading,
-    bodyLarge = SaiyanType.Body,
-    bodyMedium = SaiyanType.Body,
-    bodySmall = SaiyanType.Small,
-    labelLarge = SaiyanType.Body,
-    labelMedium = SaiyanType.Small,
-    labelSmall = SaiyanType.Small,
+val ZudonTypography = Typography(
+    displayLarge = ZudonType.Display,
+    displayMedium = ZudonType.Display,
+    displaySmall = ZudonType.Display,
+    headlineLarge = ZudonType.Display,
+    headlineMedium = ZudonType.Title,
+    headlineSmall = ZudonType.Title,
+    titleLarge = ZudonType.Title,
+    titleMedium = ZudonType.Heading,
+    titleSmall = ZudonType.Heading,
+    bodyLarge = ZudonType.Body,
+    bodyMedium = ZudonType.Body,
+    bodySmall = ZudonType.Small,
+    labelLarge = ZudonType.Body,
+    labelMedium = ZudonType.Small,
+    labelSmall = ZudonType.Small,
 )

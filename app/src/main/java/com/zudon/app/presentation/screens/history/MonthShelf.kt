@@ -28,10 +28,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -49,10 +49,10 @@ internal fun MonthShelf(months: List<HistoryItem.MonthHeader>, shown: YearMonth?
     }
     Column(modifier.fillMaxWidth()) {
         LazyRow(
-            state = state, contentPadding = PaddingValues(horizontal = SaiyanSpacing.Screen),
+            state = state, contentPadding = PaddingValues(horizontal = ZudonSpacing.Screen),
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom
         ) { items(months, key = { it.month.toString() }) { Book(it, isShown = it.month == shown, onClick = { onPick(it.month) }) } }
-        Spacer(Modifier.padding(horizontal = SaiyanSpacing.Screen).fillMaxWidth().height(6.dp).background(colors.ink))
+        Spacer(Modifier.padding(horizontal = ZudonSpacing.Screen).fillMaxWidth().height(6.dp).background(colors.ink))
     }
 }
 
@@ -74,11 +74,11 @@ private fun Book(month: HistoryItem.MonthHeader, isShown: Boolean, onClick: () -
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            "${month.volume}", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center,
+            "${month.volume}", style = ZudonType.Heading, color = colors.ink, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 34.dp).background(colors.panel).padding(horizontal = 6.dp, vertical = 2.dp)
         )
-        Text(month.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), style = SaiyanType.Small, color = onBook, maxLines = 1)
-        if (month.month.year != YearMonth.now().year) Text("${month.month.year}", style = SaiyanType.Small, color = onBook, maxLines = 1)
+        Text(month.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), style = ZudonType.Small, color = onBook, maxLines = 1)
+        if (month.month.year != YearMonth.now().year) Text("${month.month.year}", style = ZudonType.Small, color = onBook, maxLines = 1)
     }
 }
 
@@ -88,8 +88,8 @@ internal fun MonthTitle(header: HistoryItem.MonthHeader) {
     val colors = LocalManga.current
     val year = if (header.month.year == YearMonth.now().year) "" else " ${header.month.year}"
     Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
-        Text("Volume ${header.volume}, ${monthName(header.month)}$year", style = SaiyanType.Title, color = colors.ink)
-        Row { Text("${chapters(header.count)}, ${WeightFormatter.formatVolume(header.volumeKg)}", style = SaiyanType.Small, color = colors.muted) }
+        Text("Volume ${header.volume}, ${monthName(header.month)}$year", style = ZudonType.Title, color = colors.ink)
+        Row { Text("${chapters(header.count)}, ${WeightFormatter.formatVolume(header.volumeKg)}", style = ZudonType.Small, color = colors.muted) }
     }
 }
 

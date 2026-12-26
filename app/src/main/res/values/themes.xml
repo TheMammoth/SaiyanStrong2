@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The window before the app draws: the day edition of the manga theme (values-night has the other). -->
-    <style name="Theme.SaiyanStrong" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.Zudon" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_paper</item>
         <item name="android:statusBarColor">@color/window_paper</item>
         <item name="android:windowLightStatusBar">true</item>

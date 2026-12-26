@@ -41,7 +41,7 @@ import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.theme.AlwaysNight
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlinx.coroutines.launch
 
 /** Everything on the result that isn't needed all the time. Numbers and path colour keep the sheet open. */
@@ -103,8 +103,8 @@ private fun MoreItem(icon: ImageVector, label: String, enabled: Boolean = true, 
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = color)
-        Text(label, style = SaiyanType.Body, color = color, modifier = Modifier.weight(1f))
-        value?.let { Text(it, style = SaiyanType.Heading, color = color) }
+        Text(label, style = ZudonType.Body, color = color, modifier = Modifier.weight(1f))
+        value?.let { Text(it, style = ZudonType.Heading, color = color) }
     }
 }
 
@@ -121,7 +121,7 @@ internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Uni
     ) {
         Text(
             "The video shows $videoReps ${if (videoReps == 1) "rep" else "reps"}, the set says $setReps. Update the set?",
-            style = SaiyanType.Body, color = LocalManga.current.ink
+            style = ZudonType.Body, color = LocalManga.current.ink
         )
     }
 }
@@ -147,7 +147,7 @@ internal fun ReportProblemDialog(onSend: (includeClip: Boolean) -> Unit, onDismi
         Text(
             "Makes a zip with the tracked frames, the analysis settings and results, the app version, phone model and Android version. " +
                 "You choose where to send it.",
-            style = SaiyanType.Body, color = LocalManga.current.ink
+            style = ZudonType.Body, color = LocalManga.current.ink
         )
         SwitchRow("Include the trimmed video clip", includeClip, { includeClip = it })
     }

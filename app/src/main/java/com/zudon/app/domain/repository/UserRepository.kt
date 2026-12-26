@@ -3,7 +3,7 @@ package com.zudon.app.domain.repository
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.BodyWeightLog
 import com.zudon.app.domain.model.LimbRatios
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.WarmupSettings
 import kotlinx.coroutines.flow.Flow
 
@@ -81,8 +81,8 @@ interface UserRepository {
     suspend fun setClosedProgramRunId(runId: Long)
 
     /** The last stage whose drawing the user has seen; null = never stored. */
-    fun getLastShownStage(): Flow<SaiyanStage?>
-    suspend fun setLastShownStage(stage: SaiyanStage)
+    fun getLastShownStage(): Flow<ZudonStage?>
+    suspend fun setLastShownStage(stage: ZudonStage)
 
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)

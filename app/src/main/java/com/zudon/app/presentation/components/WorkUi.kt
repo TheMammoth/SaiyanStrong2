@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.WorkMissing
 import com.zudon.app.domain.model.WorkResult
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WorkFormatter
 
 /** A set's work: "8.2 kJ", "≈ 8.2 kJ", or "— kJ" that says why when tapped. */
@@ -30,7 +30,7 @@ fun SetWorkLabel(work: WorkResult, modifier: Modifier = Modifier) {
     val kj = work.kilojoules
     if (kj != null) {
         Text(
-            WorkFormatter.format(kj, work.estimated), style = SaiyanType.Small, color = LocalManga.current.muted, maxLines = 1,
+            WorkFormatter.format(kj, work.estimated), style = ZudonType.Small, color = LocalManga.current.muted, maxLines = 1,
             modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
         return
@@ -40,7 +40,7 @@ fun SetWorkLabel(work: WorkResult, modifier: Modifier = Modifier) {
     if (showHint) {
         val close = { showHint = false }
         MangaDialog("No kJ for this set", close, buttons = { SmallButton("OK", close, Modifier.weight(1f), solid = true) }) {
-            Text(missingWorkText(work.missing), style = SaiyanType.Body, color = LocalManga.current.ink)
+            Text(missingWorkText(work.missing), style = ZudonType.Body, color = LocalManga.current.ink)
         }
     }
 }
@@ -70,10 +70,10 @@ fun WhyKjSheet(onDismiss: () -> Unit) {
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("WHY KJ?", style = SaiyanType.Title, color = LocalManga.current.ink)
+            Text("WHY KJ?", style = ZudonType.Title, color = LocalManga.current.ink)
             Text(
                 "Tonnage is weight × reps. It ignores how far the weight moves, so short lifts look huge.",
-                style = SaiyanType.Body, color = LocalManga.current.ink
+                style = ZudonType.Body, color = LocalManga.current.ink
             )
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExampleRow("At 100 kg bodyweight", "Tonnage", "Work", header = true)
@@ -82,25 +82,25 @@ fun WhyKjSheet(onDismiss: () -> Unit) {
             }
             Text(
                 "The calf raise has four times the tonnage, but the weight moves about 9 cm instead of 60. The squat is more work.",
-                style = SaiyanType.Body, color = LocalManga.current.ink
+                style = ZudonType.Body, color = LocalManga.current.ink
             )
             Text(
                 "Work (kJ) = weight that moves × gravity × distance × reps. The part of your body that moves counts too. " +
                     "Only lifting counts, not lowering.",
-                style = SaiyanType.Body, color = LocalManga.current.muted
+                style = ZudonType.Body, color = LocalManga.current.muted
             )
             Text(
                 "kWh is the same work in the unit on your electricity bill: 3,600 kJ = 1 kWh. A workout is often only 0.01 to 0.03 kWh.",
-                style = SaiyanType.Body, color = LocalManga.current.muted
+                style = ZudonType.Body, color = LocalManga.current.muted
             )
             Text(
                 "≈ means estimated: the distance comes from your height or body lengths, or the exercise uses a cable or machine. " +
                     "Measure an exercise on its About tab for a better number.",
-                style = SaiyanType.Body, color = LocalManga.current.muted
+                style = ZudonType.Body, color = LocalManga.current.muted
             )
             Text(
                 "Hard sets are sets at RPE 7 or higher. Without an RPE, every set except a warm-up counts.",
-                style = SaiyanType.Body, color = LocalManga.current.muted
+                style = ZudonType.Body, color = LocalManga.current.muted
             )
         }
     }
@@ -108,7 +108,7 @@ fun WhyKjSheet(onDismiss: () -> Unit) {
 
 @Composable
 private fun ExampleRow(label: String, tonnage: String, work: String, header: Boolean = false) {
-    val style = if (header) SaiyanType.Small else SaiyanType.Body
+    val style = if (header) ZudonType.Small else ZudonType.Body
     val color = if (header) LocalManga.current.muted else LocalManga.current.ink
     Row(Modifier.fillMaxWidth()) {
         Text(label, style = style, color = color, modifier = Modifier.weight(1.8f))

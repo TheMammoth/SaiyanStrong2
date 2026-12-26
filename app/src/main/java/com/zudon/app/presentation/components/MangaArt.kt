@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -126,7 +126,7 @@ fun Burst(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
 fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Text(
-        text, style = SaiyanType.Body, color = colors.ink,
+        text, style = ZudonType.Body, color = colors.ink,
         modifier = modifier.drawWithCache {
             val line = 3.dp.toPx()
             val tail = 20.dp.toPx()

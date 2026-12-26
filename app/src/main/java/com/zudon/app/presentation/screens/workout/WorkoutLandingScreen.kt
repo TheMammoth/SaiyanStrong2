@@ -54,7 +54,7 @@ import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.LiftRow
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.SaiyanSpacing
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SectionTitle
@@ -63,8 +63,8 @@ import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isVeryBigText
 import com.zudon.app.presentation.components.panelEnter
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 @Composable
 fun WorkoutLandingScreen(
@@ -132,8 +132,8 @@ private fun WorkoutLandingContent(
         val perRow = if (isVeryBigText()) 1 else 2
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = SaiyanSpacing.Screen, end = SaiyanSpacing.Screen, bottom = SaiyanSpacing.Screen),
-            verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Gap)
+            contentPadding = PaddingValues(start = ZudonSpacing.Screen, end = ZudonSpacing.Screen, bottom = ZudonSpacing.Screen),
+            verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
         ) {
             item { ScreenHeader(title = "Workout", horizontalPadding = 0.dp) }
             item {
@@ -174,10 +174,10 @@ private fun WorkoutLandingContent(
             }
             if (templates.isEmpty()) item {
                 MangaPanel("no templates") {
-                    Text("No templates yet", style = SaiyanType.Heading, color = colors.ink)
+                    Text("No templates yet", style = ZudonType.Heading, color = colors.ink)
                     Text(
                         "Tap New template to plan one, or finish a workout and tap Save as template.",
-                        style = SaiyanType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
+                        style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -194,7 +194,7 @@ private fun WorkoutLandingContent(
                 }
             }
             if (templates.isNotEmpty()) item {
-                Text("Tap a template to start it. Hold it to delete.", style = SaiyanType.Small, color = colors.muted)
+                Text("Tap a template to start it. Hold it to delete.", style = ZudonType.Small, color = colors.muted)
             }
         }
     }
@@ -217,10 +217,10 @@ private fun PendingPushedTemplateCard(pending: PushedTemplate, isAccepting: Bool
     MangaPanel("coach ${pending.id}") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(pending.name, style = SaiyanType.Heading, color = colors.ink)
+                Text(pending.name, style = ZudonType.Heading, color = colors.ink)
                 Text(
                     "From ${pending.coachName ?: "your coach"}, ${pending.exerciseIds.size} exercises",
-                    style = SaiyanType.Small, color = colors.muted
+                    style = ZudonType.Small, color = colors.muted
                 )
             }
             SmallButton(if (isAccepting) "Adding…" else "Add", onAccept, enabled = !isAccepting, seed = "add coach template")
@@ -255,20 +255,20 @@ private fun TemplateCard(
             }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 4.dp)) {
-            Text(template.name, style = SaiyanType.Heading, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (template.isFromCoach) Text("From coach", style = SaiyanType.Small, color = colors.ink)
+            Text(template.name, style = ZudonType.Heading, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (template.isFromCoach) Text("From coach", style = ZudonType.Small, color = colors.ink)
             Text(
-                template.exerciseNames.joinToString(", "), style = SaiyanType.Small, color = colors.muted,
+                template.exerciseNames.joinToString(", "), style = ZudonType.Small, color = colors.muted,
                 maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
             )
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val count = template.exerciseIds.size
-                Text(if (count == 1) "1 exercise" else "$count exercises", style = SaiyanType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                Text(if (count == 1) "1 exercise" else "$count exercises", style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
                 Box(
                     Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onEdit).padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center
-                ) { Text("Edit", style = SaiyanType.Body.copy(textDecoration = TextDecoration.Underline), color = colors.ink) }
+                ) { Text("Edit", style = ZudonType.Body.copy(textDecoration = TextDecoration.Underline), color = colors.ink) }
             }
         }
     }
@@ -277,7 +277,7 @@ private fun TemplateCard(
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.7f)
 @Composable
-private fun WorkoutLandingPreview() = SaiyanTheme {
+private fun WorkoutLandingPreview() = ZudonTheme {
     fun template(id: Long, name: String, vararg exercises: Pair<Int, String>) =
         WorkoutTemplate(id, name, 0, exercises.map { TemplateExercise(it.first, it.second) }, isFromCoach = id == 3L)
     WorkoutLandingContent(

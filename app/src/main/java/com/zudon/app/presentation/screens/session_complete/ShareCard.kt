@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.ExerciseLog
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.SaiyanStage
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.util.SetPower
@@ -43,8 +43,8 @@ import com.zudon.app.presentation.components.SpeedLines
 import com.zudon.app.presentation.components.StatTile
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.SaiyanTheme
-import com.zudon.app.presentation.theme.SaiyanType
+import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 private data class TopLift(val exercise: Exercise, val bestKg: Double, val bestReps: Int)
 
@@ -73,8 +73,8 @@ internal fun ShareCardContent(
     val topLifts = topLiftsByVolume(session.exerciseLogs)
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("ZUDON", style = SaiyanType.Heading, color = colors.ink)
-            Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(session.dateMs)), style = SaiyanType.Small, color = colors.muted)
+            Text("ZUDON", style = ZudonType.Heading, color = colors.ink)
+            Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(session.dateMs)), style = ZudonType.Small, color = colors.muted)
         }
         // The picture takes the height that the numbers leave.
         CardTitle(session, prs, topLifts.firstOrNull(), Modifier.fillMaxWidth().weight(1f))
@@ -87,26 +87,26 @@ internal fun ShareCardContent(
                 Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(it.stage.label, style = SaiyanType.Heading, color = colors.ink)
-                Text("Power level ${"%,d".format(it.current)}", style = SaiyanType.Body, color = colors.ink)
+                Text(it.stage.label, style = ZudonType.Heading, color = colors.ink)
+                Text("Power level ${"%,d".format(it.current)}", style = ZudonType.Body, color = colors.ink)
             }
         }
         if (topLifts.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
-            Text("Top lifts", style = SaiyanType.Small, color = colors.muted)
+            Text("Top lifts", style = ZudonType.Small, color = colors.muted)
             topLifts.forEach { lift ->
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        lift.exercise.name, style = SaiyanType.Body, color = colors.ink,
+                        lift.exercise.name, style = ZudonType.Body, color = colors.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                     )
-                    Text("${WeightFormatter.format(lift.bestKg)} × ${lift.bestReps}", style = SaiyanType.Heading, color = colors.ink)
+                    Text("${WeightFormatter.format(lift.bestKg)} × ${lift.bestReps}", style = ZudonType.Heading, color = colors.ink)
                 }
             }
         }
         bestPowerLift(session.exerciseLogs, analysesBySetId)?.let { (lift, power) ->
             Text(
                 "Best power ${PowerFormatter.format(power.watts, power.estimated)}, $lift",
-                style = SaiyanType.Body, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis
+                style = ZudonType.Body, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -124,12 +124,12 @@ private fun CardTitle(session: WorkoutSession, prs: List<SetPr>, topLift: TopLif
             SpeedLines(Modifier.matchParentSize(), colors.ink)
             Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 FitText(
-                    session.title.ifBlank { automaticName(session.dateMs) }.uppercase(), SaiyanType.Title, colors.onInk, maxLines = 3,
+                    session.title.ifBlank { automaticName(session.dateMs) }.uppercase(), ZudonType.Title, colors.onInk, maxLines = 3,
                     modifier = Modifier.cutBox("card title", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)
                 )
                 if (record != null) Column(Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
                     prs.filter { it.exercise.id == record.exercise.id }.forEach {
-                        FitText("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", SaiyanType.Heading, colors.ink)
+                        FitText("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", ZudonType.Heading, colors.ink)
                     }
                 }
             }
@@ -140,7 +140,7 @@ private fun CardTitle(session: WorkoutSession, prs: List<SetPr>, topLift: TopLif
 
 @Preview(name = "Card", widthDp = 360, heightDp = 450)
 @Composable
-private fun ShareCardPreview() = SaiyanTheme {
+private fun ShareCardPreview() = ZudonTheme {
     val deadlift = previewPr(1, "Deadlift (Barbell)", 250.0, 1, PrKind.ONE_RM)
     val squat = previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)
     ShareCardContent(
@@ -148,6 +148,6 @@ private fun ShareCardPreview() = SaiyanTheme {
             1, 1_700_000_000_000, 3_720_000, totalVolumeKg = 4250.0, powerEarned = 612, title = "Deadlift night",
             exerciseLogs = listOf(deadlift, squat).mapIndexed { i, pr -> ExerciseLog(exercise = pr.exercise, sets = listOf(pr.set), orderIndex = i) }
         ),
-        PowerLevel(14_500, SaiyanStage.BASE, 20_000, 0.7f), listOf(deadlift)
+        PowerLevel(14_500, ZudonStage.SKETCH, 20_000, 0.7f), listOf(deadlift)
     )
 }
