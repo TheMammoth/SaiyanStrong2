@@ -18,7 +18,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- `docs/release_spec.md` (ready for other people: R1 to R5 built, R6 and R7 open). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
+- `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
@@ -109,6 +109,8 @@ other user table.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`. A set is ticked only in `SetTicker` (row, bar, camera).
+- **Backup:** `BackupRules` decides. Only a backup this install uploaded or restored (same `timestampMs`), or surely none, may be replaced without asking; not known = no upload. The names in the backup file (`BackupPayload`, `SettingsDto`) and the
+  stored enum names never change. A new setting goes into `SettingsDto` (null = changes nothing) and `UserPreferencesDataStore`.
 - **Video to analyse later ("clip"):** filmed in a workout, kept by `PendingClipRepository` in `noBackupFilesDir/pending_clips` with a small file (`ClipInfo`: how the phone was held, camera, plate, time). While the workout runs it's `SetLog.clip` / `OpenRow.clip` in its file; Finish moves it to `pending_clips` in the same transaction as the set.
   `PendingClipRepository.delete` is the only place that deletes one: after its analysis is saved with the video (`saveWhole`), or after the user said yes. A deleted or restored set only takes away the link (SET NULL); `findSetsAgain` (`ClipRules.relink`) links by exercise and time, never by a guess. The analysis gets the time of filming as its date.
 - **Typed numbers:** kg and reps typed in a ticked set wait in `TypedSets` and are saved by `onStopTyping()`: when a cell is left, before anything that reads or moves the sets, and in ON_PAUSE. Never with every key: back-off sets follow the top set.
@@ -164,15 +166,16 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.151.0)
+## What's next (as of 2026-12-26, v0.152.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`** (`docs/release_spec.md`, R1 to R5 are built; `main` = `manga` since v0.150.0, fast-forward only, and only after a search for secrets):
-1. Phone test of v0.151.0 (safety fix, new addresses) and v0.150.0, the first release build, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
-2. R6, with Orest at home, before the app is shared with more people: the new signing key, because the old one is public (he runs `scripts/make_signing_key.ps1` and says "key is made", see "Release rules"),
-   its SHA-1 in Google Cloud, `delete-account` online and tested (`docs/deploy_delete_account.md`), then `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy.
+1. Phone test of v0.152.0 (the backup), v0.151.0 and v0.150.0, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+2. The new app with its own ID `com.zudon.app` and its own key (`docs/new_app_spec.md`, takes the place of the key rotation R6): N1 = v0.152.0 is built; N2 and N3 are on branch `zudon`, not released.
+   Orest makes the key himself. **He must not uninstall the old app** before his data is in the new one. Still open from R6: `delete-account` online and tested (`docs/deploy_delete_account.md`), then `ACCOUNT_DELETION_READY = true`,
+   an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
 
@@ -198,6 +201,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Backup (v0.152.0): the update installs by itself; Settings shows the date of the cloud backup; "Back up now" doesn't ask; Restore gives the same numbers in Technical details and brings the settings; flight mode never says
+  "There is no backup yet"; "Become a coach" is gone. With a second install: "We found your backup", and "Replace the backup?" before it's overwritten. An analysis whose video isn't there.
 - Safety fix and new addresses (v0.151.0): v0.150.0 finds this update by itself; in flight mode "Back up now", "Restore", "Check for updates" and the coach screens say "No internet connection", and signing out works;
   Privacy policy and the checkout page open; `CloudCallTest` was never run.
 - Release build (v0.150.0): installs over the old one, all data and the login are there; Google sign-in, backup, filming, analysing, saving a video and cards work as before; smoother; Privacy policy opens.

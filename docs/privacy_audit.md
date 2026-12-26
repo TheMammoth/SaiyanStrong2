@@ -14,6 +14,7 @@ dependencies and the merged manifest of the `github` flavor; `play` only leaves 
 | Supabase Auth | `AuthRepositoryImpl` | Google ID token → Supabase session; the account's email is stored by Supabase | Sign-in / app start while signed in |
 | Supabase Storage — cloud backup | `BackupRepositoryImpl`, `BackupWorker` | One JSON file of the user's training and body data (see below) to the user's private folder | Only when signed in: "Back up now", and automatically on Wi-Fi after a workout or after the exercise of a saved video was changed |
 | Supabase Storage — restore | `BackupRepositoryImpl` | Downloads the user's own backup | RESTORE FROM BACKUP |
+| Supabase Storage — is there a backup? | `BackupRepositoryImpl` | Reads the first bytes (time and app version) of the user's own backup, and the list of the user's own folder when there is none | After signing in, when Settings opens signed in, before every backup |
 | Supabase Postgres — Coach mode | `CoachRepositoryImpl` | Invite codes, coach–athlete links, pushed templates, `is_coach()` check | Coach screens, signed in only |
 | Supabase Storage — coach reads athlete backups | `CoachRepositoryImpl` | Downloads linked athletes' backup JSON (athlete accepted the invite in a consent dialog) | Coach Dashboard, Coach tier only |
 | Supabase Edge Function `delete-account` | `AuthRepositoryImpl` | Only the sign-in token | "Delete account and cloud data". **Not deployed, and the button is hidden** (`ACCOUNT_DELETION_READY = false`). |
@@ -35,7 +36,7 @@ dependencies and the merged manifest of the `github` flavor; `play` only leaves 
 - **The cloud backup holds numbers, not media:** sessions, sets (weight, reps, RPE, set type),
   templates, programs, notes, bodyweight, body measurements, lift styles, bar-path metrics (incl. per-rep speed/height series), video-analysis rows
   (trim range, scale, confidence, speed loss; the file paths point at the phone but the files are not
-  uploaded), and some settings. It is sent only when the user has signed in.
+  uploaded), and the settings. It is sent only when the user has signed in.
 - **A tracking-problem report** (new in v0.83.0) is a zip built on the phone: frames.csv, analysis.json,
   app version, phone model, Android version, and the trimmed clip **only if the user ticks the box**. It
   is opened in the share sheet; nothing is sent unless the user picks an app and sends it.

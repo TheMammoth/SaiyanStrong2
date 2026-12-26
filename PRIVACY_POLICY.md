@@ -50,11 +50,11 @@ A backup is uploaded when you tap "Back up now" and, on Wi-Fi, after a workout o
 - your workouts, sets, notes, templates, programs and records,
 - your bodyweight and body measurements,
 - the numbers measured from your videos, but **not the videos or pictures**,
-- some settings, like rest times and the DOTS formula.
+- your settings, like rest times, sounds and the look.
 
 The file is sent encrypted (HTTPS). Only your account can open it, and a coach you accepted (see below). As the operator of the storage, we could technically open it too.
 
-A new backup replaces the old one. Signing out stops new backups, but doesn't delete the last one.
+When you sign in and when you open Settings, the app looks whether there is a backup, and from when. A new backup replaces the old one; one that was made by another phone or another install only after you say yes. Signing out stops new backups, but doesn't delete the last one.
 
 ## Coach mode, only if you use it
 
