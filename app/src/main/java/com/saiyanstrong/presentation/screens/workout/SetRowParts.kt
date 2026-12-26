@@ -18,9 +18,13 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,21 +32,24 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.util.PadCellKind
 import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.LocalNumberPad
 import com.saiyanstrong.presentation.components.MangaMenu
 import com.saiyanstrong.presentation.components.MenuEntry
-import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.NumberCell
+import com.saiyanstrong.presentation.components.PadSteps
 import com.saiyanstrong.presentation.components.SetChip
 import com.saiyanstrong.presentation.components.StepperRow
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.components.isPadBeside
+import com.saiyanstrong.presentation.components.keepInView
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.OnInk
 import com.saiyanstrong.presentation.theme.SaiyanType
@@ -52,6 +59,11 @@ private val TickWidth = 48.dp
 private const val PREVIOUS_WEIGHT = 1.15f
 private const val KG_WEIGHT = 1f
 private const val REPS_WEIGHT = 0.72f
+
+/** The kg as a cell shows it: all of it with the app's own pad, one decimal with the phone's keyboard, as before. */
+@Composable
+@ReadOnlyComposable
+internal fun cellText(): (Double) -> String = if (LocalNumberPad.current != null) Double::kgText else Double::fmtKg
 
 /** The kg and reps cells of one row. Only the row reads them, so typing redraws nothing else. */
 @Stable
@@ -88,7 +100,10 @@ internal fun SetRowBox(
     summary: String?,
     onKg: (TextFieldValue) -> Unit,
     onReps: (TextFieldValue) -> Unit,
+    onRpe: () -> Unit,
     onCopy: (SetLog) -> Unit,
+    /** "Set 3", for TalkBack. */
+    name: String,
     /** Steps of kg and of reps, one of them 0. */
     onStep: (kg: Int, reps: Int) -> Unit,
     onDone: () -> Unit,
@@ -99,15 +114,28 @@ internal fun SetRowBox(
     chips: @Composable FlowRowScope.() -> Unit
 ) {
     val page = LocalManga.current
-    val isBig = isBigText()
+    val pad = LocalNumberPad.current
+    // Next to the pad the row is narrow.
+    val isBig = isBigText() || (pad != null && isPadBeside() && pad.isOpen)
     val showsChips = rowChips.isOpen || fields.focused != null
     // The first tap on last time's numbers opens a small row, the next one copies them.
     val onPrevious = if (showsChips) previousSet?.let { { onCopy(it) } } else rowChips.onTap
     val previousLabel = if (showsChips) "Copy" else "Show more"
     fun onCellFocus(cell: String, hasFocus: Boolean) {
-        if (hasFocus) fields.focused = cell else if (fields.focused == cell) fields.focused = null
+        // A cell also says that it has no cursor when it appears.
+        if (!hasFocus && fields.focused != cell) return
+        fields.focused = if (hasFocus) cell else null
         onFocus(hasFocus)
     }
+    val latestOnFocus by rememberUpdatedState(onFocus)
+    // The row goes away while a number is typed in it, because its exercise closes.
+    val latestFields by rememberUpdatedState(fields)
+    DisposableEffect(Unit) { onDispose { if (latestFields.focused != null) latestOnFocus(false) } }
+    fun steps(label: String, onStep: (Int) -> Unit) = PadSteps(label, onStep = {
+        val before = fields.kg.text to fields.reps.text
+        onStep(it)
+        before != fields.kg.text to fields.reps.text
+    })
     Column(
         Modifier.fillMaxWidth().cutBox(seed, if (isLogged) page.ink else page.panel, page.ink)
             .then(
@@ -117,17 +145,20 @@ internal fun SetRowBox(
             .padding(horizontal = 8.dp).padding(top = 7.dp, bottom = if (showsChips) 4.dp else 7.dp)
     ) {
         val content = @Composable {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.keepInView(pad, isTyping = fields.focused != null),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
                 number()
                 if (!isBig) PreviousCell(previousSet, Modifier.weight(PREVIOUS_WEIGHT).tap(previousLabel, onPrevious))
-                SetCell(
-                    seed = "$seed kg", value = fields.kg, onValueChange = onKg, hint = "kg",
-                    keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next, onImeAction = { fields.repsFocus.requestFocus() },
+                NumberCell(
+                    PadCellKind.KG, seed = "$seed kg", value = fields.kg, onValueChange = onKg, hint = "kg", name = name, isOpenRow = !isLogged,
+                    onLast = { fields.repsFocus.requestFocus() }, steps = steps(stepKg.fmtKg()) { onStep(it, 0) }, onRpe = onRpe,
                     focusRequester = fields.kgFocus, onFocusChanged = { onCellFocus("kg", it) }, modifier = Modifier.weight(KG_WEIGHT)
                 )
-                SetCell(
-                    seed = "$seed reps", value = fields.reps, onValueChange = onReps, hint = "reps",
-                    keyboardType = KeyboardType.Number, imeAction = ImeAction.Done, onImeAction = onDone,
+                NumberCell(
+                    PadCellKind.REPS, seed = "$seed reps", value = fields.reps, onValueChange = onReps, hint = "reps", name = name, isOpenRow = !isLogged,
+                    onLast = onDone, steps = steps("1") { onStep(0, it) }, onRpe = onRpe,
                     focusRequester = fields.repsFocus, onFocusChanged = { onCellFocus("reps", it) }, modifier = Modifier.weight(REPS_WEIGHT)
                 )
                 Tick("$seed tick", isLogged, onTick)
@@ -139,7 +170,7 @@ internal fun SetRowBox(
             } else if (summary != null) {
                 Text(summary, style = SaiyanType.Small, color = LocalManga.current.ink, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
             }
-            when (fields.focused) {
+            if (pad == null) when (fields.focused) {
                 "kg" -> StepperRow(stepKg.fmtKg()) { onStep(it, 0) }
                 "reps" -> StepperRow("1") { onStep(0, it) }
             }

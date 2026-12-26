@@ -16,6 +16,10 @@ interface WorkoutActions {
     fun onOpenExercise(exerciseId: Int) {}
     /** A kg or reps cell of the exercise has the cursor. */
     fun onTyping(exerciseId: Int) {}
+    /** New numbers in the cells of a ticked set; null = they show what is saved. Saved by [onStopTyping]. */
+    fun onTypeSet(exerciseId: Int, setMs: Long, typed: TypedNumbers?) {}
+    /** A cell was left, or the app goes to the background: everything typed is saved now. */
+    fun onStopTyping() {}
     fun onAddSetClicked(exerciseId: Int) {}
     /** One row for every set of last time. */
     fun onSameAsLastTime(exerciseId: Int) {}

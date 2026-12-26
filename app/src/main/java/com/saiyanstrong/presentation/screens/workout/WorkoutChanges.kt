@@ -128,6 +128,19 @@ internal fun ActiveWorkoutUiState.withOwnRest(exerciseId: Int, rowKey: String?, 
     return withSet(exerciseId, logOf(exerciseId)?.sets.orEmpty().lastIndex) { it.copy(row = (it.row ?: newRow).copy(restSec = seconds)) }
 }
 
+/** The rest of the exercise; null = the default one. */
+internal fun ActiveWorkoutUiState.withRestTimer(exerciseId: Int, seconds: Int?): ActiveWorkoutUiState = copy(
+    exerciseLogs = exerciseLogs.map { if (it.exercise.id == exerciseId) it.copy(exercise = it.exercise.copy(restTimerSec = seconds)) else it }
+)
+
+/** The video that is gone too when this can't be undone any more. */
+internal val Undoable.video: Long?
+    get() = when (this) {
+        is DeletedSet -> set.analysisId
+        is RemovedRow -> row.analysisId
+        is FilledRows, is AddedWarmups, is TickedSet -> null
+    }
+
 /** All sets rest as long as the exercise says. */
 internal fun ActiveWorkoutUiState.withoutOwnRest(exerciseId: Int): ActiveWorkoutUiState =
     withRows(exerciseId) { rows -> rows.map { it.copy(restSec = null) } }

@@ -95,6 +95,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     /** Done once the saved workout or the template is on the screen. */
     private val loaded = CompletableDeferred<Unit>()
     private var isFinishing = false
+    private val typedSets = TypedSets()
+    /** As the workout was at its start, until something changes. */
+    private var untouched: WorkoutDraft? = null
 
     private val ticker = SetTicker(
         _uiState, rowInputs, rest, logSetUseCase, liftStyles = { liftStyles.value }, defaultRestSeconds = { _defaultRestSeconds.value }
@@ -156,7 +159,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             // A workout nobody touched isn't worth a file: it can be started again the same way.
             combine(_uiState, rowInputs.all) { state, typed -> state.barContent(typed)?.nextLine() }
                 .distinctUntilChanged().onEach(rest::showNext).launchIn(viewModelScope)
-            keepSaved(untouched = if (saved == null) _uiState.value.toDraft(_start.value, rowInputs.all.value) else null)
+            untouched = if (saved == null) _uiState.value.toDraft(_start.value, rowInputs.all.value) else null
+            keepSaved()
         }
         viewModelScope.launch {
             while (true) {
@@ -215,14 +219,32 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** Writes every change to the file, typed numbers half a second after the last key. */
     @OptIn(FlowPreview::class)
-    private suspend fun keepSaved(untouched: WorkoutDraft?) {
+    private suspend fun keepSaved() {
         val typed = rowInputs.all.debounce(TYPING_PAUSE_MS).onStart { emit(rowInputs.all.value) }
         // Always with what is typed right now: an unticked set comes with its numbers.
         combine(_uiState, typed, _start) { state, _, start -> state.toDraft(start, rowInputs.all.value) }
             .distinctUntilChanged()
             .dropWhile { it == untouched }
             .conflate()
-            .collect { workoutDraftRepository.save(this, it) }
+            .collect {
+                untouched = null
+                workoutDraftRepository.save(this, it)
+            }
+    }
+
+    override fun onTypeSet(exerciseId: Int, setMs: Long, typed: TypedNumbers?) = typedSets.put(exerciseId, setMs, typed)
+
+    /** Doesn't wait for the pause of [keepSaved]: the screen may be gone by then. */
+    override fun onStopTyping() {
+        saveTypedSets()
+        if (!loaded.isCompleted || isFinishing) return
+        val draft = _uiState.value.toDraft(_start.value, rowInputs.all.value)
+        if (draft != untouched) viewModelScope.launch { workoutDraftRepository.save(this@ActiveWorkoutViewModel, draft) }
+    }
+
+    private fun saveTypedSets() {
+        val typed = typedSets.takeAll()
+        if (typed.isNotEmpty()) _uiState.update { state -> state.withTypedSets(typed) { id, reps -> ticker.styleFor(state, id, reps) } }
     }
 
     private suspend fun addExercise(
@@ -256,9 +278,15 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    override fun onOpenExercise(exerciseId: Int) = _uiState.update { it.withOpened(exerciseId) }
+    override fun onOpenExercise(exerciseId: Int) {
+        saveTypedSets()
+        _uiState.update { it.withOpened(exerciseId) }
+    }
 
-    override fun onTyping(exerciseId: Int) = _uiState.update { it.workingOn(exerciseId) }
+    override fun onTyping(exerciseId: Int) {
+        saveTypedSets() // the exercise of the cell before may close now
+        _uiState.update { it.workingOn(exerciseId) }
+    }
 
     override fun onMoveExercise(exerciseId: Int, by: Int) = _uiState.update { state ->
         state.withOrder(exerciseId) { logs, index -> workoutSupersets.move(logs, index, by) }
@@ -319,7 +347,10 @@ class ActiveWorkoutViewModel @Inject constructor(
         _uiState.update { it.withTickedInBar(exerciseId, rowKey) }
     }
 
-    override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) = ticker.onUntick(exerciseId, setMs, weightKg, reps)
+    override fun onUntickSet(exerciseId: Int, setMs: Long, weightKg: Double, reps: Int) {
+        typedSets.put(exerciseId, setMs, null) // they come with the row
+        ticker.onUntick(exerciseId, setMs, weightKg, reps)
+    }
 
     /** A swipe on a row that isn't logged. */
     override fun onRemoveRow(exerciseId: Int, rowKey: String) {
@@ -340,11 +371,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     override fun onSetExerciseRestTimer(exerciseId: Int, seconds: Int?) {
         val limited = seconds?.coerceIn(10, 600)
         viewModelScope.launch { exerciseRepository.setRestTimerSec(exerciseId, limited) }
-        _uiState.update { state ->
-            state.copy(exerciseLogs = state.exerciseLogs.map { log ->
-                if (log.exercise.id == exerciseId) log.copy(exercise = log.exercise.copy(restTimerSec = limited)) else log
-            })
-        }
+        _uiState.update { it.withRestTimer(exerciseId, limited) }
     }
 
     override fun onStartRest(exerciseId: Int, seconds: Int) =
@@ -367,18 +394,10 @@ class ActiveWorkoutViewModel @Inject constructor(
         if (seconds() != before && lastSetMs != null && _uiState.value.rest?.setMs == lastSetMs) rest.adjust(seconds() - before)
     }
 
-    override fun onEditSet(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) =
-        _uiState.update { state ->
-            val edited = state.withSet(exerciseId, setIndex) { set ->
-                set.copy(
-                    weightKg = weightKg, reps = reps, rpe = rpe, isFailure = isFailure, volumeKg = weightKg * reps,
-                    // The automatic style follows the rep count; a hand-picked one stays.
-                    styleId = if (set.styleId == ticker.styleFor(state, exerciseId, set.reps)) ticker.styleFor(state, exerciseId, reps) else set.styleId
-                )
-            }
-            val isTopSet = edited.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.setType == SetType.TOP_SET
-            if (isTopSet) edited.withTopSet(exerciseId, weightKg) else edited
-        }
+    override fun onEditSet(exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, isFailure: Boolean) {
+        _uiState.value.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.let { typedSets.put(exerciseId, it.timestampMs, null) }
+        _uiState.update { state -> state.withEdited(exerciseId, setIndex, weightKg, reps, rpe, isFailure) { ticker.styleFor(state, exerciseId, it) } }
+    }
 
     /** A set's type (warm-up / work / top set / back-off). */
     override fun onSetType(exerciseId: Int, setIndex: Int, type: SetType) =
@@ -396,6 +415,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     /** Swipe-delete. The set's video analysis (if any) is only deleted once the Undo bar is gone. */
     override fun onDeleteSet(exerciseId: Int, setIndex: Int) {
         onUndoGone() // an earlier delete whose Undo bar was replaced is now final
+        saveTypedSets() // Undo brings it back with what was typed
         _uiState.update { it.withDeletedSet(exerciseId, setIndex) }
     }
 
@@ -417,11 +437,7 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** The Undo bar went away without Undo: the delete is final. */
     override fun onUndoGone() {
-        val analysisId = when (val undo = _uiState.value.undo) {
-            is DeletedSet -> undo.set.analysisId
-            is RemovedRow -> undo.row.analysisId
-            is FilledRows, is AddedWarmups, is TickedSet, null -> null
-        }
+        val analysisId = _uiState.value.undo?.video
         _uiState.update { it.copy(undo = null) }
         analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
     }
@@ -443,6 +459,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     override fun onAdjustRestTimer(deltaSec: Int) = rest.adjust(deltaSec)
 
     override fun onFinishWorkout() {
+        saveTypedSets()
         val exerciseLogs = workoutSupersets.clean(_uiState.value.exerciseLogs.filter { it.sets.isNotEmpty() })
         if (exerciseLogs.isEmpty() || isFinishing) return
         isFinishing = true

@@ -263,6 +263,7 @@ private fun Sets(
                     onEdit = { kg, reps, rpe, isFailure -> actions.onEditSet(id, index, kg, reps, rpe, isFailure) },
                     onUntick = { kg, reps -> actions.onUntickSet(id, set.timestampMs, kg, reps) },
                     onDelete = { actions.onDeleteSet(id, index) }, onTyping = { actions.onTyping(id) },
+                    onType = { actions.onTypeSet(id, set.timestampMs, it) }, onStopTyping = actions::onStopTyping,
                     analysis = set.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis,
                     onSetType = { actions.onSetType(id, index, it) }, work = workContext?.workFor(id, set),
                     styles = exercise.styles, onSetStyle = { actions.onSetStyle(id, index, it) }
@@ -292,7 +293,7 @@ private fun Sets(
                     actions.onLogSet(id, row.key, kg, reps, rpe, isFailure)
                 },
                 onSetType = { actions.onRowType(id, row.key, it) }, onRemove = { actions.onRemoveRow(id, row.key) },
-                onTyping = { actions.onTyping(id) }, targetLabel = if (exercise.repeatOf == null) row.targetLabel() else null,
+                onTyping = { actions.onTyping(id) }, onStopTyping = actions::onStopTyping, targetLabel = if (exercise.repeatOf == null) row.targetLabel() else null,
                 styles = exercise.styles, pickedStyle = row.style ?: exercise.pickedStyle, onSetStyle = { actions.onRowStyle(id, row.key, it) },
                 analysis = row.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis,
                 asksForKg = row.key == askKgIn, onAskedForKg = onAskedForKg

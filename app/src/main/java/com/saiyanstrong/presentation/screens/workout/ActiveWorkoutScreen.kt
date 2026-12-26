@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.LoadSuggestion
@@ -57,6 +59,8 @@ import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.Hero
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaIconButton
+import com.saiyanstrong.presentation.components.NumberPadLayout
+import com.saiyanstrong.presentation.components.PadState
 import com.saiyanstrong.presentation.components.SaiyanSpacing
 import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.SmallButton
@@ -109,6 +113,8 @@ fun ActiveWorkoutScreen(
     val elapsedSeconds = workoutViewModel.elapsedSeconds.collectAsStateWithLifecycle()
     val restSeconds = workoutViewModel.restSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
+    // Another app, the phone locked or turned, or another screen on top.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { workoutViewModel.onStopTyping() }
     LaunchedEffect(uiState.completedSessionId) { uiState.completedSessionId?.let(onWorkoutFinished) }
     LaunchedEffect(uiState.isThrownAway) { if (uiState.isThrownAway) onThrownAway() }
     val asksForNotification by workoutViewModel.asksForNotification.collectAsStateWithLifecycle()
@@ -132,7 +138,7 @@ fun ActiveWorkoutScreen(
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
         onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } },
-        onShowChart = { chartOf = it }
+        onShowChart = { chartOf = it }, hasOwnPad = true
     )
 }
 
@@ -155,18 +161,27 @@ internal fun ActiveWorkoutContent(
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
     onFilm: (RowId) -> Unit = {},
-    onShowChart: (exerciseId: Int) -> Unit = {}
+    onShowChart: (exerciseId: Int) -> Unit = {},
+    /** false = the phone's keyboard types the numbers. */
+    hasOwnPad: Boolean = false
 ) {
     val title = @Composable { WorkoutTitle(start, draft = { uiState.toDraft(start, inputs.all.value) }, actions) }
     val work = remember(uiState.exerciseLogs, workContext) { workContext?.let { WorkSummary.of(uiState.exerciseLogs, it) } }
-    // The bar stays behind the keyboard; the time shows at the top then.
-    val isTyping = WindowInsets.isImeVisible
-    var showFinishQuestion by remember { mutableStateOf(false) }
-    if (showFinishQuestion) ConfirmDialog(
-        title = "Finish without this set?",
-        message = "A set with a video isn't ticked. If you finish now, the set and its video are gone.",
-        confirmLabel = "Finish", dismissLabel = "Go back", onConfirm = actions::onFinishWorkout, onDismiss = { showFinishQuestion = false }
-    )
+    // The bar stays behind the keyboard, and the pad takes its place; the time shows at the top then.
+    val pad = if (hasOwnPad) remember { PadState() } else null
+    val isTyping = WindowInsets.isImeVisible || pad?.isOpen == true
+    var finishQuestion by remember { mutableStateOf<FinishQuestion?>(null) }
+    finishQuestion?.let {
+        ConfirmDialog(
+            title = it.title, message = it.message, confirmLabel = "Finish", dismissLabel = "Go back",
+            onConfirm = actions::onFinishWorkout, onDismiss = { finishQuestion = null }
+        )
+    }
+    /** true = something isn't ticked, and the app asks about it. */
+    fun asksBeforeFinish(): Boolean {
+        finishQuestion = finishQuestion(uiState.typedButNotTicked(inputs.all.value), hasOpenVideo = uiState.openVideos().isNotEmpty())
+        return finishQuestion != null
+    }
 
     var showBarFinishQuestion by remember { mutableStateOf(false) }
     // The bar's Finish stands where the tick of the last set was, so it always asks.
@@ -178,12 +193,12 @@ internal fun ActiveWorkoutContent(
     var goTo by remember { mutableStateOf<GoTo?>(null) }
     var askKgIn by remember { mutableStateOf<RowId?>(null) }
 
-    Column(Modifier.fillMaxSize().background(LocalManga.current.paper).imePadding()) {
+    NumberPadLayout(pad, Modifier.background(LocalManga.current.paper).imePadding()) {
         WorkoutTopBar(
             elapsedSeconds,
             status = { restSeconds()?.takeIf { isTyping }?.let { "Rest ${formatElapsed(it)}" } ?: setsLine(uiState, work) },
             canFinish = uiState.exerciseLogs.any { it.sets.isNotEmpty() }, onMinimise = onMinimise,
-            onFinish = { if (uiState.openVideos().isEmpty()) actions.onFinishWorkout() else showFinishQuestion = true }
+            onFinish = { if (!asksBeforeFinish()) actions.onFinishWorkout() }
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
@@ -229,7 +244,7 @@ internal fun ActiveWorkoutContent(
         }
         if (uiState.isLoaded && !isTyping) WorkoutBar(
             uiState, inputs, restSeconds, actions,
-            onFinish = { if (uiState.openVideos().isEmpty()) showBarFinishQuestion = true else showFinishQuestion = true },
+            onFinish = { if (!asksBeforeFinish()) showBarFinishQuestion = true },
             onGoTo = { exerciseId, rowKey -> actions.onOpenExercise(exerciseId); goTo = GoTo(exerciseId, rowKey) },
             onFilm = onFilm
         )

@@ -25,10 +25,14 @@ import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
 import com.saiyanstrong.domain.usecase.SuggestNextLoadUseCase
+import com.saiyanstrong.domain.util.leftCellText
 import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.domain.util.steppedKg
+import com.saiyanstrong.domain.util.steppedReps
 import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.LocalNumberPad
 import com.saiyanstrong.presentation.components.RpeBottomSheet
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetTypeChip
@@ -54,6 +58,10 @@ internal fun CompletedSetRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onTyping: () -> Unit = {},
+    /** New numbers in the cells that aren't saved yet; null = none. */
+    onType: (TypedNumbers?) -> Unit = {},
+    /** Saves them. */
+    onStopTyping: () -> Unit = {},
     analysis: VideoAnalysisSummary? = null,
     onOpenAnalysis: (Long) -> Unit = {},
     onSetType: (SetType) -> Unit = {},
@@ -61,7 +69,9 @@ internal fun CompletedSetRow(
     styles: List<LiftStyle> = emptyList(),
     onSetStyle: (Long?) -> Unit = {}
 ) {
-    val fields = remember(set.id, setIndex) { SetFields(set.weightKg.fmtKg(), "${set.reps}") }
+    val shownKg = cellText()
+    val hasPad = LocalNumberPad.current != null
+    val fields = remember(set.id, setIndex, hasPad) { SetFields(shownKg(set.weightKg), "${set.reps}") }
     var showRpeSheet by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showUntickQuestion by remember { mutableStateOf(false) }
@@ -69,11 +79,16 @@ internal fun CompletedSetRow(
     val focusManager = LocalFocusManager.current
 
     // Untouched text is the set's own kg, which can have more digits than the text shows.
-    fun currentKg() = fields.kg.text.takeIf { it != set.weightKg.fmtKg() }?.toNumberOrNull()?.coerceAtLeast(0.0) ?: set.weightKg
+    fun currentKg() = fields.kg.text.takeIf { it != shownKg(set.weightKg) }?.toNumberOrNull()?.coerceAtLeast(0.0) ?: set.weightKg
     fun currentReps() = fields.reps.text.toIntOrNull()?.coerceAtLeast(1) ?: set.reps
     fun save(rpe: Float? = set.rpe, isFailure: Boolean = set.isFailure) = onEdit(currentKg(), currentReps(), rpe, isFailure)
-    fun saveIfChanged() {
-        if (currentKg() != set.weightKg || currentReps() != set.reps) save()
+    fun reportTyped() = onType(TypedNumbers(currentKg(), currentReps()).takeIf { it.weightKg != set.weightKg || it.reps != set.reps })
+    fun stopTyping() {
+        if (hasPad) {
+            fields.kg = TextFieldValue(leftCellText(fields.kg.text, countsAs = shownKg(set.weightKg)))
+            fields.reps = TextFieldValue(leftCellText(fields.reps.text, countsAs = "${set.reps}"))
+        }
+        onStopTyping()
     }
     // Changed from outside: the reps the video counted.
     LaunchedEffect(set.weightKg, set.reps) {
@@ -91,15 +106,16 @@ internal fun CompletedSetRow(
         SetRowBox(
             seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
             summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null, power),
-            onKg = { fields.kg = it }, onReps = { fields.reps = it },
+            onKg = { fields.kg = it; reportTyped() }, onReps = { fields.reps = it; reportTyped() },
+            onRpe = { showRpeSheet = true }, name = "Set ${set.setNumber}",
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
-                fields.set((currentKg() + kg * stepKg).coerceAtLeast(0.0), (currentReps() + reps).coerceAtLeast(1))
+                fields.set(if (kg == 0) currentKg() else steppedKg(currentKg(), kg, stepKg), if (reps == 0) currentReps() else steppedReps(currentReps(), reps))
                 save()
             },
             onDone = { save(); focusManager.clearFocus() },
             onTick = { if (set.analysisId != null) showUntickQuestion = true else onUntick(currentKg(), currentReps()) },
-            onFocus = { hasFocus -> if (hasFocus) onTyping() else saveIfChanged() },
+            onFocus = { hasFocus -> if (hasFocus) onTyping() else stopTyping() },
             number = {
                 SetNumberCell(
                     set.setNumber, set.setType, set.isFailure, isLogged = true, isMenuOpen = showMenu, onMenu = { showMenu = it },
@@ -137,6 +153,7 @@ internal fun PendingSetRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     onTyping: () -> Unit = {},
+    onStopTyping: () -> Unit = {},
     /** What the plan says for this set. */
     targetLabel: String? = null,
     styles: List<LiftStyle> = emptyList(),
@@ -150,7 +167,9 @@ internal fun PendingSetRow(
     onAskedForKg: () -> Unit = {}
 ) {
     val saved = remember { inputs[id] }
-    var autoKg by remember { mutableStateOf(startKg?.fmtKg().orEmpty()) }
+    val shownKg = cellText()
+    val hasPad = LocalNumberPad.current != null
+    var autoKg by remember { mutableStateOf(startKg?.let(shownKg).orEmpty()) }
     var autoReps by remember { mutableStateOf("$startReps") }
     val fields = remember { SetFields(saved?.kg ?: autoKg, saved?.reps ?: autoReps) }
     var rpe by remember { mutableStateOf(saved?.rpe) }
@@ -170,12 +189,22 @@ internal fun PendingSetRow(
         inputs[id] = input()
     }
 
-    LaunchedEffect(startKg, startReps) {
-        val kg = startKg?.fmtKg().orEmpty()
+    LaunchedEffect(startKg, startReps, hasPad) {
+        val kg = startKg?.let(shownKg).orEmpty()
         if (fields.kg.text == autoKg && kg != autoKg) fields.kg = TextFieldValue(kg)
         if (fields.reps.text == autoReps && "$startReps" != autoReps) fields.reps = TextFieldValue("$startReps")
         autoKg = kg
         autoReps = "$startReps"
+    }
+
+    fun stopTyping() {
+        // Not after a tick: then nothing is typed here any more.
+        if (hasPad && inputs[id] != null) {
+            fields.kg = TextFieldValue(leftCellText(fields.kg.text, countsAs = autoKg))
+            fields.reps = TextFieldValue(leftCellText(fields.reps.text, countsAs = autoReps))
+            save()
+        }
+        onStopTyping()
     }
 
     fun logSet() {
@@ -202,17 +231,18 @@ internal fun PendingSetRow(
             summary = rowSummary(rpe, row.setType, isFailure, handPickedStyle(styles, styleId, reps), row.analysisId != null),
             onKg = { val isNew = it.text != fields.kg.text; fields.kg = it; if (isNew) save() },
             onReps = { val isNew = it.text != fields.reps.text; fields.reps = it; if (isNew) save() },
+            onRpe = { showRpeSheet = true }, name = "Set $setNumber",
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
                 if (kg != 0) {
                     val from = fields.kg.text.takeIf { it != autoKg }?.toNumberOrNull() ?: startKg ?: 0.0
-                    fields.kg = TextFieldValue((from + kg * stepKg).coerceAtLeast(0.0).kgText())
+                    fields.kg = TextFieldValue(steppedKg(from, kg, stepKg).kgText())
                 }
-                if (reps != 0) fields.reps = TextFieldValue("${((fields.reps.text.toIntOrNull() ?: startReps) + reps).coerceAtLeast(1)}")
+                if (reps != 0) fields.reps = TextFieldValue("${steppedReps(fields.reps.text.toIntOrNull() ?: startReps, reps)}")
                 save()
             },
             onDone = ::logSet, onTick = ::logSet,
-            onFocus = { hasFocus -> if (hasFocus) onTyping() },
+            onFocus = { hasFocus -> if (hasFocus) onTyping() else stopTyping() },
             number = {
                 SetNumberCell(
                     setNumber, row.setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
