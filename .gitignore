@@ -13,9 +13,11 @@ docs/plan_now.md
 docs/phone_test.md
 docs/sounds/
 
-# Signing keys never go into git. app/saiyanstrong.keystore (the old, public one) was tracked before and stays.
+# Signing keys never go into git.
 *.jks
 *.p12
 *.keystore
+zudon-keys/
+zudon-release.*
 saiyanstrong-keys/
 saiyanstrong-release.*

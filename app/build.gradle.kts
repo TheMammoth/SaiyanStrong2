@@ -9,22 +9,20 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-val keystoreProps = Properties().also { props ->
-    rootProject.file("keystore.properties").takeIf { it.exists() }
-        ?.inputStream()?.use { props.load(it) }
-}
+// The key of the GitHub releases: outside the repo, made once by Orest with scripts/make_signing_key.ps1.
+// The same names as in scripts/signing_tools.ps1.
+val releaseKeyFolder = File(System.getProperty("user.home"), "zudon-keys")
+val releaseKeyFile = File(releaseKeyFolder, "zudon-release.p12")
+val releasePasswordFile = File(releaseKeyFolder, "zudon-release.password.txt")
+val hasReleaseKey = releaseKeyFile.isFile && releasePasswordFile.isFile
 
-// Dedicated Play upload-key keystore, kept separate from the GitHub-distribution one
-// above so a compromise of one channel's signing key never affects the other. This
-// file does not exist until the Play upload keystore is created — see CLAUDE.md
-// "Play release rules". Falls back to the GitHub keystore so local builds
-// (assemblePlayDebug/assemblePlayRelease) still work before that key exists; swap in
-// the real play-keystore.properties before ever uploading a playRelease build to Play
-// Console — never ship a play release actually signed with the GitHub key.
+// The upload key for the Play Store, a key of its own. Doesn't exist yet: docs/PLAY_STORE.md.
 val playKeystoreProps = Properties().also { props ->
     rootProject.file("play-keystore.properties").takeIf { it.exists() }
         ?.inputStream()?.use { props.load(it) }
 }
+val playKeyFile = (playKeystoreProps["storeFile"] as? String)?.let { file(it) }
+val hasPlayKey = playKeyFile != null && playKeyFile.isFile && playKeyFile.canonicalFile != releaseKeyFile.canonicalFile
 
 val localProps = Properties().also { props ->
     rootProject.file("local.properties").takeIf { it.exists() }
@@ -73,35 +71,28 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile     = file(keystoreProps["storeFile"] as? String ?: "saiyanstrong.keystore")
-            storePassword = keystoreProps["storePassword"] as? String ?: "saiyanstrong"
-            keyAlias      = keystoreProps["keyAlias"]      as? String ?: "saiyanstrong"
-            keyPassword   = keystoreProps["keyPassword"]   as? String ?: "saiyanstrong"
+        if (hasReleaseKey) create("githubRelease") {
+            storeFile = releaseKeyFile
+            storeType = "PKCS12"
+            storePassword = releasePasswordFile.readText().trim()
+            keyAlias = "zudon-release"
+            keyPassword = storePassword
         }
-        create("playRelease") {
-            val hasPlayKeystore = playKeystoreProps["storeFile"] != null
-            storeFile = file(
-                playKeystoreProps["storeFile"] as? String
-                    ?: (keystoreProps["storeFile"] as? String ?: "saiyanstrong.keystore")
-            )
-            storePassword = (if (hasPlayKeystore) playKeystoreProps["storePassword"] as? String else null)
-                ?: keystoreProps["storePassword"] as? String ?: "saiyanstrong"
-            keyAlias = (if (hasPlayKeystore) playKeystoreProps["keyAlias"] as? String else null)
-                ?: keystoreProps["keyAlias"] as? String ?: "saiyanstrong"
-            keyPassword = (if (hasPlayKeystore) playKeystoreProps["keyPassword"] as? String else null)
-                ?: keystoreProps["keyPassword"] as? String ?: "saiyanstrong"
+        if (hasPlayKey) create("playUpload") {
+            storeFile = playKeyFile
+            storePassword = playKeystoreProps["storePassword"] as? String
+            keyAlias = playKeystoreProps["keyAlias"] as? String
+            keyPassword = playKeystoreProps["keyPassword"] as? String
         }
     }
 
-    productFlavors.getByName("play").signingConfig = signingConfigs.getByName("playRelease")
+    // Each flavor has its own key, so the build type "release" must not have one: it would win over the flavor's.
+    // Debug builds use Android's own debug key and need none of these. No key = no release build, see below.
+    productFlavors.getByName("github").signingConfig = signingConfigs.findByName("githubRelease")
+    productFlavors.getByName("play").signingConfig = signingConfigs.findByName("playUpload")
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("release")
-        }
         release {
-            signingConfig  = signingConfigs.getByName("release")
             // Off until R8 was tried on a phone: see proguard-rules.pro.
             isMinifyEnabled = false
             proguardFiles(
@@ -135,6 +126,19 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+}
+
+// A release without its key stops at once. Never unsigned, never with another key.
+mapOf(
+    "Github" to "No key for the release: ${releaseKeyFile.name} and ${releasePasswordFile.name} must be in $releaseKeyFolder. See docs/new_key_steps.md."
+        .takeUnless { hasReleaseKey },
+    "Play" to "No upload key for the Play Store: play-keystore.properties must name a key of its own. See docs/PLAY_STORE.md."
+        .takeUnless { hasPlayKey }
+).forEach { (flavor, missing) ->
+    val check = tasks.register("check${flavor}ReleaseKey") {
+        doLast { if (missing != null) throw GradleException(missing) }
+    }
+    tasks.matching { it.name == "pre${flavor}ReleaseBuild" }.configureEach { dependsOn(check) }
 }
 
 ksp {
