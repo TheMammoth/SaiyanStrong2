@@ -1,15 +1,10 @@
 package com.saiyanstrong.presentation.screens.body
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.components.MangaTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,11 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,17 +30,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BodyProfile
 import com.saiyanstrong.domain.util.BodyField
-import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.components.SaiyanButton
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.ProgressBar
+import com.saiyanstrong.presentation.components.RowLine
 import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.components.SecondaryButton
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.ValueRow
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.ScouterGreen
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.presentation.theme.Void
 import com.saiyanstrong.util.WeightFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,14 +60,14 @@ fun BodyMeasurementsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Void)
+            .background(LocalManga.current.paper)
             .imePadding()
     ) {
         ScreenHeader(title = "BODY MEASUREMENTS", onBack = goBack)
         if (!state.loaded) return@Column
         val field = state.currentField
         if (field != null) {
-            SetupStep(state, field, viewModel)
+            SetupStep(state, field, viewModel::onTextChange, viewModel::onNext, viewModel::onBack, viewModel::onSkip)
         } else {
             state.profile?.let { Summary(it, state.latestBodyweightKg, viewModel::startSetup) }
         }
@@ -82,7 +75,11 @@ fun BodyMeasurementsScreen(
 }
 
 @Composable
-private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewModel: BodyMeasurementsViewModel) {
+private fun SetupStep(
+    state: BodyMeasurementsUiState, field: BodyField,
+    onTextChange: (String) -> Unit, onNext: () -> Unit, onBack: () -> Unit, onSkip: () -> Unit
+) {
+    val colors = LocalManga.current
     val steps = state.steps.orEmpty()
     val isLast = state.stepIndex == steps.lastIndex
     val focus = remember(field) { FocusRequester() }
@@ -95,29 +92,20 @@ private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewMode
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Step ${state.stepIndex + 1} of ${steps.size}", style = SaiyanType.Small, color = TextMuted)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Step ${state.stepIndex + 1} of ${steps.size}", style = SaiyanType.Small, color = colors.muted)
+            if (steps.isNotEmpty()) ProgressBar((state.stepIndex + 1f) / steps.size, Modifier.fillMaxWidth())
+        }
         Text(
             if (field.required) field.label else "${field.label} (optional)",
-            style = SaiyanType.Title, color = LocalSaiyanAccent.current
+            style = SaiyanType.Title, color = colors.ink
         )
-        Text(field.instruction(), style = SaiyanType.Body, color = TextHigh)
-        // Placeholder until the measuring videos exist.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .cutBox("measuring video", LocalManga.current.panel, LocalManga.current.ink, 2.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Straighten, contentDescription = null, tint = TextMuted)
-                Spacer(Modifier.height(6.dp))
-                Text("Video guide coming soon", style = SaiyanType.Small, color = TextMuted)
-            }
-        }
+        Text(field.instruction(), style = SaiyanType.Body, color = colors.ink)
+        // Until the measuring videos exist.
+        Text("Video guide coming soon", style = SaiyanType.Small, color = colors.muted)
         MangaTextField(
             value = state.texts[field].orEmpty(),
-            onValueChange = viewModel::onTextChange,
+            onValueChange = onTextChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             label = "${field.label} (${field.unit})",
             isError = state.error != null,
@@ -125,22 +113,18 @@ private fun SetupStep(state: BodyMeasurementsUiState, field: BodyField, viewMode
                 keyboardType = KeyboardType.Decimal,
                 imeAction = if (isLast) ImeAction.Done else ImeAction.Next
             ),
-            keyboardActions = KeyboardActions(onAny = { viewModel.onNext() }),
+            keyboardActions = KeyboardActions(onAny = { onNext() }),
             textStyle = SaiyanType.MovingNumber
         )
-        state.error?.let { Text(it, style = SaiyanType.Small, color = Danger) }
+        state.error?.let { Text("! $it", style = SaiyanType.Small, color = colors.redText) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (state.stepIndex > 0) {
-                SecondaryButton(text = "Back", onClick = viewModel::onBack, modifier = Modifier.weight(1f))
+                SecondaryButton(text = "Back", onClick = onBack, modifier = Modifier.weight(1f))
             }
-            SaiyanButton(onClick = viewModel::onNext, modifier = Modifier.weight(1f)) {
-                Text(if (isLast) "Save" else "Next", style = SaiyanType.Heading)
-            }
+            MangaButton(if (isLast) "Save" else "Next", onNext, Modifier.weight(1f), seed = "next")
         }
         if (!field.required) {
-            TextButton(onClick = viewModel::onSkip, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Skip this one", style = SaiyanType.Body, color = TextMuted)
-            }
+            SmallButton("Skip this one", onSkip, Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
@@ -157,8 +141,8 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Measured $date", style = SaiyanType.Small, color = TextMuted)
-        ArmorCard("body summary") {
+        Text("Measured $date", style = SaiyanType.Small, color = LocalManga.current.muted)
+        MangaPanel("body summary") {
             MeasurementRow("Height", profile.heightCm)
             MeasurementRow("Knee height", profile.kneeHeightCm)
             MeasurementRow("Hip height", profile.hipHeightCm)
@@ -171,28 +155,42 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             if (profile.calfRangeCm == null && profile.footLeverCm != null) MeasurementRow("Foot lever", profile.footLeverCm)
             else MeasurementRow("Calf range", profile.calfRangeCm)
             MeasurementRow("Curl range", profile.curlRangeCm)
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Bodyweight (latest log)", style = SaiyanType.Body, color = TextMuted)
-                Text(bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", style = SaiyanType.Number, color = ScouterGreen)
-            }
+            ValueRow("Bodyweight (latest log)", bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", valueStyle = SaiyanType.Number)
         }
         Text(
             "These set the lift distance for your work numbers. Anything you skip uses an estimate from your height.",
-            style = SaiyanType.Small, color = TextMuted
+            style = SaiyanType.Small, color = LocalManga.current.muted
         )
-        SaiyanButton(onClick = onMeasureAgain, modifier = Modifier.fillMaxWidth()) {
-            Text("Measure again", style = SaiyanType.Heading)
-        }
+        MangaButton("Measure again", onMeasureAgain, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun MeasurementRow(label: String, valueCm: Double?) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = SaiyanType.Body, color = TextMuted)
-        Text(valueCm?.let { "${formatCm(it)} cm" } ?: "—", style = SaiyanType.Number, color = ScouterGreen)
-    }
+    ValueRow(label, valueCm?.let { "${formatCm(it)} cm" } ?: "—", valueStyle = SaiyanType.Number)
+    RowLine()
 }
 
 internal fun formatCm(value: Double): String =
     if (value % 1.0 == 0.0) value.toLong().toString() else "%.1f".format(Locale.US, value)
+
+@ScreenPreviews
+@Composable
+private fun SetupStepPreview() = SaiyanTheme {
+    Column(Modifier.background(LocalManga.current.paper)) {
+        ScreenHeader(title = "BODY MEASUREMENTS", onBack = {})
+        SetupStep(
+            BodyMeasurementsUiState(steps = BodyField.entries, stepIndex = 4, error = "Enter a number between 15 and 85 cm."),
+            BodyField.SQUAT_HIP, {}, {}, {}, {}
+        )
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun BodySummaryPreview() = SaiyanTheme {
+    Column(Modifier.background(LocalManga.current.paper)) {
+        ScreenHeader(title = "BODY MEASUREMENTS", onBack = {})
+        Summary(BodyProfile(measuredAtMs = 1_700_000_000_000, heightCm = 180.0, kneeHeightCm = 51.5), bodyweightKg = 102.5) {}
+    }
+}

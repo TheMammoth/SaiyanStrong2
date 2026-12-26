@@ -223,7 +223,7 @@ fun ValueRow(
             value, style = valueStyle, color = ink, textAlign = TextAlign.End,
             // At most 60% of the line: a long value wraps, the name keeps the rest.
             modifier = Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth * 6 / 10))
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth * 6 / 10 else constraints.maxWidth))
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
         )
