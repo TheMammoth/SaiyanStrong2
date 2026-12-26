@@ -1,0 +1,90 @@
+package com.saiyanstrong.presentation.screens.settings
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.MvtSetting
+import com.saiyanstrong.domain.util.MvtLift
+import com.saiyanstrong.presentation.components.RowLine
+import com.saiyanstrong.presentation.components.SegmentedChoice
+import com.saiyanstrong.presentation.components.SwitchRow
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanType
+
+/** Seconds that one tap on − or + changes the default rest. */
+private const val REST_STEP_SECONDS = 15
+
+@Composable
+internal fun TrainingSection(
+    defaultRestSeconds: Int, onAdjustDefaultRest: (Int) -> Unit,
+    restSounds: Boolean, onRestSounds: (Boolean) -> Unit,
+    restVibration: Boolean, onRestVibration: (Boolean) -> Unit,
+    recapNotifications: Boolean, onRecapNotifications: (Boolean) -> Unit,
+    useFemaleDots: Boolean, onUseFemaleDots: (Boolean) -> Unit,
+) {
+    SectionHeader("Training")
+    SettingsPanel("training") {
+        StepRow(
+            "Default rest timer", "%d:%02d".format(defaultRestSeconds / 60, defaultRestSeconds % 60),
+            onStep = { onAdjustDefaultRest(it * REST_STEP_SECONDS) },
+            hint = "$REST_STEP_SECONDS seconds per tap. Used for every exercise unless you set a per-exercise rest timer from the ⋮ menu in a workout."
+        )
+        RowLine()
+        SwitchRow(
+            "Rest timer sounds", restSounds, onRestSounds,
+            hint = "Plays a tick at 3 s left and a bell when the rest is over. Your music gets quieter while it rings."
+        )
+        RowLine()
+        SwitchRow("Vibrate when the rest is over", restVibration, onRestVibration, hint = "Also with the phone locked or on silent.")
+        RowLine()
+        RecapNotificationsRow(recapNotifications, onRecapNotifications)
+        RowLine()
+        Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("DOTS formula", style = SaiyanType.Body, color = LocalManga.current.ink)
+            SegmentedChoice(listOf(false to "Male", true to "Female"), useFemaleDots, onUseFemaleDots)
+            Text(
+                "DOTS scores your squat + bench + deadlift total relative to bodyweight.",
+                style = SaiyanType.Small, color = LocalManga.current.muted
+            )
+        }
+    }
+}
+
+/** Asks for notification permission when it's turned on. */
+@Composable
+private fun RecapNotificationsRow(on: Boolean, onToggle: (Boolean) -> Unit) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    SwitchRow(
+        "Recap notifications", on,
+        onChange = { next ->
+            onToggle(next)
+            if (next && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        },
+        hint = "When a new weekly (Monday) or monthly (1st) recap is ready."
+    )
+}
+
+/** The minimum velocity threshold (MVT) per lift, and learning it from the user's own singles. */
+@Composable
+internal fun SlowestSpeedSection(settings: Map<MvtLift, MvtSetting>, onChange: (MvtLift, Double) -> Unit, onToggleLearn: (MvtLift) -> Unit) {
+    SectionHeader(
+        "Slowest speed",
+        "The bar speed of a true max (MVT), for the speed-based 1RM. Learning uses your analysed singles logged at RPE 10 when there are any."
+    )
+    SettingsPanel("slowest speed") {
+        MvtLift.entries.forEachIndexed { index, lift ->
+            val setting = settings[lift] ?: MvtSetting(lift.defaultMvtMs, false)
+            if (index > 0) RowLine()
+            StepRow("${lift.label}, m/s", "%.2f".format(setting.mvtMs), onStep = { onChange(lift, it * 0.01) })
+            SwitchRow("Learn my ${lift.label.lowercase()}", setting.learn, { onToggleLearn(lift) }, hint = "From singles at RPE 10")
+        }
+    }
+}
