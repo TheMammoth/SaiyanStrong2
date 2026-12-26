@@ -25,10 +25,13 @@ import com.saiyanstrong.presentation.components.ValueRow
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 
-/** The export, the intro, the version and its updates. [export] = the first line. */
+/** The same text as PRIVACY_POLICY.md; GitHub Pages serves docs/ of the branch `main`. */
+internal const val PRIVACY_URL = "https://themammoth.github.io/SaiyanStrong2/privacy.html"
+
+/** The export, the intro, the privacy policy, the version and its updates. [export] = the first line. */
 @Composable
 internal fun AppSection(
-    onReplayIntro: () -> Unit,
+    onReplayIntro: () -> Unit, onOpenPrivacy: () -> Unit,
     checkState: UpdateCheckState, downloadState: DownloadState, onCheckForUpdate: () -> Unit, onDownload: (AppUpdate) -> Unit,
     export: @Composable () -> Unit = { DataExportSection() },
 ) {
@@ -39,6 +42,8 @@ internal fun AppSection(
         export()
         RowLine()
         ActionRow("Replay intro", onReplayIntro)
+        RowLine()
+        ActionRow("Privacy policy", onOpenPrivacy, hint = "Opens in your browser")
         RowLine()
         ValueRow("ZUDON", "v${BuildConfig.VERSION_NAME}", hint = "Build ${BuildConfig.VERSION_CODE}", sidePadding = SettingsPadding)
         if (hasUpdates) {

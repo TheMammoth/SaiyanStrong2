@@ -147,7 +147,10 @@ fun SettingsScreen(
                 }
                 SettingsGroup(5) {
                     AppSection(
-                        onReplayIntro, checkState, downloadState, viewModel::checkForUpdate,
+                        onReplayIntro,
+                        // A phone without a browser: nothing happens instead of a crash.
+                        { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } },
+                        checkState, downloadState, viewModel::checkForUpdate,
                         onDownload = { update ->
                             if (!viewModel.canInstallPackages()) {
                                 val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
@@ -192,7 +195,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = SaiyanTheme {
         }
         SettingsGroup(5) {
             AppSection(
-                {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
+                {}, {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
                 export = { DataExportContent(DataExportState.FAILED) {} }
             )
         }

@@ -1,94 +1,106 @@
 # ZUDON Privacy Policy
 
-*Last updated: 2026-07-08*
+<!-- TODO before the Play Store: an e-mail address from Orest under "Contact", and who is responsible (name and country). -->
+<!-- The same text is in docs/privacy.html. Change both. How the button for deleting comes in: docs/deploy_delete_account.md, step 5. -->
 
-ZUDON ("the app") is a powerlifting/bodybuilding training tracker. This policy explains what
-data the app collects, why, and what control you have over it.
+*Last updated: 26 December 2026*
+
+ZUDON ("the app") is a training log for powerlifting. This page says what data the app has, where it is, and what you can do about it.
 
 ## The short version
 
-- **Local-first.** All your training data lives on your device by default. Nothing leaves your
-  phone unless you explicitly sign in and back up.
-- **No ads. No trackers. No analytics SDKs.** ZUDON doesn't run any advertising network,
-  behavioral analytics, or third-party tracking library. There is nothing in this app whose
-  purpose is to profile you or serve you ads.
-- **Optional cloud backup.** If you choose to sign in with Google, your workout data can be backed
-  up to a private cloud storage bucket so you don't lose it if you lose your phone. This is opt-in
-  — the app is fully functional if you never sign in.
-- **Nothing is sold.** ZUDON does not sell, rent, or share your data with third parties for
-  advertising or marketing purposes.
+- **Your training is on your phone.** The app works without an account and without internet.
+- **Your videos are measured on your phone.** The app never uploads them. They leave the phone only when you share one, or with your phone's own Android backup (see below).
+- **No ads, no tracking, no analytics.** Nothing is sold.
+- **A backup in the cloud is optional.** It exists only if you sign in with Google.
 
-## What data the app stores, and where
+## On your phone
 
-### On your device (always)
+- **Your training:** workouts, sets, kg, reps, RPE, notes, templates, programs, records and Power Level.
+- **Your body:** bodyweight and body measurements, only if you enter them. They are used to calculate DOTS, work and range of motion.
+- **Videos you save:** a trimmed copy without sound, a small picture, and the measured bar path. Also videos you filmed to analyse later. They are in the app's own storage, where other apps can't read them.
+- **Settings**, and the last crash report. The app shows a crash report to you; it is sent to nobody.
 
-Everything you log in the app — workout sessions, sets (weight, reps, RPE), exercise history,
-templates, bodyweight entries, and your Power Level progress — is stored in a local database on
-your device using Android's Room persistence library. This data never leaves your device unless
-you turn on cloud backup (below). Uninstalling the app deletes this data permanently.
+### Camera
 
-The app also stores a small set of local preferences on-device (your default rest timer, which
-DOTS formula you use, whether you've completed the onboarding walkthrough) using Android
-DataStore. These are not sent anywhere.
+The app asks for the camera when you open the screen for filming a set. It films without sound and never asks for the microphone. If you say no, you can still pick a video from your gallery, and everything else works.
 
-### In the cloud (only if you sign in)
+### Videos from your gallery
 
-Signing in is done through **Google Sign-In** (via Android's Credential Manager). ZUDON
-receives only the basic profile info Google provides during sign-in: your email address, display
-name, and profile photo URL. ZUDON never sees or stores your Google password.
+You pick a video in Android's own picker. The app sees only the video you picked, not your gallery. It works on a copy of it. If you don't save the analysis, the app deletes the whole recording or copy later, when it starts again.
 
-If you tap **Backup Now** in Settings, or after you finish a workout while signed in and connected
-to Wi-Fi, the app uploads a single JSON snapshot of your local database — the same workout,
-template, bodyweight, and preference data described above — to a private storage bucket hosted on
-**Supabase** (the backend infrastructure provider ZUDON uses for authentication and
-storage). This bucket is access-controlled so that only your signed-in account can read or write
-your own backup file — no other user, and no unauthenticated request, can access it.
+### Motion sensors
 
-Restoring a backup downloads that same file back to your device and replaces your local database
-with it, after you confirm the action.
+While you film, the app reads the phone's motion sensors to correct shake and to see if the phone is level. This is used only to measure the video.
 
-## What the app does *not* do
+### When something leaves the phone because you share it
 
-- It does not run ads or ad SDKs.
-- It does not use analytics, crash-reporting, or behavioral-tracking SDKs.
-- It does not access your contacts, location, camera, microphone, SMS, or call log — the app
-  never requests any of those permissions.
-- It does not read or write files outside its own private app storage.
-- It does not share your data with data brokers or advertisers.
+Share cards, exported tables, videos with the bar path and reports about a tracking problem go only to the app or person you choose. A report has the measured numbers, the app version, your phone's model and its Android version. The video is in it only if you tick that. A video you save to the gallery can be seen by other apps that may read your gallery.
 
-## Permissions the app requests, and why
+### Android's own backup
+
+Android can back up apps to your Google account, if this is switched on in your phone's settings, and can copy them to a new phone. ZUDON allows this. Such a backup can have your training, your body data, your settings, your sign-in and your saved videos in it. Google stops the backup of an app that has more than 25 MB of data, so with saved videos there is often none. Videos waiting to be analysed are not included. This backup is between you and Google; we can't see it. You can switch it off in your phone's settings.
+
+## In the cloud, only if you sign in
+
+You sign in with Google. The app gets your e-mail address, your name and the address of your profile picture, never your password. Your account is kept by **Supabase**, the company that runs our database and storage.
+
+A backup is uploaded when you tap "Back up now" and, on Wi-Fi, after a workout or after you change the exercise of a saved video. It is one file with:
+
+- your workouts, sets, notes, templates, programs and records,
+- your bodyweight and body measurements,
+- the numbers measured from your videos, but **not the videos or pictures**,
+- some settings, like rest times and the DOTS formula.
+
+The file is sent encrypted (HTTPS). Only your account can open it, and a coach you accepted (see below). As the operator of the storage, we could technically open it too.
+
+A new backup replaces the old one. Signing out stops new backups, but doesn't delete the last one.
+
+## Coach mode, only if you use it
+
+- **You enter a coach's code:** after you confirm, that coach sees your name or e-mail address and can read your training from your backup until you remove the link in Settings → Coach mode. The backup file also has your bodyweight and body measurements in it. You see the coach's name or e-mail address, and the coach can send you templates.
+- **You become a coach:** you pay on a web page with **Paddle**, which sells the subscription. The app sees no card data. The page gives Paddle the number of your ZUDON account. We get back from Paddle whether the subscription is running, until when, and its numbers at Paddle. For the rest, Paddle's own privacy policy applies.
+
+## Other connections to the internet
+
+- **Exercise descriptions:** when you open the page of an exercise, the app may load a public file with descriptions from GitHub.
+- **Updates** (only the version from GitHub, not the one from Google Play): the app asks GitHub if there is a new version, and downloads it when you tap it.
+
+Nothing about you is sent with these. As with every web page, GitHub sees your internet address. The web pages of ZUDON are on GitHub too.
+
+## Permissions
 
 | Permission | Why |
 |---|---|
-| Internet access | Required for cloud backup/restore, Google Sign-In, and (GitHub-distributed builds only) checking for app updates and loading exercise instructions. |
-| Background work scheduling (via WorkManager) | Used only to run the optional auto-backup job after a workout finishes, and only when you're signed in. |
-| Notifications *(Android 13 and newer, optional)* | Shows the rest timer on the lock screen, and tells you when a recap is ready. The app works without it. |
-| Foreground service (health) and keeping the phone awake | Only while a rest between two sets is running, so the timer ends on time with the phone locked. It reads no health data and no sensors. |
-| Vibration | When a rest is over, if switched on in Settings, and for the bar-speed alert. |
-| Install unknown apps *(GitHub-distributed build only)* | Used only by the in-app updater to install a new APK version you've explicitly downloaded from this app's GitHub Releases page. **This permission is not present in the Play Store build of the app at all** — the Play version relies entirely on Play Store's own update mechanism. |
+| Camera | To film a set. Asked when you open that screen. |
+| Internet and network state | Sign-in, backup, coach mode, exercise descriptions, updates. |
+| Notifications | Rest timer with the phone locked, and new recaps. You can say no. |
+| Foreground service (health), keep awake | So a rest ends on time with the phone locked. It reads no health data. |
+| Motion sensors at full speed | To correct shake while filming. |
+| Vibration | End of a rest, the end of a workout, and warnings. |
+| Start after a restart | Android's scheduler needs it for planned backups and recaps. |
+| Install apps (only the version from GitHub) | To install an update you downloaded in the app. |
 
-## Your choices and control
+The app never asks for your location, contacts, microphone, messages or calls.
 
-- **Don't want cloud backup?** Don't sign in. The app works fully offline and nothing is ever
-  uploaded.
-- **Want to stop backing up?** Sign out from Settings at any time; no further automatic backups
-  will be made.
-- **Want your local data gone?** Uninstall the app — the local database is deleted with it.
-- **Want your cloud backup deleted?** Contact us (see below) and we will delete the backup file
-  associated with your account. We're working on adding a self-service "delete my cloud data"
-  option directly in the app.
+## Deleting your data
 
-## Children's privacy
+- **On the phone:** uninstall the app. Videos you saved to your gallery or shared stay where they are.
+- **In the cloud:** ask us to delete your account and your backup, see [Delete your account](https://themammoth.github.io/SaiyanStrong2/delete-account.html). Uninstalling doesn't delete them.
+- **Without an account** there is nothing in the cloud.
 
-ZUDON is a general-audience fitness tracking tool and is not directed at children. We do
-not knowingly collect data from children under the age required by applicable law in your region.
+We keep the backup and the account until you ask for deletion.
 
-## Changes to this policy
+## Children
 
-If this policy changes, the "Last updated" date at the top of this file will change accordingly.
-Material changes will also be reflected in the app's release notes.
+ZUDON is not made for children, and we don't knowingly collect data from them.
+
+## Changes
+
+When this text changes, the date at the top changes too. Big changes are also in the notes of a release.
 
 ## Contact
 
-Questions, requests, or concerns about your data can be raised via the project's GitHub Issues
-page: https://github.com/TheMammoth/SaiyanStrong2/issues
+Questions and requests: https://github.com/TheMammoth/SaiyanStrong2/issues
+
+Don't write personal data there: it's public.
