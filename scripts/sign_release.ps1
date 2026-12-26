@@ -1,7 +1,7 @@
 <#
 Signs the built github APK for a release: old key, new key and the lineage between them. Run after every build:
     .\scripts\sign_release.ps1
-Only the APK it writes, app\build\outputs\signed\SaiyanStrong-signed.apk, may be released.
+Only the APK it writes, app\build\outputs\signed\ZUDON-signed.apk, may be released.
 Android 9 (SDK 28) and later see the new key, Android 8 the old one. Stops with an error if anything is wrong.
 #>
 param(
@@ -13,11 +13,12 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'signing_tools.ps1')
 if (-not $Apk) { $Apk = Join-Path $RepoRoot 'app\build\outputs\apk\github\release\app-github-release.apk' }
-if (-not $SignedApk) { $SignedApk = Join-Path $RepoRoot 'app\build\outputs\signed\SaiyanStrong-signed.apk' }
+if (-not $SignedApk) { $SignedApk = Join-Path $RepoRoot 'app\build\outputs\signed\ZUDON-signed.apk' }
 $unchecked = "$SignedApk.unchecked"
 
-# An APK of an earlier release must never be taken for this one.
-foreach ($old in $SignedApk, $unchecked) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force } }
+# An APK of an earlier release must never be taken for this one, also not one with the name from before v0.151.0.
+$oldName = Join-Path $RepoRoot 'app\build\outputs\signed\SaiyanStrong-signed.apk'
+foreach ($old in $SignedApk, $unchecked, $oldName) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force } }
 
 $keyFile = Join-Path $KeyFolder $KeyFileName
 $passwordFile = Join-Path $KeyFolder $PasswordFileName

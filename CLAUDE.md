@@ -2,7 +2,8 @@
 
 The app is called **ZUDON**, always in capitals (since v0.149.0, before: SaiyanStrong). Everything the user reads says ZUDON. The old name stays where a
 change would break the update, the login or the data: applicationId, package, `saiyanstrong.db`, DataStore, FileProvider authority, channel ids, WorkManager
-names, Supabase, GitHub repo, Paddle ids, signing files, class names. Pictures and sounds of the brand: `docs/brand`.
+names, Supabase, Paddle ids, signing files, class names. The GitHub repo is `TheMammoth/ZUDON` since v0.151.0. Never make a new repo called
+`SaiyanStrong2`: apps up to v0.150.0 look for updates at the old address, and GitHub leads them on only as long as that name is free. Pictures and sounds of the brand: `docs/brand`.
 
 Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
 reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
@@ -300,7 +301,7 @@ short plan and the user's OK first.
   - **Now, until Orest says "key is made":** the APK from Gradle (`app/build/outputs/apk/github/release/app-github-release.apk`), with the old key, like
     every version before. Check with `apksigner verify --print-certs` that its certificate SHA-256 is
     `59ae14f6fdc33da9f4492b89c7a783980541e04becd2903fe2c76147c80728c7`. If not: no release, tell him.
-  - **From the first version with the new key on:** always `.\scripts\sign_release.ps1`, and only `app/build/outputs/signed/SaiyanStrong-signed.apk`.
+  - **From the first version with the new key on:** always `.\scripts\sign_release.ps1`, and only `app/build/outputs/signed/ZUDON-signed.apk`.
     Never again an APK straight from Gradle: Android 9+ refuses it over a version with the new key. If the script stops with an error: no release.
 - Compare it with the last release (`aapt2 dump badging`): same package and SDK, no permission missing, no `application-debuggable`. If not: no release, tell him.
 - Run `check_apk_config.py` on that APK, copy it to `C:\Users\User\SaiyanStrong-apks\ZUDON-<tag>.apk` and upload that, as the only APK of the release, with

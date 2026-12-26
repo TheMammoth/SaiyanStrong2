@@ -147,7 +147,7 @@ Board: `workout_bar_night.png`, right side. For kg and reps in the workout and o
 2. The first digit replaces the old number, as now. A comma isn't possible. At most 4 digits and one decimal place of 2 digits; reps at most 3 digits.
 3. The pad takes the place of the bar, and the row being typed in is always visible above it. The phone's Back button closes it.
 4. The phone's own keyboard never flashes. A real keyboard and TalkBack work.
-5. Settings: "Number pad: SaiyanStrong / phone". If it gives trouble in the gym, he changes it back in 2 taps.
+5. Settings: "Number pad: ZUDON / phone". If it gives trouble in the gym, he changes it back in 2 taps.
 6. No sound; a short vibration if the phone has touch vibration on.
 
 **Tests:** what a cell contains after every key, the first digit, hold on − / +.

@@ -35,7 +35,7 @@ Pictures of every screen: `docs/manga/boards/*.png`. Fonts: `docs/manga/fonts/`.
 1. Look: follows the phone (day or night), with a switch in Settings: Day / Night / Like phone.
 2. Hero: a plain silhouette, not customisable.
 3. Stage names: Sketch, Ink, Tone, Impact, Red print, Full colour. Same thresholds as now.
-4. App name stays "SaiyanStrong" for now. The package name never changes.
+4. App name stayed "SaiyanStrong" at first; it's ZUDON since v0.149.0. The package name never changes.
 5. Posted videos have no app watermark and no sound.
 6. Japanese sound words are decoration only. Every message is in plain English.
 
@@ -242,7 +242,7 @@ Add `media3-transformer` and `media3-effect` with the **same version** as the Me
 - **Position:** check the canvas size with a portrait phone clip (they are stored sideways with a rotation flag).
 - **Size:** at most 1080 on the short side, H.264, MP4, no sound in this version. HDR clips are changed to SDR. This rep = 0.5 s before lift-off to 0.5 s after the end.
 - **Progress** in % with Cancel. Leaving the screen cancels it. If it fails: a sentence and "Try again", and the analysis is untouched. Keep the screen on.
-- **Save to my phone:** MediaStore, `Movies/SaiyanStrong`, so it's in the Gallery. No permission needed from Android 10. On Android 8–9 hide the button, share works.
+- **Save to my phone:** MediaStore, `Movies/ZUDON`, so it's in the Gallery. No permission needed from Android 10. On Android 8–9 hide the button, share works.
   Then "Saved to your gallery" with "Open".
 - **Share:** write to `cache/shares/`, delete the previous exported video first, then `shareFile(file, "video/mp4", …)`.
 - Nothing is uploaded by the app.
@@ -360,4 +360,4 @@ A new app name and icon, a customisable hero, a drawing for every exercise, a mo
 ## 9. Known risks
 
 - Prompt 2 depends on the phone's video encoder. If export fails on one phone, note the model and the error text.
-- The names "SaiyanStrong" and "Power Level" stay in this spec. The name is a trademark risk for the Play Store: decide before publishing.
+- The name "Power Level" stays in this spec. The app's old name was a trademark risk for the Play Store; it's ZUDON since v0.149.0.

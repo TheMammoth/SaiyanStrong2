@@ -34,7 +34,7 @@ class UpdateInstaller @Inject constructor(
             var redirects = 0
             while (true) {
                 connection = (url.openConnection() as HttpURLConnection).apply {
-                    setRequestProperty("User-Agent", "SaiyanStrong-Android")
+                    setRequestProperty("User-Agent", "ZUDON-Android")
                     setRequestProperty("Accept", "application/octet-stream")
                     instanceFollowRedirects = false
                     connectTimeout = 15_000
@@ -57,7 +57,7 @@ class UpdateInstaller @Inject constructor(
             val updatesDir = updatesDir(context).apply { mkdirs() }
             // Keep at most one update APK: drop older (or half-finished) downloads first.
             clearDownloadedUpdates(context)
-            val apkFile = File(updatesDir, "SaiyanStrong-${update.tagName}.apk")
+            val apkFile = File(updatesDir, "ZUDON-${update.tagName}.apk")
             connection.inputStream.use { input ->
                 apkFile.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
@@ -83,7 +83,7 @@ class UpdateInstaller @Inject constructor(
         private fun updatesDir(context: Context) = File(context.cacheDir, "updates")
 
         /**
-         * Deletes every downloaded update APK (each is ~100 MB). Called before a new download and at
+         * Deletes every downloaded update APK, whatever its name (each is ~100 MB). Called before a new download and at
          * app start — by then any downloaded update has been installed (or abandoned), so the file
          * is no longer needed.
          */

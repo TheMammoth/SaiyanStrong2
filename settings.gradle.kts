@@ -27,5 +27,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SaiyanStrong"
+rootProject.name = "ZUDON"
 include(":app")

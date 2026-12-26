@@ -1,7 +1,7 @@
 ## Prompt 0: Read first, change nothing
 
 ```
-Read the SaiyanStrong code and give me a short plan. Do not change any files in this step.
+Read the ZUDON code and give me a short plan. Do not change any files in this step.
 
 I am adding these features to the video analysis (VBT) part of the app:
 1. Trim before analysis

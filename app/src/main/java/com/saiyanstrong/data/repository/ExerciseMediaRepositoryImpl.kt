@@ -68,7 +68,7 @@ class ExerciseMediaRepositoryImpl @Inject constructor(
 
     private fun downloadDataset(): String? = runCatching {
         val connection = URL(DATASET_URL).openConnection() as HttpURLConnection
-        connection.setRequestProperty("User-Agent", "SaiyanStrong-Android")
+        connection.setRequestProperty("User-Agent", "ZUDON-Android")
         connection.connectTimeout = 10_000
         connection.readTimeout = 30_000
         connection.inputStream.bufferedReader().use { it.readText() }

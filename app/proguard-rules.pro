@@ -1,4 +1,4 @@
-# SaiyanStrong release R8/ProGuard rules.
+# ZUDON release R8/ProGuard rules.
 # Not used now (isMinifyEnabled = false): R8 was never tried on a phone and could break sign-in, backup, video or OpenCV only there.
 #
 # Room, Hilt, and Coil all ship their own consumer-rules.txt inside their AARs

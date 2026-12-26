@@ -1,4 +1,4 @@
-# SaiyanStrong: Work (kJ) instead of tonnage — spec + Claude Code prompts
+# ZUDON: Work (kJ) instead of tonnage — spec + Claude Code prompts
 
 ## 1. Goal
 

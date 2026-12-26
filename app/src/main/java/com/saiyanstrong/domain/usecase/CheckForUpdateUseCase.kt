@@ -18,7 +18,7 @@ class CheckForUpdateUseCase @Inject constructor() {
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "SaiyanStrong-Android")
+            setRequestProperty("User-Agent", "ZUDON-Android")
             connectTimeout = 8_000
             readTimeout = 8_000
         }

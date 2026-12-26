@@ -1,9 +1,9 @@
-# SaiyanStrong — Biomechanics Visualizer
+# ZUDON — Biomechanics Visualizer
 ## Product Specification v1.0
 
 **Author:** Orest  
 **Status:** Draft — ready for implementation  
-**Target:** SaiyanStrong Android app (Kotlin, MVVM + Clean Architecture, Hilt, Jetpack Compose)  
+**Target:** ZUDON Android app (Kotlin, MVVM + Clean Architecture, Hilt, Jetpack Compose)  
 **Scope:** MVP Phase 1 (Weeks 1–3) + Phase 2 roadmap
 
 ---
@@ -16,7 +16,7 @@ with short femurs and a long torso — and no amount of coaching will change tha
 The result is lifters who feel like they're doing something wrong when the problem 
 is that the advice was never meant for their body.
 
-No powerlifting app currently addresses this. SaiyanStrong will be the first.
+No powerlifting app currently addresses this. ZUDON will be the first.
 
 ---
 
@@ -197,7 +197,7 @@ PHASE 2 ONLY — VBT INTEGRATION SCREEN
 - Limb segments: rounded stroke lines, 4dp stroke
 - Color scheme:
   - Default body: `#E0E0E0` (light grey on dark background)
-  - Active joint (currently moving in animation): `#F5C842` (gold — matches SaiyanStrong accent)
+  - Active joint (currently moving in animation): `#F5C842` (gold — matches ZUDON accent)
   - Bar: `#888888` with end caps in archetype accent color
   - Floor line: `#444444` dashed
 - Background: app dark background (`#1A1A1A`), no grid
@@ -504,7 +504,7 @@ Coaches can compare two athletes' archetypes side-by-side in a coaching session 
 ### Prompt 1 — Data Layer
 
 ```
-In my Android SaiyanStrong app (Kotlin, Clean Architecture, Hilt),
+In my Android ZUDON app (Kotlin, Clean Architecture, Hilt),
 create the biomechanics feature data layer.
 
 Task:
@@ -558,7 +558,7 @@ Do not create any UI yet.
 ### Prompt 2 — StickmanCanvasView
 
 ```
-In my Android SaiyanStrong app, create the StickmanCanvasView custom View
+In my Android ZUDON app, create the StickmanCanvasView custom View
 for the biomechanics visualizer.
 
 Context:
@@ -625,7 +625,7 @@ Task:
 ### Prompt 3 — Visualizer Screen
 
 ```
-In my Android SaiyanStrong app, create the main biomechanics visualizer 
+In my Android ZUDON app, create the main biomechanics visualizer 
 screen that combines the StickmanCanvasView with a scrub slider and 
 mechanical facts cards.
 
@@ -693,7 +693,7 @@ Task:
 ### Prompt 4 — Archetype Selection Screen
 
 ```
-In my Android SaiyanStrong app, create the archetype selection screen 
+In my Android ZUDON app, create the archetype selection screen 
 that is the entry point to the biomechanics visualizer.
 
 Task:
