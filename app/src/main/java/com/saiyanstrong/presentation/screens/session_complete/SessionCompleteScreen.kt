@@ -73,6 +73,8 @@ import com.saiyanstrong.domain.util.PrKind
 import com.saiyanstrong.presentation.components.DeleteButton
 import com.saiyanstrong.presentation.components.FitText
 import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.NumberPadLayout
+import com.saiyanstrong.presentation.components.PadState
 import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.StageLine
 import com.saiyanstrong.presentation.components.isBigText
@@ -123,6 +125,7 @@ fun SessionCompleteScreen(
     }
 
     SessionCompleteContent(
+        hasOwnPad = true,
         session = uiState.session,
         powerLevel = uiState.powerLevel,
         exerciseRows = exerciseRows,
@@ -159,6 +162,8 @@ fun SessionCompleteScreen(
 
 @Composable
 internal fun SessionCompleteContent(
+    /** false = the phone's keyboard types the numbers. */
+    hasOwnPad: Boolean = false,
     session: WorkoutSession?,
     powerLevel: PowerLevel?,
     exerciseRows: List<ExerciseRow>,
@@ -196,7 +201,8 @@ internal fun SessionCompleteContent(
     var showWhyKj by remember { mutableStateOf(false) }
     var openLogIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     if (showWhyKj) WhyKjSheet(onDismiss = { showWhyKj = false })
-    Column(Modifier.fillMaxSize().background(colors.paper)) {
+    val pad = if (hasOwnPad) remember { PadState() } else null
+    NumberPadLayout(pad, Modifier.background(colors.paper)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -298,8 +304,9 @@ internal fun SessionCompleteContent(
                 onDismiss = { showDeleteConfirm = false }
             )
         }
-        HorizontalDivider(thickness = 3.dp, color = colors.ink)
-        Row(
+        // The number pad takes their place.
+        if (pad?.isOpen != true) HorizontalDivider(thickness = 3.dp, color = colors.ink)
+        if (pad?.isOpen != true) Row(
             Modifier.fillMaxWidth().background(colors.paper).padding(horizontal = SaiyanSpacing.Screen, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically

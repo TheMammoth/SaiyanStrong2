@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,7 +49,15 @@ import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.ExercisePicture
 import com.saiyanstrong.presentation.components.LiftRow
 import com.saiyanstrong.presentation.components.ScreenPreviews
-import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.LocalNumberPad
+import com.saiyanstrong.presentation.components.NumberCell
+import com.saiyanstrong.presentation.components.PadSteps
+import com.saiyanstrong.presentation.components.keepInView
+import com.saiyanstrong.presentation.screens.workout.cellText
+import com.saiyanstrong.domain.util.PadCellKind
+import com.saiyanstrong.domain.util.leftCellText
+import com.saiyanstrong.domain.util.steppedKg
+import com.saiyanstrong.domain.util.steppedReps
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
@@ -143,8 +150,12 @@ private fun EditableResultSetRow(
     onSetStyle: (Long?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var kgTfv by remember(set.id) { mutableStateOf(TextFieldValue(set.weightKg.fmtKg())) }
-    var repsTfv by remember(set.id) { mutableStateOf(TextFieldValue("${set.reps}")) }
+    val shownKg = cellText()
+    val pad = LocalNumberPad.current
+    var savedKg by remember(set.id, pad != null) { mutableStateOf(shownKg(set.weightKg)) }
+    var savedReps by remember(set.id) { mutableStateOf("${set.reps}") }
+    var kgTfv by remember(set.id, pad != null) { mutableStateOf(TextFieldValue(savedKg)) }
+    var repsTfv by remember(set.id) { mutableStateOf(TextFieldValue(savedReps)) }
     var editFail by remember(set.id) { mutableStateOf(set.isFailure) }
     var focusedCell by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -153,8 +164,17 @@ private fun EditableResultSetRow(
     val repsFocus = remember { FocusRequester() }
     val focusMgr = LocalFocusManager.current
 
-    // The cell rounds to one decimal: a kg that only looks the same as the saved one isn't a new kg.
-    fun typedKg(): Double = if (kgTfv.text == set.weightKg.fmtKg()) set.weightKg else kgTfv.text.toNumberOrNull() ?: set.weightKg
+    // Saved a moment ago, for example while the phone was turned: a cell nobody typed in shows it.
+    LaunchedEffect(set.weightKg, set.reps) {
+        val kg = shownKg(set.weightKg)
+        if (kgTfv.text == savedKg && kg != savedKg) kgTfv = TextFieldValue(kg)
+        if (repsTfv.text == savedReps && "${set.reps}" != savedReps) repsTfv = TextFieldValue("${set.reps}")
+        savedKg = kg
+        savedReps = "${set.reps}"
+    }
+
+    // The cell can round the kg: a kg that only looks the same as the saved one isn't a new kg.
+    fun typedKg(): Double = if (kgTfv.text == shownKg(set.weightKg)) set.weightKg else kgTfv.text.toNumberOrNull() ?: set.weightKg
     fun typedReps(): Int = repsTfv.text.toIntOrNull() ?: set.reps
     fun typedSet(): TypedSet? = TypedSet(typedKg(), typedReps(), editFail).takeIf { it.weightKg != set.weightKg || it.reps != set.reps }
 
@@ -168,8 +188,27 @@ private fun EditableResultSetRow(
         if (isFocused) focusedCell = cell else if (focusedCell == cell) {
             focusedCell = null
             save()
+            if (pad != null) {
+                kgTfv = TextFieldValue(leftCellText(kgTfv.text, countsAs = shownKg(set.weightKg)))
+                repsTfv = TextFieldValue(leftCellText(repsTfv.text, countsAs = "${set.reps}"))
+            }
         }
     }
+
+    fun stepKg(direction: Int): Boolean {
+        val before = typedKg()
+        val kg = steppedKg(before, direction, stepKg)
+        kgTfv = TextFieldValue(shownKg(kg))
+        return kg != before
+    }
+    fun stepReps(direction: Int): Boolean {
+        val before = typedReps()
+        repsTfv = TextFieldValue("${steppedReps(before, direction)}")
+        return typedReps() != before
+    }
+    /** Holding − or + is saved once, when the finger leaves the key. */
+    fun padSteps(label: String, step: (Int) -> Boolean) =
+        PadSteps(label, onStep = { direction -> step(direction).also { onType(typedSet()) } }, onDone = { onEdit(typedKg(), typedReps(), editFail) })
 
     if (showDeleteConfirm) {
         ConfirmDialog(
@@ -182,7 +221,7 @@ private fun EditableResultSetRow(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().keepInView(pad, isTyping = focusedCell != null)
                 .cutBox("set ${set.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
                 .padding(vertical = 6.dp, horizontal = 6.dp),
@@ -200,20 +239,18 @@ private fun EditableResultSetRow(
                     color = if (editFail) LocalManga.current.redText else LocalManga.current.ink
                 )
             }
-            SetCell(
-                seed = "set ${set.id} kg",
+            NumberCell(
+                PadCellKind.KG, seed = "set ${set.id} kg", name = "Set ${set.setNumber}",
                 value = kgTfv, onValueChange = { kgTfv = it; onType(typedSet()) },
-                keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next,
-                onImeAction = { repsFocus.requestFocus() },
+                onLast = { repsFocus.requestFocus() }, steps = padSteps(stepKg.fmtKg(), ::stepKg),
                 focusRequester = kgFocus,
                 onFocusChanged = { onCellFocus("kg", it) },
                 modifier = Modifier.weight(1f)
             )
-            SetCell(
-                seed = "set ${set.id} reps",
+            NumberCell(
+                PadCellKind.REPS, seed = "set ${set.id} reps", name = "Set ${set.setNumber}",
                 value = repsTfv, onValueChange = { repsTfv = it; onType(typedSet()) },
-                keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-                onImeAction = { focusMgr.clearFocus() },
+                onLast = { focusMgr.clearFocus() }, steps = padSteps("1", ::stepReps),
                 focusRequester = repsFocus,
                 onFocusChanged = { onCellFocus("reps", it) },
                 modifier = Modifier.weight(1f)
@@ -242,7 +279,7 @@ private fun EditableResultSetRow(
             else Row(verticalAlignment = Alignment.CenterVertically) { numbers() }
         }
 
-        when (focusedCell) {
+        if (pad == null) when (focusedCell) {
             "kg" -> StepperRow(stepLabel = stepKg.fmtKg(), onStep = { direction ->
                 val kg = (typedKg() + direction * stepKg).coerceAtLeast(0.0)
                 kgTfv = TextFieldValue(kg.fmtKg())
