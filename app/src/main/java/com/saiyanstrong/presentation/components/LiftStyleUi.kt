@@ -27,8 +27,6 @@ import com.saiyanstrong.domain.model.RepStop
 import com.saiyanstrong.domain.model.StyledLift
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import java.util.Locale
 
 /** What stopping between reps is called on [lift]. */
@@ -72,14 +70,14 @@ private fun StylePickerSheet(currentId: Long?, styles: List<LiftStyle>, onSelect
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp)
         ) {
-            Text("STYLE", style = SaiyanType.Title, color = TextHigh, modifier = Modifier.padding(bottom = 8.dp))
+            Text("STYLE", style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.padding(bottom = 8.dp))
             styles.filter { !it.archived || it.id == currentId }.forEach { style ->
                 StyleOption(style.name, style.summary(), selected = style.id == currentId) { onSelect(style.id) }
             }
             StyleOption("No style", null, selected = currentId == null) { onSelect(null) }
             Text(
                 "Add or change styles on the lift's About tab in Exercises.",
-                style = SaiyanType.Small, color = TextMuted, modifier = Modifier.padding(top = 12.dp)
+                style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 12.dp)
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,13 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Slant
+
+/** What every screen has to survive: day, night, big text and a small phone. */
+@Preview(name = "Day", heightDp = 1800)
+@Preview(name = "Night", heightDp = 1800, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Big text", heightDp = 2400, fontScale = 1.5f)
+@Preview(name = "Small phone", heightDp = 1800, widthDp = 320)
+annotation class ScreenPreviews
 
 @Composable
 private fun PreviewPage(content: @Composable () -> Unit) = SaiyanTheme {
@@ -58,6 +66,11 @@ private fun PanelsPreview() = PreviewPage {
     }
     MangaPanel("b", slant = Slant.LEFT) { FitText("1,234,567.5 kg", SaiyanType.BigNumber, ink) }
     MangaPanel("c", slant = Slant.NONE) { Text("No sets yet", style = SaiyanType.Body, color = LocalManga.current.muted) }
+    MangaPanel("d", slant = Slant.NONE) {
+        ValueRow("Knee travel in the squat", "—")
+        RowLine()
+        ValueRow("Signed in as", "a.very.long.address@example.com", hint = "Last backup: never", onClick = {})
+    }
     StatRow {
         StatTile("Volume", "1,234,567 kg", Modifier.weight(1f))
         StatTile("Speed-based one-rep max", "—", Modifier.weight(1f))

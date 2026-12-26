@@ -1,13 +1,13 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +28,6 @@ import coil.compose.AsyncImage
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
 import java.io.File
 
 /** One chip per set type; the selected one is lit. With big text they go on to a new line. */
@@ -94,7 +93,7 @@ fun AnalysisThumbnail(path: String?, isPr: Boolean, onClick: () -> Unit, modifie
                 contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()
             )
         }
-        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = TextHigh, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = LocalManga.current.ink, modifier = Modifier.size(18.dp))
         if (isPr) {
             Text(
                 "PR", style = SaiyanType.Small.copy(fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold), color = LocalManga.current.onRed,

@@ -1,40 +1,39 @@
 package com.saiyanstrong.presentation.components
 
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.minimumInteractiveComponentSize
-import com.saiyanstrong.presentation.theme.LocalManga
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 
 // The shared building blocks every screen is rebuilt from, so spacing, type and shapes match.
 
@@ -62,10 +61,10 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextHigh)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = LocalManga.current.ink)
             }
         }
-        FitText(title.uppercase(), SaiyanType.Display, TextHigh, Modifier.weight(1f).padding(vertical = 8.dp), maxLines = 2)
+        FitText(title.uppercase(), SaiyanType.Display, LocalManga.current.ink, Modifier.weight(1f).padding(vertical = 8.dp), maxLines = 2)
         actions()
     }
 }
@@ -74,11 +73,11 @@ fun ScreenHeader(
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = SaiyanType.Title, color = TextHigh, modifier = Modifier.weight(1f))
+        Text(text, style = SaiyanType.Title, color = LocalManga.current.ink, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
-                action, style = SaiyanType.Small, color = LocalSaiyanAccent.current,
-                modifier = Modifier.clip(ChipShape).clickable(onClick = onAction).padding(horizontal = 8.dp, vertical = 6.dp)
+                action, style = SaiyanType.Small, color = LocalManga.current.ink,
+                modifier = Modifier.clickable(onClick = onAction).padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
     }
@@ -116,7 +115,7 @@ fun StatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = LocalSaiyanAccent.current,
+    valueColor: Color = LocalManga.current.ink,
     caption: String? = null,
     /** Drawn smaller behind the value. */
     unit: String? = null,
@@ -130,8 +129,8 @@ fun StatTile(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         NumberWithUnit(value, unit, valueColor)
-        Text(label, style = SaiyanType.Small, color = TextMuted, maxLines = 1)
-        if (caption != null) Text(caption, style = SaiyanType.Small, color = TextMuted, maxLines = caption.lines().size)
+        Text(label, style = SaiyanType.Small, color = LocalManga.current.muted, maxLines = 1)
+        if (caption != null) Text(caption, style = SaiyanType.Small, color = LocalManga.current.muted, maxLines = caption.lines().size)
     }
 }
 
@@ -184,6 +183,57 @@ fun SetChip(text: String, isSet: Boolean, seed: String, onClick: () -> Unit, mod
             .padding(horizontal = 10.dp, vertical = 6.dp)
     )
 }
+
+/**
+ * A line in a panel: a name with maybe a [hint] on the left, a value on the right. With big text the value stands under
+ * the name. [sidePadding] = for a panel without its own padding, so the whole line can be tapped.
+ */
+@Composable
+fun ValueRow(
+    label: String,
+    value: String?,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    valueStyle: TextStyle = SaiyanType.Heading,
+    sidePadding: Dp = 0.dp,
+    enabled: Boolean = true,
+    /** Drawn at the right edge, like an arrow. */
+    end: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = LocalManga.current
+    val ink = if (enabled) colors.ink else colors.muted
+    val bigText = isBigText()
+    Row(
+        modifier.fillMaxWidth()
+            .then(
+                if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 48.dp)
+                else Modifier.semantics(mergeDescendants = true) {}
+            )
+            .padding(horizontal = sidePadding, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = SaiyanType.Body, color = ink)
+            if (bigText && value != null) Text(value, style = valueStyle, color = ink)
+            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+        }
+        if (!bigText && value != null) Text(
+            value, style = valueStyle, color = ink, textAlign = TextAlign.End,
+            // At most 60% of the line: a long value wraps, the name keeps the rest.
+            modifier = Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth * 6 / 10))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+        )
+        end?.invoke()
+    }
+}
+
+/** The line between two rows of a panel. */
+@Composable
+fun RowLine() = HorizontalDivider(thickness = 2.dp, color = LocalManga.current.ink)
 
 /** Gap between stacked sections on a screen. */
 @Composable
