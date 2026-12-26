@@ -24,11 +24,13 @@ interface BarPathRepository {
     /** The PR badge, and how far the numbers can be trusted (null = as it was). */
     suspend fun updateChecks(id: Long, isPr: Boolean, confidence: com.saiyanstrong.domain.util.MeasurementConfidence?)
     suspend fun getVideoAnalysis(id: Long): VideoAnalysisRecord?
+    /** The rep that was saved with the numbers: the fastest one. */
+    suspend fun getBestRep(analysisId: Long): BarPathAnalysis?
     /** Set id → its analysis, for set rows (thumbnail + PR badge). */
     fun getAnalysisSummariesForSets(setLogIds: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
     /** Analysis id → summary (active workout, before the sets exist). */
     fun getAnalysisSummaries(ids: List<Long>): Flow<Map<Long, VideoAnalysisSummary>>
-    /** Saved, reopenable analyses of [exerciseId] for Duo mode, newest first. */
+    /** Saved analyses of [exerciseId] for Duo mode whose video is on this phone, newest first. */
     fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>>
     /** The last analysed set of [exerciseId] at [massKg] (±2.5 kg) before [beforeMs], not [excludeId]. Here and
      * below, [styleIds] keeps only sets with one of these styles (null in the set = no style); null = all. */

@@ -14,6 +14,7 @@ import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.TimestampedBarPathAnalysis
 import com.saiyanstrong.domain.util.ConfidenceLevel
+import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.SavedVideoRep
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
@@ -21,6 +22,7 @@ import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
 import kotlinx.coroutines.flow.first
@@ -87,7 +89,10 @@ class BarPathRepositoryImpl @Inject constructor(
                 trackPath = e.trackPath, videoStartUs = e.videoStartUs ?: 0L,
                 trimStartUs = e.trimStartUs, trimEndUs = e.trimEndUs,
                 metersPerPixel = e.metersPerPixel, massKg = e.massKg, isPr = e.isPr,
-                createdAtMs = e.createdAtMs, isGallery = e.isGallery
+                createdAtMs = e.createdAtMs, isGallery = e.isGallery,
+                confidence = ConfidenceLevel.entries.firstOrNull { it.name == e.confidenceLevel }?.let {
+                    MeasurementConfidence(it, e.camShiftPct ?: 0.0, e.rejectedFrac ?: 0.0, e.medianInliers ?: 0)
+                }
             )
         }
 
@@ -118,8 +123,12 @@ class BarPathRepositoryImpl @Inject constructor(
 
     override fun getDuoCandidates(exerciseId: Int): Flow<List<com.saiyanstrong.domain.model.DuoCandidate>> =
         videoAnalysisDao.getDuoCandidates(exerciseId).map { rows ->
-            rows.map { com.saiyanstrong.domain.model.DuoCandidate(it.id, it.createdAtMs, it.massKg, it.meanVelocityMs) }
-        }
+            // After a restore on another phone the numbers are there and the videos aren't.
+            rows.filter { mediaStore.isThere(it.videoPath) && mediaStore.isThere(it.trackPath) }
+                .map { com.saiyanstrong.domain.model.DuoCandidate(it.id, it.createdAtMs, it.massKg, it.meanVelocityMs) }
+        }.flowOn(kotlinx.coroutines.Dispatchers.IO)
+
+    override suspend fun getBestRep(analysisId: Long): BarPathAnalysis? = barPathMetricsDao.getBestRep(analysisId)?.toDomain()
 
     override suspend fun getPreviousSameWeight(
         exerciseId: Int, massKg: Double, excludeId: Long, beforeMs: Long, styleIds: Set<Long?>?,

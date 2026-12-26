@@ -43,6 +43,9 @@ interface BarPathMetricsDao {
     )
     suspend fun getSavedReps(): List<SavedRepRow>
 
+    @Query("SELECT * FROM bar_path_metrics WHERE analysis_id = :analysisId ORDER BY mean_concentric_velocity_ms DESC LIMIT 1")
+    suspend fun getBestRep(analysisId: Long): BarPathMetricsEntity?
+
     @Query("SELECT * FROM bar_path_metrics")
     fun getAll(): Flow<List<BarPathMetricsEntity>>
 

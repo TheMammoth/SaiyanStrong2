@@ -33,6 +33,8 @@ data class VideoAnalysisRecord(
     val createdAtMs: Long = 0L,
     /** false with no set = its workout is still running. */
     val isGallery: Boolean = false,
+    /** As it was when the analysis was saved. */
+    val confidence: com.saiyanstrong.domain.util.MeasurementConfidence? = null,
 )
 
 /** A logged set with the context the video analysis needs. */

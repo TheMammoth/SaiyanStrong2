@@ -95,7 +95,7 @@ class DuoCompareViewModel @Inject constructor(
         } else viewModelScope.launch {
             val b = if (analysisB <= 0L) a else loader.load(analysisB)
             _uiState.value = if (b == null) {
-                _uiState.value.copy(a = a, error = "That analysis can't be opened (it was saved before videos were kept).")
+                _uiState.value.copy(a = a, error = NO_VIDEO_TEXT)
             } else {
                 _uiState.value.copy(
                     a = a, b = b,

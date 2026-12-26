@@ -476,7 +476,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 }
             }
         }
-        if (session.isReopen) saver.openSavedAnalysis(analyzer::runAnalysis)
+        if (session.isReopen) saver.openSavedAnalysis(analyzer::runAnalysis, onNumbersShown = analyzer::refreshResultLabel)
         viewModelScope.launch {
             val coach = runCatching { isCoachUseCase.execute() }.getOrDefault(false)
             _uiState.update { it.copy(isCoach = coach) }

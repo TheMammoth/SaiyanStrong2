@@ -106,12 +106,14 @@ class BarPathResultStore @Inject constructor(
         updated
     }
 
-    class Loaded(val record: VideoAnalysisRecord, val samples: List<BarPathSample>)
+    /** [bestRep] = the saved numbers, only read when the video or its track isn't on this phone (a restored backup). */
+    class Loaded(val record: VideoAnalysisRecord, val samples: List<BarPathSample>, val bestRep: BarPathAnalysis?)
 
     suspend fun load(id: Long): Loaded? = withContext(Dispatchers.IO) {
         val record = barPathRepository.getVideoAnalysis(id) ?: return@withContext null
         val samples = record.trackPath?.let { mediaStore.loadTrack(it) } ?: emptyList()
-        Loaded(record, samples)
+        val isVideoMissing = record.videoPath != null && (samples.size < 2 || !mediaStore.isThere(record.videoPath))
+        Loaded(record, samples, bestRep = if (isVideoMissing) barPathRepository.getBestRep(id) else null)
     }
 
     suspend fun delete(id: Long) = withContext(Dispatchers.IO) {

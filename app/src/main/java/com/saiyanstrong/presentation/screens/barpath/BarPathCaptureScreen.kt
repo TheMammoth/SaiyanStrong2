@@ -189,7 +189,8 @@ private fun CaptureSteps(
                 onChangeSpeedLossLimit = viewModel::onChangeVelocityLossTarget, onToggleFacing = viewModel::onToggleLifterFacing,
                 onCoachSummary = viewModel::onCoachSummaryNeeded, onTogglePathColor = viewModel::onTogglePathColor,
                 onReplay = viewModel::onShowReplay, onExportCsv = viewModel::onExportCsv,
-                onShareRepCard = { viewModel.onShareRep(selectedRep) }, onSave = viewModel::onSave
+                onShareRepCard = { viewModel.onShareRep(selectedRep) }, onSave = viewModel::onSave,
+                onChangeLift = { showLiftPicker = true }, onDelete = viewModel::onDeleteAnalysis, onDismissNotice = viewModel::onDismissLiftNotice
             )
         )
     }
@@ -277,7 +278,7 @@ private fun CaptureSteps(
         Column(Modifier.fillMaxSize()) {
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
-            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave) {
+            ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: if (uiState.isVideoMissing) "Saved analysis" else "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave) {
                 val hasVideo = uiState.step == CaptureStep.SCALE || uiState.step == CaptureStep.PROCESSING || uiState.step == CaptureStep.RESULTS
                 if (newVideo != null && hasVideo) NewVideoButton(newVideo, Modifier.padding(end = 12.dp), enabled = !uiState.isSaved)
             }

@@ -187,6 +187,8 @@ data class BarPathCaptureUiState(
     val repMismatch: Pair<Int, Int>? = null,
     /** Opened from a set's thumbnail (a saved result): nothing to save. */
     val isReopened: Boolean = false,
+    /** A saved result from a backup: only the numbers of its best rep are on this phone. [videoPath] is null then. */
+    val isVideoMissing: Boolean = false,
     /** Original-video time of the playing file's t = 0 (saved clips keep only the trimmed part). */
     val timeOffsetMs: Long = 0L,
     /** Active workout: the analysis saved for the set (handed back to the workout screen). */

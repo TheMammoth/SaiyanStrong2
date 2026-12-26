@@ -146,6 +146,8 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
         file.samples.map { it.toSample().copy(plateTilt = tilt, phoneLean = lean, plateUnsure = file.unsure) }
     }.onFailure { Log.w(TAG, "reading the track failed", it) }.getOrNull()
 
+    fun isThere(path: String): Boolean = File(path).isFile
+
     fun delete(vararg paths: String?) {
         paths.filterNotNull().forEach { File(it).delete() }
     }

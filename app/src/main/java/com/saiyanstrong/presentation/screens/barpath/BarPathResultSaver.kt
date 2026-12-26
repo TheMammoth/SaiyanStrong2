@@ -1,9 +1,11 @@
 package com.saiyanstrong.presentation.screens.barpath
 
+import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.LoggedSet
 import com.saiyanstrong.domain.model.SetType
+import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.UserRepository
@@ -16,6 +18,7 @@ import com.saiyanstrong.domain.util.VelocityLoss
 import com.saiyanstrong.domain.util.freeTime
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.VideoFrames
+import com.saiyanstrong.util.barpath.scaleLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -128,12 +131,17 @@ internal class BarPathResultSaver(
         }
     }
 
-    /** Opens a saved result: the kept clip, the saved track, every rep recomputed from it. */
-    fun openSavedAnalysis(runAnalysis: (AnalysisRequest, List<BarPathSample>) -> Unit) {
+    /** Opens a saved result: the kept clip, the saved track, every rep recomputed from it. Without them only the saved numbers. */
+    fun openSavedAnalysis(runAnalysis: (AnalysisRequest, List<BarPathSample>) -> Unit, onNumbersShown: () -> Unit) {
         scope.launch {
             val loaded = resultStore.load(session.openAnalysisId)
             val record = loaded?.record
             val mPerPx = record?.metersPerPixel
+            if (record != null && loaded.bestRep != null) {
+                showNumbers(record, loaded.bestRep)
+                onNumbersShown()
+                return@launch
+            }
             if (record == null || record.videoPath == null || mPerPx == null || loaded.samples.size < 2) {
                 _uiState.update {
                     it.copy(
@@ -143,15 +151,7 @@ internal class BarPathResultSaver(
                 }
                 return@launch
             }
-            session.exerciseId = record.exerciseId
-            session.openedCreatedAtMs = record.createdAtMs
-            var prKind: PrKind? = null
-            session.openedSetId = record.setLogId
-            readOpenedSet()?.let { logged ->
-                if (record.isPr) prKind = runCatching {
-                    checkSetPrUseCase.execute(record.exerciseId, logged.set.weightKg, logged.set.reps, setLogId = record.setLogId)
-                }.getOrNull()
-            }
+            val prKind = readRecord(record)
             val (vw, vh) = runCatching { videoFrames.videoDimensions(record.videoPath) }.getOrDefault(0 to 0)
             _uiState.update {
                 it.copy(
@@ -165,6 +165,34 @@ internal class BarPathResultSaver(
                 )
             }
             runAnalysis(AnalysisRequest(mPerPx, record.massKg ?: 0.0), loaded.samples)
+        }
+    }
+
+    /** The lift and the set of a saved result; returns which PR it is by today's sets. */
+    private suspend fun readRecord(record: VideoAnalysisRecord): PrKind? {
+        session.exerciseId = record.exerciseId
+        session.openedCreatedAtMs = record.createdAtMs
+        session.openedSetId = record.setLogId
+        val logged = readOpenedSet()
+        if (logged == null || !record.isPr) return null
+        return runCatching {
+            checkSetPrUseCase.execute(record.exerciseId, logged.set.weightKg, logged.set.reps, setLogId = record.setLogId)
+        }.getOrNull()
+    }
+
+    /** The video isn't on this phone. */
+    private suspend fun showNumbers(record: VideoAnalysisRecord, bestRep: BarPathAnalysis) {
+        val prKind = readRecord(record)
+        session.resultsMassKg = record.massKg ?: 0.0
+        session.resultsMetersPerPixel = record.metersPerPixel ?: 0.0
+        _uiState.update {
+            it.copy(
+                step = CaptureStep.RESULTS, isVideoMissing = true, videoPath = null, analysis = bestRep,
+                repResults = listOf(RepResult(1, bestRep, emptyList())), confidence = record.confidence,
+                hasWeight = session.resultsMassKg > 0.0, scaleLabel = record.metersPerPixel?.let(::scaleLabel),
+                isSaved = true, isReopened = true, isPr = record.isPr, prKind = prKind,
+                isInRunningWorkout = record.setLogId == null && !record.isGallery
+            )
         }
     }
 

@@ -43,6 +43,7 @@ import com.saiyanstrong.domain.model.VelocityZone
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.domain.util.REASON_PHONE_MOVED
+import com.saiyanstrong.presentation.components.DeleteButton
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaPanel
 import com.saiyanstrong.presentation.components.NumberWithUnit
@@ -55,6 +56,7 @@ import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.isBigText
 import com.saiyanstrong.presentation.theme.AlwaysNight
 import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.presentation.theme.Slant
 import com.saiyanstrong.presentation.theme.VideoColors
@@ -74,7 +76,13 @@ internal class ResultDetailsActions(
     val onExportCsv: () -> Unit,
     val onShareRepCard: () -> Unit,
     val onSave: () -> Unit,
+    /** Only for a saved result whose video isn't on this phone; over a video they are in its menu. */
+    val onChangeLift: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onDismissNotice: () -> Unit = {},
 )
+
+internal const val NO_VIDEO_TEXT = "The video isn't on this phone."
 
 /** The rep the user tapped, or the best one (the highest average speed). */
 internal fun shownRep(reps: List<RepResult>, selectedIndex: Int?): RepResult? = reps.firstOrNull { it.index == selectedIndex } ?: bestRep(reps)
@@ -98,6 +106,11 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         DetailsTop(uiState, level)
+        if (uiState.isVideoMissing) {
+            NoticeBox("$NO_VIDEO_TEXT These are the numbers of the best rep.", "no video")
+            if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
+            else uiState.liftNotice?.let { LiftNoticeLine(it, actions.onDismissNotice) }
+        }
         if (!hasVideo) uiState.calibrationFrame?.takeIf { uiState.trackedSamples.size >= 2 }?.let { TrackedPath(it, uiState.trackedSamples) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null) SectionTitle(title)
@@ -138,8 +151,19 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
             if (!hasVideo && !uiState.isReopened) MangaButton(
                 if (uiState.isSaved) "Saving…" else "Save to set", actions.onSave, Modifier.fillMaxWidth(), enabled = !uiState.isSaved, seed = "save"
             )
+            if (uiState.isVideoMissing) NoVideoButtons(uiState, actions)
         }
     }
+}
+
+@Composable
+private fun NoVideoButtons(uiState: BarPathCaptureUiState, actions: ResultDetailsActions) {
+    var asksDelete by rememberSaveable { mutableStateOf(false) }
+    if (asksDelete) DeleteAnalysisDialog(isSaved = true, keepsVideo = false, onDelete = actions.onDelete, onDismiss = { asksDelete = false })
+    if (!uiState.isInRunningWorkout) {
+        SecondaryButton("Change exercise", actions.onChangeLift, Modifier.fillMaxWidth(), enabled = !uiState.isChangingLift)
+    }
+    DeleteButton("Delete analysis", { asksDelete = true }, Modifier.fillMaxWidth(), enabled = !uiState.isChangingLift)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -278,6 +302,15 @@ private val previewState = BarPathCaptureUiState(
     repResults = listOf(previewRep(1, 0, 0.41), previewRep(2, 4000, 0.37), previewRep(3, 8000, 0.34)), hasWeight = true, isCoach = true,
     confidence = MeasurementConfidence(ConfidenceLevel.AMBER, 2.0, 0.0, 120, tiltDeg = 12.0), velocityLoss = 0.17, scaleLabel = "1 px = 1.2 mm"
 )
+
+@Preview(name = "No video", widthDp = 390, heightDp = 2000)
+@Composable
+private fun NoVideoPreview() = SaiyanTheme {
+    ResultDetails(
+        previewState.copy(repResults = listOf(previewRep(1, 0, 0.41)), isVideoMissing = true, isReopened = true), selectedIndex = null, positionMs = null,
+        ResultDetailsActions({}, null, {}, {}, {}, {}, {}, {}, {}, {})
+    )
+}
 
 @Preview(name = "Details", widthDp = 390, heightDp = 2600)
 @Preview(name = "Small phone, big text", widthDp = 320, heightDp = 4200, fontScale = 1.5f)

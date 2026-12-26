@@ -127,7 +127,9 @@ internal class BarPathAnalyzer(
         val state = _uiState.value
         val metrics = state.repResults.mapNotNull { it.analysis.metrics }
         if (metrics.isEmpty()) return
-        val (confidence, warning) = withContext(Dispatchers.Default) { judge(state.trackedSamples, metrics, session.resultsMetersPerPixel, state) }
+        // Without the track there is nothing to judge again: what was saved stays.
+        val (confidence, warning) = if (state.isVideoMissing) state.confidence to null
+        else withContext(Dispatchers.Default) { judge(state.trackedSamples, metrics, session.resultsMetersPerPixel, state) }
         session.coachSummaryRequested.clear()
         updateFor(state.videoPath) {
             it.copy(confidence = confidence, romWarning = warning, changeVsLastTime = null, coachSummaries = emptyMap())
@@ -135,6 +137,7 @@ internal class BarPathAnalyzer(
         val repMeans = state.repResults.map { it.analysis.meanConcentricVelocityMs }
         if (!state.isReopened) saver.checkPr()
         refreshResultLabel()
+        if (state.isVideoMissing) return // only the best rep is known, not the first one
         saver.applyVelocityLoss(repMeans, quiet = true)
         saver.refreshChangeVsLastTime(repMeans.first())
     }
