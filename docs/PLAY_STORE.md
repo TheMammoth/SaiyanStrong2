@@ -2,7 +2,7 @@
 
 ZUDON ships on two channels from one codebase: sideloaded APKs via GitHub
 Releases (`github` flavor) and the Play Store (`play` flavor). They share the same
-`applicationId` (`com.saiyanstrong`) and the same versionCode/versionName stream —
+`applicationId` (`com.zudon.app`) and the same versionCode/versionName stream —
 this is the same app, not two separate products.
 
 **What differs between flavors:**
@@ -12,19 +12,15 @@ this is the same app, not two separate products.
   `app/src/github/AndroidManifest.xml`, never present in a `play` build. Play policy
   forbids apps from self-updating; a Play-distributed APK requesting this permission is
   itself a policy red flag independent of whether the code path is reachable.
-- Signing — `github` (and `debug`) use `signingConfigs["release"]` from
-  `keystore.properties`. `play` uses `signingConfigs["playRelease"]` from
-  `play-keystore.properties` (gitignored, not yet created — falls back to the GitHub
-  keystore locally until it exists). **Never let a real Play Console upload happen
-  signed with the GitHub keystore** — create the dedicated `play-keystore.properties`
-  first.
+- Signing — `githubRelease` uses the key in `%USERPROFILE%\zudon-keys` (`docs/new_key_steps.md`), `playRelease` its own
+  upload key from `play-keystore.properties` (gitignored, not made yet). Without its key a release build stops; no build takes
+  the key of the other channel. Debug builds use Android's debug key.
 
 **Before actually submitting to Play Console** (none of this has been done — this
 sprint only prepared the local build/config/docs side):
-1. Generate a dedicated upload keystore, create `play-keystore.properties` from it
-   (same 4 keys as `keystore.properties`: storeFile/storePassword/keyAlias/keyPassword).
-   **First fix `app/build.gradle.kts`:** `playRelease` takes the GitHub key even when that file exists, because the build type's
-   `signingConfig` wins over the flavor's (`.\gradlew signingReport` must say `Config: playRelease`).
+1. Generate a dedicated upload keystore outside the repo, create `play-keystore.properties` from it
+   (storeFile with the full path, storePassword, keyAlias, keyPassword). With Play App Signing the installed app has Google's key: its SHA-1
+   also needs an Android client in Google Cloud, or Google sign-in doesn't work in the Play version.
 2. Build the App Bundle Play actually wants: `.\gradlew bundlePlayRelease` →
    `app/build/outputs/bundle/playRelease/app-play-release.aab`.
 3. Privacy policy field: `https://themammoth.github.io/ZUDON/privacy.html` (online since v0.150.0, served from

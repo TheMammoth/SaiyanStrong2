@@ -1,9 +1,9 @@
 # CLAUDE.md — ZUDON (Android)
 
-The app is called **ZUDON**, always in capitals (since v0.149.0, before: SaiyanStrong). Everything the user reads says ZUDON. The old name stays where a
-change would break the update, the login or the data: applicationId, package, `saiyanstrong.db`, DataStore, FileProvider authority, channel ids, WorkManager
-names, Supabase, Paddle ids, signing files, class names. The GitHub repo is `TheMammoth/ZUDON` since v0.151.0. Never make a new repo called
+The app is called **ZUDON**, always in capitals. On branch `zudon` it's a new app with its own ID, `com.zudon.app`; the old app (`com.saiyanstrong`, up to v0.152.0) lives on branch `manga`. Both can be on one phone.
+The old name (SaiyanStrong) is left only where it must be: tests that read a backup of the old app, Supabase, Paddle ids, old specs and old entries in `docs/PROGRESS.md`, the folder of the APKs. The GitHub repo is `TheMammoth/ZUDON`. Never make a new repo called
 `SaiyanStrong2`: apps up to v0.150.0 look for updates at the old address, and GitHub leads them on only as long as that name is free. Pictures and sounds of the brand: `docs/brand`.
+The versionCode of the old app must stay below that of the new one (199 and up), so that a backup of the old app never counts as "newer".
 
 Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
 reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
@@ -11,14 +11,14 @@ timer), history and exercise charts, bar-speed video analysis (VBT), work in kJ 
 motion, body measurements, biomechanics stickman with joint demand and weak points, recaps, cloud backup
 and a paid Coach tier.
 
-Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin only, no Java** ·
+Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only, no Java** ·
 **Jetpack Compose only, no XML layouts.** Current version: `versionName` in `app/build.gradle.kts`.
 
 ## Where things are
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
+- `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6), `docs/new_key_steps.md` (the key, steps for Orest). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
@@ -76,15 +76,15 @@ WorkManager 2.10.0 · kotlinx-serialization 1.7.3 · supabase-kt 3.1.4 (auth, st
 Ktor 3.0.3 · Credential Manager 1.3.0 · CameraX 1.4.0 · Media3 1.4.1 · OpenCV 4.14.0 (arm64-v8a and
 armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
 
-## Code map (`app/src/main/java/com/saiyanstrong/`)
+## Code map (`app/src/main/java/com/zudon/app/`)
 
 - `data/` — `draft/` (the file of a running workout), `local/` (Room: `AppDatabase`, dao, entity, seed with 150 exercises), `datastore/`
   (`UserPreferencesDataStore`), `backup/` (`BackupPayload`, `BackupSerializer`), `remote/` (Supabase client),
   `repository/` (implementations), `mapper/`, `video/` (`VideoFrameSource`), `worker/` (backup, recaps).
 - `domain/` — `model/`, `repository/` (interfaces), `usecase/`, `util/` (pure Kotlin, unit-tested: bar-path
   physics, signal smoothing, rep detection, work and ROM, stickman kinematics, joint demand, recaps).
-- `presentation/` — `theme/`, `components/` (`SaiyanKit.kt` and shared UI), `navigation/` (`NavGraph`,
-  `Screen.kt`, `SaiyanBottomBar`), `screens/<feature>/` (home, workout, session_complete, history, exercises,
+- `presentation/` — `theme/`, `components/` (`ZudonKit.kt` and shared UI), `navigation/` (`NavGraph`,
+  `Screen.kt`, `ZudonBottomBar`), `screens/<feature>/` (home, workout, session_complete, history, exercises,
   week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
 - `util/` — formatters, updater, share saver, sounds, notifications. `util/rest/` = rest timer (`RestTimerController`, `RestService`, `RestNotifications`, `RestAlert`). `util/barpath/` = video analysis
   (`PlateFinder`, `PlateEdges`, `PlateFrame`, `PlateEdgeTracker`, `EdgeFollower`, `PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, decoder) and recording (`BarPathVideoRecorder`, `CameraStarter`).
@@ -102,7 +102,7 @@ other user table.
 
 - **1RM:** Epley `weight × (1 + reps / 30)`; 1 rep = the weight.
 - **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
-  always `SUM(sessions.power_earned)`, never a stored counter. Stages (labels; enum names stay): Sketch 0, Ink 20,000, Tone 50,000,
+  always `SUM(sessions.power_earned)`, never a stored counter. Stages (`ZudonStage`, not in the backup): Sketch 0, Ink 20,000, Tone 50,000,
   Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
 - **PR:** one rule, `PersonalRecord.prOf`, two kinds (`PrKind`): "1RM PR" = a single with more kg than any earlier set; "Rep PR" = 2+ reps: more kg than all sets with as many or more reps, more reps than ever with this kg, or never this many reps with a better estimated 1RM. A better estimate alone, warm-ups and the first time are none. `SessionPrs` works them out from the sets as they are now, at most one of each kind per exercise: red panels, PR page, count in History. Never store them. Recaps still count their own way.
 - **Share cards:** `HiddenShareCard` + `ShareCardPage` (360 × 450 dp, day edition). No `graphicsLayer`, `clip`, `clipToBounds` or `alpha` modifiers inside: they stay empty. Use `cutBox(clip = true)` or `clipDrawing()`.
@@ -130,16 +130,16 @@ other user table.
   `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
   GREEN / AMBER / RED decides which numbers are shown.
 
-## Theme (SaiyanTheme.kt)
+## Theme (ZudonTheme.kt)
 
 Black-and-white manga look with one red, in a day and a night edition (`docs/manga_ui_spec.md`, v0.121.0+). Settings → Look picks it.
 
 - Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`, `machine` (only in exercise drawings). It's composable, so read it
   before a draw lambda. Don't lower the alpha of text.
-- One red button per screen (`SaiyanButton` / `MangaButton`). Red is also a switch that is on (`SwitchRow`: red with a ✓; off = thin grey frame, small grey block). Everything else that is selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
+- One red button per screen (`ZudonButton` / `MangaButton`). Red is also a switch that is on (`SwitchRow`: red with a ✓; off = thin grey frame, small grey block). Everything else that is selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
 - Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. Bangers and Chakra Petch are only for the numbers on a video (`OverlayPainter`, `NumbersStrip`): don't use them anywhere else, don't remove them. `AlwaysNight { }` = video screens,
   bottom bar, rest bar, share cards.
-- Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `SaiyanType.BigNumber/Display/Title/Heading/Body/
+- Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `ZudonType.BigNumber/Display/Title/Heading/Body/
   Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp. Labels in sentence case.
 - Boxes are hand-cut: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. The seed is a fixed label or key, never a value
   that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes, crash screen
@@ -147,7 +147,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - kg and reps of a set: only `NumberCell` inside a `NumberPadLayout` (`NumberPad.kt`, `PadCell.kt`; what a key does is `PadNumber`). `LocalNumberPad` null = the phone's keyboard.
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
-- Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
+- Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `ZudonKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
   `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
 - An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
@@ -171,11 +171,11 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next, in this order, all on branch `manga`** (`docs/release_spec.md`, R1 to R5 are built; `main` = `manga` since v0.150.0, fast-forward only, and only after a search for secrets):
-1. Phone test of v0.152.0 (the backup), v0.151.0 and v0.150.0, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
-2. The new app with its own ID `com.zudon.app` and its own key (`docs/new_app_spec.md`, takes the place of the key rotation R6): N1 = v0.152.0 is built; N2 and N3 are on branch `zudon`, not released.
-   Orest makes the key himself. **He must not uninstall the old app** before his data is in the new one. Still open from R6: `delete-account` online and tested (`docs/deploy_delete_account.md`), then `ACCOUNT_DELETION_READY = true`,
-   an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
+**Next, in this order** (`docs/new_app_spec.md`; it takes the place of the key rotation R6 in `docs/release_spec.md`):
+1. **Waiting for "key is made".** N1 (v0.152.0, old app) is released. N2 (the new app `com.zudon.app`) and N3 (its key) are built on branch `zudon`, v0.153.0, versionCode 199, not released, never seen on a phone.
+   Orest makes the key himself with `docs/new_key_steps.md`. Meanwhile he tests v0.152.0 (`docs/phone_test.md`). What he finds in the old app is fixed on `manga`, then taken over into `zudon`; if that needs a release of the old app, `zudon` gets a higher versionCode than it.
+2. N5: build, check and release v0.153.0 by the release rules below. Only then `manga` and `main` move to `zudon`. N6: he backs up in the old app, signs in and restores in the new one, compares the numbers. **He must not uninstall the old app** before everything is there.
+   Then: `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
 
@@ -293,31 +293,25 @@ short plan and the user's OK first.
 
 - **Updates must never pile up on the phone.** Every release APK is ~67 MB and the in-app
   updater saves it to `cache/updates/`. Keep `UpdateInstaller.clearDownloadedUpdates()` called
-  both before each download and in `SaiyanStrongApp.onCreate()`. If the updater, the APK file
+  both before each download and in `ZudonApp.onCreate()`. If the updater, the APK file
   name or its folder ever changes, the cleanup must change with it (fixed in v0.89.1 after
   ~40 updates had piled up). Same rule for any other big file written to cache (share images,
   report zips, clips): delete it when it's no longer needed.
 - The project now has two build flavors (`github`, `play`) — see "Play Store
   distribution" below for the full scheme. Everyday GitHub releases use the `github`
   flavor exclusively; nothing below changes for that channel except the task names.
-- **Before every release run `python scripts/check_apk_config.py <apk>`** on the APK that will be uploaded. It checks that the Supabase url, the
-  anon key and the Google client id aren't empty in its BuildConfig. Exit code 1 = stop, don't release. Never print the values.
+- **Before every release run `.\scripts\check_release_apk.ps1`** on the APK that will be uploaded: package `com.zudon.app`, version, not debuggable, signed with the new key and not with the old one, and (through `check_apk_config.py`) that the
+  Supabase url, the anon key and the Google client id aren't empty. It ends with an error = don't release, tell him. Never print the values.
 - **No GitHub workflow may build or upload an APK.** It has no `local.properties`: the old `release.yml` replaced every release up to v0.133.0 with
   an APK without the three values, so sign-in and backup didn't work (removed in v0.134.0).
-- Always build the APK locally, and since v0.150.0 always the **release build** (`.\gradlew assembleGithubRelease`), never the debug build: that one is slower and
-  anybody with a cable can read its data. R8 is off (`isMinifyEnabled = false`) until it was tried on a phone. Which APK is released depends on the signing key:
-  - **Now, until Orest says "key is made":** the APK from Gradle (`app/build/outputs/apk/github/release/app-github-release.apk`), with the old key, like
-    every version before. Check with `apksigner verify --print-certs` that its certificate SHA-256 is
-    `59ae14f6fdc33da9f4492b89c7a783980541e04becd2903fe2c76147c80728c7`. If not: no release, tell him.
-  - **From the first version with the new key on:** always `.\scripts\sign_release.ps1`, and only `app/build/outputs/signed/ZUDON-signed.apk`.
-    Never again an APK straight from Gradle: Android 9+ refuses it over a version with the new key. If the script stops with an error: no release.
+- Always build the APK locally, and always the **release build** (`.\gradlew assembleGithubRelease` → `app/build/outputs/apk/github/release/app-github-release.apk`), never the debug build: that one is slower,
+  anybody with a cable can read its data, and Google sign-in doesn't work in it (another key). R8 is off (`isMinifyEnabled = false`) until it was tried on a phone.
+- **The key** is in `%USERPROFILE%\zudon-keys`, made once by Orest with `scripts/make_signing_key.ps1` (`docs/new_key_steps.md`). Never run that script, never open, print or copy the password file, only pass its path; nothing of that folder in the
+  repo, the chat or a log. Gradle signs `githubRelease` with it and stops when it isn't there. Never go around that stop: no unsigned APK, no debug key, no old key (`59ae14f6…28c7`, public). Lost key = no update ever again.
 - Compare it with the last release (`aapt2 dump badging`): same package and SDK, no permission missing, no `application-debuggable`. If not: no release, tell him.
-- Run `check_apk_config.py` on that APK, copy it to `C:\Users\User\SaiyanStrong-apks\ZUDON-<tag>.apk` and upload that, as the only APK of the release, with
+- Copy the checked APK to `C:\Users\User\SaiyanStrong-apks\ZUDON-<tag>.apk` and upload that, as the only APK of the release, with
   `gh release upload <tag> <file> --clobber` immediately after `gh release create`. Then check that the SHA-256 of the uploaded file is the same as
   that of the APK you checked. Never put an APK in the repo folder.
-- **New signing key** (not made yet, no version has it): goes in `%USERPROFILE%\saiyanstrong-keys`, made once by Orest with `scripts/make_signing_key.ps1`. Never open, print or
-  copy its password file, only pass its path; nothing of that folder in the repo, the chat or a log. With it, Android 9+ sees the new key, Android 8
-  the old one. Keep the scripts. `app/saiyanstrong.keystore` stays in the repo: the rotation needs it.
 - Bump `versionCode` (+1) and `versionName` (= release tag without "v") in
   `app/build.gradle.kts` on every release so the in-app updater compares correctly.
   This single version stream is shared by both flavors — never give `play` its own
@@ -328,7 +322,7 @@ short plan and the user's OK first.
 
 Two flavors from one codebase, same `applicationId` and the same versionCode/versionName stream:
 `github` (self-updater; `REQUEST_INSTALL_PACKAGES` only via `app/src/github/AndroidManifest.xml`) and `play`
-(no updater, `BuildConfig.DISTRIBUTION == "play"`). Never upload to Play signed with the GitHub keystore.
+(no updater, `BuildConfig.DISTRIBUTION == "play"`). `playRelease` has an upload key of its own (`play-keystore.properties`, not made yet) and stops without it.
 Full checklist before submitting: `docs/PLAY_STORE.md`.
 
 ---
