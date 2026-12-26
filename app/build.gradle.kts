@@ -32,11 +32,11 @@ val localProps = Properties().also { props ->
 }
 
 android {
-    namespace = "com.saiyanstrong"
+    namespace = "com.zudon.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.saiyanstrong"
+        applicationId = "com.zudon.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 198

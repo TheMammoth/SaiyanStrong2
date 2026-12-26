@@ -7,7 +7,7 @@ import struct
 import sys
 import zipfile
 
-CLASS = "Lcom/saiyanstrong/BuildConfig;"
+CLASS = "Lcom/zudon/app/BuildConfig;"
 FIELDS = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_GOOGLE_WEB_CLIENT_ID"]
 STRING, ARRAY, ANNOTATION, NULL, BOOLEAN = 0x17, 0x1C, 0x1D, 0x1E, 0x1F
 

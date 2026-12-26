@@ -27,11 +27,11 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.saiyanstrong.**$$serializer { *; }
--keepclassmembers class com.saiyanstrong.** {
+-keep,includedescriptorclasses class com.zudon.app.**$$serializer { *; }
+-keepclassmembers class com.zudon.app.** {
     *** Companion;
 }
--keepclasseswithmembers class com.saiyanstrong.** {
+-keepclasseswithmembers class com.zudon.app.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
