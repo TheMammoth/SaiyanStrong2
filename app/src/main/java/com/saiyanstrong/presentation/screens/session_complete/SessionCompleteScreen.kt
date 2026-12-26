@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.BarPathAnalysis
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.model.LiftStyle
@@ -53,6 +54,8 @@ import com.saiyanstrong.util.WorkFormatter
 import com.saiyanstrong.domain.util.StageStep
 import com.saiyanstrong.domain.util.automaticName
 import com.saiyanstrong.domain.util.WorkContext
+import com.saiyanstrong.domain.util.toAnalyseText
+import com.saiyanstrong.domain.util.videosText
 import com.saiyanstrong.domain.util.WorkSummary
 import com.saiyanstrong.presentation.components.HiddenShareCard
 import com.saiyanstrong.presentation.components.ShareCardCapture
@@ -92,6 +95,8 @@ fun SessionCompleteScreen(
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
     onCompareAnalysis: (analysisId: Long) -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
+    /** A video that isn't analysed yet. */
+    onOpenClip: (PendingClip) -> Unit = {},
     viewModel: SessionCompleteViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,6 +106,7 @@ fun SessionCompleteScreen(
     val showMeasureBodyCard by viewModel.showMeasureBodyCard.collectAsStateWithLifecycle()
     val workContext by viewModel.workContext.collectAsStateWithLifecycle()
     val analysesBySetId by viewModel.analysesBySetId.collectAsStateWithLifecycle()
+    val clipsBySetId by viewModel.clipsBySetId.collectAsStateWithLifecycle()
     val chapter by viewModel.chapter.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
@@ -133,6 +139,7 @@ fun SessionCompleteScreen(
         chapter = chapter,
         barPathBySetId = barPathBySetId,
         analysesBySetId = analysesBySetId,
+        clipsBySetId = clipsBySetId, onOpenClip = { clip -> viewModel.afterSaving { onOpenClip(clip) } },
         workContext = workContext,
         showMeasureBodyCard = showMeasureBodyCard,
         onMeasureBody = { viewModel.afterSaving { viewModel.onMeasureBodyCardDone(); onOpenBodyMeasurements() } },
@@ -171,6 +178,8 @@ internal fun SessionCompleteContent(
     chapter: Chapter? = null,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    clipsBySetId: Map<Long, PendingClip> = emptyMap(),
+    onOpenClip: (PendingClip) -> Unit = {},
     workContext: WorkContext? = null,
     showMeasureBodyCard: Boolean = false,
     onMeasureBody: () -> Unit = {},
@@ -218,6 +227,10 @@ internal fun SessionCompleteContent(
                     "${DateFormat.getDateInstance(DateFormat.FULL).format(Date(it.dateMs))}, ${formatDuration(it.durationMs)}",
                     style = SaiyanType.Small, color = colors.muted
                 )
+                if (clipsBySetId.isNotEmpty()) Text(
+                    "${toAnalyseText(clipsBySetId.size)}. Open the lift and tap ▶ Analyse.", style = SaiyanType.Body, color = colors.ink,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
                 Spacer(Modifier.height(10.dp))
                 ChapterPanels(titleInput.ifBlank { automaticName(it.dateMs) }, exerciseRows, chapter?.prs.orEmpty().groupBy { it.exercise.id }, chapter?.nextDay)
             }
@@ -263,6 +276,7 @@ internal fun SessionCompleteContent(
                                 row = row, isOpen = row.logId in openLogIds,
                                 onToggle = { openLogIds = if (row.logId in openLogIds) openLogIds - row.logId else openLogIds + row.logId },
                                 barPathBySetId = barPathBySetId,
+                                clipsBySetId = clipsBySetId, onOpenClip = onOpenClip,
                                 analysesBySetId = analysesBySetId, onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                                 onEditSet = onEditSet, onTypeSet = onTypeSet, onDeleteSet = onDeleteSet,
                                 workFor = { set -> workContext?.workFor(row.exerciseId, set) },
@@ -300,7 +314,8 @@ internal fun SessionCompleteContent(
         if (showDeleteConfirm) {
             ConfirmDialog(
                 title = "Delete session?",
-                message = "This workout and all its sets will be permanently deleted.",
+                message = "This workout and all its sets will be permanently deleted." +
+                    videosText((analysesBySetId.keys + clipsBySetId.keys).size, clipsBySetId.size)?.let { " Also $it." }.orEmpty(),
                 onConfirm = onDeleteSession,
                 onDismiss = { showDeleteConfirm = false }
             )

@@ -93,10 +93,12 @@ internal class BarPathResultSaver(
             recordingCache.delete(state.videoPath) // the trimmed clip is kept
             // The running workout deletes it itself, once its file knows the analysis.
             session.clipFile?.takeIf { !session.isWorkoutSet }?.let { pendingClips.delete(it) }
+            val others = if (session.isFromHome) runCatching { pendingClips.clips.first() }.getOrDefault(emptyList()) else emptyList()
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update {
                 it.copy(
-                    saveFinished = true,
+                    saveFinished = others.isEmpty(),
+                    nextClip = others.maxByOrNull { clip -> clip.clip.filmedMs }?.let { clip -> NextClip(clip, others.size) },
                     workoutLink = if (session.isWorkoutSet) WorkoutAnalysisLink(session.exerciseId, session.workoutSetIndex, analysisId, it.setType, session.clipFile)
                     else null
                 )

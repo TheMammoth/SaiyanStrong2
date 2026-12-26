@@ -37,6 +37,7 @@ import com.saiyanstrong.presentation.components.ShareCardCapture
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.theme.LocalManga
@@ -59,6 +60,8 @@ fun BarPathCaptureScreen(
     onWorkoutRepsUpdate: (WorkoutRepsUpdate) -> Unit = {},
     /** Duo mode: clip A is handed over via [BarPathCaptureViewModel.prepareDuo]; [analysisB] -1 = same clip. */
     onOpenDuo: (analysisB: Long, repA: Int, repB: Int) -> Unit = { _, _, _ -> },
+    /** From Home: the next video that isn't analysed yet. */
+    onNextClip: (PendingClip) -> Unit = {},
     viewModel: BarPathCaptureViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -119,7 +122,9 @@ fun BarPathCaptureScreen(
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
     ) {
         if (workoutSet != null && uiState.step != CaptureStep.RECORDING) RestStrip(viewModel.restSeconds)
-        Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, { asksNewVideo = true }, onFilmed, onOpenDuo, viewModel) }
+        val next = uiState.nextClip
+        if (next != null) NextClipStep(next.left, onNext = { onNextClip(next.clip) }, onDone = onDone)
+        else Box(Modifier.weight(1f)) { CaptureSteps(uiState, film, onLeave, { asksNewVideo = true }, onFilmed, onOpenDuo, viewModel) }
     }
 }
 

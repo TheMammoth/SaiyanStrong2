@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.LiftStyle
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
@@ -46,6 +49,7 @@ import com.saiyanstrong.domain.util.MetricKind
 import com.saiyanstrong.domain.util.metricDisplay
 import com.saiyanstrong.domain.util.powerDisplay
 import com.saiyanstrong.domain.util.powerOf
+import com.saiyanstrong.presentation.components.SetChip
 import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.ExercisePicture
@@ -70,6 +74,7 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
 import com.saiyanstrong.util.PowerFormatter
+import com.saiyanstrong.domain.util.videosText
 import com.saiyanstrong.util.WeightFormatter
 
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
@@ -85,6 +90,8 @@ internal fun ExerciseResultCard(
     onToggle: () -> Unit,
     barPathBySetId: Map<Long, BarPathAnalysis> = emptyMap(),
     analysesBySetId: Map<Long, VideoAnalysisSummary> = emptyMap(),
+    clipsBySetId: Map<Long, PendingClip> = emptyMap(),
+    onOpenClip: (PendingClip) -> Unit = {},
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     onEditSet: (setLogId: Long, weightKg: Double, reps: Int, isFailure: Boolean) -> Unit,
@@ -122,6 +129,7 @@ internal fun ExerciseResultCard(
                     stepKg = stepKg,
                     barPathAnalysis = barPathBySetId[set.id],
                     analysis = analysesBySetId[set.id],
+                    clip = clipsBySetId[set.id], onOpenClip = onOpenClip,
                     onOpenAnalysis = onOpenAnalysis, onCompareAnalysis = onCompareAnalysis,
                     onEdit = { kg, reps, fail -> onEditSet(set.id, kg, reps, fail) },
                     onType = { onTypeSet(set.id, it) },
@@ -136,12 +144,15 @@ internal fun ExerciseResultCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditableResultSetRow(
     set: SetLog,
     stepKg: Double,
     barPathAnalysis: BarPathAnalysis? = null,
     analysis: VideoAnalysisSummary? = null,
+    clip: PendingClip? = null,
+    onOpenClip: (PendingClip) -> Unit = {},
     onOpenAnalysis: (Long) -> Unit = {},
     onCompareAnalysis: (Long) -> Unit = {},
     onEdit: (Double, Int, Boolean) -> Unit,
@@ -220,7 +231,8 @@ private fun EditableResultSetRow(
     if (showDeleteConfirm) {
         ConfirmDialog(
             title = "Delete set ${set.setNumber}?",
-            message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed and totals recalculated.",
+            message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed and totals recalculated." +
+                videosText(listOfNotNull(analysis, clip).size, listOfNotNull(clip).size)?.let { " Also $it." }.orEmpty(),
             onConfirm = onDelete,
             onDismiss = { showDeleteConfirm = false }
         )
@@ -273,8 +285,11 @@ private fun EditableResultSetRow(
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).padding(start = NumberWidth, top = 3.dp, bottom = 3.dp)) {
+            FlowRow(
+                Modifier.weight(1f).padding(start = NumberWidth, top = 3.dp, bottom = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 SetStyleChip(set.styleId, styles, seed = "set ${set.id} style", onSelect = onSetStyle)
+                if (clip != null) SetChip("▶ Analyse", isSet = true, seed = "set ${set.id} clip", onClick = { focusMgr.clearFocus(); onOpenClip(clip) })
             }
             val numbers = @Composable {
                 powerOf(analysis, set.weightKg)?.let {

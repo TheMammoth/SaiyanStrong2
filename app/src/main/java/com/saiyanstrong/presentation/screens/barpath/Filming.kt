@@ -86,7 +86,7 @@ internal enum class BackAnswer { LEAVE, WAIT, LATER, KEEP, ASK_STOP, ASK_THROW_A
 
 /** A video that was kept for later: nothing to ask, because it stays. */
 internal fun clipBackAnswer(state: BarPathCaptureUiState): BackAnswer = when {
-    state.saveFinished -> BackAnswer.LEAVE
+    state.saveFinished || state.nextClip != null -> BackAnswer.LEAVE
     state.isSaved || state.isKeepingClip || state.isChangingLift -> BackAnswer.WAIT
     else -> BackAnswer.KEEP
 }

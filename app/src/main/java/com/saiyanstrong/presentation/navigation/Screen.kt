@@ -1,6 +1,7 @@
 package com.saiyanstrong.presentation.navigation
 
 import android.net.Uri
+import com.saiyanstrong.domain.model.PendingClip
 
 import com.saiyanstrong.domain.util.StageStep
 
@@ -52,7 +53,7 @@ sealed class Screen(val route: String) {
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}&clipFile={clipFile}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}&clipFile={clipFile}&fromHome={fromHome}"
     ) {
         /** From a set in the active workout (not saved yet — identified by its index). [rowKey] = it isn't ticked, STOP does that. */
         fun createWorkoutRoute(
@@ -64,9 +65,10 @@ sealed class Screen(val route: String) {
                 "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}" +
                 rowKey?.let { "&rowKey=${Uri.encode(it)}" }.orEmpty() + clipFile?.let { "&clipFile=${Uri.encode(it)}" }.orEmpty()
 
-        /** A video of a finished workout that isn't analysed yet; [setLogId] null = its set is gone. */
-        fun createClipRoute(fileName: String, exerciseId: Int, setLogId: Long?) =
-            "bar_path_capture?exerciseId=$exerciseId&setLogId=${setLogId ?: -1L}&weightKg=-1&styleId=-1&clipFile=${Uri.encode(fileName)}"
+        /** A video of a finished workout that isn't analysed yet; [fromHome] = after it the next one. */
+        fun createClipRoute(clip: PendingClip, fromHome: Boolean = false) =
+            "bar_path_capture?exerciseId=${clip.exerciseId}&setLogId=${clip.setLogId ?: -1L}&weightKg=-1&styleId=-1" +
+                "&clipFile=${Uri.encode(clip.clip.fileName)}&fromHome=$fromHome"
 
         /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
         fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =

@@ -40,6 +40,7 @@ import com.saiyanstrong.presentation.screens.exercises.ExerciseBrowserScreen
 import com.saiyanstrong.presentation.screens.exercises.ExerciseDetailScreen
 import com.saiyanstrong.presentation.screens.history.HistoryScreen
 import com.saiyanstrong.presentation.screens.home.HomeScreen
+import com.saiyanstrong.presentation.screens.home.PendingClipsLine
 import com.saiyanstrong.presentation.screens.onboarding.OnboardingScreen
 import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScreen
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
@@ -150,7 +151,8 @@ fun NavGraph() {
                     onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
                     programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
-                    runningCard = runningCard
+                    runningCard = runningCard,
+                    clipsLine = { PendingClipsLine(onOpenClip = { clip -> navController.openClip(clip, fromHome = true) }) }
                 )
             }
 
@@ -279,7 +281,8 @@ fun NavGraph() {
                     onCompareAnalysis = { analysisId ->
                         navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId, openDuo = true))
                     },
-                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) }
+                    onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
+                    onOpenClip = { clip -> navController.openClip(clip) }
                 )
             }
 

@@ -70,6 +70,8 @@ fun HomeScreen(
     programCard: @Composable () -> Unit = {},
     /** The unfinished workout with the red Continue; null = none. */
     runningCard: (@Composable () -> Unit)? = null,
+    /** The videos that aren't analysed yet. */
+    clipsLine: @Composable () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val start by viewModel.start.collectAsStateWithLifecycle()
@@ -136,7 +138,8 @@ fun HomeScreen(
         onOpenBuiltIn = onOpenBuiltIn,
         onOpenPrograms = onOpenPrograms,
         programCard = programCard,
-        runningCard = runningCard
+        runningCard = runningCard,
+        clipsLine = clipsLine
     )
 }
 
@@ -169,7 +172,8 @@ internal fun HomeContent(
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
-    runningCard: (@Composable () -> Unit)? = null
+    runningCard: (@Composable () -> Unit)? = null,
+    clipsLine: @Composable () -> Unit = {}
 ) {
     var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -251,6 +255,7 @@ internal fun HomeContent(
                 StarterPrograms(starterPrograms, onOpenBuiltIn, onOpenPrograms)
             }
 
+            clipsLine()
             Spacer(Modifier.height(SaiyanSpacing.Gap))
             ScanCard(
                 barPathQuota, onClick = { if (barPathQuota.isExhausted) showQuotaUpsell = true else showExercisePicker = true },

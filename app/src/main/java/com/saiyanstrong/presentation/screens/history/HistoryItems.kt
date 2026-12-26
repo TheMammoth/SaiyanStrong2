@@ -22,13 +22,18 @@ sealed interface HistoryItem {
         /** The lift with a PR, or else the first one; the plate for a workout without exercises. */
         val art: LiftArt = LiftArt(null, HeroPose.PLATE),
         val hasVideo: Boolean = false,
+        /** Its sets with a video, and how many of those videos aren't analysed yet. */
+        val videoCount: Int = 0,
+        val toAnalyse: Int = 0,
         val programDay: String? = null
     ) : HistoryItem
 }
 
 /** The list, newest first, a header above every month. [programDays]: program day id → its label. */
 internal fun buildHistoryItems(
-    sessions: List<WorkoutSession>, withVideo: Set<Long>, programDays: Map<Long, String>, zone: ZoneId = ZoneId.systemDefault()
+    sessions: List<WorkoutSession>, withVideo: Set<Long>, programDays: Map<Long, String>, zone: ZoneId = ZoneId.systemDefault(),
+    /** Sets with a video, analysed or not, and with one that isn't analysed yet. */
+    setsWithVideo: Set<Long> = emptySet(), setsToAnalyse: Set<Long> = emptySet()
 ): List<HistoryItem> {
     val prs = SessionPrs.bySession(sessions)
     val oldestFirst = sessions.sortedBy { it.dateMs }
@@ -38,10 +43,12 @@ internal fun buildHistoryItems(
         val (month, inMonth) = entry
         listOf(HistoryItem.MonthHeader(month, volume = i + 1, count = inMonth.size, volumeKg = inMonth.sumOf { it.totalVolumeKg })) +
             inMonth.reversed().map { session ->
+                val setIds = session.exerciseLogs.flatMap { log -> log.sets.map { it.id } }
                 val sessionPrs = prs[session.id].orEmpty()
                 HistoryItem.SessionCard(
                     session = session, chapter = chapters.getValue(session.id), prCount = sessionPrs.size, art = artOf(session, sessionPrs),
-                    hasVideo = session.id in withVideo, programDay = session.programDayId?.let(programDays::get)
+                    hasVideo = session.id in withVideo,
+                    videoCount = setIds.count { it in setsWithVideo }, toAnalyse = setIds.count { it in setsToAnalyse }, programDay = session.programDayId?.let(programDays::get)
                 )
             }
     }

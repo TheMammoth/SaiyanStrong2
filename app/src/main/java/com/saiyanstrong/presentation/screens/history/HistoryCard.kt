@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
+import com.saiyanstrong.domain.util.videosText
 import com.saiyanstrong.domain.util.automaticName
 import com.saiyanstrong.presentation.components.CardPicture
 import com.saiyanstrong.presentation.components.ConfirmDialog
@@ -73,7 +74,8 @@ internal fun SwipeableHistoryCard(item: HistoryItem.SessionCard, onClick: () -> 
     if (showConfirm) {
         ConfirmDialog(
             title = "Delete session?",
-            message = "\"${session.shownName}\" with ${session.exerciseLogs.sumOf { it.sets.size }} sets will be permanently deleted.",
+            message = "\"${session.shownName}\" with ${session.exerciseLogs.sumOf { it.sets.size }} sets will be permanently deleted." +
+                videosText(item.videoCount, item.toAnalyse)?.let { " Also $it." }.orEmpty(),
             onConfirm = onDelete,
             onDismiss = { showConfirm = false }
         )
@@ -137,9 +139,13 @@ private fun HistoryWords(item: HistoryItem.SessionCard, modifier: Modifier) {
         Text("Chapter ${item.chapter}", style = SaiyanType.Small, color = colors.muted)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(session.shownName, style = SaiyanType.Title, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
-            if (item.hasVideo) {
+            if (item.hasVideo && item.toAnalyse == 0) {
                 Icon(Icons.Default.Videocam, contentDescription = "Has a video analysis", tint = colors.ink, modifier = Modifier.padding(start = 8.dp).size(20.dp))
             }
+        }
+        if (item.toAnalyse > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Videocam, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 6.dp).size(20.dp))
+            Text("${item.toAnalyse} to analyse", style = SaiyanType.Small, color = colors.ink)
         }
         item.programDay?.let { Text(it, style = SaiyanType.Small, color = colors.ink) }
         Text(date, style = SaiyanType.Small, color = colors.muted)

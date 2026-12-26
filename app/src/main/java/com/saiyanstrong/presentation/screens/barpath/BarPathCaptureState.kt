@@ -6,6 +6,7 @@ import com.saiyanstrong.domain.model.BarPathSample
 import com.saiyanstrong.domain.model.DuoCandidate
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.PlateTilt
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.util.PrKind
@@ -171,6 +172,8 @@ data class BarPathCaptureUiState(
     val isSaved: Boolean = false,
     /** The save finished — the screen closes (handing [workoutLink] to the workout first). */
     val saveFinished: Boolean = false,
+    /** Saved, opened from Home, and there are more videos to analyse. */
+    val nextClip: NextClip? = null,
     /** Set type chosen on the confirm screen (prefilled from the set). */
     val setType: SetType = SetType.WORK,
     /** Gallery videos of squat, bench and deadlift: the styles to choose from and the choice (a style id,
@@ -266,6 +269,8 @@ internal fun BarPathCaptureUiState.scaleError(): String? {
         else -> null
     }
 }
+
+data class NextClip(val clip: PendingClip, /** How many there are, with this one. */ val left: Int)
 
 /** The badge on a video; null = no PR. */
 internal val BarPathCaptureUiState.prLabel: String? get() = if (isPr) prKind?.label ?: "PR" else null

@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.presentation.screens.barpath.BarPathCaptureScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutViewModel
@@ -22,6 +23,10 @@ internal fun NavHostController.filmSet(exerciseId: Int, setIndex: Int, set: SetL
     )
 }
 
+/** A video of a finished workout that isn't analysed yet. A double tap opens it once. */
+internal fun NavHostController.openClip(clip: PendingClip, fromHome: Boolean = false) =
+    navigate(Screen.BarPathCapture.createClipRoute(clip, fromHome)) { launchSingleTop = true }
+
 internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = composable(
     route = Screen.BarPathCapture.route,
     arguments = listOf(
@@ -36,7 +41,8 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
         navArgument("duo") { type = NavType.BoolType; defaultValue = false },
         navArgument("styleId") { type = NavType.LongType; defaultValue = -1L },
         navArgument("rowKey") { type = NavType.StringType; defaultValue = "" },
-        navArgument("clipFile") { type = NavType.StringType; defaultValue = "" }
+        navArgument("clipFile") { type = NavType.StringType; defaultValue = "" },
+        navArgument("fromHome") { type = NavType.BoolType; defaultValue = false }
     )
 ) { entry ->
     // The running workout under this screen; null = opened from somewhere else. By id: its route has arguments.
@@ -56,6 +62,11 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
             onOpenDuo = { analysisB, repA, repB -> navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB)) },
             onFilmed = { stoppedMs -> if (rowKey.isNotEmpty()) workout?.onFilmed(row, stoppedMs) },
             clipSet = clipSet,
+            onNextClip = { clip ->
+                navController.navigate(Screen.BarPathCapture.createClipRoute(clip, fromHome = true)) {
+                    popUpTo(Screen.BarPathCapture.route) { inclusive = true }
+                }
+            },
             // The workout reads these from its own saved state.
             onWorkoutLink = { link ->
                 workoutEntry?.savedStateHandle?.set(

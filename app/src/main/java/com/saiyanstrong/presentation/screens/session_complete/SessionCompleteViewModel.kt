@@ -6,10 +6,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.BarPathAnalysis
+import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.BarPathRepository
+import com.saiyanstrong.domain.repository.PendingClipRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.model.TemplateExercise
 import com.saiyanstrong.domain.model.toTemplateSet
@@ -112,6 +114,7 @@ class SessionCompleteViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val templateRepository: TemplateRepository,
     private val barPathRepository: BarPathRepository,
+    private val pendingClipRepository: PendingClipRepository,
     private val sessionShareImageSaver: SessionShareImageSaver,
     private val deleteSessionUseCase: DeleteSessionUseCase,
     private val newStageUseCase: NewStageUseCase,
@@ -206,6 +209,12 @@ class SessionCompleteViewModel @Inject constructor(
             barPathRepository.getAnalysisSummariesForSets(rows.flatMap { row -> row.sets.map { it.id } })
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Set id → its video that isn't analysed yet. */
+    val clipsBySetId: StateFlow<Map<Long, PendingClip>> = combine(exerciseRows, pendingClipRepository.clips) { rows, clips ->
+        val setIds = rows.flatMap { row -> row.sets.map { it.id } }.toSet()
+        clips.mapNotNull { clip -> clip.setLogId?.takeIf { it in setIds }?.let { it to clip } }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     init {
         if (isJustFinished && savedStateHandle.get<Boolean>(PR_PAGE_DONE) != true) {
@@ -363,7 +372,9 @@ class SessionCompleteViewModel @Inject constructor(
     fun onDeleteSet(setLogId: Long) {
         typedSets.remove(setLogId)
         viewModelScope.launch {
+            val clip = pendingClipRepository.clips.first().firstOrNull { it.setLogId == setLogId }
             sessionRepository.deleteSet(sessionId, setLogId)
+            clip?.let { pendingClipRepository.delete(it.clip.fileName) } // the question before said so
         }
     }
 

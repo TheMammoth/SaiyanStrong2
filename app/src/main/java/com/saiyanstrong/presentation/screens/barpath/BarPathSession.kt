@@ -53,6 +53,8 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
     /** The file of a video that was kept for later; null = the screen was opened for another reason. */
     val clipFile: String? = savedStateHandle.get<String>("clipFile")?.takeIf { it.isNotEmpty() }
     val isClip: Boolean = clipFile != null
+    /** Opened from the list on Home. */
+    val isFromHome: Boolean = savedStateHandle.get<Boolean>("fromHome") == true
     /** When that video was filmed. */
     var filmedMs: Long? = null
     /** From a saved set (History). */
