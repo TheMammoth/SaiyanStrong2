@@ -72,7 +72,7 @@ class PendingClipRepositoryImpl internal constructor(
             val info = infos.getValue(fileName)
             // The app closed between saving its analysis and deleting it.
             if (dao.isAnalysed(info.filmedMs, draft?.analysisIds.orEmpty())) delete(fileName)
-            else dao.insert(FilmedClip(fileName, info.filmedMs).toEntity(setLogId = null, info.exerciseId, info.setMs))
+            else dao.insertIfNew(FilmedClip(fileName, info.filmedMs).toEntity(setLogId = null, info.exerciseId, info.setMs))
         }
     }
 

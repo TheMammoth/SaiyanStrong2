@@ -8,7 +8,9 @@ import androidx.room.withTransaction
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
+import com.saiyanstrong.data.local.dao.PendingClipDao
 import com.saiyanstrong.data.local.dao.SessionDao
+import com.saiyanstrong.data.local.dao.findSetsAgain
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.entity.ExerciseLogEntity
 import com.saiyanstrong.data.local.entity.SessionEntity
@@ -37,6 +39,7 @@ class SessionRepositoryImpl @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val videoAnalysisDao: VideoAnalysisDao,
     private val barPathMetricsDao: BarPathMetricsDao,
+    private val pendingClipDao: PendingClipDao,
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase
 ) : SessionRepository {
 
@@ -63,8 +66,11 @@ class SessionRepositoryImpl @Inject constructor(
                         videoAnalysisDao.linkToSet(analysisId, setLogId)
                         barPathMetricsDao.linkToSet(analysisId, setLogId)
                     }
+                    // One that isn't analysed yet goes from the workout's file to the database, together with its set.
+                    setLog.clip?.let { pendingClipDao.insert(it.toEntity(setLogId, exerciseLog.exercise.id, setLog.timestampMs)) }
                 }
             }
+            pendingClipDao.findSetsAgain()
             sessionId
         }
 
@@ -144,6 +150,7 @@ class SessionRepositoryImpl @Inject constructor(
             setLogDao.updateStyle(setId, styleId)
             videoAnalysisDao.changeExerciseOfSet(setId, exerciseId)
             barPathMetricsDao.changeExerciseOfSet(setId, exerciseId)
+            pendingClipDao.changeExerciseOfSet(setId, exerciseId)
         }
         refreshSessionFlows(sessionId)
     }
