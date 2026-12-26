@@ -105,7 +105,7 @@ fun SetCell(
 }
 
 /** 17 sp, or as much smaller as [text] needs to fit in [widthPx], but not under 14 sp. */
-private fun fittingStyle(text: String, widthPx: Int, measurer: TextMeasurer): TextStyle {
+internal fun fittingStyle(text: String, widthPx: Int, measurer: TextMeasurer): TextStyle {
     fun styleOf(sizeSp: Int) = SaiyanType.MovingNumber.copy(fontSize = sizeSp.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
     if (widthPx == 0) return styleOf(17)
     return styleOf((17 downTo 15).firstOrNull { measurer.measure(text, styleOf(it), softWrap = false).size.width <= widthPx } ?: 14)
