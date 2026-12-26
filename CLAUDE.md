@@ -17,11 +17,12 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
+- `docs/release_spec.md` (ready for other people: R1 to R5 built, R6 and R7 open). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
-- Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`).
+- Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
 
 ## Non-negotiable rules
 
@@ -160,14 +161,19 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.149.0)
+## What's next (as of 2026-12-26, v0.150.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next, in this order, all on branch `manga`:**
-1. Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
-2. Make the new signing key before the app is shared with more people: the old one is public. Orest runs `scripts/make_signing_key.ps1` and says "key is made" (see "Release rules").
+**Next, in this order, all on branch `manga`** (`docs/release_spec.md`, R1 to R5 are built; `main` = `manga` since v0.150.0, fast-forward only, and only after a search for secrets):
+1. Phone test of v0.150.0, the first release build, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
+2. R6, with Orest at home, before the app is shared with more people: the new signing key, because the old one is public (he runs `scripts/make_signing_key.ps1` and says "key is made", see "Release rules"),
+   its SHA-1 in Google Cloud, `delete-account` online and tested (`docs/deploy_delete_account.md`), then `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy.
+3. R7: his list of small visual fixes, in one release. He gives the list.
+4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
+
+Orest on 2026-12-26, about the app up to v0.149.0: everything works fine. He named no points, so the list below stays open.
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -189,6 +195,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Release build (v0.150.0): installs over the old one, all data and the login are there; Google sign-in, backup, filming, analysing, saving a video and cards work as before; smoother; Privacy policy opens.
 - New name, icon and drop sound (v0.149.0): the update installs over the old app and all data, the login and the backup are there; icon (round, themed) and start of the app, day and night; first intro page upright, on its side, 150%;
   the drop with and without a PR: once, vibration exactly at the hit (also with Bluetooth), turning, Continue, leaving, the bell still ringing, music, media at 0, switch off; "ZUDON" on cards, files and in the gallery.
 - Film now, analyse later (v0.147.0): first a backup; old workouts and videos all there after the update; Later, Analyse now, Throw away; the chip in the workout, the finished workout, History, Home; the same numbers as at once; delete, undo, untick, throw away, restore; a clip never goes without a question; analysing for a set from History (never used before).
@@ -257,8 +264,8 @@ short plan and the user's OK first.
 - Paddle key `saiyanstrong-reconcile` was due to expire on 2026-10-07. Not known if it was replaced; without it the
   daily subscription check fails.
 - Coach summary is hidden until it's deployed: migration 0005, the `ANTHROPIC_API_KEY` secret, the `vbt-summary` function.
-- Before the Play Store: account and backup deletion, a Play signing key, screenshots, hosted privacy policy (see
-  "Play Store distribution" and `docs/privacy_audit.md`).
+- Before the Play Store: `delete-account` deployed and switched on, a Play signing key, screenshots, an e-mail address in the privacy policy (see
+  `docs/PLAY_STORE.md` and `docs/privacy_audit.md`).
 
 **Ideas, not decided**
 - Saved for later by the user: a short setup for all powerlifters; a coach view of an athlete's leverages.
