@@ -27,6 +27,7 @@ internal fun TrainingSection(
     defaultRestSeconds: Int, onAdjustDefaultRest: (Int) -> Unit,
     restSounds: Boolean, onRestSounds: (Boolean) -> Unit,
     restVibration: Boolean, onRestVibration: (Boolean) -> Unit,
+    dropSound: Boolean, onDropSound: (Boolean) -> Unit,
     hasOwnNumberPad: Boolean, onNumberPad: (Boolean) -> Unit,
     recapNotifications: Boolean, onRecapNotifications: (Boolean) -> Unit,
     useFemaleDots: Boolean, onUseFemaleDots: (Boolean) -> Unit,
@@ -46,9 +47,11 @@ internal fun TrainingSection(
         RowLine()
         SwitchRow("Vibrate when the rest is over", restVibration, onRestVibration, hint = "Also with the phone locked or on silent.")
         RowLine()
+        SwitchRow("Drop sound", dropSound, onDropSound, hint = "A heavy bar hits the floor when you finish a workout. Bigger with a PR.")
+        RowLine()
         Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Number pad", style = SaiyanType.Body, color = LocalManga.current.ink)
-            SegmentedChoice(listOf(true to "SaiyanStrong", false to "Phone"), hasOwnNumberPad, onNumberPad)
+            SegmentedChoice(listOf(true to "ZUDON", false to "Phone"), hasOwnNumberPad, onNumberPad)
             Text("What you type kg and reps with in a workout.", style = SaiyanType.Small, color = LocalManga.current.muted)
         }
         RowLine()

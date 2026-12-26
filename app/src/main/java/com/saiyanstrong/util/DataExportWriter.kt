@@ -28,7 +28,7 @@ class DataExportWriter @Inject constructor(@ApplicationContext private val conte
     }
 
     companion object {
-        private const val PREFIX = "saiyanstrong-export-"
+        private const val PREFIX = "zudon-export-"
 
         private fun sharesDir(context: Context) = File(context.cacheDir, "shares")
 

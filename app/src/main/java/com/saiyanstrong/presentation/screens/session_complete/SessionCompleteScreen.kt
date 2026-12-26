@@ -1,5 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaTextField
@@ -37,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -112,8 +114,12 @@ fun SessionCompleteScreen(
     val shareCard = remember { ShareCardCapture() }
 
     val hasOwnPad by viewModel.hasOwnPad.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as? Activity
     // Another app, the phone locked, or another screen on top.
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.afterSaving() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.afterSaving()
+        if (activity?.isChangingConfigurations != true) viewModel.onLeave()
+    }
     BackHandler { if (uiState.prStep is PrStep.Page) viewModel.onPrPageDone() else viewModel.onBack() }
     LaunchedEffect(uiState.isClosed) { if (uiState.isClosed) onBack() }
     LaunchedEffect(uiState.isDone) { if (uiState.isDone) onDone(uiState.newStage) }

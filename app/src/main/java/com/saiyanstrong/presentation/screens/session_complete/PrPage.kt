@@ -150,7 +150,7 @@ private fun PrShareCard(prs: List<SetPr>) = ShareCardPage {
         PrPoster(top, Modifier.fillMaxWidth().weight(1f), pictureHeight = null)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("SaiyanStrong", style = SaiyanType.Heading, color = colors.ink)
+            Text("ZUDON", style = SaiyanType.Heading, color = colors.ink)
             if (more > 0) Text("and $more more ${if (more == 1) "PR" else "PRs"}", style = SaiyanType.Body, color = colors.ink)
         }
     }

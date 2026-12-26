@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SaiyanStrong Coach — Checkout</title>
+<title>ZUDON Coach — Checkout</title>
 <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 <style>
   body {
@@ -35,7 +35,7 @@
 </head>
 <body>
   <div id="status">
-    <h1>SAIYAN STRONG COACH</h1>
+    <h1>ZUDON COACH</h1>
     <p id="message">Loading checkout…</p>
   </div>
 
@@ -54,7 +54,7 @@
     var messageEl = document.getElementById("message");
 
     if (!uid) {
-      messageEl.textContent = "Missing account info — open this page from the SaiyanStrong app (Settings → Coach Mode → Upgrade).";
+      messageEl.textContent = "Missing account info — open this page from the ZUDON app (Settings → Coach Mode → Upgrade).";
     } else {
       Paddle.Environment.set("production");
       Paddle.Initialize({ token: PADDLE_CLIENT_TOKEN });

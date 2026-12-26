@@ -124,7 +124,7 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
                 Text(watts, style = SaiyanType.Body, color = colors.onInk, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
-        Text("Tracked with SaiyanStrong", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("Tracked with ZUDON", style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 

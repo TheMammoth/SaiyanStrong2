@@ -73,7 +73,7 @@ internal fun ShareCardContent(
     val topLifts = topLiftsByVolume(session.exerciseLogs)
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("SaiyanStrong", style = SaiyanType.Heading, color = colors.ink)
+            Text("ZUDON", style = SaiyanType.Heading, color = colors.ink)
             Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(session.dateMs)), style = SaiyanType.Small, color = colors.muted)
         }
         // The picture takes the height that the numbers leave.

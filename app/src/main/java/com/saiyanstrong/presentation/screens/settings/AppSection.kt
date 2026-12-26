@@ -40,7 +40,7 @@ internal fun AppSection(
         RowLine()
         ActionRow("Replay intro", onReplayIntro)
         RowLine()
-        ValueRow("SaiyanStrong", "v${BuildConfig.VERSION_NAME}", hint = "Build ${BuildConfig.VERSION_CODE}", sidePadding = SettingsPadding)
+        ValueRow("ZUDON", "v${BuildConfig.VERSION_NAME}", hint = "Build ${BuildConfig.VERSION_CODE}", sidePadding = SettingsPadding)
         if (hasUpdates) {
             RowLine()
             UpdateLines(checkState, downloadState, onCheckForUpdate, onDownload)

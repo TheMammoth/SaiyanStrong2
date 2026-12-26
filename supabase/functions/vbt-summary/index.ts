@@ -1,4 +1,4 @@
-// SaiyanStrong — VBT Coach summary.
+// ZUDON — VBT Coach summary.
 //
 // Coach-tier only. Takes ONE rep's bar-path metrics (numbers only: no video, no user data), the
 // lift name, the load in kg and the RPE the user logged, and asks Claude for a 4–6 sentence

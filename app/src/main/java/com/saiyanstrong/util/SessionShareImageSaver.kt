@@ -16,7 +16,7 @@ class SessionShareImageSaver @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     /** Saves the card to cache/shares/, wraps it as a FileProvider uri, and launches the share sheet. */
-    suspend fun share(bitmap: Bitmap, fileName: String = "saiyanstrong-session.png") {
+    suspend fun share(bitmap: Bitmap, fileName: String = "zudon-session.png") {
         val uri = withContext(Dispatchers.IO) {
             val sharesDir = File(context.cacheDir, "shares").apply { mkdirs() }
             val file = File(sharesDir, fileName)

@@ -20,7 +20,9 @@ import com.saiyanstrong.domain.usecase.ChangeWorkoutTimesUseCase
 import com.saiyanstrong.domain.usecase.DeleteSessionUseCase
 import com.saiyanstrong.domain.usecase.GetEvolutionStageUseCase
 import com.saiyanstrong.domain.usecase.NewStageUseCase
+import com.saiyanstrong.domain.util.OneDrop
 import com.saiyanstrong.domain.util.StageStep
+import com.saiyanstrong.util.DropPlayer
 import com.saiyanstrong.util.SessionShareImageSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -119,6 +121,7 @@ class SessionCompleteViewModel @Inject constructor(
     private val deleteSessionUseCase: DeleteSessionUseCase,
     private val newStageUseCase: NewStageUseCase,
     private val changeWorkoutTimesUseCase: ChangeWorkoutTimesUseCase,
+    private val dropPlayer: DropPlayer,
     programRepository: ProgramRepository,
     getEvolutionStageUseCase: GetEvolutionStageUseCase,
     getWorkContextUseCase: com.saiyanstrong.domain.usecase.GetWorkContextUseCase,
@@ -132,6 +135,9 @@ class SessionCompleteViewModel @Inject constructor(
     /** Opened right after the workout, not from the history. */
     val isJustFinished: Boolean = savedStateHandle["finished"] ?: false
     private var leaving: Job? = null
+
+    /** Remembered in the saved state, so there's no second drop after a restart. */
+    private val oneDrop = OneDrop(isJustFinished, isUsed = { savedStateHandle[DROP_DONE] ?: false }, setUsed = { savedStateHandle[DROP_DONE] = true })
 
     private val _uiState = MutableStateFlow(SessionCompleteUiState())
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
@@ -221,7 +227,8 @@ class SessionCompleteViewModel @Inject constructor(
             _uiState.update { it.copy(prStep = PrStep.Looking) }
             viewModelScope.launch {
                 val prs = chapter.filterNotNull().first().prs
-                if (prs.isEmpty()) onPrPageDone() else _uiState.update { it.copy(prStep = PrStep.Page(prs)) }
+                if (prs.isEmpty()) closePrPage() else _uiState.update { it.copy(prStep = PrStep.Page(prs)) }
+                oneDrop.take(hasPr = prs.isNotEmpty())?.let(dropPlayer::play)
             }
         }
         sessionRepository.getSessionById(sessionId)
@@ -245,8 +252,19 @@ class SessionCompleteViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    /** Only once: a set changed later never brings the page back. */
     fun onPrPageDone() {
+        dropPlayer.fadeOut()
+        closePrPage()
+    }
+
+    /** Another app, the phone locked, or another screen on top; not when the phone is turned. */
+    fun onLeave() {
+        oneDrop.giveUp()
+        dropPlayer.fadeOut()
+    }
+
+    /** Only once: a set changed later never brings the page back. */
+    private fun closePrPage() {
         savedStateHandle[PR_PAGE_DONE] = true
         _uiState.update { it.copy(prStep = PrStep.Done) }
     }
@@ -345,13 +363,13 @@ class SessionCompleteViewModel @Inject constructor(
     }
 
     fun onSharePr(bitmap: Bitmap) {
-        viewModelScope.launch { sessionShareImageSaver.share(bitmap, fileName = "saiyanstrong-pr-$sessionId.png") }
+        viewModelScope.launch { sessionShareImageSaver.share(bitmap, fileName = "zudon-pr-$sessionId.png") }
     }
 
     fun onShare(bitmap: Bitmap) {
         val session = _uiState.value.session ?: return
         viewModelScope.launch {
-            sessionShareImageSaver.share(bitmap, fileName = "saiyanstrong-session-${session.id}.png")
+            sessionShareImageSaver.share(bitmap, fileName = "zudon-session-${session.id}.png")
         }
     }
 
@@ -382,5 +400,6 @@ class SessionCompleteViewModel @Inject constructor(
         const val TYPING_PAUSE_MS = 500L
         const val STATE_WAIT_MS = 2_000L
         const val PR_PAGE_DONE = "prPageDone"
+        const val DROP_DONE = "dropDone"
     }
 }

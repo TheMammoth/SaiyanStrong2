@@ -1,7 +1,7 @@
-# SaiyanStrong — Play Store listing copy
+# ZUDON — Play Store listing copy
 
 ## App name
-SaiyanStrong
+ZUDON
 
 ## Short description (77 / 80 chars)
 Log sets. Earn Power. Evolve. DBZ-inspired powerlifting tracker, 100% metric.
@@ -10,7 +10,7 @@ Log sets. Earn Power. Evolve. DBZ-inspired powerlifting tracker, 100% metric.
 
 **LOG SETS. EARN POWER. EVOLVE.**
 
-SaiyanStrong is a powerlifting and bodybuilding tracker built for lifters who want their training
+ZUDON is a powerlifting and bodybuilding tracker built for lifters who want their training
 log to feel like it's tracking something bigger than just numbers on a bar.
 
 Every set you log adds to your **Power Level**. Heavier weight, more reps, bigger sets — it all
@@ -21,7 +21,7 @@ system that makes consistency actually feel like it's building toward something.
 **100% metric. Always.** No unit toggle to fight with, no lb/kg confusion — every weight, every
 volume total, every 1RM estimate is in kilograms, everywhere in the app.
 
-**Offline-first.** Log a workout in a basement gym with zero signal. SaiyanStrong works completely
+**Offline-first.** Log a workout in a basement gym with zero signal. ZUDON works completely
 offline — no account, no sign-in, no internet connection required for any core feature.
 
 ---
@@ -66,7 +66,7 @@ offline, forever. Your call.
 
 ### NO ADS. NO TRACKING. NO NOISE.
 
-SaiyanStrong doesn't run ads, doesn't bundle analytics or tracking SDKs, and doesn't sell your
+ZUDON doesn't run ads, doesn't bundle analytics or tracking SDKs, and doesn't sell your
 data. It's a training log first, and everything in it is built to get you back to your next set
 faster — not to hold your attention hostage.
 
@@ -80,4 +80,4 @@ spreadsheet with extra steps.
 
 Log your first set. Watch your Power Level climb. See how far the evolution ladder goes.
 
-**SaiyanStrong. Log sets. Earn Power. Evolve.**
+**ZUDON. Log sets. Earn Power. Evolve.**

@@ -292,7 +292,7 @@ internal fun HomeContent(
 @Composable
 private fun VersionLine(updateStatus: String, onRetryUpdateCheck: () -> Unit) {
     val isGithubDistribution = BuildConfig.DISTRIBUTION == "github"
-    val version = "Saiyan Strong ${BuildConfig.VERSION_NAME}"
+    val version = "ZUDON ${BuildConfig.VERSION_NAME}"
     Text(
         if (isGithubDistribution && updateStatus.isNotBlank()) "$version: $updateStatus. Tap to check again." else version,
         style = SaiyanType.Small, color = LocalManga.current.muted, textAlign = TextAlign.Center,

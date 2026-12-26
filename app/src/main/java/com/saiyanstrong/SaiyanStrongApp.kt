@@ -47,6 +47,8 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
             runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.RecordingCache.clear(this@SaiyanStrongApp, beforeMs = startedMs) }
+            // Shared files from before the app was called ZUDON (v0.149.0).
+            runCatching { java.io.File(cacheDir, "shares").listFiles { file -> file.name.startsWith("saiyanstrong-") }?.forEach { it.delete() } }
             // Videos nobody knows go into the list on Home.
             runCatching { pendingClipRepository.tidyUp(beforeMs = startedMs) }
             // Exercise photos from the internet, gone since v0.135.0. Nothing fills this folder any more.

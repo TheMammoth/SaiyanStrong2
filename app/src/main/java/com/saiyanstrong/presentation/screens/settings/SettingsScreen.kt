@@ -56,6 +56,7 @@ fun SettingsScreen(
     val restTimerSoundsEnabled by viewModel.restTimerSoundsEnabled.collectAsStateWithLifecycle()
     val hasOwnNumberPad by viewModel.hasOwnNumberPad.collectAsStateWithLifecycle()
     val restVibrationEnabled by viewModel.restVibrationEnabled.collectAsStateWithLifecycle()
+    val dropSoundEnabled by viewModel.dropSoundEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
     val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
     val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
@@ -126,6 +127,7 @@ fun SettingsScreen(
                         defaultRestSeconds, viewModel::onAdjustDefaultRest,
                         restTimerSoundsEnabled, viewModel::onToggleRestTimerSounds,
                         restVibrationEnabled, viewModel::onToggleRestVibration,
+                        dropSoundEnabled, viewModel::onToggleDropSound,
                         hasOwnNumberPad, viewModel::onPickNumberPad,
                         recapNotifications, viewModel::onToggleRecapNotifications,
                         useFemaleDots, viewModel::onToggleDotsFormula
@@ -195,7 +197,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = SaiyanTheme {
 }
 
 @Composable
-private fun TrainingPreviewSection() = SettingsGroup(1) { TrainingSection(90, {}, true, {}, false, {}, true, {}, true, {}, false, {}) }
+private fun TrainingPreviewSection() = SettingsGroup(1) { TrainingSection(90, {}, true, {}, false, {}, true, {}, true, {}, true, {}, false, {}) }
 
 @ScreenPreviews
 @Composable

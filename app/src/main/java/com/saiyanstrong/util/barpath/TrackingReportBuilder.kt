@@ -24,7 +24,7 @@ class TrackingReportBuilder @Inject constructor(
 
     suspend fun build(framesCsv: String, analysisJson: String, clip: Clip?): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "shares").apply { mkdirs() }
-        val zip = File(dir, "saiyanstrong-tracking-report.zip")
+        val zip = File(dir, "zudon-tracking-report.zip")
         var tempClip: File? = null
         try {
             val clipFile = clip?.let {

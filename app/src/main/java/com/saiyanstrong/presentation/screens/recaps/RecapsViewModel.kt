@@ -71,6 +71,6 @@ class RecapViewModel @Inject constructor(
     }
 
     fun onShare(bitmap: Bitmap) {
-        viewModelScope.launch { runCatching { shareImageSaver.share(bitmap, "saiyanstrong-recap.png") } }
+        viewModelScope.launch { runCatching { shareImageSaver.share(bitmap, "zudon-recap.png") } }
     }
 }

@@ -2,17 +2,22 @@ package com.saiyanstrong.presentation.screens.onboarding
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -31,12 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.saiyanstrong.R
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.presentation.components.FitText
@@ -53,7 +60,7 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val PAGE_COUNT = 4
+private const val PAGE_COUNT = 5
 
 @Composable
 fun OnboardingScreen(
@@ -88,23 +95,21 @@ private fun OnboardingPager(viewModel: OnboardingViewModel, onFinished: () -> Un
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            if (pagerState.currentPage < PAGE_COUNT - 1) {
-                TextButton(onClick = onFinished) {
-                    Text("Skip", style = SaiyanType.Body, color = LocalManga.current.muted)
-                }
+    val isLastPage = pagerState.currentPage == PAGE_COUNT - 1
+    val skip = @Composable {
+        if (!isLastPage) {
+            TextButton(onClick = onFinished) {
+                Text("Skip", style = SaiyanType.Body, color = LocalManga.current.muted)
             }
         }
-
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+    }
+    val pages = @Composable { modifier: Modifier ->
+        HorizontalPager(state = pagerState, modifier = modifier) { page ->
             when (page) {
-                0 -> LogSetsPage()
-                1 -> EarnPowerPage(isCurrentPage = pagerState.currentPage == 1)
-                2 -> EvolvePage()
+                0 -> ZudonPage()
+                1 -> LogSetsPage()
+                2 -> EarnPowerPage(isCurrentPage = pagerState.currentPage == 2)
+                3 -> EvolvePage()
                 else -> FinalPage(
                     isSigningIn = isSigningIn,
                     signInError = signInError,
@@ -114,18 +119,43 @@ private fun OnboardingPager(viewModel: OnboardingViewModel, onFinished: () -> Un
                 )
             }
         }
+    }
+    val next = @Composable { modifier: Modifier ->
+        if (!isLastPage) {
+            MangaButton("Next", onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }, modifier = modifier)
+        }
+    }
+    OnboardingLayout(skip, pages, next, indicator = { PageIndicator(PAGE_COUNT, pagerState.currentPage, it) })
+}
 
-        PageIndicator(
-            pageCount = PAGE_COUNT,
-            currentPage = pagerState.currentPage,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
-        )
-
-        if (pagerState.currentPage < PAGE_COUNT - 1) {
-            MangaButton(
-                "Next", onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp)
-            )
+/** With the phone on its side the buttons stand next to the page: under each other they would leave no room for a picture. */
+@Composable
+private fun OnboardingLayout(
+    skip: @Composable () -> Unit,
+    pages: @Composable (Modifier) -> Unit,
+    next: @Composable (Modifier) -> Unit,
+    indicator: @Composable (Modifier) -> Unit
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxWidth > maxHeight) {
+        Row(Modifier.fillMaxSize()) {
+            pages(Modifier.weight(1f).fillMaxHeight())
+            Column(
+                Modifier.width(180.dp).fillMaxHeight().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box { skip() }
+                Column {
+                    indicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                    next(Modifier.fillMaxWidth())
+                }
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { skip() }
+            pages(Modifier.weight(1f))
+            indicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            next(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp))
         }
     }
 }
@@ -146,6 +176,25 @@ private fun PageIndicator(pageCount: Int, currentPage: Int, modifier: Modifier =
         }
     }
 }
+
+// ── The name ──────────────────────────────────────────────────────────────
+
+/** The picture is as wide as the page. When the height isn't enough it gets smaller, so nothing of it is ever cut off. */
+@Composable
+private fun ZudonPage() {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Image(
+            painterResource(R.drawable.zudon_start), contentDescription = "ZUDON. A heavy bar hits the floor.",
+            modifier = Modifier.weight(1f, fill = false).aspectRatio(ZUDON_PICTURE_RATIO)
+        )
+        Text(
+            "The sound of heavy weight.", style = SaiyanType.Heading, color = LocalManga.current.ink, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+    }
+}
+
+private const val ZUDON_PICTURE_RATIO = 1080f / 1260f
 
 // ── Page 1 — LOG YOUR SETS ────────────────────────────────────────────────
 
@@ -301,6 +350,20 @@ private fun OnboardingPageScaffold(
         )
         Spacer(Modifier.height(20.dp))
         content()
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Big text on a small phone", fontScale = 1.5f, widthDp = 320, heightDp = 568)
+@Preview(name = "On its side", widthDp = 740, heightDp = 340)
+@Preview(name = "On its side, big text", fontScale = 1.5f, widthDp = 640, heightDp = 312)
+@Composable
+private fun ZudonPreview() = SaiyanTheme {
+    Box(Modifier.background(LocalManga.current.paper)) {
+        OnboardingLayout(
+            skip = { TextButton({}) { Text("Skip", style = SaiyanType.Body, color = LocalManga.current.muted) } }, pages = { Box(it) { ZudonPage() } },
+            next = { MangaButton("Next", {}, it) }, indicator = { PageIndicator(PAGE_COUNT, 0, it) }
+        )
     }
 }
 

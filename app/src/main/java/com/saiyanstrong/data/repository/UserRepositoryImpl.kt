@@ -196,6 +196,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun setRestVibrationEnabled(enabled: Boolean) = userPreferencesDataStore.setRestVibrationEnabled(enabled)
 
+    override fun getDropSoundEnabled(): Flow<Boolean> = userPreferencesDataStore.dropSoundEnabled
+
+    override suspend fun setDropSoundEnabled(enabled: Boolean) = userPreferencesDataStore.setDropSoundEnabled(enabled)
+
     override fun getRestNotificationAsked(): Flow<Boolean> = userPreferencesDataStore.restNotificationAsked
 
     override suspend fun setRestNotificationAsked() = userPreferencesDataStore.setRestNotificationAsked()

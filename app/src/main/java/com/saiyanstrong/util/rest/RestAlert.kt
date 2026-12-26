@@ -1,12 +1,10 @@
 package com.saiyanstrong.util.rest
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.os.Build
-import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.util.RestTimerSoundPlayer
+import com.saiyanstrong.util.vibrateLikeAlarm
 import com.saiyanstrong.util.vibrator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -26,21 +24,16 @@ class RestAlert @Inject constructor(
     /** Returns when the bell is silent again. */
     suspend fun go() {
         if (isCameraRecording) return
-        if (userRepository.getRestVibrationEnabled().first()) vibrate()
+        if (userRepository.getRestVibrationEnabled().first()) {
+            context.vibrateLikeAlarm(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1))
+        }
         soundPlayer.playBell(userRepository.getRestTimerSoundsEnabled().first())
     }
 
-    /** Like an alarm: a notification doesn't vibrate on a silent phone, and an app in the background may not vibrate at all. */
-    private fun vibrate() {
-        runCatching {
-            val effect = VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.vibrator()?.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
-            } else {
-                @Suppress("DEPRECATION")
-                context.vibrator()?.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-            }
-        }
+    /** Before another sound: ends a bell that still rings and its vibration. */
+    suspend fun stop() {
+        soundPlayer.stopBell()
+        runCatching { context.vibrator()?.cancel() }
     }
 
     companion object {

@@ -36,7 +36,7 @@ class DataExportViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = try {
                 val zip = dataExportWriter.write(exportTrainingDataUseCase.execute())
-                shareSaver.shareFile(zip, "application/zip", "SaiyanStrong training data")
+                shareSaver.shareFile(zip, "application/zip", "ZUDON training data")
                 DataExportState.IDLE
             } catch (e: CancellationException) {
                 throw e

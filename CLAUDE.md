@@ -1,4 +1,8 @@
-# CLAUDE.md — SaiyanStrong (Android)
+# CLAUDE.md — ZUDON (Android)
+
+The app is called **ZUDON**, always in capitals (since v0.149.0, before: SaiyanStrong). Everything the user reads says ZUDON. The old name stays where a
+change would break the update, the login or the data: applicationId, package, `saiyanstrong.db`, DataStore, FileProvider authority, channel ids, WorkManager
+names, Supabase, GitHub repo, Paddle ids, signing files, the release APK's name, class names. Pictures and sounds of the brand: `docs/brand`.
 
 Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
 reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
@@ -107,6 +111,8 @@ other user table.
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
   the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
+- **Drop sound:** one per finished workout (`OneDrop`, remembered in the saved state), only through `DropPlayer`: `drop_pr` with the PR page, else `drop_workout`. The vibration is timed by what the
+  speaker really plays (`WavPlayer`, shared with the rest bell). Never at the same time as the bell. Continue or leaving fades it out, turning the phone doesn't.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
@@ -154,13 +160,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.147.0)
+## What's next (as of 2026-12-26, v0.149.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. Orest's first real training with v0.138.1 to v0.147.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
+1. Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -182,6 +188,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- New name, icon and drop sound (v0.149.0): the update installs over the old app and all data, the login and the backup are there; icon (round, themed) and start of the app, day and night; first intro page upright, on its side, 150%;
+  the drop with and without a PR: once, vibration exactly at the hit (also with Bluetooth), turning, Continue, leaving, the bell still ringing, music, media at 0, switch off; "ZUDON" on cards, files and in the gallery.
 - Film now, analyse later (v0.147.0): first a backup; old workouts and videos all there after the update; Later, Analyse now, Throw away; the chip in the workout, the finished workout, History, Home; the same numbers as at once; delete, undo, untick, throw away, restore; a clip never goes without a question; analysing for a set from History (never used before).
 - Switches (v0.146.1): on and off clear at a glance, Day and Night, 150%; the block slides, at once with "Moving panels" off; a switch that can't be used (Post video while saving); TalkBack.
 - Own number pad (v0.146.0; confirmed: the pad opens and typing in a workout works): kg and reps, Next, Tick, Done, hold − + and ⌫, RPE; no typed number lost (other cell, other exercise, Finish, scrolling, turning, lock, leaving the app), also with "Phone"; the question at Finish; rest time at the top while typing; the row always visible; small phone, 150%, on its side; TalkBack, real keyboard. A tap on the stickman in "Choose a body"; the names in Custom proportions.

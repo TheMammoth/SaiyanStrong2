@@ -86,7 +86,7 @@ fun CoachSettingsScreen(
         onShareCode = { code ->
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "Join me as an athlete on SaiyanStrong! Enter this coach invite code in Settings → Coach Mode: $code")
+                putExtra(Intent.EXTRA_TEXT, "Join me as an athlete on ZUDON! Enter this coach invite code in Settings → Coach Mode: $code")
             }
             context.startActivity(Intent.createChooser(intent, "Share invite code"))
         },

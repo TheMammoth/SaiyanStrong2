@@ -1,21 +1,21 @@
-# SaiyanStrong Privacy Policy
+# ZUDON Privacy Policy
 
 *Last updated: 2026-07-08*
 
-SaiyanStrong ("the app") is a powerlifting/bodybuilding training tracker. This policy explains what
+ZUDON ("the app") is a powerlifting/bodybuilding training tracker. This policy explains what
 data the app collects, why, and what control you have over it.
 
 ## The short version
 
 - **Local-first.** All your training data lives on your device by default. Nothing leaves your
   phone unless you explicitly sign in and back up.
-- **No ads. No trackers. No analytics SDKs.** SaiyanStrong doesn't run any advertising network,
+- **No ads. No trackers. No analytics SDKs.** ZUDON doesn't run any advertising network,
   behavioral analytics, or third-party tracking library. There is nothing in this app whose
   purpose is to profile you or serve you ads.
 - **Optional cloud backup.** If you choose to sign in with Google, your workout data can be backed
   up to a private cloud storage bucket so you don't lose it if you lose your phone. This is opt-in
   — the app is fully functional if you never sign in.
-- **Nothing is sold.** SaiyanStrong does not sell, rent, or share your data with third parties for
+- **Nothing is sold.** ZUDON does not sell, rent, or share your data with third parties for
   advertising or marketing purposes.
 
 ## What data the app stores, and where
@@ -33,14 +33,14 @@ DataStore. These are not sent anywhere.
 
 ### In the cloud (only if you sign in)
 
-Signing in is done through **Google Sign-In** (via Android's Credential Manager). SaiyanStrong
+Signing in is done through **Google Sign-In** (via Android's Credential Manager). ZUDON
 receives only the basic profile info Google provides during sign-in: your email address, display
-name, and profile photo URL. SaiyanStrong never sees or stores your Google password.
+name, and profile photo URL. ZUDON never sees or stores your Google password.
 
 If you tap **Backup Now** in Settings, or after you finish a workout while signed in and connected
 to Wi-Fi, the app uploads a single JSON snapshot of your local database — the same workout,
 template, bodyweight, and preference data described above — to a private storage bucket hosted on
-**Supabase** (the backend infrastructure provider SaiyanStrong uses for authentication and
+**Supabase** (the backend infrastructure provider ZUDON uses for authentication and
 storage). This bucket is access-controlled so that only your signed-in account can read or write
 your own backup file — no other user, and no unauthenticated request, can access it.
 
@@ -80,7 +80,7 @@ with it, after you confirm the action.
 
 ## Children's privacy
 
-SaiyanStrong is a general-audience fitness tracking tool and is not directed at children. We do
+ZUDON is a general-audience fitness tracking tool and is not directed at children. We do
 not knowingly collect data from children under the age required by applicable law in your region.
 
 ## Changes to this policy

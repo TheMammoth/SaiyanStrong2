@@ -55,7 +55,7 @@ internal class BarPathResultSharing(
                     )
                 }
                 val zip = trackingReportBuilder.build(csv, reportJson(st, mPerPx), clip)
-                sessionShareImageSaver.shareFile(zip, "application/zip", "SaiyanStrong tracking report")
+                sessionShareImageSaver.shareFile(zip, "application/zip", "ZUDON tracking report")
             }.onFailure { if (it is CancellationException) throw it }
             _uiState.update { it.copy(isBuildingReport = false) }
         }
@@ -150,7 +150,7 @@ internal class BarPathResultSharing(
         scope.launch(Dispatchers.Default) {
             runCatching {
                 val csv = analyzeVideoSetUseCase.frameCsv(samples, mPerPx)
-                sessionShareImageSaver.shareText(csv, "saiyanstrong-track.csv", "text/csv")
+                sessionShareImageSaver.shareText(csv, "zudon-track.csv", "text/csv")
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         }
     }
@@ -235,7 +235,7 @@ internal class BarPathResultSharing(
     /** null = the picture couldn't be made. */
     fun onRepCardMade(picture: Bitmap?) {
         _uiState.update { it.copy(repCard = null) }
-        if (picture != null) scope.launch { sessionShareImageSaver.share(picture, "saiyanstrong-rep.png") }
+        if (picture != null) scope.launch { sessionShareImageSaver.share(picture, "zudon-rep.png") }
     }
 
     /** Duo: opens "compare with…" — other saved analyses of this lift, newest first (not this one). */

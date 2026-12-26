@@ -64,6 +64,10 @@ interface UserRepository {
     fun getRestVibrationEnabled(): Flow<Boolean>
     suspend fun setRestVibrationEnabled(enabled: Boolean)
 
+    /** A heavy bar hits the floor when a workout is finished. */
+    fun getDropSoundEnabled(): Flow<Boolean>
+    suspend fun setDropSoundEnabled(enabled: Boolean)
+
     /** The app asked once whether it may show the rest on the lock screen. */
     fun getRestNotificationAsked(): Flow<Boolean>
     suspend fun setRestNotificationAsked()
