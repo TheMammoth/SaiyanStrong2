@@ -1,156 +1,168 @@
-# Plan: own number pad and two small fixes (v0.146.0)
+# Plan: film now, analyse later (G7, v0.147.0)
 
-**Accepted by Orest on 2026-12-26: 1A, 2A, 3A, 4A, 5A, 6A.**
+**Waiting for Orest's answers (section 11). No app code is written yet.**
 
-- 1: The pad is light in Day and dark in Night.
-- 2: Finish asks first when a row he typed in isn't ticked. Once only, and not for rows the app filled in. "Go back" changes nothing, "Finish" does the same as today.
-- 3: The gaps of section 3 are closed for the pad and for the phone's keyboard. With "Phone" the cells look and work as today.
-- 4: After turning the phone the pad is closed, one tap opens it again.
-- 5: The cells show the full number (101.25, not 101.3).
-- 6: "Tick" is red, Next and Done are solid.
-- Not touched: the rest timer, the bell, GO!, the notification, and how a set is ticked.
+Branch `manga`. Database 25 → 26. "Clip" = a video you filmed and haven't analysed yet.
 
-Branch `manga`. No database change. v0.145.0 hasn't been tested on a phone yet; its checklist stays open.
+## 1. What you see and tap
 
-## 1. The pad
+**After STOP** (a set of the running workout)
+1. The set is ticked and the rest starts at the moment of STOP, as now.
+2. New page: "Set 3 is filmed", the length and the MB, the rest time on top, and three choices:
+   - **Later**: back to the workout at once.
+   - **Analyse now**: trim, plate, result, as today.
+   - **Throw away**: small, and it asks first. The set stays ticked.
+3. The phone's Back does the same as Later, so a wrong tap never loses a clip.
 
-```
-1    2    3    [ hide  ]
-4    5    6    [ − | + ]
-7    8    9    [  RPE  ]
-.    0    ⌫    [ Next  ]
-```
+**In the workout**
+- The set has a chip "▶ Analyse". The closed row says "Video to analyse".
+- A tap on the chip opens trim, plate, result. After Save the chip is gone and the small picture is there, as now.
+- Stop halfway: Back asks nothing, the clip and the chip stay. Your trim is remembered, the plate tap isn't.
+- Film a set again that already has a clip: it asks "Replace the video of set 3?" before the camera opens. The old clip goes only when the new one is there.
+- A set with an analysed video that you film again: the old analysis stays until the new one is saved.
 
-- As on the board, but the right column is twice as wide. On the board − and + are only about 38 dp wide, and your rule is 56 dp. This way every key is at least 56 dp, also on a small phone.
-- − and + show their step: "−2.5" and "+2.5" (2 for dumbbells and kettlebells), "−1" and "+1" for reps. The − and + under the row go away while the pad is on.
-- No sound. A short vibration only if touch vibration is on in the phone. A key that does nothing doesn't vibrate.
-- The cell is no longer a text field when the pad is on, so the phone's keyboard can't flash. The window for the workout time keeps the phone's keyboard.
+**After Finish**
+- The finished workout opens as now. Sets with a clip have the same chip in their open lift, and one line on top says "2 videos to analyse".
+- Finish doesn't ask about these clips: nothing gets lost.
 
-## 2. What each key does
+**In History**
+- The card says "2 to analyse" next to the video icon. Open the workout, open the lift, tap the chip.
 
-A tap on a cell **selects** the whole number (the cell turns dark). A second tap on it keeps the number, and you go on at its end.
+**On Home**
+- One line: "3 videos to analyse, 420 MB". It's not there when there are none. Clips of a workout that still runs don't count yet.
+- A tap opens a list: exercise, kg × reps, date, MB, and a delete button that asks. A tap on one opens it. After Save: "Next video, 2 left".
 
-| Key | kg | reps |
-|---|---|---|
-| 0–9, selected | Starts a new number | The same, but 0 does nothing |
-| 0–9, not selected | Added at the end. At most 4 digits, then 2 after the point. More does nothing | At most 3 digits |
-| 0–9 after a single 0 | 0 then 5 = 5 | – |
-| Point | Selected or empty: "0.". A second point does nothing | Grey, does nothing |
-| ⌫ | Selected: empties the cell, as now. Else the last digit goes | The same |
-| ⌫, hold | Empties the cell | The same |
-| − / + | One step from the number, never under 0 or over 9999. Then the number is selected | One rep, 1 to 999 |
-| − / +, hold | Keeps going until you let go | The same |
-| RPE | The same RPE sheet as now | The same |
-| Hide | Closes the pad, the number stays, nothing is ticked | The same |
-| Next | Goes to reps, all selected | "Tick" or "Done", see below |
+Videos from Home, from an exercise page and from the gallery work as today, without "Later".
 
-**The last key on reps**
-- A row that isn't ticked: "Tick". It does the same as the tick in the row. No kg to start from: the cursor goes to kg, as now.
-- A set that is already ticked: "Done". It saves and closes.
-- A finished workout: "Done", saves as now. There is no RPE key there, because those rows have no RPE today.
+## 2. The database, 25 → 26
 
-**Special numbers**
-- **Empty:** it counts as the number the row started with, as now. On a ticked set or in a finished workout: the saved number. New: when you leave an empty cell, that number shows again. No such number: the cell stays empty.
-- **0 kg** is allowed (bodyweight). **"102."** counts as 102.
-- **Longest:** 9999.99 kg and 999 reps. The text gets smaller, down to 14 sp. If it still doesn't fit, you see its end while typing.
-- An older weight with 3 decimals stays exact until you change it.
+- **One new, empty table: `pending_clips`.** Each row has: the set, the exercise, the time of the set, the name of the file, when it was filmed, the trim, and when to ask you again.
+- **No existing table is touched.** Nothing is copied, changed or deleted, so your workouts, videos and numbers stay as they are.
+- **If the update stops halfway** (battery empty, app closed): Android does the change completely or not at all. The database is then still 25, and the next start does it again.
+- **What can go wrong:** if the new table isn't exactly what the app expects, the app stops at every start. Your data is still there, but you'd need a fixed version. So I compare the table with the exported `26.json` before the release.
+- You can't go back to an older version afterwards. Make a backup in Settings before you install it.
+- A workout that is running during the update opens as normal: the new field in its file has a default.
 
-## 3. A typed number never gets lost
+## 3. What is saved with the clip
 
-A row that isn't ticked already keeps every key. I found these gaps in today's app:
+The clip is the **whole recording, exactly as filmed**, not made smaller. A small file next to it has:
 
-| Gap today | Fix |
+| Saved | Why |
 |---|---|
-| You change a **ticked** set and tap Finish, turn the phone, lock it, or go to another exercise: the new number can be lost, because it's only saved when the cell loses the cursor | Every key goes to the ViewModel. It's saved when you leave the cell, before Finish, when the exercise closes, and when the app goes to the background |
-| The file is written half a second after the last key. Back within that time can lose the last digits | Written at once when the pad closes and when the app goes to the background |
-| Finished workout, turning the phone: the cell can show the old number for a moment, and could save it again | An untouched cell always follows the saved number |
-| Finish drops rows that aren't ticked, also one you just typed in | Question 2 |
+| How the phone was held, during the whole video, and the start time of the video | The lean correction needs it |
+| Lens, size and frames per second | For the report |
+| Plate size and "You face left/right" as they were | So a later change in between doesn't count |
+| Time of filming, exercise, kg × reps | To find the set again if something goes wrong |
 
-A ticked set isn't saved with every key: a top set moves your back-off sets, and they would jump at every digit.
+I found three things that would make "later" different from "now". I fix them:
+- **The date.** Today a result gets the date of saving. A Friday video analysed on Sunday would count for Sunday in charts and recaps. It will get the time of filming.
+- **"vs last time"** and the check of your usual range of motion would also look at newer videos. They will only look at videos from before this one.
+- **A full phone.** Today the numbers are saved even if the video can't be. For a clip: not enough space means nothing is saved, the clip stays, and the app says so.
 
-## 4. Where it stands
+The numbers can still differ when you tap or trim differently, when you changed the kg, or when a newer app version measures better. That's the same as analysing one video twice.
 
-- **Upright:** the pad takes the place of the whole bar at the bottom (rest and next set). It's about 260 dp high. When it closes, the bar is back. In a finished workout it takes the place of Delete and Done.
-- **Rest time:** at the top under the clock, "Rest 2:19", where it is now while you type. The bell, the vibration, the notification and GO! aren't touched. −30, +30 and Skip are back when you hide the pad.
-- **Phone on its side:** the pad is on the right over the full height, the list on the left. "Last time" goes under the cells there, so they stay wide enough.
-- **The row:** when the pad opens, and with every key, the line with kg, reps and tick scrolls into view. The chips under it only if there is room.
-- **150% text:** the keys keep their size, their text shrinks to fit.
-- The pad stays open when you go from one cell to another. Nothing jumps.
+## 4. What happens with a clip when...
 
-## 5. Back, scrolling, turning, keyboard, TalkBack
-
-- **Back** closes the pad first and keeps the number. The next Back does what it does today.
-- **Scrolling** by hand is free and the pad stays. The next key brings the row back.
-- **Turning** the phone keeps the number and closes the pad (question 4).
-- **Locking** or another app: number saved. When you come back, the pad is still open. If Android closed the app: number there, pad closed.
-- **Real keyboard:** digits, point or comma, Backspace, Delete (empties), − and +, Tab, Enter (= Next / Tick / Done), Esc (hides).
-- **TalkBack:** a cell says "Set 3, kg, 102.5, double tap to change". Every key has a name ("Delete last digit", "Plus 2.5 kg", "Tick set"), the new number is read after each key, and "Empty" is an extra action because holding is hard there.
-
-## 6. Settings, Training
-
-"Number pad": SaiyanStrong / Phone, under the rest timer switches. SaiyanStrong is on from the start. "Phone" uses today's cells with today's − and +. It works at once, also in a running workout, and typed numbers stay.
-
-## 7. Body mechanics
-
-- **Choose a body:** the stickman catches the tap for its double tap (turn back). On this page it gets no gestures any more, so the whole card is one button, and you can also scroll with your finger on a stickman. Turning stays on all other pages.
-- **Custom proportions:** the slider gets Stand, Parallel, Bottom, Grind, Stand, from the same movement data and the same code as the page of a lift. Bottom is then in the middle, where the stickman really is at the bottom.
-- The page of a lift has the same wrong "Bottom" at the end for a moment while it loads. I take that out too. "Compare builds" says "Start" and "End of rep", that's right.
-
-## 8. The work
-
-**Order, one commit each, compile check after each**
-1. The two fixes in body mechanics.
-2. What a key does to a number, as pure code, with tests.
-3. The pad and the new cell, with previews (day, night, 150%, small phone, on its side).
-4. The workout: pad, rest time, scrolling, saving.
-5. The finished workout.
-6. The switch in Settings.
-7. Version 0.146.0 (191), `PROGRESS.md`, `CLAUDE.md`, phone checklist, release.
-
-**New files**
-- `domain/util/PadNumber.kt`: what a cell contains after a key
-- `components/NumberPad.kt`: the pad, and which cell it types in
-- `components/PadCell.kt`: the cell
-- `screens/workout/TypedSets.kt`: typed numbers of ticked sets until they're saved
-- `screens/biomechanics/PhaseTicks.kt`: the names under the slider
-
-**Changed files**
-- Workout: `SetRowParts`, `WorkoutSetRows`, `ExercisePanel`, `ActiveWorkoutScreen`, `ActiveWorkoutViewModel`, `WorkoutActions`
-- Finished workout: `SessionResultsSection`, `SessionCompleteScreen`, `SessionCompleteViewModel`
-- Settings: `TrainingSection`, `SettingsScreen`, `SettingsViewModel`, `UserRepository` with its implementation, `UserPreferencesDataStore`
-- Body mechanics: `StickmanCanvas`, `ArchetypeSelectionScreen`, `CustomProportionsScreen` and its ViewModel, `BiomechanicsVisualizerScreen` and its ViewModel
-- Not touched: `SetInputCell`, `RowInputs`, `WorkoutBar`, `SetTicker`, the rest timer
-
-`ActiveWorkoutViewModel` has 482 lines, so the saving goes into its own file.
-
-**Risks**
-
-| Risk | What I do |
+| You... | The clip |
 |---|---|
-| Next and Tick are the same key: a double tap on Next would tick the set | Tick and Done don't count in the first half second after Next |
-| "Done" on the pad lies over "Done" of the finished workout: a double tap would close the page | The buttons under the pad wait half a second after it closes |
-| Opening the pad on its side could rebuild the list, lose the cell and close the pad again | The list keeps its place in the layout, the pad only comes next to it |
-| Holding − or + in a finished workout would write to the database many times | Saved once, when you let go |
-| Phones that write 102,5 with a comma | The pad reads both, and types a point |
-| Small phone on its side with 150% text is very tight | You see the end of a long number. Please check this one |
-| Typing must stay fast | Only the cell, its row and the pad's labels redraw, not the list. I can't measure it here |
+| Throw away the workout | Goes too. The question says it: "4 sets and 2 videos, 1 not analysed yet" |
+| Delete the set in the workout | It asks first, because of the clip. Then the Undo bar as now. The clip goes when that bar is gone |
+| Tap Undo | Comes back with the set |
+| Untick the set | Stays with the row and is there again when you tick it, like an analysed video now. The question says so |
+| Finish while that row isn't ticked | Finish asks, as it does now for an analysed video. "Go back" keeps it, "Finish" deletes the set and the clip |
+| Change kg or reps, in the workout or later | Stays. The analysis uses the kg and reps the set has at that moment |
+| Change the exercise | The clip goes with the set. In a workout "Replace" isn't there for an exercise with a clip, as now with a video |
+| Delete a set or a workout in History | Goes too, and the question says how many videos |
+| Restore a backup | Stays on the phone. It finds its set again by exercise and time. Is that set not in the backup? Then it's in the list on Home as "Without a set", and analysing it makes a "Video analysis" workout with the day of filming |
 
-**Unit tests (written, not run)**
-- `PadNumberTest`: every key in the table for kg and for reps, with a selected, empty, 0, "102.", comma, 3-decimal and longest number; steps at their limits; the first digit; ⌫ and hold ⌫.
-- `NumberPadTest`: the name of the last key in all three cases; Next then Tick too soon; hold: when it starts, repeats and stops.
-- `TypedSetsTest`: saved before Finish and in the background, once only; an empty cell changes nothing; a deleted or unticked set isn't saved again.
-- `RowInputsTest` gets: typed with the pad and then switched to the phone's keyboard, the number is the same.
-- `PhaseTicksTest`: squat gives Stand, Parallel, Bottom, Grind, Stand, with Bottom in the middle.
+Clips are **not in the cloud backup**. On a new phone they are simply not there: no chip, no error.
 
-How it looks, scrolling, TalkBack and a real keyboard can only be checked on the phone.
+## 5. When something goes wrong
 
-## 9. Questions
+| What | What happens |
+|---|---|
+| Little space before filming | The camera page says "Only 600 MB free, about 5 minutes of video". You can still film |
+| Phone full while filming | As today: the recording stops, "not enough storage", the set isn't ticked. Your workout is safe |
+| Phone full at "Later" | Keeping the clip only moves it, that takes no extra space. If even the small file doesn't fit, you stay on the page and it says why. Nothing is deleted |
+| App closed **while filming** | That video is lost, as today: a video without its end can't be opened. The set isn't ticked |
+| App closed **on the page with the choices** | The clip is safe: it's moved and written in the workout file before you see the page. It has its chip |
+| App closed during Later or Finish | The set and the clip go into the database together, or not at all. Then the workout is still there to finish |
+| App closed during the analysis | The clip is still there, you start again |
+| The clip's owner can't be found (for example a broken workout file) | It's in the list on Home as "Without a set". It's not deleted |
+| The file is gone | No chip and not counted on Home. If it goes while you look: "This video isn't on the phone any more". The set stays |
 
-1. **Colour of the pad in Day.** A: light in Day, dark in Night, as the spec says. B: always dark, like the bar it replaces. **My suggestion: A.**
-2. **Finish while a row with typed numbers isn't ticked.** Today it's dropped without a word. A: ask first: "Set 4 isn't ticked: 102.5 kg × 5", with "Finish" and "Go back". Only for rows you typed in. B: as today. **My suggestion: A.**
-3. **The gaps in section 3 also exist with the phone's keyboard**, but you said "phone" must work exactly as today. A: close them for both. The keyboard looks and works the same, it only loses nothing. B: only with the new pad. **My suggestion: A.**
-4. **After turning the phone.** A: the pad is closed, one tap opens it again. B: it opens again in the same cell; more code, more can go wrong. **My suggestion: A.**
-5. **101.25 kg shows as 101.3 in the cell after you tick it.** It's saved right, only shown rounded. A: these cells show the full number. B: as now. **My suggestion: A**, or it looks as if your number was changed.
-6. **Colour of "Tick".** A: red, like the tick in the bar. Next and Done are solid (ink), as on the board. B: all solid. **My suggestion: A.**
+## 6. Space
 
-You can answer "all A", or for example "1B, rest A".
+- About 2 MB per second. A set of 20 seconds is 40 MB, ten sets are 400 MB.
+- **A clip is deleted only:** after its analysis is saved together with the trimmed video, or after you said yes to a question.
+- **After 14 days** the list on Home asks: "2 videos are older than 14 days (80 MB). Delete them?" With "Keep them" it asks again 14 days later. Nothing goes by itself.
+- The clips are in a folder of the app that Android's own backup skips and that "Clear cache" doesn't touch. "Clear data" or removing the app deletes them, like everything else in the app.
+- The clean-up of old files at the start of the app never touches this folder.
+
+## 7. "Analyse now"
+
+The same screens, the same steps, the same numbers. The video goes back to where it is today and is deleted at the same moments as today. The only new thing is the one page before it. The tracking and the calculations aren't touched.
+
+## 8. Files that change
+
+**New**
+- `domain/model/PendingClip.kt`, `domain/repository/PendingClipRepository.kt`, `data/repository/PendingClipRepositoryImpl.kt`
+- `data/local/entity/PendingClipEntity.kt`, `data/local/dao/PendingClipDao.kt`
+- `util/barpath/PendingClipFiles.kt`: the folder, moving, the small file, free space
+- `domain/util/ClipRules.kt`: what may be deleted, when to ask, which set a clip belongs to (pure)
+- `screens/barpath/FilmedStep.kt` (the page after STOP), `screens/barpath/ClipOpener.kt`
+- `screens/home/PendingClipsSheet.kt`
+
+**Changed**
+- Database: `AppDatabase`, `DatabaseModule`, `RepositoryModule`, `26.json`
+- Workout file: `SetLog`, `OpenRow`, `WorkoutDraft`
+- Workout: `WorkoutChanges`, `SetTicker`, `WorkoutSetRows`, `ExercisePanel`, `WorkoutVideoLinks`, `TypedSets` (the Finish question), `RunningWorkoutHost`, `ActiveWorkoutViewModel`
+- Video: `BarPathCaptureScreen` + ViewModel, `BarPathSession`, `Filming`, `RecordingStep`, `BarPathVideoLoader`, `BarPathResultSaver`, `BarPathResultStore`, `BarPathAnalyzer` (only the date), `GravityTimeline` (save and read)
+- Saving: `SessionRepositoryImpl`, `BarPathRepositoryImpl`, `DeleteSessionUseCase`, `BackupSerializer` (only finding the sets again after a restore)
+- Screens: finished workout, History card, Home, Settings (the restore question), `Screen`, `NavGraph`, `BarPathNav`
+
+`ActiveWorkoutViewModel` (495 lines) and `BarPathCaptureViewModel` (479) are nearly at the limit of 500, so new code goes in its own files.
+
+## 9. Order
+
+Each step is one commit and compiles.
+
+1. Table, migration, folder and small file. Nothing to see yet.
+2. The page after STOP, "Later", and the chip in the workout, with throw away, delete, undo and untick.
+3. Finish: from the workout file to the database in one transaction.
+4. Analysing from the chip: trim remembered, date of filming, and the clip goes only after a complete save.
+5. Finished workout, History and Home with the list.
+6. The 14 days, restoring a backup, missing files, little space.
+7. Release v0.147.0 (versionCode 193), one release: without step 4 you'd have clips you can't open.
+
+## 10. Risks and tests
+
+**Risks, the biggest first**
+1. **The migration.** See section 2. It's small, but a mistake stops the app at the start.
+2. **Deleting a clip that's still needed.** So there is one place that deletes, and a file without a known owner is shown to you, not deleted.
+3. **Analysing for a set from History.** The code for a new video of a finished set exists, but no button ever used it. I expect small mistakes there, so test this first.
+4. **Filling the phone.** That's why the MB are on Home and on the page after STOP.
+5. **The workout file.** An old file must open. The new field has a default and gets a test.
+
+**Unit tests I will write (not run, unless you ask)**
+- `WorkoutDraftFileTest`: a file of v0.146.1 opens; a clip survives writing and reading.
+- `WorkoutChangesTest`: tick, untick, delete, undo and film again, each with a clip.
+- `ClipRulesTest`: what may be deleted, 14 days and "Keep them", a file without an owner, a missing file.
+- `ClipRelinkTest`: after a restore, same set, no set, two sets that look the same.
+- `ClipInfoTest`: how the phone was held is the same after saving and reading, also after a restart of the phone.
+- `ClipPathTest`: from the workout to the set to the analysis, and the app closed at every step in between.
+- `FinishQuestionTest` and the texts of the questions with 0, 1 and more videos.
+
+A real migration test needs a phone or an emulator, so that one is question 7.
+
+## 11. Questions for you
+
+1. **Which button is red after STOP?** A: Later, because you're resting. B: Analyse now. **My suggestion: A.**
+2. **A tap on the line on Home.** A: a list, where you can also delete. B: straight to the oldest video, as the spec says. **My suggestion: A**, and with only one video it opens at once.
+3. **After Save, when there are more.** A: a button "Next video, 2 left". B: back to where you came from. **My suggestion: A**, only when you came from Home.
+4. **Clips older than 14 days.** A: ask only in the list on Home. B: a question when the app opens. **My suggestion: A.** It never interrupts a training.
+5. **A set you film twice.** A: one clip per set, and it asks before replacing. B: keep both. **My suggestion: A.** A set also has only one analysis.
+6. **"Without a set" clips and the 5 free videos a month.** A: they count, like a video from Home. B: they don't. **My suggestion: B.** You filmed them in a workout. Videos of a set never count, as now.
+7. **May I run one check of the migration on my computer?** It makes an empty v25 database, adds the new table and compares it with `26.json`. It isn't the test suite, needs no phone and takes a few seconds. **My suggestion: yes**, because of risk 1.
+
+You can answer "all as you suggest", or for example "1B, rest as you suggest".
