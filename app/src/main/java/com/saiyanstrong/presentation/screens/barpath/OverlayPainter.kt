@@ -35,6 +35,8 @@ internal data class OverlayScene(
     val colorBySpeed: Boolean,
     val showNumbers: Boolean,
     val numbersOnLeft: Boolean,
+    /** Only for a video that is wider than high: the strip with the numbers is at the bottom, see [stripAtBottom]. */
+    val numbersAtBottom: Boolean = false,
     val label: String?,
     /** "1RM PR" or "Rep PR"; null = no PR. */
     val prLabel: String?,
@@ -60,6 +62,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.text; fontFeatureSettings = "tnum" }
     private val prText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.display; color = VideoColors.Dark.toArgb() }
+    private val strip = if (hasNumbersStrip(scene.videoWidthPx, scene.videoHeightPx)) StripPainter(scene, fonts) else null
     private var labelLayout: StaticLayout? = null
     private var labelKey: Pair<Int, Float>? = null
 
@@ -68,7 +71,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     /**
      * [picture] = where the video is on [canvas] (px), [timeMs] = original-video time. [minTextPx] and
      * [closeCornerPx] are for the result screen only: readable text on a small picture, and room for the close
-     * button in the corner.
+     * button in the corner. A video that is wider than high doesn't use them: it looks the same everywhere.
      */
     fun draw(canvas: Canvas, picture: FittedRect, timeMs: Long, minTextPx: Float = 0f, closeCornerPx: Float = 0f) {
         val unit = picture.width / DESIGN_WIDTH
@@ -76,7 +79,8 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         canvas.save()
         canvas.clipRect(picture.left, picture.top, picture.left + picture.width, picture.top + picture.height)
         drawPath(canvas, picture, timeMs, unit)
-        drawTop(canvas, picture, timeMs, maxOf(unit, minTextPx / TEXT_SIZE), closeCornerPx)
+        if (strip != null) strip.draw(canvas, picture, timeMs)
+        else drawTop(canvas, picture, timeMs, maxOf(unit, minTextPx / TEXT_SIZE), closeCornerPx)
         canvas.restore()
     }
 
@@ -208,20 +212,21 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         }
     }
 
-    private fun baseline(paint: Paint, top: Float, height: Float) = top + (height - paint.descent() - paint.ascent()) / 2f
-
-    private companion object {
+    companion object {
         /** Sizes below are in 1/390 of the picture's width: about 1 dp when the picture fills a phone. */
         const val DESIGN_WIDTH = 390f
-        const val TEXT_SIZE = 13f
-        const val LOWERING_WIDTH = 2.5f
+        private const val TEXT_SIZE = 13f
+        private const val LOWERING_WIDTH = 2.5f
         /** The digits are all equally wide; a bar on its way down has a minus. */
-        const val WIDEST_VALUE = "-0.00 m/s"
-        val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
+        private const val WIDEST_VALUE = "-0.00 m/s"
+        private val EDGE_ARGB = VideoColors.Dark.copy(alpha = 0.7f).toArgb()
         val LABEL_ARGB = VideoColors.Dark.copy(alpha = 0.6f).toArgb()
         val BOX_ARGB = VideoColors.Dark.copy(alpha = 0.75f).toArgb()
     }
 }
+
+/** Where to draw text so that it's in the middle of a row of [height]. */
+internal fun baseline(paint: Paint, top: Float, height: Float) = top + (height - paint.descent() - paint.ascent()) / 2f
 
 /** The numbers box takes at most this share of the picture's width, whatever the text size of the phone. */
 private const val NUMBERS_MAX_WIDTH = 0.6f
@@ -264,6 +269,9 @@ internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<R
     val numbersOnLeft = remember(uiState.trackedSamples, reps, uiState.videoWidthPx) {
         readoutOnLeft(uiState.trackedSamples, reps, uiState.videoWidthPx)
     }
+    val numbersAtBottom = remember(uiState.trackedSamples, reps, uiState.videoWidthPx, uiState.videoHeightPx) {
+        stripAtBottom(uiState.trackedSamples, reps, uiState.videoWidthPx, uiState.videoHeightPx)
+    }
     val meanPowerWatts = remember(uiState.repResults, uiState.hasWeight) {
         if (!uiState.hasWeight) emptyMap()
         else uiState.repResults.mapNotNull { rep -> rep.analysis.metrics?.let { it.liftOffMs to rep.analysis.meanPowerWatts } }.toMap()
@@ -272,7 +280,7 @@ internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<R
         samples = uiState.trackedSamples, reps = reps,
         videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
         level = uiState.confidence?.level ?: ConfidenceLevel.GREEN, colorBySpeed = uiState.pathColorBySpeed,
-        showNumbers = showNumbers, numbersOnLeft = numbersOnLeft,
+        showNumbers = showNumbers, numbersOnLeft = numbersOnLeft, numbersAtBottom = numbersAtBottom,
         label = uiState.resultLabel.takeIf { showLabel }, prLabel = uiState.prLabel.takeIf { showLabel },
         liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb(),
         meanPowerWatts = meanPowerWatts

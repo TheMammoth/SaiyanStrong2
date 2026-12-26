@@ -117,6 +117,10 @@ fun VideoResultScreen(
                 NewVideoButton(onNewVideo, enabled = !isSaving && !uiState.isChangingLift)
             }
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxWidth().weight(1f))
+        } else if (hasNumbersStrip(uiState.videoWidthPx, uiState.videoHeightPx)) Column(modifier) {
+            // Above the video too: the strip goes over the full width.
+            MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(4.dp))
+            ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.fillMaxWidth().weight(1f))
         } else Box(modifier) {
             ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxSize())
             MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(4.dp))
