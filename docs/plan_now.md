@@ -1,301 +1,148 @@
-# Plan: the rest of the app in the manga look, and cleaning up (prompt 9)
+# Plan: own number pad and two small fixes (v0.146.0)
 
-**Accepted by Orest on 2026-12-26: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8A, 9A, 10A.**
+**Written on 2026-12-26. Waiting for Orest's answers (section 9). No app code yet.**
 
-- 1: Bangers and Chakra Petch stay, only for videos.
-- 2: Version and build once, the rest under "Technical details", the line at the bottom goes.
-- 3: "Restore" and "Revoke" look like delete, "Cancel" is solid.
-- 4: Both coach prices solid black and equal, Redeem white.
-- 5: Small drawings in the range of motion list.
-- 6: "Video guide coming soon" is one small line.
-- 7: Best 1RM in a recap with one decimal, like the shared picture.
-- 8: Set rows of a finished workout stay white.
-- 9: Bodyweight sheet says "Enter 20 to 400 kg."
-- 10: In release 2: delete the two imports, `currentVersionCode`, `onBack` of `SettingsScreen` and the colour. The video code stays.
+Branch `manga`. No database change. v0.145.0 hasn't been tested on a phone yet; its checklist stays open.
 
-Branch `manga`. No database change. No number is calculated differently.
+## 1. The pad
 
-| Release | What |
-|---|---|
-| **v0.144.0** | Settings, body measurements, range of motion list, week, recaps, one recap, sheets on Home, old cards on the exercise page, set rows of a finished workout, superset mark |
-| **v0.145.0** | Body mechanics, coach screens, crash screen, notification icon. Then the cleaning up. |
+```
+1    2    3    [ hide  ]
+4    5    6    [ − | + ]
+7    8    9    [  RPE  ]
+.    0    ⌫    [ Next  ]
+```
 
-## One thing first: Bangers and Chakra Petch can't go
+- As on the board, but the right column is twice as wide. On the board − and + are only about 38 dp wide, and your rule is 56 dp. This way every key is at least 56 dp, also on a small phone.
+- − and + show their step: "−2.5" and "+2.5" (2 for dumbbells and kettlebells), "−1" and "+1" for reps. The − and + under the row go away while the pad is on.
+- No sound. A short vibration only if touch vibration is on in the phone. A key that does nothing doesn't vibrate.
+- The cell is no longer a text field when the pad is on, so the phone's keyboard can't flash. The window for the workout time keeps the phone's keyboard.
 
-The numbers, the label and the PR badge **on the video** are written in these two fonts (`OverlayPainter`, also used by the new strip). Nothing else uses them.
-If I remove them, every video you save looks different from before. You asked for both, so this is question 1.
+## 2. What each key does
 
-## For every screen
+A tap on a cell **selects** the whole number (the cell turns dark). A second tap on it keeps the number, and you go on at its end.
 
-- Day and night. Text at 150%. Small phone. Phone on its side.
-- No text under 14 sp. Today these screens have a lot of 13 sp, one 10 sp and one 9 sp.
-- One red button at most. "On" and "Off" become the switch you know from Look.
-- Long names wrap. Nothing logged yet: "—" or one sentence. 0 stays 0.
-- Everything you can tap is at least 48 dp high.
-- I use the parts we have. **One new shared part:** a line with a name on the left and a value on the right. Settings, body measurements, week, recap and coach all need it. With big text the value goes under the name.
-
----
-
-# Release 1: v0.144.0 (built on 2026-12-26, not tested on a phone yet)
-
-## 1. Settings (`settings.png`)
-
-New order, as on the board: Look, Training, Slowest speed, Body, Account, Data and app. Each group is one panel with lines, not loose boxes.
-
-| Now | Where it goes |
-|---|---|
-| Look: Day, Night, Like phone, Moving panels, Sound words | Stay as they are |
-| Default rest timer, −15s, +15s | Training. "−" and "+" around the time. "15 seconds per tap" stands under it. |
-| Text "Used for every exercise unless…" | Stays, small, under the line |
-| Rest timer sounds, with its text | Training, switch |
-| Vibrate when the rest is over, with its text | Training, switch |
-| Recap notifications, with its text. Asks for permission when you turn it on. | Training, switch. Still asks. |
-| DOTS formula, tap to switch, with its text | Training. Two boxes: Male, Female. The chosen one is solid. |
-| Minimum velocity per lift, − and +, m/s | Own group "Slowest speed", one line per lift |
-| "Learn my MVT", on or off **per lift** | Switch "Learn mine" under each lift. The board has one switch for all, but the app has one per lift, so I keep that. |
-| Text about the bar speed of a true max | Stays, above the group |
-| Body measurements, with your height | Body |
-| Range of motion | Body |
-| Not signed in: text, "Sign in with Google", "Signing in…" | Account |
-| Signed in as, last backup or "Never" | Account, first line |
-| Back up now, "Backing up…" | Account, a line with an arrow |
-| Restore from backup, "Restoring…", off without a backup | Account. **Still asks first**, with the date of the backup. |
-| Sign out | Account. Works at once, as now. |
-| Coach mode: Checking, Active until, "Not a coach yet", link to the coach page | Account, one line and its text. Only when signed in, as now. |
-| Export my data, "Making the file…", error, text | Data and app |
-| Replay intro | Data and app |
-| App, version, build | Data and app |
-| Updates: all states, percent, Download, Retry, Check for updates, errors | Data and app. Only in the GitHub version, as now. Percent gets the progress bar. |
-| Debug info: package, version for comparison, update address | See question 2 |
-| Line at the bottom with version and build | See question 2 |
-| Messages at the bottom ("Backup complete") | Stay |
-
-`SettingsScreen.kt` is 465 lines, so I split it: one file for the account, one for data and app.
-
-## 2. Body measurements
-
-| Now | Where it goes |
-|---|---|
-| Step 3 of 13, name, "(optional)", explanation | Stay. The steps also get a progress bar. |
-| Box "Video guide coming soon" | See question 6 |
-| Field with cm or kg, error text | Stay. The error gets a "!". |
-| Back, Next / Save, Skip this one | Stay. Next is red. |
-| Overview: date, 11 measurements, bodyweight, "—" when empty | One panel with lines |
-| Text at the end, Measure again | Stay. The button is red. |
-
-## 3. Range of motion list
-
-| Now | Where it goes |
-|---|---|
-| Search, explanation, your recent lifts first | Stay |
-| Exercise, cm, "≈", "—", where it comes from (Video, Tape, Body, Default) | Stay, in one box per exercise. With big text the cm goes under the name. |
-| Styles under the exercise | Stay, inside the same box |
-| "No exercise found." | Stays |
-
-## 4. Week
-
-| Now | Where it goes |
-|---|---|
-| "Why kJ?" and its sheet | Stay |
-| Earlier week, later week, name of the week | Two square buttons around the name. "Can't use" is a grey line, no longer faded. |
-| Work, kWh, hard sets, tonnage, sessions, "not counted" text | Panel with the kJ as big number |
-| Work per lift, with bars | Panel. Straight black bars, long names wrap. |
-| Hard sets per muscle, with its text | Panel with lines |
-| "No sets logged this week." | Stays |
-
-## 5. Recaps
-
-| Now | Where it goes |
-|---|---|
-| Weekly, Monthly, Milestones | Three boxes next to each other, the chosen one solid |
-| Recap: name, sessions, volume, "Open >" | Box with an arrow |
-| Milestones: "4 of 20 reached", star, title, date or "locked" | Stay. Reached = full star and ink text, locked = open star and grey text. |
-| Texts for empty lists, "Loading…" | Stay |
-| Asks once for permission for notifications | Stays |
-
-## 6. One recap (`recap.png`)
-
-| Now | Where it goes |
-|---|---|
-| Title "Recap" and the period | The period is the title: "DECEMBER 2026" |
-| Sessions, sets, volume, PRs | Top panel with the lifter. **Red only with a PR**, else white. Without PRs it says "0 PRs". |
-| Power level: earned, total, new stage, percent, bar | Panel with the progress bar |
-| Best e1RM: every lift, change, "first time" | Panel "Best estimated 1RM", all lifts, not only three |
-| Speed: average speed loss, number of sets, fastest reps per lift and weight | Panel "Bar speed", one line per weight |
-| Milestones with date | Panel |
-| Share recap | Red button. **The shared picture doesn't change.** |
-| "This recap isn't available.", "Loading…" | Stay |
-
-## 7. Sheets on Home
-
-| Now | Where it goes |
-|---|---|
-| Power level sheet, update box | Already new. I only check them. |
-| Bodyweight: last weight, change, small chart, field, Save | Stay. The field becomes the normal text field with a red line while you type. |
-
-"Why kJ?" opens from the week and a finished workout. It gets the new colours, same text.
-
-## 8. Cards on the exercise page
-
-| Now | Where it goes |
-|---|---|
-| Max for %: number, text, Auto / Fixed kg, window to type it | Stay. The window becomes our own window with hard shadow. |
-| Range of motion: cm, source, hints, Measure ROM, Add your height | Stay |
-| Its sheets: where it comes from, film a set, tape method with steps, remove tape, free limit | Stay. Remove tape gets the dashed delete button. It works at once, as now. |
-| Lift styles: list, edit, add, bring back | Stay, lines between the styles |
-| Its sheet: all fields and choices, errors, Save, Remove (asks first) | Stay. Remove gets the dashed delete button. |
-| Weak point: height, text, "Worth trying" lifts, notes | Stay |
-| Speed-based 1RM | Already new |
-
-## 9. Set rows of a finished workout
-
-| Now | Where it goes |
-|---|---|
-| Number, tap for F (failure), hold to delete (asks first) | Stay. The number gets a bigger area to tap. |
-| kg, reps, − and + | Stay. **I don't touch how typed numbers are saved.** |
-| Style, horsepower, kJ | Stay |
-| Speed icon and its numbers, video picture (tap = open, hold = compare) | Stay |
-
-## 10. Superset mark
-
-Only in the template editor. The thick line and the word "Superset" stay, in the same letters as in the workout.
-
----
-
-# Release 2: v0.145.0 (accepted, not started)
-
-## 11. Body mechanics
-
-| Screen | Now | Where it goes |
+| Key | kg | reps |
 |---|---|---|
-| Choose a body | Text, Me, 4 body types, Custom, chosen one | Boxes with the stickman. The chosen one gets a red line **and a ✓**. |
-| | "Not sure? Compare all four", "About this tool" (once) | Button; our own window |
-| Pick a lift | 4 lifts | 4 buttons. **New: a back arrow.** Now you can only go back with the phone. |
-| The lift | Styles, one or two stickmen, slider through the rep | Stay. Turning by dragging and double tap stay. |
-| | Names under the slider (Stand, Parallel, Bottom…) | Stay, from 9 sp to 14 sp. On two lines when they don't fit next to each other. |
-| | Joint demand, facts, cues, Compare | Panels. On its side: stickman left, text right. |
-| Joint panel | Hips, knees, lower back, split, notes, −10 −2.5 +2.5 +10, compare, text | Stay. The unsure part of the bar gets dots, not a faded colour. |
-| Custom body | Stickman, slider, 6 sliders with numbers, Save / Saved | Stay. On its side: stickman left, sliders right. |
-| Compare | Choices, 2 to 4 stickmen, slider | Stay |
+| 0–9, selected | Starts a new number | The same, but 0 does nothing |
+| 0–9, not selected | Added at the end. At most 4 digits, then 2 after the point. More does nothing | At most 3 digits |
+| 0–9 after a single 0 | 0 then 5 = 5 | – |
+| Point | Selected or empty: "0.". A second point does nothing | Grey, does nothing |
+| ⌫ | Selected: empties the cell, as now. Else the last digit goes | The same |
+| ⌫, hold | Empties the cell | The same |
+| − / + | One step from the number, never under 0 or over 9999. Then the number is selected | One rep, 1 to 999 |
+| − / +, hold | Keeps going until you let go | The same |
+| RPE | The same RPE sheet as now | The same |
+| Hide | Closes the pad, the number stays, nothing is ticked | The same |
+| Next | Goes to reps, all selected | "Tick" or "Done", see below |
 
-The stickman, its movement and all numbers stay the same.
+**The last key on reps**
+- A row that isn't ticked: "Tick". It does the same as the tick in the row. No kg to start from: the cursor goes to kg, as now.
+- A set that is already ticked: "Done". It saves and closes.
+- A finished workout: "Done", saves as now. There is no RPE key there, because those rows have no RPE today.
 
-## 12. Coach
+**Special numbers**
+- **Empty:** it counts as the number the row started with, as now. On a ticked set or in a finished workout: the saved number. New: when you leave an empty cell, that number shows again. No such number: the cell stays empty.
+- **0 kg** is allowed (bodyweight). **"102."** counts as 102.
+- **Longest:** 9999.99 kg and 999 reps. The text gets smaller, down to 14 sp. If it still doesn't fit, you see its end while typing.
+- An older weight with 3 decimals stays exact until you change it.
 
-| Screen | Now | Where it goes |
-|---|---|---|
-| Coach mode, coach | Dashboard button, invite text, code, Share, Generate | Stay. Dashboard is red, the rest is white. |
-| Coach mode, not a coach | Text, €12 / month, €120 / year. Opens the website. | Stay, same links. Colours: question 4. |
-| Everybody | Invite code field, Redeem, consent question, linked coaches, Revoke (asks first) | Stay. Revoke becomes a real button. |
-| My athletes | Name, last session, this week, stage, warning, loading, error, empty | Boxes. The warning is "!" with words, not only red. |
-| Athlete history | Read-only, Push template with its sheet, workouts, loading, error, empty | Stay. Push template becomes a real button. |
+## 3. A typed number never gets lost
 
-I can't see the coach screens with real athletes, so you or a test account must check them.
+A row that isn't ticked already keeps every key. I found these gaps in today's app:
 
-## 13. Crash screen
-
-Text, Copy, Dismiss, and the report. Same words, our letters and colours, report from 10 sp to 14 sp.
-**I keep it very plain:** straight boxes, no drawings. If a drawing part ever causes the crash, this page must still open.
-
-## 14. Notifications
-
-- Red colour behind the icon, for rest and recap.
-- The recap notification uses the app icon now. Android only takes its outline, so it probably shows as a plain blob. It gets the dumbbell of the rest timer.
-- Texts, sound, vibration and buttons don't change. The app icon doesn't change.
-
-## 15. Cleaning up (last, when no screen uses it any more)
-
-| What | Found |
+| Gap today | Fix |
 |---|---|
-| 16 old colour names and `LocalSaiyanAccent` | About 350 places in 32 files, plus the theme itself. Three of the names are already unused. |
-| Old shapes: `ArmorShape`, `ArmorShapeSmall`, `ButtonShape`, `ChipShape` | Only `ChipShape` is used, 3 times |
-| `ScouterGauge.kt`, `PowerLevelBar.kt` | Used by nobody, also not by each other. Whole files go. |
-| `CLAUDE.md` | Theme section and rule 3: only `LocalManga`, `VideoColors` for videos, `MaterialTheme` where Android's own parts need it |
+| You change a **ticked** set and tap Finish, turn the phone, lock it, or go to another exercise: the new number can be lost, because it's only saved when the cell loses the cursor | Every key goes to the ViewModel. It's saved when you leave the cell, before Finish, when the exercise closes, and when the app goes to the background |
+| The file is written half a second after the last key. Back within that time can lose the last digits | Written at once when the pad closes and when the app goes to the background |
+| Finished workout, turning the phone: the cell can show the old number for a moment, and could save it again | An untouched cell always follows the saved number |
+| Finish drops rows that aren't ticked, also one you just typed in | Question 2 |
 
-`ArmorCard`, `SaiyanButton` and `ArmorTextField` are old names too, but they are the new parts and used everywhere. I leave them.
+A ticked set isn't saved with every key: a top set moves your back-off sets, and they would jump at every digit.
 
----
+## 4. Where it stands
 
-# Order of the work
+- **Upright:** the pad takes the place of the whole bar at the bottom (rest and next set). It's about 260 dp high. When it closes, the bar is back. In a finished workout it takes the place of Delete and Done.
+- **Rest time:** at the top under the clock, "Rest 2:19", where it is now while you type. The bell, the vibration, the notification and GO! aren't touched. −30, +30 and Skip are back when you hide the pad.
+- **Phone on its side:** the pad is on the right over the full height, the list on the left. "Last time" goes under the cells there, so they stay wide enough.
+- **The row:** when the pad opens, and with every key, the line with kg, reps and tick scrolls into view. The chips under it only if there is room.
+- **150% text:** the keys keep their size, their text shrinks to fit.
+- The pad stays open when you go from one cell to another. Nothing jumps.
 
-One commit per step, compile check after each.
+## 5. Back, scrolling, turning, keyboard, TalkBack
 
-**v0.144.0**
-1. Shared parts: the new line, and the old colours out of the parts that many screens use
-2. Settings
-3. Body measurements, range of motion list
-4. Week, recaps, one recap
-5. Bodyweight sheet, exercise cards, set rows, superset mark
-6. Search for old names in these files, " lb" check, release, checklist
+- **Back** closes the pad first and keeps the number. The next Back does what it does today.
+- **Scrolling** by hand is free and the pad stays. The next key brings the row back.
+- **Turning** the phone keeps the number and closes the pad (question 4).
+- **Locking** or another app: number saved. When you come back, the pad is still open. If Android closed the app: number there, pad closed.
+- **Real keyboard:** digits, point or comma, Backspace, Delete (empties), − and +, Tab, Enter (= Next / Tick / Done), Esc (hides).
+- **TalkBack:** a cell says "Set 3, kg, 102.5, double tap to change". Every key has a name ("Delete last digit", "Plus 2.5 kg", "Tick set"), the new number is read after each key, and "Empty" is an extra action because holding is hard there.
 
-**v0.145.0**
-1. Body mechanics
-2. Coach
-3. Crash screen, notifications
-4. Cleaning up. A search for every old name must find nothing.
-5. `CLAUDE.md`, release, checklist
+## 6. Settings, Training
 
-# Risks
+"Number pad": SaiyanStrong / Phone, under the rest timer switches. SaiyanStrong is on from the start. "Phone" uses today's cells with today's − and +. It works at once, also in a running workout, and typed numbers stay.
+
+## 7. Body mechanics
+
+- **Choose a body:** the stickman catches the tap for its double tap (turn back). On this page it gets no gestures any more, so the whole card is one button, and you can also scroll with your finger on a stickman. Turning stays on all other pages.
+- **Custom proportions:** the slider gets Stand, Parallel, Bottom, Grind, Stand, from the same movement data and the same code as the page of a lift. Bottom is then in the middle, where the stickman really is at the bottom.
+- The page of a lift has the same wrong "Bottom" at the end for a moment while it loads. I take that out too. "Compare builds" says "Start" and "End of rep", that's right.
+
+## 8. The work
+
+**Order, one commit each, compile check after each**
+1. The two fixes in body mechanics.
+2. What a key does to a number, as pure code, with tests.
+3. The pad and the new cell, with previews (day, night, 150%, small phone, on its side).
+4. The workout: pad, rest time, scrolling, saving.
+5. The finished workout.
+6. The switch in Settings.
+7. Version 0.146.0 (191), `PROGRESS.md`, `CLAUDE.md`, phone checklist, release.
+
+**New files**
+- `domain/util/PadNumber.kt`: what a cell contains after a key
+- `components/NumberPad.kt`: the pad, and which cell it types in
+- `components/PadCell.kt`: the cell
+- `screens/workout/TypedSets.kt`: typed numbers of ticked sets until they're saved
+- `screens/biomechanics/PhaseTicks.kt`: the names under the slider
+
+**Changed files**
+- Workout: `SetRowParts`, `WorkoutSetRows`, `ExercisePanel`, `ActiveWorkoutScreen`, `ActiveWorkoutViewModel`, `WorkoutActions`
+- Finished workout: `SessionResultsSection`, `SessionCompleteScreen`, `SessionCompleteViewModel`
+- Settings: `TrainingSection`, `SettingsScreen`, `SettingsViewModel`, `UserRepository` with its implementation, `UserPreferencesDataStore`
+- Body mechanics: `StickmanCanvas`, `ArchetypeSelectionScreen`, `CustomProportionsScreen` and its ViewModel, `BiomechanicsVisualizerScreen` and its ViewModel
+- Not touched: `SetInputCell`, `RowInputs`, `WorkoutBar`, `SetTicker`, the rest timer
+
+`ActiveWorkoutViewModel` has 482 lines, so the saving goes into its own file.
+
+**Risks**
 
 | Risk | What I do |
 |---|---|
-| A button or text gets lost in Settings, because so much moves | I go through the table line by line after building |
-| Restore, sign in or coach purchase changes by accident | I only touch how it looks. The code behind it isn't in the commit. |
-| Typed kg or reps get lost in a finished workout | I don't touch the saving. It's on the checklist. |
-| Share cards use the same number boxes as the screens | The old names already give exactly these colours, so the pictures stay the same. On the checklist. |
-| A changed colour on a video | I don't touch `OverlayPainter`, `NumbersStrip` and `VideoColors`. In the player I replace one old name with the same black. |
-| Phone on its side in body mechanics is a new layout | Own point on the checklist |
-| Nobody has seen it on a phone before you | As always: compile check only, then your checklist |
+| Next and Tick are the same key: a double tap on Next would tick the set | Tick and Done don't count in the first half second after Next |
+| "Done" on the pad lies over "Done" of the finished workout: a double tap would close the page | The buttons under the pad wait half a second after it closes |
+| Opening the pad on its side could rebuild the list, lose the cell and close the pad again | The list keeps its place in the layout, the pad only comes next to it |
+| Holding − or + in a finished workout would write to the database many times | Saved once, when you let go |
+| Phones that write 102,5 with a comma | The pad reads both, and types a point |
+| Small phone on its side with 150% text is very tight | You see the end of a long number. Please check this one |
+| Typing must stay fast | Only the cell, its row and the pad's labels redraw, not the list. I can't measure it here |
 
-# Questions
+**Unit tests (written, not run)**
+- `PadNumberTest`: every key in the table for kg and for reps, with a selected, empty, 0, "102.", comma, 3-decimal and longest number; steps at their limits; the first digit; ⌫ and hold ⌫.
+- `NumberPadTest`: the name of the last key in all three cases; Next then Tick too soon; hold: when it starts, repeats and stops.
+- `TypedSetsTest`: saved before Finish and in the background, once only; an empty cell changes nothing; a deleted or unticked set isn't saved again.
+- `RowInputsTest` gets: typed with the pad and then switched to the phone's keyboard, the number is the same.
+- `PhaseTicksTest`: squat gives Stand, Parallel, Bottom, Grind, Stand, with Bottom in the middle.
 
-**1. Bangers and Chakra Petch**
-- **A (my choice): keep both files, only for videos.** I write that in the theme section. Costs about 170 KB in an app of 75 MB.
-- B: remove them. New saved videos then get other letters than your old ones.
+How it looks, scrolling, TalkBack and a real keyboard can only be checked on the phone.
 
-**2. The version is in Settings five times, and there is a debug part**
-- **A (my choice): version and build once. "Technical details" is a closed line; tap it for package, version for comparison and update address. The line at the bottom goes.** No fact is lost.
-- B: everything stays where it is, in the new look.
+## 9. Questions
 
-**3. The button "Restore" in the question**
-It's red now, and it replaces what's on your phone.
-- **A (my choice): like delete. "Cancel" is solid, "Restore" has the dashed line with a red cross. The same for "Revoke" of a coach.**
-- B: it stays red.
+1. **Colour of the pad in Day.** A: light in Day, dark in Night, as the spec says. B: always dark, like the bar it replaces. **My suggestion: A.**
+2. **Finish while a row with typed numbers isn't ticked.** Today it's dropped without a word. A: ask first: "Set 4 isn't ticked: 102.5 kg × 5", with "Finish" and "Go back". Only for rows you typed in. B: as today. **My suggestion: A.**
+3. **The gaps in section 3 also exist with the phone's keyboard**, but you said "phone" must work exactly as today. A: close them for both. The keyboard looks and works the same, it only loses nothing. B: only with the new pad. **My suggestion: A.**
+4. **After turning the phone.** A: the pad is closed, one tap opens it again. B: it opens again in the same cell; more code, more can go wrong. **My suggestion: A.**
+5. **101.25 kg shows as 101.3 in the cell after you tick it.** It's saved right, only shown rounded. A: these cells show the full number. B: as now. **My suggestion: A**, or it looks as if your number was changed.
+6. **Colour of "Tick".** A: red, like the tick in the bar. Next and Done are solid (ink), as on the board. B: all solid. **My suggestion: A.**
 
-**4. The two prices for coach**
-Both are red now, and Redeem too. The rule is one red button.
-- **A (my choice): both prices solid black and equal, Redeem white. Nothing red on that page.**
-- B: €12 / month red, the rest white.
-
-**5. Range of motion list: small drawings?**
-- **A (my choice): yes, the same small drawing as in Exercises.** You find a lift faster. The list gets longer.
-- B: no drawings, more lifts on one screen.
-
-**6. "Video guide coming soon" in body measurements**
-It's a large empty box, and with the keyboard open it pushes the field down.
-- **A (my choice): one small line with the same words.**
-- B: the large box stays.
-
-**7. Best 1RM in a recap**
-The screen says 258 kg, the shared picture says 257.6 kg. Same number, rounded differently.
-- **A (my choice): 257.6 kg on both, like everywhere else in the app.** The change stays "+5 kg".
-- B: leave it.
-
-**8. Set rows of a finished workout: white or black?**
-In a workout a logged set is black, so you see what is done.
-- **A (my choice): white, as now.** Here every set is done, so all of it would be black.
-- B: black with a white number, as in the workout.
-
-**9. Bodyweight sheet: Save does nothing with a number under 20 or over 400 kg**
-You get no message. This is a small change in what it does, so I ask.
-- **A (my choice): one line, "Enter 20 to 400 kg."**
-- B: leave it.
-
-**10. Dead code outside this job.** I found this with a search by name. I delete nothing without your OK.
-- Not used at all: `currentVersionCode` (`SettingsViewModel`), `onBack` of `SettingsScreen`, `noiseSigmaM` (`VideoRepDetector`), `referenceFeatureCount` (`CameraMotionCompensator`), the colour `ic_launcher_background` in `colors.xml`, two imports (`BarPathCaptureScreen`, `ActiveWorkoutViewModel`)
-- Only used by tests: `driftDirection` (`RepMetrics`), `cumulativeAngleAt` (`GyroTimeline`), `sameWeight` (`VelocityLoss`), `stationaryEndIndex` (`VideoRepDetector`)
-- **A (my choice): delete the two imports, `currentVersionCode`, `onBack` and the colour in release 2. Leave the video code alone**, because the gyro backup may still need it.
-- B: delete nothing.
-- C: delete all of it, with the tests.
-
-**Answer like this: "1A 2A 3A 4A 5A 6A 7A 8A 9A 10A", or "all A".**
+You can answer "all A", or for example "1B, rest A".
