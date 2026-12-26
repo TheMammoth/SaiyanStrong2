@@ -191,12 +191,13 @@ internal class BarPathResultSharing(
         }
     }
 
-    /** Puts the rep card in the state. The screen lays it out and gives the picture to [onRepCardMade]. */
-    fun onShareRep() {
+    /** Puts the card of the rep chosen in Details in the state ([selectedIndex] null = the best one). The screen lays it out and gives the picture to [onRepCardMade]. */
+    fun onShareRep(selectedIndex: Int?) {
         val state = _uiState.value
         if (state.repCard != null) return // the picture is being made
-        val analysis = state.analysis ?: return
-        val frames = state.trackedFrames
+        val rep = shownRep(state.repResults, selectedIndex) ?: return
+        val analysis = rep.analysis
+        val frames = rep.trackedFrames
         if (frames.isEmpty()) return
         val weightKg = if (session.isStandalone) state.weightKgInput.toDoubleOrNull() ?: 0.0 else session.knownWeightKg
         scope.launch(Dispatchers.Default) {
@@ -224,7 +225,8 @@ internal class BarPathResultSharing(
                     // Only with the weight on the card: a set can have another one by now.
                     meanPowerWatts = analysis.meanPowerWatts.takeIf {
                         state.hasWeight && (weightKg <= 0.0 || isPowerWeight(session.resultsMassKg, weightKg))
-                    }
+                    },
+                    repNumber = rep.index.takeIf { state.repResults.size >= 2 }
                 ))
             }
         }

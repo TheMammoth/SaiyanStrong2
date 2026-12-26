@@ -65,6 +65,8 @@ data class RepCardData(
     val colorBySpeed: Boolean = true,
     /** null = no weight, so no power. */
     val meanPowerWatts: Double? = null,
+    /** Which rep of the set; null = the set has only one. */
+    val repNumber: Int? = null,
 )
 
 /** The card's horsepower and the line under it; null when it's hidden. */
@@ -74,7 +76,7 @@ internal fun repCardPower(data: RepCardData): Pair<String, String>? {
         "${PowerFormatter.formatWatts(watts)} average power"
 }
 
-/** The numbers on the card: (name, value, unit). Four; six with detail metrics. */
+/** The numbers on the card: (name, value, unit). Four; more with detail metrics. Without a sticking point there is no box for it. */
 internal fun repCardCells(data: RepCardData): List<Triple<String, String, String>> {
     if (data.confidenceLevel == ConfidenceLevel.RED) {
         return listOf("Average speed", "Peak speed (about)", "Range of motion", "Time under tension")
@@ -87,14 +89,17 @@ internal fun repCardCells(data: RepCardData): List<Triple<String, String, String
         Triple("Time under tension", "%.1f".format(data.tutSeconds), "s")
     )
     val m = data.metrics
-    val cells = if (m == null) base else base + listOf(
+    val cells = if (m == null) base else base + listOfNotNull(
         Triple("Peak at height", formatHeightCm(m.peakVelocity.heightCm), "cm"),
-        m.stickingPoint?.let { Triple("Sticking point", formatHeightCm(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") }
-            ?: Triple("Sticking point", "—", "none"),
+        m.stickingPoint?.let { Triple("Sticking point", formatHeightCm(it.heightCm), "cm · ${formatSpeed(it.velocityMs)} m/s") },
     )
     // AMBER: every number is an estimate.
     return if (data.confidenceLevel == ConfidenceLevel.AMBER) cells.map { (n, v, u) -> Triple(n, v, "$u · est.") } else cells
 }
+
+/** "200 kg · Rep 3"; each only when there is one. */
+internal fun repCardLine(data: RepCardData): String =
+    listOfNotNull(data.weightKg.takeIf { it > 0.0 }?.let(WeightFormatter::format), data.repNumber?.let { "Rep $it" }).joinToString(" · ")
 
 /** The rep card: light like the other share cards, with the path in a black panel so its colours stay easy to see. */
 @Composable
@@ -102,8 +107,8 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (data.exerciseName.isNotBlank()) FitText(data.exerciseName.uppercase(), SaiyanType.Display, colors.ink, Modifier.fillMaxWidth(), maxLines = 2)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(if (data.weightKg > 0.0) WeightFormatter.format(data.weightKg) else "", style = SaiyanType.Title, color = colors.ink)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FitText(repCardLine(data), SaiyanType.Title, colors.ink, Modifier.weight(1f))
             Text(DateFormat.getDateInstance(DateFormat.LONG).format(Date(data.dateMs)), style = SaiyanType.Small, color = colors.muted)
         }
         // A bar path is high and narrow, so it stands next to the numbers.
@@ -135,10 +140,11 @@ private fun NumberBox(name: String, value: String, unit: String, modifier: Modif
     }
 }
 
-/** The path in its speed colours, with the fastest and the slowest point. */
+/** The path in its speed colours, with the fastest and the sticking point. */
 @Composable
 private fun PathPanel(data: RepCardData, modifier: Modifier) {
     val colors = LocalManga.current
+    val stickingIndex = stickingFrameIndex(data.frames, data.metrics)
     Column(modifier.cutBox("card path", colors.paper, colors.ink).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Canvas(Modifier.fillMaxSize()) {
@@ -157,10 +163,10 @@ private fun PathPanel(data: RepCardData, modifier: Modifier) {
                     drawLine(color, points[i - 1], points[i], strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
                 }
                 frames.indices.maxByOrNull { frames[it].velocityMps }?.let { drawChartShape(ChartShape.FASTEST, points[it], colors) }
-                frames.indices.minByOrNull { frames[it].velocityMps }?.let { drawChartShape(ChartShape.SLOWED_DOWN, points[it], colors) }
+                stickingIndex?.let { drawChartShape(ChartShape.SLOWED_DOWN, points[it], colors) }
             }
         }
-        ChartWords(listOf(ChartShape.FASTEST to "Fastest", ChartShape.SLOWED_DOWN to "Slowest"))
+        ChartWords(listOfNotNull(ChartShape.FASTEST to "Fastest", (ChartShape.SLOWED_DOWN to "Sticking point").takeIf { stickingIndex != null }))
     }
 }
 
@@ -169,13 +175,19 @@ private fun previewCard(level: ConfidenceLevel): RepCardData {
     val frames = (0..60).map { i -> TrackedFrame(i * 33L, 300 + 14 * sin(PI * i / 30), 900.0 - 9 * i, 0.3 + 0.25 * sin(PI * i / 20)) }
     return RepCardData(
         frames, "Deadlift (Barbell)", 250.0, 0.27, 0.39, 0.58, 2.1, 1_700_000_000_000, metrics = rep.analysis.metrics,
-        confidenceLevel = level, meanPowerWatts = 662.0
+        confidenceLevel = level, meanPowerWatts = 662.0, repNumber = 3
     )
 }
 
 @Preview(name = "Rep card", widthDp = 360, heightDp = 640)
 @Composable
 private fun RepCardPreview() = SaiyanTheme { RepShareCard(previewCard(ConfidenceLevel.AMBER)) }
+
+@Preview(name = "Rep card, no sticking point", widthDp = 360, heightDp = 640)
+@Composable
+private fun RepCardNoStickingPointPreview() = SaiyanTheme {
+    RepShareCard(previewCard(ConfidenceLevel.GREEN).let { it.copy(metrics = it.metrics?.copy(stickingPoint = null)) })
+}
 
 @Preview(name = "Rep card, path only", widthDp = 360, heightDp = 640)
 @Composable

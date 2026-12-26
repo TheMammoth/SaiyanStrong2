@@ -2,6 +2,7 @@ package com.saiyanstrong.presentation.screens.barpath
 
 import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.SeriesPoint
+import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.model.VelocityAtHeight
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -21,6 +22,12 @@ internal fun chartTimeRange(reps: List<RepMetrics>): LongRange? {
 /** The series sample a marker belongs to (same time, else nearest) — markers are drawn on it. */
 internal fun markerSample(point: VelocityAtHeight, series: List<SeriesPoint>): SeriesPoint? =
     if (point.tMs < 0) null else series.minByOrNull { abs(it.tMs - point.tMs) }
+
+/** The frame of the path the sticking point is drawn on: the nearest to its time. Null = there is none, or its time isn't known. */
+internal fun stickingFrameIndex(frames: List<TrackedFrame>, metrics: RepMetrics?): Int? {
+    val sticking = metrics?.stickingPoint?.takeIf { it.tMs >= 0 } ?: return null
+    return frames.indices.minByOrNull { abs(frames[it].timestampMs - sticking.tMs) }
+}
 
 /** What is drawn of each rep's series: only until the next rep's series starts, or two lines run next to each other. */
 internal fun chartSeries(reps: List<RepMetrics>): List<List<SeriesPoint>> {

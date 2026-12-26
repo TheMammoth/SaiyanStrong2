@@ -397,7 +397,7 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onReportProblem(includeClip: Boolean) = sharing.onReportProblem(includeClip)
     fun onExportCsv() = sharing.onExportCsv()
     fun onCoachSummaryNeeded(repIndex: Int) = sharing.onCoachSummaryNeeded(repIndex)
-    fun onShareRep() = sharing.onShareRep()
+    fun onShareRep(selectedIndex: Int?) = sharing.onShareRep(selectedIndex)
     fun onRepCardMade(picture: Bitmap?) = sharing.onRepCardMade(picture)
     fun onOpenDuoPicker() = sharing.onOpenDuoPicker()
     fun onDismissDuoPicker() = sharing.onDismissDuoPicker()

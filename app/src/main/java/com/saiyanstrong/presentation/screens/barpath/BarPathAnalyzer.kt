@@ -46,7 +46,7 @@ internal class BarPathAnalyzer(
         /** The video it was worked out from. */
         val videoPath: String?,
     ) {
-        /** The best rep (highest mean velocity) drives the velocity replay + share card, and is the one saved. */
+        /** The best rep (highest mean velocity) is shown until another one is chosen, and is the one saved. */
         val best: RepResult = reps.maxBy { it.analysis.meanConcentricVelocityMs }
         val repMeans: List<Double> = reps.map { it.analysis.meanConcentricVelocityMs }
     }

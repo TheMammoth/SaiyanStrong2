@@ -178,7 +178,7 @@ private fun CaptureSteps(
                 onChangeSpeedLossLimit = viewModel::onChangeVelocityLossTarget, onToggleFacing = viewModel::onToggleLifterFacing,
                 onCoachSummary = viewModel::onCoachSummaryNeeded, onTogglePathColor = viewModel::onTogglePathColor,
                 onReplay = viewModel::onShowReplay, onExportCsv = viewModel::onExportCsv,
-                onShareRepCard = viewModel::onShareRep, onSave = viewModel::onSave
+                onShareRepCard = { viewModel.onShareRep(selectedRep) }, onSave = viewModel::onSave
             )
         )
     }
@@ -204,7 +204,7 @@ private fun CaptureSteps(
             onDismissLiftNotice = viewModel::onDismissLiftNotice,
             onTrim = viewModel::onReTrim,
             onPost = { viewModel.posting.onOpen(playback.positionMs) },
-            onShareCard = viewModel::onShareRep,
+            onShareCard = { viewModel.onShareRep(selectedRep) },
             onSave = viewModel::onSave,
             onDelete = viewModel::onDeleteAnalysis,
             onDuo = viewModel::onOpenDuoPicker,

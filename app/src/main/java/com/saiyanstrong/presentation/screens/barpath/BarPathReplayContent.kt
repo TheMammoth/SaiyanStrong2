@@ -45,6 +45,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.saiyanstrong.domain.model.BarPathAnalysis
+import com.saiyanstrong.domain.model.RepMetrics
 import com.saiyanstrong.domain.model.TrackedFrame
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.presentation.theme.LocalManga
@@ -105,7 +106,7 @@ internal fun BarPathReplayContent(
                 modifier = Modifier.fillMaxSize()
             )
             if (frames.size >= 2 && videoWidthPx > 0 && videoHeightPx > 0) {
-                PathOverlay(frames, currentIndex, videoWidthPx, videoHeightPx, showsSpeed = level != ConfidenceLevel.RED, Modifier.fillMaxSize())
+                PathOverlay(frames, rep.analysis.metrics, currentIndex, videoWidthPx, videoHeightPx, showsSpeed = level != ConfidenceLevel.RED, Modifier.fillMaxSize())
                 ReplayNumbers(rep.analysis, level, { frames[currentIndex()].velocityMps }, Modifier.align(Alignment.TopEnd).padding(8.dp))
             }
         }
@@ -133,6 +134,8 @@ internal fun replayFrameIndex(frames: List<TrackedFrame>, playerMs: Long, timeOf
 @Composable
 private fun PathOverlay(
     frames: List<TrackedFrame>,
+    /** Has the sticking point. */
+    metrics: RepMetrics?,
     /** Read while drawing. */
     currentIndex: () -> Int,
     videoWidthPx: Int,
@@ -151,7 +154,7 @@ private fun PathOverlay(
         }
     }
     val peakIndex = remember(frames) { frames.indices.maxByOrNull { frames[it].velocityMps } ?: 0 }
-    val stickingIndex = remember(frames) { frames.indices.minByOrNull { frames[it].velocityMps } ?: 0 }
+    val stickingIndex = remember(frames, metrics) { stickingFrameIndex(frames, metrics) }
     val startIndex = remember(frames) { frames.indexOfFirst { it.velocityMps > 0.1 }.coerceAtLeast(0) }
     val endIndex = remember(frames) { frames.indexOfLast { it.velocityMps > 0.1 }.let { if (it < 0) frames.lastIndex else it } }
     // Smoothed positions for the DRAWN path (raw tracked positions are jittery). Index-aligned to
@@ -177,9 +180,9 @@ private fun PathOverlay(
                 onDrawBehind {
                     drawPath(ghost, VideoColors.Muted, style = Stroke(width = 2.dp.toPx()))
                     // Peak (green) + sticking point (red) markers with labels.
-                    val peak = px(peakIndex); val sticking = px(stickingIndex)
+                    val peak = px(peakIndex); val sticking = stickingIndex?.let(::px)
                     drawCircle(VideoColors.Gold, radius = 12.dp.toPx() / 2, center = peak)
-                    drawCircle(VideoColors.Red, radius = 12.dp.toPx() / 2, center = sticking)
+                    if (sticking != null) drawCircle(VideoColors.Red, radius = 12.dp.toPx() / 2, center = sticking)
                     val startP = px(startIndex); val endP = px(endIndex)
                     drawTriangle(startP, 8.dp.toPx(), up = true, color = VideoColors.Light)
                     drawTriangle(endP, 8.dp.toPx(), up = false, color = VideoColors.Light)
@@ -188,7 +191,7 @@ private fun PathOverlay(
                         fun label(text: String, at: Offset, y: Float) =
                             drawText(text, (at.x + 10.dp.toPx()).coerceAtMost(size.width - labelPaint.measureText(text) - 4.dp.toPx()), y, labelPaint)
                         label(if (showsSpeed) "Peak ≈ ${formatSpeed(frames[peakIndex].velocityMps)} m/s" else "Peak", peak, peak.y - 8.dp.toPx())
-                        label("Sticking Point", sticking, sticking.y + 8.dp.toPx() + labelSizePx)
+                        if (sticking != null) label("Sticking Point", sticking, sticking.y + 8.dp.toPx() + labelSizePx)
                     }
                 }
             }
