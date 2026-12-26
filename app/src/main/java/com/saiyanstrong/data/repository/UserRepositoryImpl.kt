@@ -188,6 +188,10 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setRestTimerSoundsEnabled(enabled)
     }
 
+    override fun getHasOwnNumberPad(): Flow<Boolean> = userPreferencesDataStore.hasOwnNumberPad
+
+    override suspend fun setOwnNumberPad(isOwn: Boolean) = userPreferencesDataStore.setOwnNumberPad(isOwn)
+
     override fun getRestVibrationEnabled(): Flow<Boolean> = userPreferencesDataStore.restVibrationEnabled
 
     override suspend fun setRestVibrationEnabled(enabled: Boolean) = userPreferencesDataStore.setRestVibrationEnabled(enabled)

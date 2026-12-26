@@ -56,6 +56,10 @@ interface UserRepository {
     fun getRestTimerSoundsEnabled(): Flow<Boolean>
     suspend fun setRestTimerSoundsEnabled(enabled: Boolean)
 
+    /** kg and reps are typed with the app's own number pad; false = the phone's keyboard. */
+    fun getHasOwnNumberPad(): Flow<Boolean>
+    suspend fun setOwnNumberPad(isOwn: Boolean)
+
     /** Vibrate when the rest is over. */
     fun getRestVibrationEnabled(): Flow<Boolean>
     suspend fun setRestVibrationEnabled(enabled: Boolean)

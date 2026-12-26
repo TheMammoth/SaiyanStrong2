@@ -133,6 +133,8 @@ class SessionCompleteViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SessionCompleteUiState())
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
 
+    val hasOwnPad: StateFlow<Boolean> = userRepository.getHasOwnNumberPad().stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     /** Exercise id → its styles (squat, bench, deadlift). */
     val liftStyles: StateFlow<Map<Int, List<com.saiyanstrong.domain.model.LiftStyle>>> = liftStyleRepository.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

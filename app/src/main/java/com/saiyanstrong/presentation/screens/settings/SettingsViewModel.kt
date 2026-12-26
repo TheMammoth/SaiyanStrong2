@@ -191,6 +191,13 @@ class SettingsViewModel @Inject constructor(
     val restTimerSoundsEnabled: StateFlow<Boolean> = userRepository.getRestTimerSoundsEnabled()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val hasOwnNumberPad: StateFlow<Boolean> = userRepository.getHasOwnNumberPad()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun onPickNumberPad(isOwn: Boolean) {
+        viewModelScope.launch { userRepository.setOwnNumberPad(isOwn) }
+    }
+
     val restVibrationEnabled: StateFlow<Boolean> = userRepository.getRestVibrationEnabled()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

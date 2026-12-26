@@ -28,6 +28,7 @@ private val LAST_BACKUP_VERSION_CODE        = intPreferencesKey("last_backup_ver
 private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_complete")
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
 private val REST_VIBRATION_ENABLED          = booleanPreferencesKey("rest_vibration_enabled")
+private val OWN_NUMBER_PAD                  = booleanPreferencesKey("own_number_pad")
 private val REST_NOTIFICATION_ASKED         = booleanPreferencesKey("rest_notification_asked")
 private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
 private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_program_run_id")
@@ -240,6 +241,14 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setRestVibrationEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences -> preferences[REST_VIBRATION_ENABLED] = enabled }
+    }
+
+    /** kg and reps are typed with the app's own number pad; false = the phone's keyboard. */
+    val hasOwnNumberPad: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[OWN_NUMBER_PAD] ?: true }
+
+    suspend fun setOwnNumberPad(isOwn: Boolean) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[OWN_NUMBER_PAD] = isOwn }
     }
 
     /** The app asked once whether it may show the rest on the lock screen. */

@@ -113,6 +113,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val _defaultRestSeconds = MutableStateFlow(REST_DURATION_SECONDS)
     val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
 
+    val hasOwnPad: StateFlow<Boolean> = userRepository.getHasOwnNumberPad().stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     /** Exercise id → its styles (squat, bench, deadlift). */
     val liftStyles: StateFlow<Map<Int, List<LiftStyle>>> = liftStyleRepository.getAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())

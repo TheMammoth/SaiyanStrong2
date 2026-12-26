@@ -105,6 +105,7 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
 
+    val hasOwnPad by viewModel.hasOwnPad.collectAsStateWithLifecycle()
     // Another app, the phone locked, or another screen on top.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.afterSaving() }
     BackHandler { if (uiState.prStep is PrStep.Page) viewModel.onPrPageDone() else viewModel.onBack() }
@@ -125,7 +126,7 @@ fun SessionCompleteScreen(
     }
 
     SessionCompleteContent(
-        hasOwnPad = true,
+        hasOwnPad = hasOwnPad,
         session = uiState.session,
         powerLevel = uiState.powerLevel,
         exerciseRows = exerciseRows,

@@ -113,6 +113,7 @@ fun ActiveWorkoutScreen(
     val elapsedSeconds = workoutViewModel.elapsedSeconds.collectAsStateWithLifecycle()
     val restSeconds = workoutViewModel.restSeconds.collectAsStateWithLifecycle()
     val defaultRestSeconds by workoutViewModel.defaultRestSeconds.collectAsStateWithLifecycle()
+    val hasOwnPad by workoutViewModel.hasOwnPad.collectAsStateWithLifecycle()
     // Another app, the phone locked or turned, or another screen on top.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { workoutViewModel.onStopTyping() }
     LaunchedEffect(uiState.completedSessionId) { uiState.completedSessionId?.let(onWorkoutFinished) }
@@ -138,7 +139,7 @@ fun ActiveWorkoutScreen(
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
         onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } },
-        onShowChart = { chartOf = it }, hasOwnPad = true
+        onShowChart = { chartOf = it }, hasOwnPad = hasOwnPad
     )
 }
 
