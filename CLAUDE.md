@@ -24,7 +24,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 1. **Metric units only.** kg, cm, m/s, kJ. The string "lb" must never appear in code or resources. Weight
    columns in Room end in `_kg`.
 2. **One formatter per unit.** Weight only through `util/WeightFormatter.kt`, work only through
-   `util/WorkFormatter.kt`, horsepower and watts only through `util/PowerFormatter.kt`. No screen formats numbers inline.
+   `util/WorkFormatter.kt`, horsepower and watts only through `util/PowerFormatter.kt`, MB and GB only through `util/SizeFormatter.kt`. No screen formats numbers inline.
 3. **No hardcoded colours.** Only `LocalManga.current`; `VideoColors` over a video; `MaterialTheme.colorScheme` only where one of Android's own parts needs it.
 4. **StateFlow everywhere.** ViewModels expose `StateFlow<UiState>`; screens use `collectAsStateWithLifecycle()`.
 5. **Room + Flow.** Queries that feed a screen return `Flow<T>`; one-shot writes are `suspend fun`.
@@ -84,11 +84,11 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
 
 ## Database
 
-Room version **25**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
+Room version **26**; `AppDatabase.kt` and `app/schemas/` are the source of truth. Tables: exercises,
 sessions, exercise_logs, set_logs, templates, template_exercises, template_sets, exercise_notes, body_weight_logs, bar_path_metrics,
 video_analyses, coach_summaries, body_profiles, exercise_roms, lift_styles, programs, program_days,
-program_runs, program_run_loads. A program day is its own template, left out of `TemplateRepository.getAllTemplates()`. The backup must carry every
-user table.
+program_runs, program_run_loads, pending_clips (videos not analysed yet; on this phone only, not in the backup). A program day is its own template, left out of `TemplateRepository.getAllTemplates()`. The backup must carry every
+other user table.
 
 ## Key business logic
 
@@ -101,6 +101,8 @@ user table.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`. A set is ticked only in `SetTicker` (row, bar, camera).
+- **Video to analyse later ("clip"):** filmed in a workout, kept by `PendingClipRepository` in `noBackupFilesDir/pending_clips` with a small file (`ClipInfo`: how the phone was held, camera, plate, time). While the workout runs it's `SetLog.clip` / `OpenRow.clip` in its file; Finish moves it to `pending_clips` in the same transaction as the set.
+  `PendingClipRepository.delete` is the only place that deletes one: after its analysis is saved with the video (`saveWhole`), or after the user said yes. A deleted or restored set only takes away the link (SET NULL); `findSetsAgain` (`ClipRules.relink`) links by exercise and time, never by a guess. The analysis gets the time of filming as its date.
 - **Typed numbers:** kg and reps typed in a ticked set wait in `TypedSets` and are saved by `onStopTyping()`: when a cell is left, before anything that reads or moves the sets, and in ON_PAUSE. Never with every key: back-off sets follow the top set.
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
   the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
@@ -152,14 +154,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.146.1)
+## What's next (as of 2026-12-26, v0.147.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/workout_spec.md` (accepted), G7 (G1 to G6 are built), plan first. G3 works on his phone, so G7 can be built.
-2. Orest's first real training with v0.138.1 to v0.146.1 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. Orest's first real training with v0.138.1 to v0.147.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -181,6 +182,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Film now, analyse later (v0.147.0): first a backup; old workouts and videos all there after the update; Later, Analyse now, Throw away; the chip in the workout, the finished workout, History, Home; the same numbers as at once; delete, undo, untick, throw away, restore; a clip never goes without a question; analysing for a set from History (never used before).
 - Switches (v0.146.1): on and off clear at a glance, Day and Night, 150%; the block slides, at once with "Moving panels" off; a switch that can't be used (Post video while saving); TalkBack.
 - Own number pad (v0.146.0; confirmed: the pad opens and typing in a workout works): kg and reps, Next, Tick, Done, hold − + and ⌫, RPE; no typed number lost (other cell, other exercise, Finish, scrolling, turning, lock, leaving the app), also with "Phone"; the question at Finish; rest time at the top while typing; the row always visible; small phone, 150%, on its side; TalkBack, real keyboard. A tap on the stickman in "Choose a body"; the names in Custom proportions.
 - Prompt 9, second release (v0.145.0): body mechanics (tick on the chosen body, back arrow on the lift page, names under the slider, dots in the bar, phone on its side), the stickman moves as before with the same numbers; coach screens with a real coach and athlete (links, code, redeem, revoke, push template); crash screen; red dumbbell in the notifications; everything else looks as before.
