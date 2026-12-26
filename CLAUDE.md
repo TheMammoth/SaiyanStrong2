@@ -164,13 +164,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.150.0)
+## What's next (as of 2026-12-26, v0.151.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`** (`docs/release_spec.md`, R1 to R5 are built; `main` = `manga` since v0.150.0, fast-forward only, and only after a search for secrets):
-1. Phone test of v0.150.0, the first release build, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
+1. Phone test of v0.151.0 (safety fix, new addresses) and v0.150.0, the first release build, and Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
 2. R6, with Orest at home, before the app is shared with more people: the new signing key, because the old one is public (he runs `scripts/make_signing_key.ps1` and says "key is made", see "Release rules"),
    its SHA-1 in Google Cloud, `delete-account` online and tested (`docs/deploy_delete_account.md`), then `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy.
 3. R7: his list of small visual fixes, in one release. He gives the list.
@@ -198,6 +198,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Safety fix and new addresses (v0.151.0): v0.150.0 finds this update by itself; in flight mode "Back up now", "Restore", "Check for updates" and the coach screens say "No internet connection", and signing out works;
+  Privacy policy and the checkout page open; `CloudCallTest` was never run.
 - Release build (v0.150.0): installs over the old one, all data and the login are there; Google sign-in, backup, filming, analysing, saving a video and cards work as before; smoother; Privacy policy opens.
 - New name, icon and drop sound (v0.149.0): the update installs over the old app and all data, the login and the backup are there; icon (round, themed) and start of the app, day and night; first intro page upright, on its side, 150%;
   the drop with and without a PR: once, vibration exactly at the hit (also with Bluetooth), turning, Continue, leaving, the bell still ringing, music, media at 0, switch off; "ZUDON" on cards, files and in the gallery.
@@ -264,6 +266,7 @@ short plan and the user's OK first.
 - Unit tests: all 391 passed on 2026-12-24 (v0.117.3). The user decides when to run them again: `.\gradlew testGithubDebugUnitTest`.
 
 **Owed outside the app**
+- Paddle: if the default payment link in the dashboard is still `.../SaiyanStrong2/checkout.html`, change it to `https://themammoth.github.io/ZUDON/checkout.html` (the old page is gone since 2026-12-26).
 - Paddle key `saiyanstrong-reconcile` was due to expire on 2026-10-07. Not known if it was replaced; without it the
   daily subscription check fails.
 - Coach summary is hidden until it's deployed: migration 0005, the `ANTHROPIC_API_KEY` secret, the `vbt-summary` function.
