@@ -78,13 +78,17 @@ internal fun RecapShareCard(recap: Recap) = ShareCardPage {
     }
 }
 
+/** The drawing of a recap. A lift that got better goes before one that is only the heaviest. */
+internal fun Recap.art(): LiftArt {
+    val lift = liftBests.firstOrNull { (it.changeKg ?: 0.0) > 0.0 } ?: liftBests.firstOrNull()
+    return lift?.let { artFor(it.exercise) } ?: LiftArt(null, HeroPose.PLATE)
+}
+
 /** The totals next to the best lift; red when the period has a PR. */
 @Composable
 private fun TotalsPanel(recap: Recap, modifier: Modifier) {
     val colors = LocalManga.current
     val isPr = recap.prCount > 0
-    // A lift that got better goes before one that is only the heaviest.
-    val lift = recap.liftBests.firstOrNull { (it.changeKg ?: 0.0) > 0.0 } ?: recap.liftBests.firstOrNull()
     val kind = when (recap.period.kind) {
         RecapKind.WEEK -> "My week"
         RecapKind.MONTH -> "My month"
@@ -103,11 +107,11 @@ private fun TotalsPanel(recap: Recap, modifier: Modifier) {
                 }
             }
         }
-        LiftScene(lift?.let { artFor(it.exercise) } ?: LiftArt(null, HeroPose.PLATE), isPr, Modifier.weight(1f).fillMaxHeight())
+        LiftScene(recap.art(), isPr, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
-private fun count(number: Int, name: String) = if (number == 1) "1 $name" else "$number ${name}s"
+internal fun count(number: Int, name: String) = if (number == 1) "1 $name" else "$number ${name}s"
 
 @Preview(name = "Card", widthDp = 360, heightDp = 450)
 @Composable

@@ -83,15 +83,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
     }
 }
 
-/** The card: a [MangaPanel]. [highlight] colours the line of the one card that matters. */
+/** The card: a [MangaPanel] with the usual line. */
 @Composable
 fun ArmorCard(
     seed: String,
     modifier: Modifier = Modifier,
-    highlight: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = MangaPanel(seed, modifier, line = highlight ?: LocalManga.current.ink, onClick = onClick, content = content)
+) = MangaPanel(seed, modifier, onClick = onClick, content = content)
 
 /** The second action. (The main action is [SaiyanButton].) */
 @Composable
