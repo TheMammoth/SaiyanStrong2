@@ -1,29 +1,29 @@
 package com.saiyanstrong.presentation.screens.exercises
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.heightIn
-import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.theme.LocalManga
 import androidx.compose.ui.unit.dp
+import com.saiyanstrong.domain.model.Accessory
 import com.saiyanstrong.domain.model.DemandJoint
 import com.saiyanstrong.domain.usecase.JointAnswer
 import com.saiyanstrong.domain.usecase.WeakPoint
 import com.saiyanstrong.domain.util.StickingPattern
 import com.saiyanstrong.domain.util.WeakPointFinder
 import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.components.ScreenPreviews
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.ScouterGreen
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.WeightFormatter
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -36,14 +36,14 @@ data class WeakPointUi(val data: WeakPoint, val note: String?)
 internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
     val data = ui.data
     ArmorCard("weak point") {
-        Text("Where it slows", style = SaiyanType.Title, color = TextHigh)
+        Text("Where it slows", style = SaiyanType.Title, color = LocalManga.current.ink)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (val pattern = data.pattern) {
                 is StickingPattern.Found -> FoundContent(pattern, data, onOpenExercise)
-                else -> Text(notFoundText(pattern), style = SaiyanType.Body, color = TextHigh)
+                else -> Text(notFoundText(pattern), style = SaiyanType.Body, color = LocalManga.current.ink)
             }
-            ui.note?.let { Text(it, style = SaiyanType.Small, color = TextMuted) }
-            Text(heavyText(data.heavyFromKg), style = SaiyanType.Small, color = TextMuted)
+            ui.note?.let { Text(it, style = SaiyanType.Small, color = LocalManga.current.muted) }
+            Text(heavyText(data.heavyFromKg), style = SaiyanType.Small, color = LocalManga.current.muted)
         }
     }
 }
@@ -52,24 +52,24 @@ internal fun WeakPointCard(ui: WeakPointUi, onOpenExercise: (Int) -> Unit) {
 private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenExercise: (Int) -> Unit) {
     Text(
         "${found.heightCm.roundToInt()} of ${found.romCm.roundToInt()} cm, ${(100 * found.fraction).roundToInt()}% up",
-        style = SaiyanType.Number, color = ScouterGreen
+        style = SaiyanType.Number, color = LocalManga.current.ink
     )
-    Text("In ${found.matching} of your last ${found.sets} heavy filmed sets.", style = SaiyanType.Body, color = TextHigh)
-    data.joint?.let { Text(jointText(it), style = SaiyanType.Body, color = TextHigh) }
+    Text("In ${found.matching} of your last ${found.sets} heavy filmed sets.", style = SaiyanType.Body, color = LocalManga.current.ink)
+    data.joint?.let { Text(jointText(it), style = SaiyanType.Body, color = LocalManga.current.ink) }
     if (data.accessories.isEmpty()) return
-    Text("Worth trying", style = SaiyanType.Small, color = TextMuted)
+    Text("Worth trying", style = SaiyanType.Small, color = LocalManga.current.muted)
     data.accessories.forEach { accessory ->
         Column(
             Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
                 .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Text(accessory.name, style = SaiyanType.Body, color = LocalSaiyanAccent.current)
-            Text(accessory.reason, style = SaiyanType.Small, color = TextMuted)
+            Text(accessory.name, style = SaiyanType.Body, color = LocalManga.current.ink)
+            Text(accessory.reason, style = SaiyanType.Small, color = LocalManga.current.muted)
         }
     }
     Text(
         "A bar can slow for more than one reason, and no study has tested picking lifts this way. Treat these as ideas.",
-        style = SaiyanType.Small, color = TextMuted
+        style = SaiyanType.Small, color = LocalManga.current.muted
     )
 }
 
@@ -97,4 +97,17 @@ private fun heavyText(heavyFromKg: Double?): String {
     val share = (100 * WeakPointFinder.HEAVY_SHARE).roundToInt()
     val from = heavyFromKg?.let { " (${WeightFormatter.format(ceil(it * 2) / 2)} or more)" }.orEmpty()
     return "Heavy = $share% of your estimated 1RM$from. Filmed in the last 90 days, not marked Path only."
+}
+
+@ScreenPreviews
+@Composable
+private fun WeakPointPreview() = SaiyanTheme {
+    val found = WeakPoint(
+        StickingPattern.Found(fraction = 0.35, romCm = 58.0, massKg = 180.0, matching = 3, sets = 4), heavyFromKg = 178.0, joint = JointAnswer.TooClose,
+        accessories = listOf(Accessory(1, "Close-grip bench press with a three second pause", "More work at the height where you slow down."))
+    )
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WeakPointCard(WeakPointUi(found, note = null)) {}
+        WeakPointCard(WeakPointUi(WeakPoint(StickingPattern.NeedsSets(1), heavyFromKg = null), note = "Only sets with this style.")) {}
+    }
 }

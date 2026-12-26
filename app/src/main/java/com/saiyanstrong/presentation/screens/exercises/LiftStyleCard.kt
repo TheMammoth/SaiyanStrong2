@@ -1,13 +1,10 @@
 package com.saiyanstrong.presentation.screens.exercises
 
-import com.saiyanstrong.presentation.components.MangaTextField
-import com.saiyanstrong.presentation.components.MangaSheet
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,16 +19,13 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.BarPosition
@@ -45,17 +39,22 @@ import com.saiyanstrong.domain.util.BodyField
 import com.saiyanstrong.domain.util.BodyMeasurementValidator
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SaiyanButton
+import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.RowLine
 import com.saiyanstrong.presentation.components.SaiyanChip
+import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.ValueRow
 import com.saiyanstrong.presentation.components.label
 import com.saiyanstrong.presentation.components.summary
 import com.saiyanstrong.presentation.screens.body.formatCm
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.Danger
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 
 private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
@@ -74,24 +73,19 @@ internal fun LiftStyleCard(
     val active = styles.filter { !it.archived }
 
     ArmorCard("styles") {
-        Text("Styles", style = SaiyanType.Title, color = TextHigh)
+        Text("Styles", style = SaiyanType.Title, color = LocalManga.current.ink)
         Text(
             "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
                 "Pick a style at the top of the screen to measure its range of motion.",
-            style = SaiyanType.Small, color = TextMuted
+            style = SaiyanType.Small, color = LocalManga.current.muted
         )
         Spacer(Modifier.height(8.dp))
-        active.forEach { style ->
-            Row(
-                Modifier.fillMaxWidth().clip(ChipShape).clickable { editing = style }.padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(style.name, style = SaiyanType.Body, color = TextHigh)
-                    Text(style.summary() ?: "Tap to set it up", style = SaiyanType.Small, color = TextMuted)
-                }
-                Icon(Icons.Filled.Edit, contentDescription = "Edit ${style.name}", tint = TextMuted)
-            }
+        active.forEachIndexed { index, style ->
+            if (index > 0) RowLine()
+            ValueRow(
+                style.name, null, hint = style.summary() ?: "Tap to set it up", onClick = { editing = style },
+                end = { Icon(Icons.Filled.Edit, contentDescription = "Edit ${style.name}", tint = LocalManga.current.ink) }
+            )
         }
         Spacer(Modifier.height(8.dp))
         SecondaryButton(
@@ -99,9 +93,7 @@ internal fun LiftStyleCard(
             modifier = Modifier.fillMaxWidth()
         )
         if (styles.any { it.archived }) {
-            TextButton(onClick = onRestore, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Bring back removed styles", style = SaiyanType.Small, color = TextMuted)
-            }
+            SmallButton("Bring back removed styles", onRestore, Modifier.fillMaxWidth().padding(top = 8.dp))
         }
     }
 
@@ -164,10 +156,10 @@ private fun StyleEditorSheet(
                 .padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(if (initial.id == 0L) "ADD A STYLE" else "EDIT STYLE", style = SaiyanType.Title, color = TextHigh)
+            Text(if (initial.id == 0L) "ADD A STYLE" else "EDIT STYLE", style = SaiyanType.Title, color = LocalManga.current.ink)
             when (initial.role) {
-                StyleRole.COMPETITION -> Text("Used for new singles.", style = SaiyanType.Small, color = TextMuted)
-                StyleRole.GYM -> Text("Used for new sets of 2 or more reps.", style = SaiyanType.Small, color = TextMuted)
+                StyleRole.COMPETITION -> Text("Used for new singles.", style = SaiyanType.Small, color = LocalManga.current.muted)
+                StyleRole.GYM -> Text("Used for new sets of 2 or more reps.", style = SaiyanType.Small, color = LocalManga.current.muted)
                 StyleRole.CUSTOM -> Unit
             }
             StyleField("Name, like ${exampleName(lift)}", draft.name, KeyboardType.Text) { draft = draft.copy(name = it); error = null }
@@ -175,17 +167,17 @@ private fun StyleEditorSheet(
                 StyledLift.SQUAT -> {
                     Choices("Bar position", BarPosition.entries, draft.barPosition, { it.label }) { draft = draft.copy(barPosition = it) }
                     StyleField("Hip height at the bottom (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
-                    Text("Floor to the bony point on the side of your hip, at the bottom of this squat.", style = SaiyanType.Small, color = TextMuted)
+                    Text("Floor to the bony point on the side of your hip, at the bottom of this squat.", style = SaiyanType.Small, color = LocalManga.current.muted)
                     StyleField("Knee travel at the bottom (cm)", kneeText, KeyboardType.Decimal) { kneeText = it; error = null }
                     Text(
                         "How far your knee joint is in front of your ankle bone, straight along the floor. Used for joint demand.",
-                        style = SaiyanType.Small, color = TextMuted
+                        style = SaiyanType.Small, color = LocalManga.current.muted
                     )
                 }
                 StyledLift.BENCH -> {
                     Choices("Arch", BenchArch.entries, draft.arch, { it.label }) { draft = draft.copy(arch = it) }
                     StyleField("Grip width (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
-                    Text("Between your index fingers. The rings on a competition bar are 81 cm apart.", style = SaiyanType.Small, color = TextMuted)
+                    Text("Between your index fingers. The rings on a competition bar are 81 cm apart.", style = SaiyanType.Small, color = LocalManga.current.muted)
                     Choices("On the chest", RepStop.entries, draft.repStop, { it.label(lift) }) { draft = draft.copy(repStop = it) }
                 }
                 StyledLift.DEADLIFT -> {
@@ -195,15 +187,11 @@ private fun StyleEditorSheet(
             }
             Text(
                 "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
-                style = SaiyanType.Small, color = TextMuted
+                style = SaiyanType.Small, color = LocalManga.current.muted
             )
-            error?.let { Text(it, style = SaiyanType.Small, color = Danger) }
-            SaiyanButton(onClick = ::save, modifier = Modifier.fillMaxWidth()) { Text("Save", style = SaiyanType.Heading) }
-            if (initial.id != 0L) {
-                TextButton(onClick = { confirmRemove = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Remove style", style = SaiyanType.Body, color = Danger)
-                }
-            }
+            error?.let { Text("! $it", style = SaiyanType.Small, color = LocalManga.current.redText) }
+            MangaButton("Save", ::save, Modifier.fillMaxWidth())
+            if (initial.id != 0L) DeleteButton("Remove style", { confirmRemove = true }, Modifier.fillMaxWidth())
         }
     }
 
@@ -230,7 +218,7 @@ private fun exampleName(lift: StyledLift) = when (lift) {
 @Composable
 private fun <T> Choices(title: String, options: List<T>, selected: T?, label: (T) -> String, onSelect: (T?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = SaiyanType.Small, color = TextMuted)
+        Text(title, style = SaiyanType.Small, color = LocalManga.current.muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
                 SaiyanChip(label(option), selected = option == selected, onClick = { onSelect(if (option == selected) null else option) })
@@ -245,4 +233,15 @@ private fun StyleField(label: String, value: String, keyboardType: KeyboardType,
         value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = label,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType)
     )
+}
+
+@ScreenPreviews
+@Composable
+private fun LiftStylePreview() = SaiyanTheme {
+    val styles = listOf(
+        LiftStyle(id = 1, exerciseId = 1, name = "Competition", barPosition = BarPosition.entries.first()),
+        LiftStyle(id = 2, exerciseId = 1, name = "High bar with a very long pause at the bottom"),
+        LiftStyle(id = 3, exerciseId = 1, name = "Old", archived = true)
+    )
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp)) { LiftStyleCard(StyledLift.SQUAT, styles, {}, {}, {}) }
 }

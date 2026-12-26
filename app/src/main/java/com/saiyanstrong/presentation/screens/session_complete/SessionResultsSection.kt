@@ -1,23 +1,6 @@
 package com.saiyanstrong.presentation.screens.session_complete
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.cutBox
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Speed
-import com.saiyanstrong.presentation.components.ExercisePicture
-import com.saiyanstrong.presentation.components.LiftRow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.ScouterGreen
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
-import com.saiyanstrong.domain.model.VideoAnalysisSummary
-import com.saiyanstrong.presentation.components.AnalysisThumbnail
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,37 +25,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalFocusManager
 import com.saiyanstrong.domain.model.BarPathAnalysis
 import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.model.VideoAnalysisSummary
 import com.saiyanstrong.domain.model.WorkResult
-import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SetCell
-import com.saiyanstrong.presentation.components.SetStyleChip
-import com.saiyanstrong.presentation.components.SetWorkLabel
-import com.saiyanstrong.presentation.components.isBigText
-import com.saiyanstrong.presentation.components.toNumberOrNull
 import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.MetricDisplay
 import com.saiyanstrong.domain.util.MetricKind
 import com.saiyanstrong.domain.util.metricDisplay
 import com.saiyanstrong.domain.util.powerDisplay
 import com.saiyanstrong.domain.util.powerOf
-import com.saiyanstrong.util.PowerFormatter
+import com.saiyanstrong.presentation.components.AnalysisThumbnail
+import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.ExercisePicture
+import com.saiyanstrong.presentation.components.LiftRow
+import com.saiyanstrong.presentation.components.ScreenPreviews
+import com.saiyanstrong.presentation.components.SetCell
+import com.saiyanstrong.presentation.components.SetStyleChip
+import com.saiyanstrong.presentation.components.SetWorkLabel
 import com.saiyanstrong.presentation.components.StepperRow
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.components.toNumberOrNull
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
+import com.saiyanstrong.util.PowerFormatter
 import com.saiyanstrong.util.WeightFormatter
 
-
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
+
+/** The number of a set; a tap marks the set as taken to failure. */
+private val NumberWidth = 40.dp
 
 /** One exercise: a closed row, a tap opens its sets. Every set can be edited in place. */
 @Composable
@@ -102,9 +103,9 @@ internal fun ExerciseResultCard(
 
         if (isOpen) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
-                Text("Set",  style = SaiyanType.Small, color = TextMuted, modifier = Modifier.width(32.dp))
-                Text("kg",   style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                Text("Reps", style = SaiyanType.Small, color = TextMuted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Set",  style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.width(NumberWidth + 6.dp), textAlign = TextAlign.Center)
+                Text("kg",   style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("Reps", style = SaiyanType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
             row.sets.forEach { set ->
                 EditableResultSetRow(
@@ -187,15 +188,18 @@ private fun EditableResultSetRow(
                 .padding(vertical = 6.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                if (editFail) "F" else "${set.setNumber}",
-                style = SaiyanType.Body.copy(fontWeight = FontWeight.Bold),
-                color = if (editFail) Danger else TextHigh,
-                modifier = Modifier.width(32.dp).clickable {
+            Box(
+                Modifier.size(width = NumberWidth, height = 48.dp).clickable(onClickLabel = if (editFail) "Not to failure" else "To failure") {
                     val f = !editFail; editFail = f
                     onEdit(typedKg(), typedReps(), f)
-                }
-            )
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (editFail) "F" else "${set.setNumber}", style = SaiyanType.Heading,
+                    color = if (editFail) LocalManga.current.redText else LocalManga.current.ink
+                )
+            }
             SetCell(
                 seed = "set ${set.id} kg",
                 value = kgTfv, onValueChange = { kgTfv = it; onType(typedSet()) },
@@ -216,7 +220,7 @@ private fun EditableResultSetRow(
             )
             if (barPathAnalysis != null) {
                 IconButton(onClick = { showBarPathDetail = !showBarPathDetail }) {
-                    Icon(Icons.Filled.Speed, contentDescription = "Bar speed", tint = ScouterGreen, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Speed, contentDescription = "Bar speed", tint = LocalManga.current.ink, modifier = Modifier.size(20.dp))
                 }
             }
             analysis?.let {
@@ -225,7 +229,7 @@ private fun EditableResultSetRow(
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).padding(start = 32.dp, top = 3.dp, bottom = 3.dp)) {
+            Box(Modifier.weight(1f).padding(start = NumberWidth, top = 3.dp, bottom = 3.dp)) {
                 SetStyleChip(set.styleId, styles, seed = "set ${set.id} style", onSelect = onSetStyle)
             }
             val numbers = @Composable {
@@ -270,7 +274,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
             .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = ScouterGreen)
+        if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = SaiyanType.Body.copy(fontWeight = FontWeight.SemiBold), color = LocalManga.current.ink)
         BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs), speed)
         BarPathStatLine("Mean velocity", "%.2f m/s".format(analysis.meanConcentricVelocityMs), speed)
         BarPathStatLine("Peak power (approx.)", PowerFormatter.formatBoth(analysis.peakPowerWatts), power)
@@ -284,13 +288,27 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
 private fun BarPathStatLine(label: String, value: String, display: MetricDisplay) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = SaiyanType.Small, color = TextMuted)
+            Text(label, style = SaiyanType.Small, color = LocalManga.current.muted)
             if (display is MetricDisplay.Hidden) Text(display.reason, style = SaiyanType.Small, color = LocalManga.current.ink)
         }
         val shown = when (display) {
             is MetricDisplay.Hidden -> "—"
             is MetricDisplay.Shown -> value + if (display.estimated) " est." else ""
         }
-        Text(shown, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = ScouterGreen)
+        Text(shown, style = SaiyanType.Small.copy(fontFeatureSettings = "tnum"), color = LocalManga.current.ink)
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun ExerciseResultPreview() = SaiyanTheme {
+    val sets = listOf(SetLog(1, 1, 102.5, 5), SetLog(2, 12, 0.0, 12, isFailure = true))
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(true, false).forEach { isOpen ->
+            ExerciseResultCard(
+                ExerciseRow("Close-grip bench press with a pause", 102.5, 119.6, totalReps = 17, totalSets = 2, sets = sets, logId = 1, bestReps = 5),
+                isOpen, onToggle = {}, onEditSet = { _, _, _, _ -> }, onDeleteSet = {}
+            )
+        }
     }
 }

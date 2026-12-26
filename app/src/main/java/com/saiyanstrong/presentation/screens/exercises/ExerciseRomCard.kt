@@ -1,9 +1,6 @@
 package com.saiyanstrong.presentation.screens.exercises
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.components.MangaSheet
-import com.saiyanstrong.presentation.components.MangaTextField
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,20 +32,24 @@ import com.saiyanstrong.domain.model.ExerciseMechanics
 import com.saiyanstrong.domain.model.ExerciseRom
 import com.saiyanstrong.domain.model.LoadMode
 import com.saiyanstrong.domain.model.RomFormula
+import com.saiyanstrong.domain.model.RomResult
 import com.saiyanstrong.domain.model.RomSource
 import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.util.TapeRomCalculator
 import com.saiyanstrong.presentation.components.ArmorCard
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SaiyanButton
+import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
 import com.saiyanstrong.presentation.screens.body.formatCm
-import com.saiyanstrong.presentation.theme.Danger
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.ScouterGreen
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,10 +71,10 @@ internal fun ExerciseRomCard(
     ArmorCard("range of motion", onClick = if (result != null) ({ onOpenSheet(RomSheet.SOURCE) }) else null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Title, color = TextHigh)
+                Text(if (styleName == null) "Range of motion" else "Range of motion, $styleName", style = SaiyanType.Title, color = LocalManga.current.ink)
                 Text(
                     result?.let { (if (it.estimated) "≈ " else "") + "${formatCm(it.romCm)} cm" } ?: "—",
-                    style = SaiyanType.Number, color = ScouterGreen
+                    style = SaiyanType.Number, color = LocalManga.current.ink
                 )
             }
             if (result != null) RomSourceBadge(rom)
@@ -86,22 +86,22 @@ internal fun ExerciseRomCard(
             else -> null
         }
         if (hint != null) {
-            Text(hint, style = SaiyanType.Small, color = TextMuted)
+            Text(hint, style = SaiyanType.Small, color = LocalManga.current.muted)
             Spacer(Modifier.height(10.dp))
         }
         if (result == null) {
             Text(
                 "Add your height to get an estimate, or measure this lift.",
-                style = SaiyanType.Small, color = TextMuted
+                style = SaiyanType.Small, color = LocalManga.current.muted
             )
             Spacer(Modifier.height(10.dp))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("Measure ROM", onClick = { onOpenSheet(RomSheet.MEASURE) }, modifier = Modifier.weight(1f))
-            if (result == null) {
-                SecondaryButton("Add your height", onClick = onOpenBodyMeasurements, modifier = Modifier.weight(1f))
-            }
+        val buttons = @Composable { modifier: Modifier ->
+            SecondaryButton("Measure ROM", onClick = { onOpenSheet(RomSheet.MEASURE) }, modifier = modifier)
+            if (result == null) SecondaryButton("Add your height", onClick = onOpenBodyMeasurements, modifier = modifier)
         }
+        if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
     }
 }
 
@@ -125,9 +125,7 @@ internal fun ExerciseRomSheets(
         RomSheet.SOURCE -> RomBottomSheet("Where this comes from", onDismiss = { onSheetChange(null) }) {
             SourceExplanation(rom, styleName)
             if (rom.tape != null) {
-                TextButton(onClick = { onRemoveTape(); onSheetChange(null) }) {
-                    Text("Remove tape measurement", style = SaiyanType.Body, color = Danger)
-                }
+                DeleteButton("Remove tape measurement", { onRemoveTape(); onSheetChange(null) }, Modifier.fillMaxWidth())
             }
         }
         RomSheet.MEASURE -> RomBottomSheet("Measure ROM", onDismiss = { onSheetChange(null) }) {
@@ -139,7 +137,7 @@ internal fun ExerciseRomSheets(
             } else {
                 Text(
                     "Filming needs a round plate on the bar, so this exercise is measured by tape.",
-                    style = SaiyanType.Small, color = TextMuted
+                    style = SaiyanType.Small, color = LocalManga.current.muted
                 )
             }
             MeasureOption("Tape method", "A broomstick, a wall and a tape measure. Takes two minutes.") {
@@ -171,7 +169,7 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
     Text(
         if (rom.fromNormal) "Normal" else source.label,
         style = SaiyanType.Small,
-        color = if (measured) LocalSaiyanAccent.current else TextMuted,
+        color = if (measured) LocalManga.current.ink else LocalManga.current.muted,
         modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
@@ -180,21 +178,21 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
 private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
     val result = rom.result ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = SaiyanType.Number, color = ScouterGreen)
+        Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = SaiyanType.Number, color = LocalManga.current.ink)
         RomSourceBadge(rom)
     }
-    Text(sourceText(rom), style = SaiyanType.Body, color = TextHigh)
+    Text(sourceText(rom), style = SaiyanType.Body, color = LocalManga.current.ink)
     val tape = rom.tape
     if (tape != null && result.source == RomSource.VIDEO) {
         Text(
             "You also measured ${formatCm(tape.romCm)} cm by tape on ${formatDate(tape.measuredAtMs)}. Video is used first.",
-            style = SaiyanType.Body, color = TextMuted
+            style = SaiyanType.Body, color = LocalManga.current.muted
         )
     }
     Text(
         if (styleName == null) "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise."
         else "Order: Video, then Tape, then the style's squat depth, then the lift's normal number. A new number applies to all your past sets with this style.",
-        style = SaiyanType.Small, color = TextMuted
+        style = SaiyanType.Small, color = LocalManga.current.muted
     )
 }
 
@@ -229,8 +227,8 @@ private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
 @Composable
 private fun MeasureOption(title: String, text: String, onClick: () -> Unit) {
     ArmorCard(title, onClick = onClick) {
-        Text(title, style = SaiyanType.Heading, color = TextHigh)
-        Text(text, style = SaiyanType.Body, color = TextMuted)
+        Text(title, style = SaiyanType.Heading, color = LocalManga.current.ink)
+        Text(text, style = SaiyanType.Body, color = LocalManga.current.muted)
     }
 }
 
@@ -240,29 +238,27 @@ private fun TapeForm(exercise: Exercise, rom: ExerciseRom, onSave: (Double) -> U
     var end by rememberSaveable { mutableStateOf("") }
     val romCm = TapeRomCalculator.romCm(start, end)
 
-    Text(exercise.name, style = SaiyanType.Heading, color = TextHigh)
+    Text(exercise.name, style = SaiyanType.Heading, color = LocalManga.current.ink)
     Text(
         "Only the difference in height counts. If the weight moves in a curve, ignore the curve.",
-        style = SaiyanType.Body, color = TextMuted
+        style = SaiyanType.Body, color = LocalManga.current.muted
     )
     tapeSteps(exercise.category, rom.mechanics).forEachIndexed { index, step ->
-        Text("${index + 1}. $step", style = SaiyanType.Body, color = TextHigh)
+        Text("${index + 1}. $step", style = SaiyanType.Body, color = LocalManga.current.ink)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HeightField("Start height (cm)", start, ImeAction.Next, Modifier.weight(1f)) { start = it }
         HeightField("End height (cm)", end, ImeAction.Done, Modifier.weight(1f)) { end = it }
     }
     when {
-        romCm != null -> Text("ROM: ${formatCm(romCm)} cm", style = SaiyanType.Number, color = ScouterGreen)
+        romCm != null -> Text("ROM: ${formatCm(romCm)} cm", style = SaiyanType.Number, color = LocalManga.current.ink)
         start.isNotBlank() && end.isNotBlank() -> Text(
-            "Check the two heights. They should be ${formatCm(TapeRomCalculator.MIN_CM)} to " +
+            "! Check the two heights. They should be ${formatCm(TapeRomCalculator.MIN_CM)} to " +
                 "${formatCm(TapeRomCalculator.MAX_CM)} cm apart.",
-            style = SaiyanType.Small, color = Danger
+            style = SaiyanType.Small, color = LocalManga.current.redText
         )
     }
-    SaiyanButton(onClick = { romCm?.let(onSave) }, enabled = romCm != null, modifier = Modifier.fillMaxWidth()) {
-        Text("Save", style = SaiyanType.Heading)
-    }
+    MangaButton("Save", { romCm?.let(onSave) }, Modifier.fillMaxWidth(), enabled = romCm != null)
 }
 
 /** What to hold and mark. Bodyweight lifts move the lifter, cables and machines a weight stack. */
@@ -314,10 +310,21 @@ private fun RomBottomSheet(title: String, onDismiss: () -> Unit, content: @Compo
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title.uppercase(), style = SaiyanType.Title, color = TextHigh)
+            Text(title.uppercase(), style = SaiyanType.Title, color = LocalManga.current.ink)
             content()
         }
     }
 }
 
 private fun formatDate(ms: Long): String = SimpleDateFormat("d MMM yyyy", Locale.US).format(Date(ms))
+
+@ScreenPreviews
+@Composable
+private fun ExerciseRomPreview() = SaiyanTheme {
+    val measured = ExerciseRom(ExerciseMechanics(1, "Squat"), RomResult(58.5, RomSource.VIDEO, estimated = false), tape = null, videoCount = 3)
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ExerciseRomCard(measured, {}, {}, hasStyles = true)
+        ExerciseRomCard(measured.copy(fromNormal = true), {}, {}, styleName = "Competition with a long pause")
+        ExerciseRomCard(measured.copy(result = null), {}, {})
+    }
+}
