@@ -1,22 +1,28 @@
 package com.saiyanstrong.presentation.screens.biomechanics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.DeadliftStance
 import com.saiyanstrong.domain.model.LiftStyle
@@ -24,16 +30,17 @@ import com.saiyanstrong.domain.model.LiftType
 import com.saiyanstrong.domain.usecase.MyStickman
 import com.saiyanstrong.domain.util.JointDemand
 import com.saiyanstrong.domain.util.JointDemandCalculator
-import com.saiyanstrong.presentation.components.ArmorCard
+import com.saiyanstrong.presentation.components.MangaPanel
+import com.saiyanstrong.presentation.components.NumberWithUnit
 import com.saiyanstrong.presentation.components.SaiyanChip
-import com.saiyanstrong.presentation.components.StatRow
-import com.saiyanstrong.presentation.components.StatTile
-import com.saiyanstrong.presentation.theme.ArmorRaised
-import com.saiyanstrong.presentation.theme.ChipShape
-import com.saiyanstrong.presentation.theme.LocalSaiyanAccent
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.ValueRow
+import com.saiyanstrong.presentation.components.halftonePath
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.components.splitUnit
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.theme.TextHigh
-import com.saiyanstrong.presentation.theme.TextMuted
 import com.saiyanstrong.util.WeightFormatter
 import kotlin.math.abs
 import kotlin.math.max
@@ -98,48 +105,60 @@ internal fun demandNotes(me: MyStickman, other: MyStickman?, shares: List<Demand
 
 @Composable
 internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, onCompare: (Long?) -> Unit, modifier: Modifier = Modifier) {
-    ArmorCard("joint demand", modifier) {
-        Text("Joint demand, estimate", style = SaiyanType.Heading, color = TextHigh)
+    val colors = LocalManga.current
+    MangaPanel("joint demand", modifier) {
+        Text("Joint demand, estimate", style = SaiyanType.Heading, color = colors.ink)
         val shares = demand.shares
         if (shares == null) {
-            Text("Log your bodyweight on Home to see this.", style = SaiyanType.Body, color = TextMuted)
-            return@ArmorCard
+            Text("Log your bodyweight on Home to see this.", style = SaiyanType.Body, color = colors.muted)
+            return@MangaPanel
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-            demand.now?.let { now ->
-                StatRow {
-                    StatTile("Hips", nm(now.hipNm), Modifier.weight(1f))
-                    StatTile("Knees", nm(now.kneeNm), Modifier.weight(1f))
-                    StatTile("Lower back", nm(now.backNm), Modifier.weight(1f))
-                }
-            }
-            Text("At the hardest point", style = SaiyanType.Small, color = TextMuted)
+            demand.now?.let { DemandNow(it) }
+            Text("At the hardest point", style = SaiyanType.Small, color = colors.muted)
             shares.forEach { ShareBar(it, showName = shares.size > 1) }
-            demand.notes.forEach { Text(it, style = SaiyanType.Small, color = TextHigh) }
+            demand.notes.forEach { Text(it, style = SaiyanType.Small, color = colors.ink) }
 
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                listOf(-10.0, -2.5).forEach { LoadStep(it, onLoadStep) }
-                Text(
-                    WeightFormatter.format(demand.loadKg), style = SaiyanType.Number, color = TextHigh,
-                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-                listOf(2.5, 10.0).forEach { LoadStep(it, onLoadStep) }
-            }
+            Text(
+                WeightFormatter.format(demand.loadKg), style = SaiyanType.Number, color = colors.ink,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
+            )
+            LoadSteps(onLoadStep)
 
             if (demand.compareOptions.isNotEmpty()) {
-                Text("Compare with", style = SaiyanType.Small, color = TextMuted)
+                Text("Compare with", style = SaiyanType.Small, color = colors.muted)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     demand.compareOptions.forEach { (id, name) ->
                         val selected = id == demand.compareId
-                        SaiyanChip(name, selected = selected, onClick = { onCompare(if (selected) null else id) })
+                        SaiyanChip(name, selected, { onCompare(if (selected) null else id) }, Modifier.minimumInteractiveComponentSize())
                     }
                 }
             }
             Text(
                 "Turning force on both legs together, for a slow lift seen from the side. The lower back overlaps with the hips, " +
                     "so it isn't in the split. 0 means the weight helps to straighten that joint.",
-                style = SaiyanType.Small, color = TextMuted
+                style = SaiyanType.Small, color = colors.muted
             )
+        }
+    }
+}
+
+/** The three joints at the slider's position: next to each other, or as lines with big text. */
+@Composable
+private fun DemandNow(now: JointDemand) {
+    val colors = LocalManga.current
+    val joints = listOf("Hips" to now.hipNm, "Knees" to now.kneeNm, "Lower back" to now.backNm)
+    if (isBigText()) {
+        Column { joints.forEach { (name, value) -> ValueRow(name, nm(value), valueStyle = SaiyanType.Number) } }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            joints.forEach { (name, value) ->
+                val (number, unit) = splitUnit(nm(value))
+                Column(Modifier.weight(1f)) {
+                    NumberWithUnit(number, unit, colors.ink)
+                    Text(name, style = SaiyanType.Small, color = colors.muted)
+                }
+            }
         }
     }
 }
@@ -147,23 +166,50 @@ internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, on
 private fun nm(value: Double) = "${max(value, 0.0).roundToInt()} Nm"
 
 @Composable
-private fun LoadStep(stepKg: Double, onLoadStep: (Double) -> Unit) {
-    val number = WeightFormatter.format(abs(stepKg)).removeSuffix(" kg")
-    TextButton(onClick = { onLoadStep(stepKg) }) {
-        Text((if (stepKg < 0) "−" else "+") + number, style = SaiyanType.Body, color = LocalSaiyanAccent.current)
+private fun LoadSteps(onLoadStep: (Double) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(-10.0, -2.5, 2.5, 10.0).chunked(if (isBigText()) 2 else 4).forEach { steps ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                steps.forEach { stepKg ->
+                    val number = WeightFormatter.format(abs(stepKg)).removeSuffix(" kg")
+                    SmallButton((if (stepKg < 0) "−" else "+") + number, { onLoadStep(stepKg) }, Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
-/** Hips fill from the left; the faint part is the uncertain range. */
+/** Hips fill from the left; the part with dots is the uncertain range. */
 @Composable
 private fun ShareBar(share: DemandShare, showName: Boolean) {
-    val accent = LocalSaiyanAccent.current
+    val colors = LocalManga.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showName) Text(share.name, style = SaiyanType.Small, color = TextMuted)
-        Text(share.text, style = SaiyanType.Body, color = TextHigh)
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(ChipShape).background(ArmorRaised)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(share.high / 100f).background(accent.copy(alpha = 0.35f)))
-            Box(Modifier.fillMaxHeight().fillMaxWidth(share.low / 100f).background(accent))
-        }
+        if (showName) Text(share.name, style = SaiyanType.Small, color = colors.muted)
+        Text(share.text, style = SaiyanType.Body, color = colors.ink)
+        Spacer(
+            Modifier.fillMaxWidth().height(18.dp).background(colors.panel).border(2.dp, colors.ink).padding(2.dp).drawWithCache {
+                val low = size.width * share.low / 100f
+                val high = size.width * share.high / 100f
+                val dots = halftonePath(Size(high - low, size.height), 6.dp.toPx(), 1.2.dp.toPx())
+                onDrawBehind {
+                    drawRect(colors.ink, size = Size(low, size.height))
+                    if (high > low) {
+                        clipRect(left = low, right = high) { translate(left = low) { drawPath(dots, colors.ink) } }
+                        drawRect(colors.ink, Offset(high - 2.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
+                    }
+                }
+            }
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
+@Preview(name = "Small phone", widthDp = 320)
+@Composable
+private fun JointDemandPreview() = SaiyanTheme {
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        JointDemandPanel(previewDemand, {}, {})
+        JointDemandPanel(DemandUi(100.0, shares = null), {}, {})
     }
 }

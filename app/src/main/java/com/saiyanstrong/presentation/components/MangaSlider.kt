@@ -31,7 +31,6 @@ import com.saiyanstrong.presentation.theme.SaiyanType
 import kotlin.math.roundToInt
 
 /** Pick one of many by dragging. The name and the value stand above the line, never under the handle. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> MangaSlider(
     label: String,
@@ -41,44 +40,83 @@ fun <T> MangaSlider(
     modifier: Modifier = Modifier,
     text: (T) -> String = { "$it" },
 ) {
-    val colors = LocalManga.current
     val place = options.indexOf(selected).coerceAtLeast(0)
     val last = options.lastIndex.coerceAtLeast(1)
     val canMove = options.size > 1
     Column(modifier.fillMaxWidth()) {
-        // TalkBack reads both on the slider.
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, style = SaiyanType.Body, color = colors.ink)
-            Text(
-                text(selected), style = SaiyanType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp), color = colors.ink,
-                textAlign = TextAlign.End, modifier = Modifier.weight(1f)
-            )
-        }
-        Slider(
+        SliderHead(label, text(selected))
+        SliderLine(
             value = place.toFloat(),
             // Also called while the finger moves within one place.
-            onValueChange = { value -> value.roundToInt().let { if (it != place) options.getOrNull(it)?.let(onSelect) } },
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = label
-                stateDescription = text(selected)
-            },
-            enabled = canMove, steps = last - 1, valueRange = 0f..last.toFloat(),
-            thumb = {
-                Box(Modifier.size(18.dp, 30.dp).background(colors.ink).padding(3.dp).background(if (canMove) colors.red else colors.muted))
-            },
-            track = {
-                Box(
-                    Modifier.fillMaxWidth().height(10.dp).drawBehind {
-                        drawRect(colors.muted)
-                        drawRect(colors.ink, size = size.copy(width = size.width * place / last))
-                    }
-                )
-            }
+            onChange = { value -> value.roundToInt().let { if (it != place) options.getOrNull(it)?.let(onSelect) } },
+            range = 0f..last.toFloat(), description = label, valueText = text(selected), enabled = canMove, steps = last - 1
         )
     }
+}
+
+/** Any value in [range]. [text] = the value as words, above the line. */
+@Composable
+fun MangaSlider(
+    label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, text: String, modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxWidth()) {
+        SliderHead(label, text)
+        SliderLine(value, onChange, range, label, text)
+    }
+}
+
+/** TalkBack reads both on the slider. */
+@Composable
+private fun SliderHead(label: String, value: String) {
+    val colors = LocalManga.current
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = SaiyanType.Body, color = colors.ink)
+        Text(
+            value, style = SaiyanType.Number.copy(fontSize = 16.sp, lineHeight = 22.sp), color = colors.ink,
+            textAlign = TextAlign.End, modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** Width of the handle: its middle runs from half of this to the same distance from the other end. */
+internal val SLIDER_HANDLE = 18.dp
+
+/** Only the line and its handle, without a name. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SliderLine(
+    value: Float,
+    onChange: (Float) -> Unit,
+    range: ClosedFloatingPointRange<Float>,
+    description: String,
+    valueText: String? = null,
+    enabled: Boolean = true,
+    steps: Int = 0,
+) {
+    val colors = LocalManga.current
+    val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    Slider(
+        value = value, onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = description
+            valueText?.let { stateDescription = it }
+        },
+        enabled = enabled, steps = steps, valueRange = range,
+        thumb = {
+            Box(Modifier.size(SLIDER_HANDLE, 30.dp).background(colors.ink).padding(3.dp).background(if (enabled) colors.red else colors.muted))
+        },
+        track = {
+            Box(
+                Modifier.fillMaxWidth().height(10.dp).drawBehind {
+                    drawRect(colors.muted)
+                    drawRect(colors.ink, size = size.copy(width = size.width * fraction))
+                }
+            )
+        }
+    )
 }
 
 @PreviewLightDark
@@ -89,5 +127,6 @@ private fun MangaSliderPreview() = SaiyanTheme {
         MangaSlider("Sets", (1..10).toList(), 7, {})
         MangaSlider("Jumps", listOf("Even", "A little smaller at the top"), "A little smaller at the top", {})
         MangaSlider("Start", listOf("Empty bar"), "Empty bar", {})
+        MangaSlider("Shoulder width", 0.09f, 0.06f..0.14f, {}, "0.090")
     }
 }

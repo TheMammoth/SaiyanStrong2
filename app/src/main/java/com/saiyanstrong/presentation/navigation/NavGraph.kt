@@ -414,6 +414,7 @@ fun NavGraph() {
                 val archetype = Archetype.valueOf(backStackEntry.arguments?.getString("archetype") ?: Archetype.PROPORTIONAL.name)
                 LiftSelectorScreen(
                     archetype = archetype,
+                    onBack = { navController.popBackStack() },
                     onLiftChosen = { lift ->
                         navController.navigate(Screen.BiomechanicsVisualizer.createRoute(archetype.name, lift.name))
                     }
