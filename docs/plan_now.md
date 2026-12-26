@@ -1,6 +1,14 @@
 # Plan: own number pad and two small fixes (v0.146.0)
 
-**Written on 2026-12-26. Waiting for Orest's answers (section 9). No app code yet.**
+**Accepted by Orest on 2026-12-26: 1A, 2A, 3A, 4A, 5A, 6A.**
+
+- 1: The pad is light in Day and dark in Night.
+- 2: Finish asks first when a row he typed in isn't ticked. Once only, and not for rows the app filled in. "Go back" changes nothing, "Finish" does the same as today.
+- 3: The gaps of section 3 are closed for the pad and for the phone's keyboard. With "Phone" the cells look and work as today.
+- 4: After turning the phone the pad is closed, one tap opens it again.
+- 5: The cells show the full number (101.25, not 101.3).
+- 6: "Tick" is red, Next and Done are solid.
+- Not touched: the rest timer, the bell, GO!, the notification, and how a set is ticked.
 
 Branch `manga`. No database change. v0.145.0 hasn't been tested on a phone yet; its checklist stays open.
 
