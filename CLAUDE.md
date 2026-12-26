@@ -277,11 +277,15 @@ short plan and the user's OK first.
   anon key and the Google client id aren't empty in its BuildConfig. Exit code 1 = stop, don't release. Never print the values.
 - **No GitHub workflow may build or upload an APK.** It has no `local.properties`: the old `release.yml` replaced every release up to v0.133.0 with
   an APK without the three values, so sign-in and backup didn't work (removed in v0.134.0).
-- Always build the APK locally (`.\gradlew assembleGithubDebug`) and upload with
-  `gh release upload <tag> SaiyanStrong-<tag>-debug.apk --clobber` immediately
-  after `gh release create`. The flavored debug APK lands at
-  `app/build/outputs/apk/github/debug/app-github-debug.apk`. Copy it to `C:\Users\User\SaiyanStrong-apks\`
-  under the release name and upload from there. Never put an APK in the repo folder.
+- Always build the APK locally (`.\gradlew assembleGithubDebug`), then sign it: `.\scripts\sign_release.ps1`. **Never upload an APK straight from
+  Gradle** (`app/build/outputs/apk/...`): it has only the old key, which is public, and Android 9+ refuses it over v0.148.0 or later.
+  The only APK for a release is `app/build/outputs/signed/SaiyanStrong-signed.apk`. If the script stops with an error: no release.
+- Run `check_apk_config.py` on the signed APK, copy it to `C:\Users\User\SaiyanStrong-apks\SaiyanStrong-<tag>-debug.apk` and upload that with
+  `gh release upload <tag> <file> --clobber` immediately after `gh release create`. Then check that the SHA-256 of the uploaded file is the same as
+  that of the signed APK (not of Gradle's build output). Never put an APK in the repo folder.
+- **Signing key** (from v0.148.0): in `%USERPROFILE%\saiyanstrong-keys`, made once by Orest with `scripts/make_signing_key.ps1`. Never open, print or
+  copy its password file, only pass its path; nothing of that folder in the repo, the chat or a log. Android 9+ sees the new key, Android 8 the old
+  one. `app/saiyanstrong.keystore` stays in the repo: the rotation needs it.
 - Bump `versionCode` (+1) and `versionName` (= release tag without "v") in
   `app/build.gradle.kts` on every release so the in-app updater compares correctly.
   This single version stream is shared by both flavors — never give `play` its own

@@ -12,3 +12,10 @@ play-keystore.properties
 docs/plan_now.md
 docs/phone_test.md
 docs/sounds/
+
+# Signing keys never go into git. app/saiyanstrong.keystore (the old, public one) was tracked before and stays.
+*.jks
+*.p12
+*.keystore
+saiyanstrong-keys/
+saiyanstrong-release.*
