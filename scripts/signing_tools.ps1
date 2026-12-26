@@ -1,16 +1,14 @@
-# Shared by make_signing_key.ps1 and sign_release.ps1: names, tools, the old key. Runs nothing by itself.
+# Shared by make_signing_key.ps1 and check_release_apk.ps1: names and tools. Runs nothing by itself.
 # Works in Windows PowerShell 5.1 and in PowerShell 7. Keep it plain ASCII.
 
-$KeyFileName = 'saiyanstrong-release.p12'
-$PasswordFileName = 'saiyanstrong-release.password.txt'
-$LineageFileName = 'saiyanstrong-release.lineage'
-$NewAlias = 'saiyanstrong-release'
+# app/build.gradle.kts uses the same names.
+$KeyFileName = 'zudon-release.p12'
+$PasswordFileName = 'zudon-release.password.txt'
+$KeyAlias = 'zudon-release'
+$DefaultKeyFolder = Join-Path $env:USERPROFILE 'zudon-keys'
 
-# The old key. It is in this public repo with its password: that's why there is a new one. Still needed for the lineage.
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$OldKeystore = Join-Path $RepoRoot 'app\saiyanstrong.keystore'
-$OldAlias = 'saiyanstrong'
-$OldPassword = 'saiyanstrong'
+# The certificate of the old app. Its key is public, so the new app must never be signed with it.
 $OldCertSha256 = '59ae14f6fdc33da9f4492b89c7a783980541e04becd2903fe2c76147c80728c7'
 
 function Get-JavaTool([string]$Name) {
@@ -23,13 +21,14 @@ function Get-JavaTool([string]$Name) {
     return $command.Source
 }
 
-function Get-ApkSignerJar {
+# The path of a file in the newest Android build-tools, like 'aapt2.exe' or 'lib\apksigner.jar'.
+function Get-BuildTool([string]$File) {
     $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
     $newest = Get-ChildItem -LiteralPath (Join-Path $sdk 'build-tools') -Directory |
-        Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and (Test-Path (Join-Path $_.FullName 'lib\apksigner.jar')) } |
+        Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and (Test-Path (Join-Path $_.FullName $File)) } |
         Sort-Object { [version]$_.Name } | Select-Object -Last 1
-    if (-not $newest) { throw 'apksigner not found. Are the Android build-tools installed?' }
-    return Join-Path $newest.FullName 'lib\apksigner.jar'
+    if (-not $newest) { throw "$File not found. Are the Android build-tools installed?" }
+    return Join-Path $newest.FullName $File
 }
 
 # Runs a program, gives back its lines, stops when it fails.
@@ -40,14 +39,10 @@ function Invoke-Tool([string]$What, [string]$Program, [string[]]$Arguments) {
     return $lines
 }
 
-function Invoke-ApkSigner([string]$What, [string[]]$Arguments) {
-    Invoke-Tool $What (Get-JavaTool 'java') (@('-jar', (Get-ApkSignerJar)) + $Arguments)
-}
-
-# The certificate of a key: SHA-1 and SHA-256, small letters without colons.
-function Get-CertificateDigests([string]$Keystore, [string]$Alias, [string[]]$PasswordArguments) {
-    $lines = Invoke-Tool 'Reading the certificate' (Get-JavaTool 'keytool') (
-        @('-list', '-v', '-keystore', $Keystore, '-alias', $Alias) + $PasswordArguments)
+# The certificate of a key: SHA-1 and SHA-256, small letters without colons. The password is only read by keytool.
+function Get-CertificateDigests([string]$Keystore, [string]$PasswordFile) {
+    $lines = Invoke-Tool 'Reading the certificate' (Get-JavaTool 'keytool') @(
+        '-list', '-v', '-keystore', $Keystore, '-alias', $KeyAlias, '-storepass:file', $PasswordFile)
     $digests = @{}
     foreach ($name in 'SHA1', 'SHA256') {
         $line = $lines | Where-Object { $_ -match "^\s*${name}:\s*([0-9A-F:]+)\s*$" } | Select-Object -First 1
@@ -55,15 +50,4 @@ function Get-CertificateDigests([string]$Keystore, [string]$Alias, [string[]]$Pa
         $digests[$name] = ($line -replace "^\s*${name}:\s*", '').Trim().Replace(':', '').ToLowerInvariant()
     }
     return $digests
-}
-
-# The lineage must go from the old key to the new one, and never allow a way back.
-function Assert-Lineage([string]$Lineage, [string]$NewCertSha256) {
-    $lines = Invoke-ApkSigner 'Reading the lineage' @('lineage', '--in', $Lineage, '--print-certs')
-    $certs = @($lines | ForEach-Object { if ($_ -match 'certificate SHA-256 digest: ([0-9a-f]{64})') { $Matches[1] } })
-    if (($certs -join ' ') -ne "$OldCertSha256 $NewCertSha256") { throw 'The lineage does not go from the old key to the new one.' }
-    $rollback = @($lines | ForEach-Object { if ($_ -match 'rollback capability\s*: (\w+)') { $Matches[1] } })
-    $installedData = @($lines | ForEach-Object { if ($_ -match 'installed data capability\s*: (\w+)') { $Matches[1] } })
-    if ($rollback.Count -ne 2 -or $rollback[0] -ne 'false') { throw 'The lineage allows a rollback to the old key.' }
-    if ($installedData.Count -ne 2 -or $installedData[0] -ne 'true') { throw 'The lineage does not allow an update over the old app.' }
 }
