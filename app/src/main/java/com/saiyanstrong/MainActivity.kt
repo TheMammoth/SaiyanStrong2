@@ -19,25 +19,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saiyanstrong.presentation.components.ExerciseArtBook
 import com.saiyanstrong.presentation.components.LocalExerciseArt
+import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.navigation.NavGraph
 import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -110,17 +121,36 @@ private fun copyToClipboard(context: Context, text: String) {
     cm.setPrimaryClip(ClipData.newPlainText("crash", text))
 }
 
+/** Very plain on purpose: straight boxes and no shared parts, so this page still opens when one of those is what crashed. */
 @Composable
 private fun CrashReportScreen(trace: String, onCopy: () -> Unit, onDismiss: () -> Unit) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text("The app crashed. Copy this and send it:", fontSize = 15.sp, modifier = Modifier.padding(bottom = 12.dp))
-            Button(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("COPY CRASH") }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("DISMISS & CONTINUE") }
-            Text(
-                trace, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = LocalManga.current.ink,
-                modifier = Modifier.padding(top = 16.dp)
-            )
-        }
+    val colors = LocalManga.current
+    Column(
+        Modifier.fillMaxSize().background(colors.paper).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("The app crashed. Copy this and send it:", style = SaiyanType.Title, color = colors.ink)
+        CrashButton("Copy crash", colors.red, colors.onRed, onCopy)
+        CrashButton("Dismiss & continue", colors.panel, colors.ink, onDismiss)
+        Text(
+            trace, fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink,
+            modifier = Modifier.fillMaxWidth().background(colors.panel).border(2.dp, colors.ink).padding(12.dp)
+        )
     }
+}
+
+@Composable
+private fun CrashButton(text: String, fill: Color, onFill: Color, onClick: () -> Unit) = Box(
+    Modifier.fillMaxWidth().heightIn(min = 52.dp).background(fill).border(3.dp, LocalManga.current.ink)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+    contentAlignment = Alignment.Center
+) { Text(text, style = SaiyanType.Heading, color = onFill, textAlign = TextAlign.Center) }
+
+@ScreenPreviews
+@Composable
+private fun CrashReportPreview() = SaiyanTheme {
+    CrashReportScreen(
+        "Thread: main\nTime: 1760000000000\n\njava.lang.IllegalStateException: Something went wrong\n" +
+            "\tat com.saiyanstrong.presentation.screens.home.HomeScreenKt.HomeScreen(HomeScreen.kt:120)\n".repeat(12), {}, {}
+    )
 }

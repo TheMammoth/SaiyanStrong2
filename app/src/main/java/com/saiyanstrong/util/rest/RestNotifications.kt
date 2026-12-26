@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import com.saiyanstrong.MainActivity
 import com.saiyanstrong.R
+import com.saiyanstrong.presentation.theme.MangaDay
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -36,6 +38,7 @@ class RestNotifications @Inject constructor(@ApplicationContext private val cont
         createChannels()
         return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_rest)
+            .setColor(MangaDay.red.toArgb())
             .setContentText(next)
             .setContentIntent(openWorkout())
             .setOngoing(true)

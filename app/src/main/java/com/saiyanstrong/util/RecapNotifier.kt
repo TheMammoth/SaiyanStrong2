@@ -8,12 +8,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.saiyanstrong.MainActivity
 import com.saiyanstrong.R
 import com.saiyanstrong.domain.model.RecapKind
+import com.saiyanstrong.presentation.theme.MangaDay
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -36,7 +38,8 @@ class RecapNotifier @Inject constructor(@ApplicationContext private val context:
         )
         val title = if (kind == RecapKind.WEEK) "Your weekly recap is ready" else "Your monthly recap is ready"
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_rest)
+            .setColor(MangaDay.red.toArgb())
             .setContentTitle(title)
             .setContentText("Sessions, PRs, bar speed and your Power Level progress.")
             .setContentIntent(pending)
