@@ -37,7 +37,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Calendar
 import com.saiyanstrong.domain.repository.ProgramRepository
@@ -253,7 +255,10 @@ class SessionCompleteViewModel @Inject constructor(
     private suspend fun saveTypedSets() {
         val typed = typedSets.toMap()
         typedSets.clear()
-        typed.forEach { (setLogId, set) -> sessionRepository.updateSet(sessionId, setLogId, set.weightKg, set.reps, set.isFailure) }
+        // Also when the screen closes in the same moment.
+        withContext(NonCancellable) {
+            typed.forEach { (setLogId, set) -> sessionRepository.updateSet(sessionId, setLogId, set.weightKg, set.reps, set.isFailure) }
+        }
         if (typed.isEmpty()) return
         // The share card and a template are made from the state, so it has to have the new numbers too.
         withTimeoutOrNull(STATE_WAIT_MS) {

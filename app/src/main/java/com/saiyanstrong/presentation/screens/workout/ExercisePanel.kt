@@ -330,7 +330,10 @@ private fun ExerciseMenu(
     var showRemoveConfirm by remember { mutableStateOf(false) }
     var showRestDialog by remember { mutableStateOf(false) }
 
-    MangaIconButton(Icons.Default.MoreVert, "Exercise options", { isOpen = true })
+    MangaIconButton(Icons.Default.MoreVert, "Exercise options", {
+        actions.onStopTyping() // filming and warm-up sets start from what is saved
+        isOpen = true
+    })
     MangaMenu("exercise menu", isOpen, onDismiss = { isOpen = false }) {
         buildList {
             add(MenuEntry("Start rest") { actions.onStartRest(id, sets.lastOrNull()?.row?.restSec ?: exercise.restSeconds) })

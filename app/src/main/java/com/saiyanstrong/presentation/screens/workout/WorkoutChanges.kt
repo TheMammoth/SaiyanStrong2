@@ -133,6 +133,18 @@ internal fun ActiveWorkoutUiState.withRestTimer(exerciseId: Int, seconds: Int?):
     exerciseLogs = exerciseLogs.map { if (it.exercise.id == exerciseId) it.copy(exercise = it.exercise.copy(restTimerSec = seconds)) else it }
 )
 
+/** What was typed in the rows that Undo brings back. */
+internal fun RowInputs.bringBack(undo: Undoable) = when (undo) {
+    is RemovedRow -> this[RowId(undo.exerciseId, undo.row.key)] = undo.input
+    // Their keys are free again, so a new row must not find what was typed in them.
+    is FilledRows -> undo.newKeys.forEach { this[RowId(undo.exerciseId, it)] = null }
+    is AddedWarmups -> {
+        undo.newKeys.forEach { this[RowId(undo.exerciseId, it)] = null }
+        undo.inputs.forEach { (key, input) -> this[RowId(undo.exerciseId, key)] = input }
+    }
+    is DeletedSet, is TickedSet -> Unit
+}
+
 /** The video that is gone too when this can't be undone any more. */
 internal val Undoable.video: Long?
     get() = when (this) {

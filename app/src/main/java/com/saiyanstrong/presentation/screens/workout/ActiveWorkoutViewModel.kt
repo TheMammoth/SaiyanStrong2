@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -239,7 +240,8 @@ class ActiveWorkoutViewModel @Inject constructor(
         saveTypedSets()
         if (!loaded.isCompleted || isFinishing) return
         val draft = _uiState.value.toDraft(_start.value, rowInputs.all.value)
-        if (draft != untouched) viewModelScope.launch { workoutDraftRepository.save(this@ActiveWorkoutViewModel, draft) }
+        // Also when Back closes the screen in the same moment.
+        if (draft != untouched) viewModelScope.launch(NonCancellable) { workoutDraftRepository.save(this@ActiveWorkoutViewModel, draft) }
     }
 
     private fun saveTypedSets() {
@@ -420,18 +422,10 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     override fun onUndo() {
-        when (val undo = _uiState.value.undo) {
-            is RemovedRow -> rowInputs[RowId(undo.exerciseId, undo.row.key)] = undo.input
-            // Their keys are free again, so a new row must not find what was typed in them.
-            is FilledRows -> undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
-            is AddedWarmups -> {
-                undo.newKeys.forEach { rowInputs[RowId(undo.exerciseId, it)] = null }
-                undo.inputs.forEach { (key, input) -> rowInputs[RowId(undo.exerciseId, key)] = input }
-            }
-            is TickedSet -> _uiState.value.logOf(undo.exerciseId)?.sets?.firstOrNull { it.timestampMs == undo.setMs }
-                ?.let { return onUntickSet(undo.exerciseId, undo.setMs, it.weightKg, it.reps) }
-            is DeletedSet, null -> Unit
-        }
+        val undo = _uiState.value.undo
+        if (undo is TickedSet) _uiState.value.logOf(undo.exerciseId)?.sets?.firstOrNull { it.timestampMs == undo.setMs }
+            ?.let { return onUntickSet(undo.exerciseId, undo.setMs, it.weightKg, it.reps) }
+        undo?.let(rowInputs::bringBack)
         _uiState.update { it.withUndone() }
     }
 

@@ -19,7 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -182,6 +184,11 @@ private fun EditableResultSetRow(
         val typed = typedSet() ?: return
         onEdit(typed.weightKg, typed.reps, typed.isFailure)
     }
+
+    // The exercise closes while a cell still has the cursor.
+    val latestSave by rememberUpdatedState(::save)
+    val isTyping by rememberUpdatedState(focusedCell != null)
+    DisposableEffect(Unit) { onDispose { if (isTyping) latestSave() } }
 
     /** Leaving a cell saves it, so closing the exercise never loses what was typed. */
     fun onCellFocus(cell: String, isFocused: Boolean) {
