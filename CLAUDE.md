@@ -108,6 +108,8 @@ user table.
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
 - **Exercise of a saved video:** only through `ChangeSetExerciseUseCase` (set, video, `bar_path_metrics` and the saved checks together, in one transaction).
+- **Numbers over a video:** `OverlayPainter` draws the box; a video wider than high gets `StripPainter` (`NumbersStrip.kt`): sizes only from the picture, never from the phone's text size, so screen = saved video. Top or bottom is decided once per video (`stripAtBottom`).
+  The sticking point is always `metrics.stickingPoint` (`stickingFrameIndex` on a path), never the slowest frame.
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
   compensation) → `PlateChecker` (biggest plate = scale and centre, three pictures the user checks) →
   `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
@@ -148,7 +150,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.143.0)
+## What's next (as of 2026-12-26, v0.143.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -156,7 +158,7 @@ done and add what came up.
 **Next, in this order, all on branch `manga`:**
 1. `docs/manga_ui_spec.md`, prompt 9 (the rest, and cleaning up): plan first. `OverlayPainter` still uses the old letter types, so those two files must stay. Prompt 8 is built (v0.142.0, v0.143.0).
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Orest's first real training with v0.138.1 to v0.143.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+3. Orest's first real training with v0.138.1 to v0.143.1 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of v0.142.0 (2026-12-25, one video): trim, the plate check, analysing and recording work. Everything else on the lists stays open.
 
@@ -176,6 +178,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Fixes (v0.143.1): a video wider than high has one low strip with the numbers, at most a quarter of the height with the label, at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;
+  Replay and the rep card mark the same sticking point as the charts, or none; the rep card is of the rep chosen in Details and says which one.
 - The result (v0.143.0): a tap on a rep shows its numbers, horsepower and charts, ▶ plays it, and it's still chosen after; each number once; replay of a saved, trimmed video on time; compare chart; rep card complete, with the date of the video; a saved video looks the same as before; buttons in two rows at 150%.
 - Video flow up to the result (v0.142.0; with one video trim, plate check, analysing and recording work, the details are open): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
   main button always visible on its side and at 150%; analysis as fast as before (`msPerFrame` in the report).

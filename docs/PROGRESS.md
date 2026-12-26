@@ -3923,3 +3923,8 @@ _(Claude Code appends here after each completed task)_
   Fixed: Replay of a saved, trimmed clip started its path too late (`timeOffsetMs`). The rep card (`RepCard`, made on the screen, was `RepCardGenerator`) is light and has the date of the saved video, not today's.
   Known gaps: compile check only, never seen on a screen; `ResultDetailsTest` not run; smooth playing with Details, Replay and Compare not measured; the rep card always shows the best rep, not the tapped one.
   versionCode 187, versionName 0.143.0.
+- [x] Three fixes for the result of a video (v0.143.1, branch `manga`, no database change). A video wider than high has a low strip with the numbers over the full width instead of the box (`NumbersStrip.kt`, `StripPainter`): with the label at most a quarter of the height, at the bottom when the path would go behind it
+  (`stripAtBottom`, once per video, also counts a moving phone), Peak and then Down left out when it doesn't fit. Its label is on one line and it ignores the phone's text size, so screen and saved video are the same; the close button stands above such a video. High and square videos not touched.
+  Replay and the rep card draw `metrics.stickingPoint` (`stickingFrameIndex`) instead of the slowest frame, and nothing without one (the rep card then has one number box less). The rep card is of the rep chosen in Details, with "Rep 3" when the set has more.
+  Known gaps: compile check only, never seen on a screen; `NumbersStripTest` not run; a path that goes from the top to the bottom of the picture still gets behind the strip at the bottom; the small numbers box in Replay is as before.
+  versionCode 188, versionName 0.143.1.
