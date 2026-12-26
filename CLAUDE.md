@@ -22,6 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
+  Accepted, comes after the move to the new app: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, as a video O3).
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
 - Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
 
