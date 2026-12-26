@@ -42,7 +42,9 @@ data class BackupPayload(
     val programRuns: List<ProgramRunDto> = emptyList(),
     val programRunLoads: List<ProgramRunLoadDto> = emptyList(),
     // v0.130.0+: the remembered warm-ups, the JSON of the app settings; null = not in the backup.
-    val warmupSettings: String? = null
+    val warmupSettings: String? = null,
+    // v0.152.0+: the settings; null = an older backup, the phone's settings stay.
+    val settings: SettingsDto? = null
 )
 
 @Serializable

@@ -1,9 +1,11 @@
 package com.saiyanstrong.data.datastore
 
+import com.saiyanstrong.data.backup.SettingsDto
 import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.domain.model.AppLook
 import com.saiyanstrong.domain.model.PostVideoOptions
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -13,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -329,6 +332,60 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setCustomLimbRatiosJson(json: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[CUSTOM_LIMB_RATIOS_JSON] = json
+        }
+    }
+
+    /** The settings that go into the backup, with the default where the user never changed one. */
+    suspend fun settingsForBackup(): SettingsDto {
+        val prefs = context.userPreferencesDataStore.data.first()
+        return SettingsDto(
+            restTimerSoundsEnabled = prefs[REST_TIMER_SOUNDS_ENABLED] ?: true,
+            restVibrationEnabled = prefs[REST_VIBRATION_ENABLED] ?: true,
+            dropSoundEnabled = prefs[DROP_SOUND_ENABLED] ?: true,
+            ownNumberPad = prefs[OWN_NUMBER_PAD] ?: true,
+            plateDiameterCm = plateDiameterCm.first(),
+            selectedArchetype = selectedArchetypeName.first(),
+            customLimbRatiosJson = prefs[CUSTOM_LIMB_RATIOS_JSON],
+            recapNotifications = prefs[RECAP_NOTIFICATIONS] ?: true,
+            mvtOverrides = prefs[MVT_OVERRIDES] ?: "",
+            mvtLearn = prefs[MVT_LEARN] ?: "",
+            velocityLossTargets = prefs[VELOCITY_LOSS_TARGETS] ?: "",
+            pathColorBySpeed = prefs[PATH_COLOR_BY_SPEED] ?: true,
+            postWholeClip = prefs[POST_WHOLE_CLIP] ?: true,
+            postShowNumbers = prefs[POST_SHOW_NUMBERS] ?: true,
+            postShowLabel = prefs[POST_SHOW_LABEL] ?: true,
+            lifterFacesRight = prefs[LIFTER_FACES_RIGHT] ?: true,
+            look = prefs[APP_LOOK] ?: AppLook.PHONE.name,
+            movingPanels = prefs[MOVING_PANELS] ?: true,
+            soundWords = prefs[SOUND_WORDS] ?: true,
+            closedProgramRunId = prefs[CLOSED_PROGRAM_RUN_ID]
+        )
+    }
+
+    /** All at once. A value that isn't in the backup stays as it is on the phone. */
+    suspend fun restoreSettings(settings: SettingsDto) {
+        context.userPreferencesDataStore.edit { prefs ->
+            fun <T> put(key: Preferences.Key<T>, value: T?) { if (value != null) prefs[key] = value }
+            put(REST_TIMER_SOUNDS_ENABLED, settings.restTimerSoundsEnabled)
+            put(REST_VIBRATION_ENABLED, settings.restVibrationEnabled)
+            put(DROP_SOUND_ENABLED, settings.dropSoundEnabled)
+            put(OWN_NUMBER_PAD, settings.ownNumberPad)
+            put(PLATE_DIAMETER_CM, settings.plateDiameterCm?.coerceIn(10.0, 60.0))
+            put(SELECTED_ARCHETYPE, settings.selectedArchetype)
+            put(CUSTOM_LIMB_RATIOS_JSON, settings.customLimbRatiosJson)
+            put(RECAP_NOTIFICATIONS, settings.recapNotifications)
+            put(MVT_OVERRIDES, settings.mvtOverrides)
+            put(MVT_LEARN, settings.mvtLearn)
+            put(VELOCITY_LOSS_TARGETS, settings.velocityLossTargets)
+            put(PATH_COLOR_BY_SPEED, settings.pathColorBySpeed)
+            put(POST_WHOLE_CLIP, settings.postWholeClip)
+            put(POST_SHOW_NUMBERS, settings.postShowNumbers)
+            put(POST_SHOW_LABEL, settings.postShowLabel)
+            put(LIFTER_FACES_RIGHT, settings.lifterFacesRight)
+            put(APP_LOOK, settings.look)
+            put(MOVING_PANELS, settings.movingPanels)
+            put(SOUND_WORDS, settings.soundWords)
+            put(CLOSED_PROGRAM_RUN_ID, settings.closedProgramRunId)
         }
     }
 }
