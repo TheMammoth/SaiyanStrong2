@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- In progress: `docs/manga_ui_spec.md` (prompts 1–7 and half of 8 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- In progress: `docs/manga_ui_spec.md` (prompts 1–8 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -148,15 +148,15 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-25, v0.142.0)
+## What's next (as of 2026-12-26, v0.143.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/manga_ui_spec.md`, prompt 8, release 2 (v0.143.0: result, More, Details, replay, save video, compare, rep card). Release 1 is built (v0.142.0). The plan of release 2 is accepted and in `docs/plan_now.md`, with Orest's picks and two additions: keep it there until it's built.
+1. `docs/manga_ui_spec.md`, prompt 9 (the rest, and cleaning up): plan first. `OverlayPainter` still uses the old letter types, so those two files must stay. Prompt 8 is built (v0.142.0, v0.143.0).
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Orest's first real training with v0.138.1 to v0.142.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+3. Orest's first real training with v0.138.1 to v0.143.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of v0.142.0 (2026-12-25, one video): trim, the plate check, analysing and recording work. Everything else on the lists stays open.
 
@@ -176,6 +176,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- The result (v0.143.0): a tap on a rep shows its numbers, horsepower and charts, ▶ plays it, and it's still chosen after; each number once; replay of a saved, trimmed video on time; compare chart; rep card complete, with the date of the video; a saved video looks the same as before; buttons in two rows at 150%.
 - Video flow up to the result (v0.142.0; with one video trim, plate check, analysing and recording work, the details are open): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
   main button always visible on its side and at 150%; analysis as fast as before (`msPerFrame` in the report).
 - Change exercise (v0.141.0): a saved squat video becomes a bench press, with set, video, records and PRs right for both; more sets in the workout: the question, "Only this set" and "All"; before saving on the plate screen and the result; Power Level the same; back again.

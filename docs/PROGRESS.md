@@ -3918,3 +3918,8 @@ _(Claude Code appends here after each completed task)_
   While the frames are counted the status says "Following the bar"; "Checking the plate and its size…" comes after that.
   Known gaps: compile check only, never seen on a screen; `TrimStripTest` not run; analysis speed not measured; result, More, Details, replay, save video, compare and rep card still have the old look (release 2, plan in `docs/plan_now.md`).
   versionCode 186, versionName 0.142.0.
+- [x] The result of a video in the manga look (`docs/manga_ui_spec.md` prompt 8, second release, v0.143.0, branch `manga`, no database change): result, More, Details, replay, save video, compare, rep card. `OverlayPainter` and all numbers not touched.
+  Details (`ResultDetails`, `RepRows`, was `ResultsStep`) follows the tapped rep, also horsepower ("Rep 2, your best rep"); every number once. Charts (`HeightVelocityCharts`, pure `ChartMath`): one rep or "All reps", a shape per point with its words. Only the moving line and the scrub bar follow the video.
+  Fixed: Replay of a saved, trimmed clip started its path too late (`timeOffsetMs`). The rep card (`RepCard`, made on the screen, was `RepCardGenerator`) is light and has the date of the saved video, not today's.
+  Known gaps: compile check only, never seen on a screen; `ResultDetailsTest` not run; smooth playing with Details, Replay and Compare not measured; the rep card always shows the best rep, not the tapped one.
+  versionCode 187, versionName 0.143.0.
