@@ -20,6 +20,7 @@ import com.saiyanstrong.domain.repository.BarPathRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.repository.LiftStyleRepository
 import com.saiyanstrong.domain.repository.MechanicsRepository
+import com.saiyanstrong.domain.repository.PendingClipRepository
 import com.saiyanstrong.domain.repository.SessionRepository
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.repository.UserRepository
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -74,7 +76,8 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val workoutDraftRepository: WorkoutDraftRepository,
     private val rest: RestTimerController,
     private val barPathRepository: BarPathRepository,
-    private val barPathResultStore: BarPathResultStore,
+    barPathResultStore: BarPathResultStore,
+    pendingClips: PendingClipRepository,
     private val savedStateHandle: SavedStateHandle,
     private val userRepository: UserRepository,
     mechanicsRepository: MechanicsRepository,
@@ -103,12 +106,18 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val ticker = SetTicker(
         _uiState, rowInputs, rest, logSetUseCase, liftStyles = { liftStyles.value }, defaultRestSeconds = { _defaultRestSeconds.value }
     )
-    private val videoLinks = WorkoutVideoLinks(viewModelScope, _uiState, loaded, barPathResultStore) { state, id, reps -> ticker.styleFor(state, id, reps) }
+    internal val videoLinks = WorkoutVideoLinks(viewModelScope, _uiState, loaded, barPathResultStore, pendingClips, saveNow = ::saveNow) { state, id, reps ->
+        ticker.styleFor(state, id, reps)
+    }
 
     val restSeconds: StateFlow<Int?> = rest.seconds
 
-    private val _elapsedSeconds = MutableStateFlow(0)
-    val elapsedSeconds: StateFlow<Int> = _elapsedSeconds.asStateFlow()
+    val elapsedSeconds: StateFlow<Int> = flow {
+        while (true) {
+            emit((_start.value.durationMs(System.currentTimeMillis()) / 1000).toInt())
+            delay(1000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private val _defaultRestSeconds = MutableStateFlow(REST_DURATION_SECONDS)
     val defaultRestSeconds: StateFlow<Int> = _defaultRestSeconds.asStateFlow()
@@ -151,7 +160,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             // An unfinished workout always comes first; the app asks before another one is started.
             val saved = loadRunningWorkoutUseCase.execute()?.resumedAt(System.currentTimeMillis())
             workoutDraftRepository.takeOver(this@ActiveWorkoutViewModel)
-            if (saved != null) restore(saved) else preload()
+            if (saved != null) restore(saved.withoutLostClips(videoLinks::isThere)) else preload()
             // Also for the file of a version that didn't keep it.
             _start.value.templateId?.takeIf { _start.value.planName.isEmpty() }?.let { id ->
                 val name = templateRepository.getTemplate(id).first()?.name.orEmpty()
@@ -162,14 +171,8 @@ class ActiveWorkoutViewModel @Inject constructor(
             // A workout nobody touched isn't worth a file: it can be started again the same way.
             combine(_uiState, rowInputs.all) { state, typed -> state.barContent(typed)?.nextLine() }
                 .distinctUntilChanged().onEach(rest::showNext).launchIn(viewModelScope)
-            untouched = if (saved == null) _uiState.value.toDraft(_start.value, rowInputs.all.value) else null
+            untouched = if (saved == null) currentDraft() else null
             keepSaved()
-        }
-        viewModelScope.launch {
-            while (true) {
-                _elapsedSeconds.value = (_start.value.durationMs(System.currentTimeMillis()) / 1000).toInt()
-                delay(1000)
-            }
         }
     }
 
@@ -240,11 +243,13 @@ class ActiveWorkoutViewModel @Inject constructor(
     /** Doesn't wait for the pause of [keepSaved]: the screen may be gone by then. */
     override fun onStopTyping() {
         saveTypedSets()
-        if (!loaded.isCompleted || isFinishing) return
-        val draft = _uiState.value.toDraft(_start.value, rowInputs.all.value)
         // Also when Back closes the screen in the same moment.
-        if (draft != untouched) viewModelScope.launch(NonCancellable) { workoutDraftRepository.save(this@ActiveWorkoutViewModel, draft) }
+        if (loaded.isCompleted && currentDraft() != untouched) viewModelScope.launch(NonCancellable) { saveNow() }
     }
+
+    private fun currentDraft() = _uiState.value.toDraft(_start.value, rowInputs.all.value)
+
+    private suspend fun saveNow() = if (isFinishing) Unit else workoutDraftRepository.save(this, currentDraft())
 
     private fun saveTypedSets() {
         val typed = typedSets.takeAll()
@@ -306,7 +311,9 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     override fun onRemoveExercise(exerciseId: Int) {
         rest.onExerciseRemoved(exerciseId)
+        val clips = _uiState.value.clipsOf(exerciseId)
         _uiState.update { it.withoutExercise(exerciseId) }
+        videoLinks.delete(emptyList(), clips) // the app asked
         rowInputs.forget(exerciseId)
     }
 
@@ -412,10 +419,6 @@ class ActiveWorkoutViewModel @Inject constructor(
         state.withSet(exerciseId, setIndex) { it.copy(styleId = styleId) }.copy(pickedStyles = state.pickedStyles + (exerciseId to styleId))
     }
 
-    fun onBarPathLinked(value: String) = videoLinks.onLinked(value)
-
-    fun onBarPathRepsUpdate(value: String) = videoLinks.onRepsUpdate(value)
-
     /** Swipe-delete. The set's video analysis (if any) is only deleted once the Undo bar is gone. */
     override fun onDeleteSet(exerciseId: Int, setIndex: Int) {
         onUndoGone() // an earlier delete whose Undo bar was replaced is now final
@@ -433,9 +436,9 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** The Undo bar went away without Undo: the delete is final. */
     override fun onUndoGone() {
-        val analysisId = _uiState.value.undo?.video
+        val undo = _uiState.value.undo ?: return
         _uiState.update { it.copy(undo = null) }
-        analysisId?.let { id -> viewModelScope.launch { barPathResultStore.delete(id) } }
+        videoLinks.delete(listOfNotNull(undo.video), listOfNotNull(undo.clip))
     }
 
     /** Ask once, at the first rest, whether it may be shown on the lock screen. */
@@ -449,9 +452,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     fun onNotificationsAllowed() = rest.onNotificationsAllowed()
 
     override fun onSkipRest() = rest.skip()
-
     override fun onUndoSkipRest() = rest.undoSkip()
-
     override fun onAdjustRestTimer(deltaSec: Int) = rest.adjust(deltaSec)
 
     override fun onFinishWorkout() {
@@ -460,20 +461,20 @@ class ActiveWorkoutViewModel @Inject constructor(
         if (exerciseLogs.isEmpty() || isFinishing) return
         isFinishing = true
         rest.stop()
+        onUndoGone()
         val openVideos = _uiState.value.openVideos()
+        val openClips = _uiState.value.openClips()
         viewModelScope.launch {
             val start = _start.value
-            val draft = _uiState.value.toDraft(start, rowInputs.all.value).copy(rest = null)
+            val draft = currentDraft().copy(rest = null)
             val sessionId = finishWorkoutUseCase.execute(draft, start.durationMs(System.currentTimeMillis()), exerciseLogs)
             _uiState.update { it.copy(completedSessionId = sessionId) }
-            openVideos.forEach { barPathResultStore.delete(it) } // their sets weren't ticked, and the app asked
+            videoLinks.deleteAll(openVideos, openClips) // their sets weren't ticked, and the app asked
         }
     }
 
     override fun onRename(title: String) = _start.update { it.copy(title = title.trim()) }
-
     override fun onSaveWorkoutNote(note: String) = _start.update { it.copy(note = note.trim()) }
-
     override fun onPickStart(startMs: Long) = _start.update { it.copy(pickedStartMs = startMs) }
 
     override fun onThrowAway() {
@@ -484,10 +485,12 @@ class ActiveWorkoutViewModel @Inject constructor(
         val draft = _uiState.value.toDraft(_start.value, emptyMap())
         viewModelScope.launch {
             workoutDraftRepository.delete(draft.startedMs)
-            draft.analysisIds.forEach { barPathResultStore.delete(it) }
+            videoLinks.deleteAll(draft.analysisIds, draft.clips.map { it.fileName })
             _uiState.update { it.copy(isThrownAway = true) }
         }
     }
+
+    override fun onCleared() = videoLinks.onClosed(_uiState.value.undo)
 
     private companion object {
         const val TYPING_PAUSE_MS = 500L

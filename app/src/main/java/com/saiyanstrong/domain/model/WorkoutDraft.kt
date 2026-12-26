@@ -50,6 +50,16 @@ data class WorkoutDraft(
     val clips: List<FilmedClip>
         get() = exercises.flatMap { exercise -> exercise.sets.mapNotNull { it.clip } + exercise.currentRows.mapNotNull { it.clip } }
 
+    /** A video that [isThere] doesn't find is gone; its set stays. */
+    fun withoutLostClips(isThere: (fileName: String) -> Boolean): WorkoutDraft {
+        fun FilmedClip.found() = takeIf { isThere(it.fileName) }
+        return copy(exercises = exercises.map { exercise ->
+            exercise.copy(
+                sets = exercise.sets.map { it.copy(clip = it.clip?.found()) }, rows = exercise.rows?.map { it.copy(clip = it.clip?.found()) }
+            )
+        })
+    }
+
     /** The workout goes on at [nowMs]: more than [LONG_BREAK_MS] without a change counts as a break. */
     fun resumedAt(nowMs: Long): WorkoutDraft {
         val breakMs = nowMs - savedMs

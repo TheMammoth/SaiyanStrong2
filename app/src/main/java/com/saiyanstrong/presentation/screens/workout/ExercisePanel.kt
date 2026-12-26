@@ -57,6 +57,7 @@ import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.SoundWordFlash
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.domain.util.videosText
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 
@@ -141,6 +142,7 @@ internal fun ExercisePanel(
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
+    onOpenClip: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     /** The row whose kg cell gets the cursor. */
     askKgIn: String? = null,
     onAskedForKg: () -> Unit = {},
@@ -189,7 +191,7 @@ internal fun ExercisePanel(
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Notes(exercise, onEdit = { showNoteDialog = true })
-            Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis, askKgIn, onAskedForKg)
+            Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis, onOpenClip, askKgIn, onAskedForKg)
             AddSets(exercise, actions, onWarmup = { showWarmup = true })
         }
     }
@@ -234,7 +236,8 @@ private fun Notes(exercise: ExerciseView, onEdit: () -> Unit) {
 @Composable
 private fun Sets(
     exercise: ExerciseView, inputs: RowInputs, actions: WorkoutActions, restSeconds: () -> Int?, workContext: WorkContext?,
-    analysisSummaries: Map<Long, VideoAnalysisSummary>, onOpenAnalysis: (Long) -> Unit, askKgIn: String?, onAskedForKg: () -> Unit
+    analysisSummaries: Map<Long, VideoAnalysisSummary>, onOpenAnalysis: (Long) -> Unit,
+    onOpenClip: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit, askKgIn: String?, onAskedForKg: () -> Unit
 ) = Column {
     val id = exercise.id
     val sets = exercise.log.sets
@@ -265,6 +268,7 @@ private fun Sets(
                     onDelete = { actions.onDeleteSet(id, index) }, onTyping = { actions.onTyping(id) },
                     onType = { actions.onTypeSet(id, set.timestampMs, it) }, onStopTyping = actions::onStopTyping,
                     analysis = set.analysisId?.let { analysisSummaries[it] }, onOpenAnalysis = onOpenAnalysis,
+                    onOpenClip = { onOpenClip(id, index, set) },
                     onSetType = { actions.onSetType(id, index, it) }, work = workContext?.workFor(id, set),
                     styles = exercise.styles, onSetStyle = { actions.onSetStyle(id, index, it) }
                 )
@@ -345,16 +349,18 @@ private fun ExerciseMenu(
             add(MenuEntry(if (exercise.note == null) "Add note" else "Edit note", onClick = onNote))
             if (exercise.options.canMoveUp) add(MenuEntry("Move up") { actions.onMoveExercise(id, -1) })
             if (exercise.options.canMoveDown) add(MenuEntry("Move down") { actions.onMoveExercise(id, 1) })
-            if (sets.isEmpty() && exercise.rows.none { it.analysisId != null }) add(MenuEntry("Replace") { actions.onReplaceExercise(id) })
+            if (sets.isEmpty() && exercise.rows.none { it.analysisId != null || it.clip != null }) add(MenuEntry("Replace") { actions.onReplaceExercise(id) })
             if (exercise.options.canLinkNext) add(MenuEntry("Superset with next") { actions.onLinkWithNext(id) })
             if (exercise.options.isLinked) add(MenuEntry("Remove from superset") { actions.onUnlink(id) })
             add(MenuEntry("Remove exercise", isDelete = true) { showRemoveConfirm = true })
         }
     }
     if (showRemoveConfirm) {
+        val clips = sets.count { it.clip != null } + exercise.rows.count { it.clip != null }
         ConfirmDialog(
             title = "Remove exercise?",
-            message = "${lift.name} and its ${sets.size} logged set${if (sets.size != 1) "s" else ""} will be removed from this workout.",
+            message = "${lift.name} and its ${sets.size} logged set${if (sets.size != 1) "s" else ""} will be removed from this workout." +
+                videosText(clips, toAnalyse = clips)?.let { " Also gone: $it." }.orEmpty(),
             confirmLabel = "Remove",
             onConfirm = { actions.onRemoveExercise(id) },
             onDismiss = { showRemoveConfirm = false }

@@ -95,6 +95,7 @@ fun ActiveWorkoutScreen(
     /** Films a row that isn't ticked: STOP ticks it. [setIndex] = its place in the list, [set] = what it will be. */
     onFilmRow: (row: RowId, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (analysisId: Long) -> Unit = {},
+    onOpenClip: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenExercisePage: (exerciseId: Int) -> Unit = {},
     /** Results from the bar-path screen (see NavGraph), consumed once applied. */
     barPathLink: String? = null,
@@ -103,8 +104,8 @@ fun ActiveWorkoutScreen(
     onBarPathRepsConsumed: () -> Unit = {},
     workoutViewModel: ActiveWorkoutViewModel = hiltViewModel()
 ) {
-    LaunchedEffect(barPathLink) { barPathLink?.let { workoutViewModel.onBarPathLinked(it); onBarPathLinkConsumed() } }
-    LaunchedEffect(barPathReps) { barPathReps?.let { workoutViewModel.onBarPathRepsUpdate(it); onBarPathRepsConsumed() } }
+    LaunchedEffect(barPathLink) { barPathLink?.let { workoutViewModel.videoLinks.onLinked(it); onBarPathLinkConsumed() } }
+    LaunchedEffect(barPathReps) { barPathReps?.let { workoutViewModel.videoLinks.onRepsUpdate(it); onBarPathRepsConsumed() } }
     val analysisSummaries by workoutViewModel.analysisSummaries.collectAsStateWithLifecycle()
     val liftStyles by workoutViewModel.liftStyles.collectAsStateWithLifecycle()
     val workContext by workoutViewModel.workContext.collectAsStateWithLifecycle()
@@ -132,13 +133,23 @@ fun ActiveWorkoutScreen(
             exercise.id, exercise.name, onOpenPage = { chartOf = null; onOpenExercisePage(exercise.id) }, onDismiss = { chartOf = null }
         )
     }
+    /** Filming a set again whose video isn't analysed yet: the set, and what opens the camera. */
+    var replaceQuestion by remember { mutableStateOf<Pair<SetLog, () -> Unit>?>(null) }
+    replaceQuestion?.let { (set, film) ->
+        ConfirmDialog(
+            title = "Replace the video of set ${set.setNumber}?", message = "It isn't analysed yet. It goes when the new one is there.",
+            confirmLabel = "Film again", dismissLabel = "Keep it", onConfirm = film, onDismiss = { replaceQuestion = null }
+        )
+    }
+    fun asking(set: SetLog, film: () -> Unit) = if (set.clip == null) film() else replaceQuestion = set to film
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
         start = start, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
-        onMinimise = onMinimise, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
-        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> onFilmRow(row, setIndex, set) } },
+        onMinimise = onMinimise, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
+        onOpenAnalysis = onOpenAnalysis, onOpenClip = onOpenClip,
+        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> asking(set) { onFilmRow(row, setIndex, set) } } },
         onShowChart = { chartOf = it }, hasOwnPad = hasOwnPad
     )
 }
@@ -161,6 +172,7 @@ internal fun ActiveWorkoutContent(
     onMinimise: () -> Unit = {},
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenAnalysis: (Long) -> Unit = {},
+    onOpenClip: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
     onFilm: (RowId) -> Unit = {},
     onShowChart: (exerciseId: Int) -> Unit = {},
     /** false = the phone's keyboard types the numbers. */
@@ -180,7 +192,7 @@ internal fun ActiveWorkoutContent(
     }
     /** true = something isn't ticked, and the app asks about it. */
     fun asksBeforeFinish(): Boolean {
-        finishQuestion = finishQuestion(uiState.typedButNotTicked(inputs.all.value), hasOpenVideo = uiState.openVideos().isNotEmpty())
+        finishQuestion = finishQuestion(uiState.typedButNotTicked(inputs.all.value), hasOpenVideo = uiState.openVideos().isNotEmpty() || uiState.openClips().isNotEmpty())
         return finishQuestion != null
     }
 
@@ -231,7 +243,7 @@ internal fun ActiveWorkoutContent(
                                     if (isOpen) ExercisePanel(
                                         exercise, inputs, actions, restSeconds = restSeconds, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
                                         analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,
-                                        askKgIn = askKgIn?.takeIf { it.exerciseId == exercise.id }?.key, onAskedForKg = { askKgIn = null },
+                                        onOpenClip = onOpenClip, askKgIn = askKgIn?.takeIf { it.exerciseId == exercise.id }?.key, onAskedForKg = { askKgIn = null },
                                         onShowChart = { onShowChart(exercise.id) }
                                     ) else ClosedExercise(exercise, onOpen = { actions.onOpenExercise(exercise.id) })
                                 }

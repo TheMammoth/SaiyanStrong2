@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,8 @@ fun BarPathCaptureScreen(
     onDone: () -> Unit,
     /** Active workout: the recording is there, and STOP was tapped at that time. A set that isn't ticked is logged now. */
     onFilmed: (stoppedMs: Long) -> Unit = {},
+    /** Active workout: the set that is filmed. */
+    clipSet: WorkoutClipSet? = null,
     /** Active workout: the saved analysis for a (not yet saved) set. */
     onWorkoutLink: (WorkoutAnalysisLink) -> Unit = {},
     /** Active workout: the set takes the video's rep count. */
@@ -59,6 +62,7 @@ fun BarPathCaptureScreen(
     viewModel: BarPathCaptureViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SideEffect { viewModel.clips.workoutSet = clipSet }
     LaunchedEffect(uiState.saveFinished) {
         if (uiState.saveFinished) {
             uiState.workoutLink?.let(onWorkoutLink)
@@ -99,6 +103,7 @@ fun BarPathCaptureScreen(
         when {
             uiState.showReplay -> viewModel.onHideReplay()
             answer == BackAnswer.LEAVE -> onDone()
+            answer == BackAnswer.LATER -> viewModel.clips.onLater()
             answer == BackAnswer.STEP_BACK -> viewModel.onStepBack()
             answer == BackAnswer.ASK_NEW_VIDEO -> asksNewVideo = true
             else -> question = answer
@@ -280,12 +285,20 @@ private fun CaptureSteps(
                     onFinished = { path, gyro, gravity, camera, videoStartNs, errorDetail ->
                         if (film.isThrownAway) viewModel.onRecordingThrownAway(path)
                         else {
-                            if (path != null) onFilmed(film.stoppedMs ?: System.currentTimeMillis())
-                            viewModel.onRecordingFinished(path, gyro, gravity, camera, videoStartNs, errorDetail)
+                            val stoppedMs = film.stoppedMs ?: System.currentTimeMillis()
+                            if (path != null) onFilmed(stoppedMs)
+                            viewModel.onRecordingFinished(path, gyro, gravity, camera, videoStartNs, stoppedMs, stoppedMs - film.startedMs, errorDetail)
                         }
                     },
                     onGalleryVideoPicked = viewModel::onGalleryVideoPicked
                 )
+                CaptureStep.FILMED -> uiState.filmed?.let { filmed ->
+                    uiState.workoutSet?.let {
+                        FilmedStep(
+                            it, filmed, uiState.isKeepingClip || uiState.isPreparingVideo, viewModel.clips::onLater, viewModel.clips::onAnalyseNow, viewModel.clips::onThrowAway
+                        )
+                    }
+                }
                 CaptureStep.SCALE, CaptureStep.FIX_SCALE -> PlateCheckStep(
                     uiState = uiState,
                     isStandalone = viewModel.isStandalone,

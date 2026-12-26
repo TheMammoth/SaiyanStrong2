@@ -44,13 +44,16 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
     }
     val rowKey = entry.arguments?.getString("rowKey").orEmpty()
     // STOP logs the set in the running workout itself. If Android closed the app meanwhile, this reads it from its file again.
-    val workout: ActiveWorkoutViewModel? = if (rowKey.isEmpty() || workoutEntry == null) null else hiltViewModel(workoutEntry)
+    val setIndex = entry.arguments?.getInt("setIndex") ?: -1
+    val workout: ActiveWorkoutViewModel? = if (setIndex < 0 || workoutEntry == null) null else hiltViewModel(workoutEntry)
     val row = RowId(entry.arguments?.getInt("exerciseId") ?: -1, rowKey)
+    val clipSet = remember(workout) { workout?.videoLinks?.clipSet(row.exerciseId, setIndex) }
     AlwaysNight {
         BarPathCaptureScreen(
             onDone = { navController.popBackStack() },
             onOpenDuo = { analysisB, repA, repB -> navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB)) },
-            onFilmed = { stoppedMs -> workout?.onFilmed(row, stoppedMs) },
+            onFilmed = { stoppedMs -> if (rowKey.isNotEmpty()) workout?.onFilmed(row, stoppedMs) },
+            clipSet = clipSet,
             // The workout reads these from its own saved state.
             onWorkoutLink = { link ->
                 workoutEntry?.savedStateHandle?.set(

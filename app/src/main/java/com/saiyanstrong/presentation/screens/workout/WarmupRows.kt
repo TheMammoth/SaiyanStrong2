@@ -20,7 +20,7 @@ internal val SetLog.isWarmup: Boolean get() = setType == SetType.WARMUP
 internal val OpenRow.isAddedWarmup: Boolean get() = isWarmup && target != null
 
 /** Another warm-up may take its place. One with a video always stays. */
-internal val OpenRow.isReplaceableWarmup: Boolean get() = isWarmup && analysisId == null
+internal val OpenRow.isReplaceableWarmup: Boolean get() = isWarmup && analysisId == null && clip == null
 
 /** The work set to warm up for: the first open row that isn't a warm-up. */
 internal fun List<OpenRow>.workRow(): OpenRow? = firstOrNull { !it.isWarmup }

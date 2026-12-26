@@ -34,6 +34,7 @@ import com.saiyanstrong.presentation.components.AnalysisThumbnail
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.LocalNumberPad
 import com.saiyanstrong.presentation.components.RpeBottomSheet
+import com.saiyanstrong.presentation.components.SetChip
 import com.saiyanstrong.presentation.components.SetStyleChip
 import com.saiyanstrong.presentation.components.SetTypeChip
 import com.saiyanstrong.presentation.components.SetWorkLabel
@@ -64,6 +65,8 @@ internal fun CompletedSetRow(
     onStopTyping: () -> Unit = {},
     analysis: VideoAnalysisSummary? = null,
     onOpenAnalysis: (Long) -> Unit = {},
+    /** For its video that isn't analysed yet. */
+    onOpenClip: () -> Unit = {},
     onSetType: (SetType) -> Unit = {},
     work: WorkResult? = null,
     styles: List<LiftStyle> = emptyList(),
@@ -102,10 +105,11 @@ internal fun CompletedSetRow(
         title = "Untick this set?", message = "Its video stays with it and is there again when you tick it.", confirmLabel = "Untick",
         onConfirm = { onUntick(currentKg(), currentReps()) }, onDismiss = { showUntickQuestion = false }
     )
-    SwipeToDeleteRow(onDelete, modifier) {
+    val delete = deleteAsking(set.clip != null, "Set ${set.setNumber}", onDelete)
+    SwipeToDeleteRow(delete, modifier) {
         SetRowBox(
             seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
-            summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null, power),
+            summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null, power, set.clip != null),
             onKg = { fields.kg = it; reportTyped() }, onReps = { fields.reps = it; reportTyped() },
             onRpe = { showRpeSheet = true }, name = "Set ${set.setNumber}",
             onCopy = { fields.set(it.weightKg, it.reps); save() },
@@ -114,12 +118,12 @@ internal fun CompletedSetRow(
                 save()
             },
             onDone = { save(); focusManager.clearFocus() },
-            onTick = { if (set.analysisId != null) showUntickQuestion = true else onUntick(currentKg(), currentReps()) },
+            onTick = { if (set.analysisId != null || set.clip != null) showUntickQuestion = true else onUntick(currentKg(), currentReps()) },
             onFocus = { hasFocus -> if (hasFocus) onTyping() else stopTyping() },
             number = {
                 SetNumberCell(
                     set.setNumber, set.setType, set.isFailure, isLogged = true, isMenuOpen = showMenu, onMenu = { showMenu = it },
-                    onSetType = onSetType, onToggleFailure = { save(isFailure = !set.isFailure) }, onDelete = onDelete
+                    onSetType = onSetType, onToggleFailure = { save(isFailure = !set.isFailure) }, onDelete = delete
                 )
             },
             end = { work?.let { SetWorkLabel(it) } }
@@ -127,6 +131,7 @@ internal fun CompletedSetRow(
             RpeChip(set.rpe, seed) { showRpeSheet = true }
             if (set.setType != SetType.WORK) SetTypeChip(set.setType, seed = "$seed type", onClick = { showMenu = true })
             SetStyleChip(set.styleId, styles, seed = "$seed style", onSelect = onSetStyle)
+            if (set.clip != null) SetChip("▶ Analyse", isSet = true, seed = "$seed clip", onClick = onOpenClip)
             VideoThumbnail(analysis, onOpenAnalysis)
             power?.let { ChipText(it, LocalManga.current.ink) }
         }
@@ -225,10 +230,11 @@ internal fun PendingSetRow(
     if (showRpeSheet) {
         RpeBottomSheet(rpe, onSelect = { rpe = it; save(); showRpeSheet = false }, onDismiss = { showRpeSheet = false })
     }
-    SwipeToDeleteRow(onRemove, modifier) {
+    val remove = deleteAsking(row.clip != null, "Set $setNumber", onRemove)
+    SwipeToDeleteRow(remove, modifier) {
         SetRowBox(
             seed, fields, isLogged = false, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
-            summary = rowSummary(rpe, row.setType, isFailure, handPickedStyle(styles, styleId, reps), row.analysisId != null),
+            summary = rowSummary(rpe, row.setType, isFailure, handPickedStyle(styles, styleId, reps), row.analysisId != null, hasClip = row.clip != null),
             onKg = { val isNew = it.text != fields.kg.text; fields.kg = it; if (isNew) save() },
             onReps = { val isNew = it.text != fields.reps.text; fields.reps = it; if (isNew) save() },
             onRpe = { showRpeSheet = true }, name = "Set $setNumber",
@@ -246,7 +252,7 @@ internal fun PendingSetRow(
             number = {
                 SetNumberCell(
                     setNumber, row.setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
-                    onSetType = onSetType, onToggleFailure = { isFailure = !isFailure; save() }, onDelete = onRemove
+                    onSetType = onSetType, onToggleFailure = { isFailure = !isFailure; save() }, onDelete = remove
                 )
             }
         ) {
@@ -255,9 +261,22 @@ internal fun PendingSetRow(
             SetStyleChip(styleId, styles, seed = "$seed style", onSelect = onSetStyle)
             tip?.let { ChipText(it, LocalManga.current.ink) }
             targetLabel?.let { ChipText(it, LocalManga.current.muted) }
+            // Its result belongs to a set, so it's analysed once the row is ticked.
+            if (row.clip != null) ChipText("Video to analyse: tick the set first", LocalManga.current.ink)
             VideoThumbnail(analysis, onOpenAnalysis)
         }
     }
+}
+
+/** [onDelete], but with a video that isn't analysed yet it asks first. */
+@Composable
+private fun deleteAsking(hasClip: Boolean, name: String, onDelete: () -> Unit): () -> Unit {
+    var asks by remember { mutableStateOf(false) }
+    if (asks) ConfirmDialog(
+        title = "$name: delete it?", message = "Its video isn't analysed yet. It goes with the set.", confirmLabel = "Delete", dismissLabel = "Keep it",
+        onConfirm = onDelete, onDismiss = { asks = false }
+    )
+    return if (hasClip) ({ asks = true }) else onDelete
 }
 
 /** Text between the chips, on the same height. */

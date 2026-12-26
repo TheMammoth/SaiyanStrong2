@@ -66,11 +66,12 @@ class PendingClipRepositoryImpl internal constructor(
         files.finishDeletes()
         val infos = files.all()
         // First the workout, then the database: a clip goes from the one to the other, never back.
-        val inWorkout = drafts.load()?.clips.orEmpty().map { it.fileName }.toSet()
+        val draft = drafts.load()
+        val inWorkout = draft?.clips.orEmpty().map { it.fileName }.toSet()
         ClipRules.withoutOwner(infos.mapValues { it.value.filmedMs }, inWorkout, beforeMs).filter { dao.get(it) == null }.forEach { fileName ->
             val info = infos.getValue(fileName)
             // The app closed between saving its analysis and deleting it.
-            if (dao.isAnalysed(info.filmedMs)) delete(fileName)
+            if (dao.isAnalysed(info.filmedMs, draft?.analysisIds.orEmpty())) delete(fileName)
             else dao.insert(FilmedClip(fileName, info.filmedMs).toEntity(setLogId = null, info.exerciseId, info.setMs))
         }
     }

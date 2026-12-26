@@ -41,9 +41,9 @@ interface PendingClipDao {
     )
     suspend fun getSetsAtClipTimes(): List<ClipSetRow>
 
-    /** An analysis gets the time its clip was filmed. */
-    @Query("SELECT EXISTS(SELECT 1 FROM video_analyses WHERE created_at_ms = :filmedMs AND set_log_id IS NOT NULL)")
-    suspend fun isAnalysed(filmedMs: Long): Boolean
+    /** An analysis gets the time its clip was filmed. [inWorkout] = those of the running workout; they have no set yet. */
+    @Query("SELECT EXISTS(SELECT 1 FROM video_analyses WHERE created_at_ms = :filmedMs AND (set_log_id IS NOT NULL OR id IN (:inWorkout)))")
+    suspend fun isAnalysed(filmedMs: Long, inWorkout: List<Long>): Boolean
 }
 
 data class ClipSetRow(

@@ -55,7 +55,8 @@ internal class SetTicker(
         val kg = values.kg ?: return null
         val setNumber = state.logOf(exerciseId)?.sets.orEmpty().size + 1
         return logSetUseCase.execute(setNumber, kg, values.reps, values.rpe, values.isFailure).copy(
-            timestampMs = atMs, setType = row.setType, styleId = styleFor(state, exerciseId, values.reps, row.style), analysisId = row.analysisId
+            timestampMs = atMs, setType = row.setType, styleId = styleFor(state, exerciseId, values.reps, row.style), analysisId = row.analysisId,
+            clip = row.clip
         )
     }
 

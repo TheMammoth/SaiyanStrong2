@@ -22,6 +22,7 @@ import com.saiyanstrong.domain.model.DraftExercise
 import com.saiyanstrong.domain.model.ProgramDay
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutDraft
+import com.saiyanstrong.domain.util.videosText
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.DeleteButton
 import com.saiyanstrong.presentation.components.FitText
@@ -131,14 +132,10 @@ private fun StartAnotherDialog(draft: WorkoutDraft, onContinue: () -> Unit, onTh
 
 @Composable
 internal fun ThrowAwayDialog(draft: WorkoutDraft, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val videos = draft.analysisIds.size
-    val gone = draft.setsText() + when (videos) {
-        0 -> ""
-        1 -> " and 1 video"
-        else -> " and $videos videos"
-    }
+    val videos = videosText(draft.analysisIds.size + draft.clips.size, toAnalyse = draft.clips.size)
+    val gone = draft.setsText() + videos?.let { " and $it" }.orEmpty()
     ConfirmDialog(
-        title = "Throw away this workout?", message = "$gone, started ${draft.startText()}. You can't undo this.",
+        title = "Throw away this workout?", message = "$gone. Started ${draft.startText()}. You can't undo this.",
         confirmLabel = "Throw away", dismissLabel = "Keep it", onConfirm = onConfirm, onDismiss = onDismiss
     )
 }

@@ -83,15 +83,16 @@ class BarPathCaptureViewModel @Inject constructor(
     changeSetExerciseUseCase: ChangeSetExerciseUseCase,
     videoMeasurer: VideoMeasurer,
     rest: RestTimerController,
+    pendingClips: com.saiyanstrong.domain.repository.PendingClipRepository,
 ) : ViewModel() {
 
     /** The rest that runs in the workout. */
     val restSeconds: StateFlow<Int?> = rest.seconds
 
-
     private val session = BarPathSession(savedStateHandle)
     private val _uiState = session.uiState
     private val videoLoader = BarPathVideoLoader(session, viewModelScope, videoFrames, timelineThumbnails, motionEnergyScanner, trackingRunner)
+    internal val clips = ClipOpener(session, viewModelScope, savedStateHandle, pendingClips, recordingCache, videoLoader)
     private val platePicker = BarPathPlatePicker(session, viewModelScope, plateFinder, plateFrameReader, trackingRunner)
     private val saver = BarPathResultSaver(
         session, viewModelScope, resultStore, trackingRunner, videoFrames, barPathRepository, sessionRepository, userRepository,
@@ -189,7 +190,11 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setBarPathTipsDismissed(true) }
     }
 
-    fun onRecordingFinished(path: String?, gyroTimeline: GyroTimeline?, gravityTimeline: GravityTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long, errorDetail: String? = null) {
+    /** [filmedMs] = when STOP was tapped. */
+    fun onRecordingFinished(
+        path: String?, gyroTimeline: GyroTimeline?, gravityTimeline: GravityTimeline?, camera: CameraInUse?, videoStartUptimeNs: Long,
+        filmedMs: Long, lengthMs: Long, errorDetail: String? = null
+    ) {
         if (path == null) {
             val detail = errorDetail?.let { "\n($it)" } ?: ""
             _uiState.update {
@@ -207,7 +212,8 @@ class BarPathCaptureViewModel @Inject constructor(
             recordedWith = camera,
             videoStartUptimeNs = videoStartUptimeNs
         ) }
-        videoLoader.loadVideo(path, failureMessage = "Couldn't read the recorded video.")
+        if (session.isWorkoutSet) clips.onFilmed(path, filmedMs, lengthMs)
+        else videoLoader.loadVideo(path, failureMessage = "Couldn't read the recorded video.")
     }
 
     fun onGalleryVideoPicked(uri: Uri) {
@@ -307,7 +313,7 @@ class BarPathCaptureViewModel @Inject constructor(
             CaptureStep.FIX_SCALE -> onFixScaleCancel()
             CaptureStep.SCALE, CaptureStep.PROCESSING -> onBackToPlayer()
             CaptureStep.PLAYER -> onBackToTrim()
-            CaptureStep.RECORDING, CaptureStep.TRIM, CaptureStep.ERROR -> Unit
+            CaptureStep.RECORDING, CaptureStep.FILMED, CaptureStep.TRIM, CaptureStep.ERROR -> Unit
         }
     }
 
@@ -435,6 +441,7 @@ class BarPathCaptureViewModel @Inject constructor(
             val facesRight = userRepository.getLifterFacesRight().first()
             val bySpeed = userRepository.getPathColorBySpeed().first()
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
+            clips.restore() // after the settings: the video brings its own
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
         if (session.isStandalone) liftChanger.load()
@@ -473,7 +480,5 @@ class BarPathCaptureViewModel @Inject constructor(
 
     private companion object {
         const val WAS_OPEN = "wasOpen"
-
-        fun formatCm(cm: Double): String = if (cm == Math.rint(cm)) cm.toLong().toString() else cm.toString()
     }
 }

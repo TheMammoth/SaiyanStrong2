@@ -81,8 +81,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** What Back does on the video screens. STEP_BACK and ASK_NEW_VIDEO are only for a video without a set. */
-internal enum class BackAnswer { LEAVE, WAIT, ASK_STOP, ASK_THROW_AWAY, STEP_BACK, ASK_NEW_VIDEO }
+/** What Back does on the video screens. LATER = the video stays with its set. STEP_BACK and ASK_NEW_VIDEO are only for a video without a set. */
+internal enum class BackAnswer { LEAVE, WAIT, LATER, ASK_STOP, ASK_THROW_AWAY, STEP_BACK, ASK_NEW_VIDEO }
 
 /** A video without a set (from Home or an exercise page): one step back, and the first step asks before the video is dropped. */
 internal fun standaloneBackAnswer(state: BarPathCaptureUiState): BackAnswer = when {
@@ -107,8 +107,10 @@ internal fun backAnswer(phase: FilmPhase, state: BarPathCaptureUiState): BackAns
     phase == FilmPhase.RECORDING -> BackAnswer.ASK_STOP
     phase == FilmPhase.STOPPING -> BackAnswer.WAIT // a moment, then the video is there
     state.saveFinished -> BackAnswer.LEAVE
+    state.isKeepingClip -> BackAnswer.WAIT
     state.isSaved -> BackAnswer.WAIT // leaving now would end the saving
     state.isPreparingVideo -> BackAnswer.ASK_THROW_AWAY
+    state.step == CaptureStep.FILMED -> BackAnswer.LATER
     state.step == CaptureStep.RECORDING || state.step == CaptureStep.ERROR -> BackAnswer.LEAVE
     else -> BackAnswer.ASK_THROW_AWAY
 }

@@ -28,7 +28,8 @@ import kotlin.math.sin
  * followed through the clip, then its size is checked) → SCALE (the three pictures, plate size, weight) → PROCESSING
  * (only the numbers) → RESULTS. RESULTS → FIX_SCALE → RESULTS corrects the plate of a result.
  */
-enum class CaptureStep { RECORDING, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, FIX_SCALE, ERROR }
+/** FILMED = the choices after STOP, only for a set of the running workout. */
+enum class CaptureStep { RECORDING, FILMED, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, FIX_SCALE, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
 
@@ -136,6 +137,10 @@ data class BarPathCaptureUiState(
     val liftQuestion: LiftQuestion? = null,
     /** A video of the running workout: its exercise can be changed when the workout is finished. */
     val isInRunningWorkout: Boolean = false,
+    /** FILMED: the video that was just recorded. */
+    val filmed: FilmedUi? = null,
+    /** It's being moved, and Back waits. */
+    val isKeepingClip: Boolean = false,
     val weightKgInput: String = "",
     /** Optional RPE picked on the confirm screen (standalone only — a set-linked recording uses the
      * RPE logged on the set). Sent with the Coach summary. */

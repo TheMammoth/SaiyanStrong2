@@ -29,6 +29,13 @@ internal fun ActiveWorkoutUiState.rowsOf(exerciseId: Int): List<OpenRow> = openR
 /** Videos of sets that were unticked. */
 internal fun ActiveWorkoutUiState.openVideos(): List<Long> = openRows.values.flatten().mapNotNull { it.analysisId }
 
+/** Videos that aren't analysed yet, of sets that were unticked. */
+internal fun ActiveWorkoutUiState.openClips(): List<String> = openRows.values.flatten().mapNotNull { it.clip?.fileName }
+
+/** All videos of the exercise that aren't analysed yet. */
+internal fun ActiveWorkoutUiState.clipsOf(exerciseId: Int): List<String> =
+    logOf(exerciseId)?.sets.orEmpty().mapNotNull { it.clip?.fileName } + rowsOf(exerciseId).mapNotNull { it.clip?.fileName }
+
 /** The rest of the last ticked set: its own, else that of the exercise. */
 internal fun ActiveWorkoutUiState.restAfterLastSet(exerciseId: Int, defaultSeconds: Int): Int {
     val log = logOf(exerciseId) ?: return defaultSeconds
@@ -84,7 +91,7 @@ internal fun ActiveWorkoutUiState.withLastTime(exerciseId: Int): ActiveWorkoutUi
 internal fun ActiveWorkoutUiState.withTicked(exerciseId: Int, row: OpenRow, set: SetLog): ActiveWorkoutUiState {
     val below = rowsOf(exerciseId).dropWhile { it.key != row.key }.drop(1).firstOrNull()
         ?.takeIf { it.target == null && (it.isWarmup || !set.isWarmup) }
-    val ticked = withSets(exerciseId) { it + set.copy(row = row.copy(style = null, analysisId = null)) }.withRows(exerciseId) { rows ->
+    val ticked = withSets(exerciseId) { it + set.copy(row = row.copy(style = null, analysisId = null, clip = null)) }.withRows(exerciseId) { rows ->
         rows.filterNot { it.key == row.key }
             .map { if (it.key == below?.key) it.copy(weightKg = set.weightKg, reps = set.reps) else it }
     }
@@ -103,7 +110,7 @@ internal fun ActiveWorkoutUiState.withTopSet(exerciseId: Int, topSetKg: Double):
 internal fun ActiveWorkoutUiState.withUnticked(exerciseId: Int, setMs: Long, rowKey: String, style: PickedStyle?): ActiveWorkoutUiState {
     val log = logOf(exerciseId) ?: return this
     val set = log.sets.firstOrNull { it.timestampMs == setMs } ?: return this
-    val row = (set.row ?: OpenRow(rowKey)).copy(setType = set.setType, style = style, analysisId = set.analysisId)
+    val row = (set.row ?: OpenRow(rowKey)).copy(setType = set.setType, style = style, analysisId = set.analysisId, clip = set.clip)
     val left = log.sets.filterNot { it.timestampMs == setMs }.renumbered()
     val undoLeft = undo.takeUnless { it is TickedSet && it.setMs == setMs }
     return copy(undo = undoLeft).withSets(exerciseId) { left }.withRows(exerciseId) { rows ->
@@ -150,6 +157,14 @@ internal val Undoable.video: Long?
     get() = when (this) {
         is DeletedSet -> set.analysisId
         is RemovedRow -> row.analysisId
+        is FilledRows, is AddedWarmups, is TickedSet -> null
+    }
+
+/** The same for its video that isn't analysed yet. */
+internal val Undoable.clip: String?
+    get() = when (this) {
+        is DeletedSet -> set.clip?.fileName
+        is RemovedRow -> row.clip?.fileName
         is FilledRows, is AddedWarmups, is TickedSet -> null
     }
 
@@ -237,7 +252,7 @@ internal fun ActiveWorkoutUiState.withReplaced(
 ): ActiveWorkoutUiState {
     val old = logOf(exerciseId) ?: return this
     // A row with a video stays with the exercise in the video.
-    if (old.sets.isNotEmpty() || logOf(exercise.id) != null || rowsOf(exerciseId).any { it.analysisId != null }) return this
+    if (old.sets.isNotEmpty() || logOf(exercise.id) != null || rowsOf(exerciseId).any { it.analysisId != null || it.clip != null }) return this
     val planned = rowsOf(exerciseId).mapNotNull { it.target }.map {
         if (it.loadMode == TargetLoad.KG) it.copy(loadMode = TargetLoad.NONE, targetKg = null) else it
     }
