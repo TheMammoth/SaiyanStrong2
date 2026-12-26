@@ -3933,3 +3933,9 @@ _(Claude Code appends here after each completed task)_
   A recap's top panel is red only with a PR; best 1RM with one decimal. The bodyweight sheet says "Enter 20 to 400 kg." instead of doing nothing.
   Known gaps: compile check only, never seen on a screen; `RecapFormatTest`, `BodyWeightInputTest` not run; body mechanics, coach, crash screen and the old colour names come in v0.145.0 (plan in `docs/plan_now.md`).
   versionCode 189, versionName 0.144.0.
+- [x] The rest of the app in the manga look, and cleaning up (`docs/manga_ui_spec.md` prompt 9, second release, v0.145.0, branch `manga`, no database change): body mechanics, coach, crash screen, notification icon. No ViewModel changed how it works; the stickman, its movement and all numbers not touched.
+  `StickmanLayout` (picture left, text right with the phone on its side, there in a square), `RepSlider` with names at 14 sp on as many lines as they need (`placeTickNames`), dots for the unsure part of the joint bar, back arrow on "Pick a lift". `MangaSlider` also takes a range.
+  Coach: both prices solid black, Revoke has the dashed button and still asks. Crash screen: straight boxes, no shared parts. Recap and rest notifications: dumbbell, red.
+  Gone: 16 old colour names, `LocalSaiyanAccent`, 4 old shapes, `ScouterGauge.kt`, `PowerLevelBar.kt`, `currentVersionCode`, `onBack` of Settings, one colour, two imports. Bangers and Chakra Petch stay for videos.
+  Known gaps: compile check only, never seen on a screen; `TickNamesTest` not run; coach screens never seen with real athletes. Old and not changed: "Bottom" at the end of the slider in Custom proportions is really standing again, and a tap on the stickman itself doesn't choose a body.
+  versionCode 190, versionName 0.145.0.

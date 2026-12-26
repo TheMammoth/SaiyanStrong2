@@ -13,7 +13,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
-- In progress: `docs/manga_ui_spec.md` (prompts 1–8 built). Specs (all built): `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
@@ -25,7 +25,7 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
    columns in Room end in `_kg`.
 2. **One formatter per unit.** Weight only through `util/WeightFormatter.kt`, work only through
    `util/WorkFormatter.kt`, horsepower and watts only through `util/PowerFormatter.kt`. No screen formats numbers inline.
-3. **No hardcoded colours.** Only `MaterialTheme.colorScheme.*` or tokens from `Color.kt` / `SaiyanTheme.kt`.
+3. **No hardcoded colours.** Only `LocalManga.current`; `VideoColors` over a video; `MaterialTheme.colorScheme` only where one of Android's own parts needs it.
 4. **StateFlow everywhere.** ViewModels expose `StateFlow<UiState>`; screens use `collectAsStateWithLifecycle()`.
 5. **Room + Flow.** Queries that feed a screen return `Flow<T>`; one-shot writes are `suspend fun`.
 6. **Clean Architecture, no skipping.** Screen → ViewModel → Use Case → Repository interface. Repository
@@ -119,21 +119,21 @@ user table.
 
 Black-and-white manga look with one red, in a day and a night edition (`docs/manga_ui_spec.md`, v0.121.0+). Settings → Look picks it.
 
-- Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`, `machine` (only in exercise drawings). Old names
-  (`Void`, `Armor`, `TextHigh`, `GiOrange`, `KiGold`, `NeonGreen`, …) redirect to them until prompt 9; they are composable, so read them
-  before a draw lambda. Don't use them in new code. Don't lower the alpha of text.
+- Colours: `LocalManga.current` (`MangaColors` in `Color.kt`): `paper`, `panel`, `ink`, `onInk`, `red`, `redText`, `onRed`, `muted`, `machine` (only in exercise drawings). It's composable, so read it
+  before a draw lambda. Don't lower the alpha of text.
 - One red button per screen (`SaiyanButton` / `MangaButton`). Selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
-- Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. `AlwaysNight { }` = video screens,
+- Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. Bangers and Chakra Petch are only for the numbers on a video (`OverlayPainter`, `NumbersStrip`): don't use them anywhere else, don't remove them. `AlwaysNight { }` = video screens,
   bottom bar, rest bar, share cards.
 - Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `SaiyanType.BigNumber/Display/Title/Heading/Body/
-  Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp in new code. Labels in sentence case.
+  Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp. Labels in sentence case.
 - Boxes are hand-cut: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. The seed is a fixed label or key, never a value
-  that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes.
+  that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes, crash screen
+  (straight boxes and no shared parts, so it always opens).
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
-- Parts in `components/`: `SmallButton`, `MangaSlider`, `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
+- Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
-  `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
+  `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
 - An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
 
 ---
@@ -146,26 +146,27 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - No abbreviations in variable names: `weightKg` not `wKg`, `exerciseLog` not `exLog`
 - All `suspend fun` in Use Cases take named parameters, never positional-only
 - `TODO("Phase N:")` comments for anything deferred to a later phase
-- Compose previews for every screen composable using `@PreviewLightDark`
+- Compose previews for every screen composable using `@ScreenPreviews` (day, night, 150%, small phone)
 
 ---
 
-## What's next (as of 2026-12-26, v0.144.0)
+## What's next (as of 2026-12-26, v0.145.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/manga_ui_spec.md`, prompt 9, second release (v0.145.0: body mechanics, coach, crash screen, notification icon, then cleaning up). The plan is accepted: `docs/plan_now.md`, sections 11 to 15; start when Orest says so. The first release is built (v0.144.0). Bangers and Chakra Petch stay, only for videos (`OverlayPainter`, `NumbersStrip`).
-2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Orest's first real training with v0.138.1 to v0.144.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
+2. Orest's first real training with v0.138.1 to v0.145.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+
+Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
 Phone test of v0.142.0 (2026-12-25, one video): trim, the plate check, analysing and recording work. Everything else on the lists stays open.
 
 Phone test of 2026-12-25: v0.137.0 (templates and programs) and v0.138.0 (horsepower) are good, and what Orest tried of v0.138.1 to v0.141.0 is OK. He hasn't done a real training with those versions yet, and didn't say which points he tried. Still open: that training, the 5-minute rest with the screen off and the old video checks
 (list below); he hasn't confirmed those one by one. What he finds later is fixed first, in its own commit.
 
-**Where it stands:** `docs/manga_ui_spec.md` (accepted, 9 prompts + 2a): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
+**Where it stands:** `docs/manga_ui_spec.md` is built (9 prompts + 2a; 7 = v0.139.0 and v0.140.0, 8 = v0.142.0 and v0.143.0, 9 = v0.144.0 and v0.145.0, all on `manga`): prompts 1 (v0.118.0), 2a (v0.119.0) and 2 (v0.120.0) are in `main`; 3 (v0.121.0, theme and
 parts), 3b (v0.122.0, hand-cut boxes), 4 (v0.127.0, Home, first day, new stage; phone check good) and 5 (v0.128.0, the workout) and 6 (v0.137.0, templates and programs; phone check good) are on `manga`, with G1 (v0.129.0), G4 (v0.130.0), G2 (v0.131.0), G3 (v0.132.0) and G5 (v0.133.0) of `docs/workout_spec.md`; what he tried of them works (2026-12-25), except that the 5-minute rest with the screen off is not confirmed. `docs/plate_tracking_spec.md` is built and also on `manga` (fast-forwarded from `tracking` on 2026-12-25): T1 (v0.123.0), T2 (v0.124.0),
 C1 (v0.125.0), L1 (v0.126.0) and F1 (v0.126.1, phone check good). T3 is optional and later (needs a trained model first). Earlier work: `docs/programs_spec.md` is built (P1–P5) and in `main`. P1 is done
 (v0.111.0 planned sets, v0.112.0 template editor and %/RPE loads). P2 is done (v0.113.0: reorder, replace,
@@ -178,10 +179,11 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Prompt 9, first release (v0.144.0): everything in Settings is there and works (rest time, switches, slowest speed per lift, backup, updates, export); Restore asks first with the date of the backup; body measurements, range of motion list, week, recaps; a recap is red only with a PR; typed kg in a finished workout still saved; share cards and saved videos look as before; day, night, 150%.
+- Prompt 9, second release (v0.145.0): body mechanics (tick on the chosen body, back arrow on the lift page, names under the slider, dots in the bar, phone on its side), the stickman moves as before with the same numbers; coach screens with a real coach and athlete (links, code, redeem, revoke, push template); crash screen; red dumbbell in the notifications; everything else looks as before.
+- Prompt 9, first release (v0.144.0; confirmed: Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text): everything in Settings is there and works (rest time, switches, slowest speed per lift, backup, updates, export); Restore asks first with the date of the backup; body measurements, range of motion list, week, recaps; a recap is red only with a PR; share cards and saved videos look as before; day, night, 150%.
 - Fixes (v0.143.1; the low strip under the label is confirmed with the phone upright): the strip at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;
-  Replay and the rep card mark the same sticking point as the charts, or none; the rep card is of the rep chosen in Details and says which one.
-- The result (v0.143.0): a tap on a rep shows its numbers, horsepower and charts, ▶ plays it, and it's still chosen after; each number once; replay of a saved, trimmed video on time; compare chart; rep card complete, with the date of the video; a saved video looks the same as before; buttons in two rows at 150%.
+  Replay and the rep card mark the same sticking point as the charts, or none; the rep card says which rep it is (that it's the chosen one is confirmed).
+- The result (v0.143.0; a tap on a rep in Details, Replay and saving a video are confirmed): ▶ plays a rep, and it's still chosen after; each number once; replay of a saved, trimmed video on time; compare chart; rep card complete, with the date of the video; a saved video looks the same as before; buttons in two rows at 150%.
 - Video flow up to the result (v0.142.0; with one video trim, plate check, analysing and recording work, the details are open): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";
   main button always visible on its side and at 150%; analysis as fast as before (`msPerFrame` in the report).
 - Change exercise (v0.141.0): a saved squat video becomes a bench press, with set, video, records and PRs right for both; more sets in the workout: the question, "Only this set" and "All"; before saving on the plate screen and the result; Power Level the same; back again.
