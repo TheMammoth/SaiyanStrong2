@@ -80,7 +80,7 @@ dependencies and the merged manifest of the `github` flavor; `play` only leaves 
 
 **Security practices**
 - Data is encrypted in transit (HTTPS to Supabase / GitHub).
-- Deletion: the web address for the form is `https://themammoth.github.io/SaiyanStrong2/delete-account.html`. Switch on the button in the app **before submitting** (see gap 2), then answer "Yes, users can request that data is deleted".
+- Deletion: the web address for the form is `https://themammoth.github.io/ZUDON/delete-account.html`. Switch on the button in the app **before submitting** (see gap 2), then answer "Yes, users can request that data is deleted".
 - Payments happen on the web (Paddle); the app processes no payment data.
 
 **One-line note shown in the app** (confirm and analysis screens):

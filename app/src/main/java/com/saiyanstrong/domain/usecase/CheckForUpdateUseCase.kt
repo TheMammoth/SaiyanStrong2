@@ -14,7 +14,7 @@ class CheckForUpdateUseCase @Inject constructor() {
 
     // Returns null = genuinely up to date. Throws on network/API errors so caller can show an error state.
     suspend fun execute(currentVersionName: String): AppUpdate? = withContext(Dispatchers.IO) {
-        val url = URL("https://api.github.com/repos/TheMammoth/SaiyanStrong2/releases/latest")
+        val url = URL("https://api.github.com/repos/TheMammoth/ZUDON/releases/latest")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             setRequestProperty("Accept", "application/vnd.github+json")

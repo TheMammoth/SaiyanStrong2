@@ -86,7 +86,7 @@ The app never asks for your location, contacts, microphone, messages or calls.
 ## Deleting your data
 
 - **On the phone:** uninstall the app. Videos you saved to your gallery or shared stay where they are.
-- **In the cloud:** ask us to delete your account and your backup, see [Delete your account](https://themammoth.github.io/SaiyanStrong2/delete-account.html). Uninstalling doesn't delete them.
+- **In the cloud:** ask us to delete your account and your backup, see [Delete your account](https://themammoth.github.io/ZUDON/delete-account.html). Uninstalling doesn't delete them.
 - **Without an account** there is nothing in the cloud.
 
 We keep the backup and the account until you ask for deletion.
@@ -101,6 +101,6 @@ When this text changes, the date at the top changes too. Big changes are also in
 
 ## Contact
 
-Questions and requests: https://github.com/TheMammoth/SaiyanStrong2/issues
+Questions and requests: https://github.com/TheMammoth/ZUDON/issues
 
 Don't write personal data there: it's public.

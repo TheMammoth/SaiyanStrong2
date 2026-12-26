@@ -26,7 +26,7 @@ import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
 
 /** The same text as PRIVACY_POLICY.md; GitHub Pages serves docs/ of the branch `main`. */
-internal const val PRIVACY_URL = "https://themammoth.github.io/SaiyanStrong2/privacy.html"
+internal const val PRIVACY_URL = "https://themammoth.github.io/ZUDON/privacy.html"
 
 /** The export, the intro, the privacy policy, the version and its updates. [export] = the first line. */
 @Composable
@@ -104,5 +104,5 @@ private fun TechnicalDetails(hasUpdates: Boolean) {
     if (!isOpen) return
     ValueRow("Package", "com.saiyanstrong", sidePadding = SettingsPadding)
     ValueRow("Version name used for comparison", "v${BuildConfig.VERSION_NAME}", sidePadding = SettingsPadding)
-    if (hasUpdates) ValueRow("Update API", "api.github.com/repos/TheMammoth/SaiyanStrong2", sidePadding = SettingsPadding)
+    if (hasUpdates) ValueRow("Update API", "api.github.com/repos/TheMammoth/ZUDON", sidePadding = SettingsPadding)
 }

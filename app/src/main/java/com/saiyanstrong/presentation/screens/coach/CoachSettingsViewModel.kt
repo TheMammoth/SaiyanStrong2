@@ -122,6 +122,6 @@ class CoachSettingsViewModel @Inject constructor(
      */
     fun checkoutUrl(plan: String): String? {
         val userId = authRepository.currentUserId() ?: return null
-        return "https://themammoth.github.io/SaiyanStrong2/checkout.html?uid=$userId&plan=$plan"
+        return "https://themammoth.github.io/ZUDON/checkout.html?uid=$userId&plan=$plan"
     }
 }

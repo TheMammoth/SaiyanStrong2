@@ -27,11 +27,11 @@ sprint only prepared the local build/config/docs side):
    `signingConfig` wins over the flavor's (`.\gradlew signingReport` must say `Config: playRelease`).
 2. Build the App Bundle Play actually wants: `.\gradlew bundlePlayRelease` →
    `app/build/outputs/bundle/playRelease/app-play-release.aab`.
-3. Privacy policy field: `https://themammoth.github.io/SaiyanStrong2/privacy.html` (online since v0.150.0, served from
+3. Privacy policy field: `https://themammoth.github.io/ZUDON/privacy.html` (online since v0.150.0, served from
    `docs/` of `main`; same text as `PRIVACY_POLICY.md`). Still missing in it: an e-mail address and the name of who is responsible.
 4. Fill in the Data Safety form with the draft in `docs/privacy_audit.md`.
 5. Account deletion (required for an app with sign-in): built in v0.150.0, but switched off. Do the steps in
-   `docs/deploy_delete_account.md`. Web address for the form: `https://themammoth.github.io/SaiyanStrong2/delete-account.html`.
+   `docs/deploy_delete_account.md`. Web address for the form: `https://themammoth.github.io/ZUDON/delete-account.html`.
 6. Upload store assets: `store/play_store_icon_512.png` (hi-res icon) + screenshots
    (not yet captured — need a device/emulator) + `store/LISTING.md` copy.
 7. Do a real install-and-test pass of a `playRelease` build on a device before
