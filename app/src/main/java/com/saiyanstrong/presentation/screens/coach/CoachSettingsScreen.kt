@@ -1,32 +1,21 @@
 package com.saiyanstrong.presentation.screens.coach
 
-import com.saiyanstrong.presentation.theme.LocalManga
-import com.saiyanstrong.presentation.components.cutBox
-import com.saiyanstrong.presentation.components.dialogBox
-import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.presentation.components.ScreenHeader
-import com.saiyanstrong.presentation.theme.TextHigh
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,25 +24,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.CoachLink
 import com.saiyanstrong.presentation.components.ConfirmDialog
-import com.saiyanstrong.presentation.components.SaiyanButton
-import com.saiyanstrong.presentation.theme.DangerRed
-import com.saiyanstrong.presentation.theme.MatteBlack
-import com.saiyanstrong.presentation.theme.NeonGreen
-import com.saiyanstrong.presentation.theme.PowerAmber
-import com.saiyanstrong.presentation.theme.SaiyanGray
-import com.saiyanstrong.presentation.theme.TextMuted
+import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.FitText
+import com.saiyanstrong.presentation.components.MangaButton
+import com.saiyanstrong.presentation.components.MangaDialog
+import com.saiyanstrong.presentation.components.MangaTextField
+import com.saiyanstrong.presentation.components.SaiyanSpacing
+import com.saiyanstrong.presentation.components.ScreenHeader
+import com.saiyanstrong.presentation.components.ScreenPreviews
+import com.saiyanstrong.presentation.components.SecondaryButton
+import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.presentation.components.cutBox
+import com.saiyanstrong.presentation.components.isBigText
+import com.saiyanstrong.presentation.theme.LocalManga
+import com.saiyanstrong.presentation.theme.SaiyanTheme
+import com.saiyanstrong.presentation.theme.SaiyanType
 import java.text.DateFormat
 import java.util.Date
 
@@ -90,226 +81,193 @@ fun CoachSettingsScreen(
         )
     }
 
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                Snackbar(snackbarData = data, containerColor = SaiyanGray, contentColor = TextHigh, actionColor = NeonGreen)
+    CoachSettingsContent(
+        uiState, snackbarHostState, onBack, onViewDashboard,
+        onShareCode = { code ->
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "Join me as an athlete on SaiyanStrong! Enter this coach invite code in Settings → Coach Mode: $code")
             }
-        }
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(MatteBlack)
-                
-                .padding(padding)
-        ) {
+            context.startActivity(Intent.createChooser(intent, "Share invite code"))
+        },
+        onGenerateCode = viewModel::onGenerateInviteCode,
+        onBuy = { period ->
+            viewModel.checkoutUrl(period)?.let { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        },
+        onRedeemCodeChange = viewModel::onRedeemCodeInputChange,
+        onRedeem = viewModel::onRequestRedeem,
+        onRevoke = { linkPendingRevoke = it }
+    )
+}
+
+@Composable
+private fun CoachSettingsContent(
+    uiState: CoachSettingsUiState,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onViewDashboard: () -> Unit,
+    onShareCode: (String) -> Unit,
+    onGenerateCode: () -> Unit,
+    /** "monthly" or "annual" */
+    onBuy: (String) -> Unit,
+    onRedeemCodeChange: (String) -> Unit,
+    onRedeem: () -> Unit,
+    onRevoke: (CoachLink) -> Unit,
+) {
+    Scaffold(snackbarHost = { CoachSnackbars(snackbarHostState) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
             ScreenHeader(title = "Coach mode", onBack = onBack)
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(SaiyanSpacing.Screen),
+                verticalArrangement = Arrangement.spacedBy(SaiyanSpacing.Section)
             ) {
                 if (uiState.isCoach) {
-                    SaiyanButton(
-                        onClick = onViewDashboard,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("View coach dashboard", fontWeight = FontWeight.Black, fontSize = 13.sp)
-                    }
-
-                    CoachSectionHeader("Invite an athlete")
-                    Text(
-                        "Generate a code and share it with an athlete. Once they redeem it and consent, " +
-                            "you'll be able to see their training history from the Coach Dashboard.",
-                        color = TextMuted, fontSize = 13.sp
-                    )
-                    uiState.generatedCode?.let { code ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .cutBox("invite code", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(code, color = NeonGreen, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                            Text(
-                                "Share", color = PowerAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable {
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "Join me as an athlete on SaiyanStrong! Enter this coach invite code in Settings → Coach Mode: $code")
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, "Share invite code"))
-                                }
-                            )
-                        }
-                    }
-                    SaiyanButton(
-                        onClick = viewModel::onGenerateInviteCode,
-                        enabled = !uiState.isGeneratingCode,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (uiState.isGeneratingCode) "GENERATING…"
-                            else if (uiState.generatedCode != null) "Generate new code" else "Generate code",
-                            fontWeight = FontWeight.Black, fontSize = 13.sp
-                        )
-                    }
+                    MangaButton("View coach dashboard", onViewDashboard, Modifier.fillMaxWidth())
+                    InviteSection(uiState, onShareCode, onGenerateCode)
                 } else if (!uiState.isLoadingStatus) {
-                    CoachSectionHeader("Become a coach")
-                    Text(
-                        "Manage athletes, see their training history, and push them workout templates. " +
-                            "Checkout happens on the web — the app never handles payment.",
-                        color = TextMuted, fontSize = 13.sp
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            SaiyanButton(
-                                onClick = {
-                                    viewModel.checkoutUrl("monthly")?.let { url ->
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("€12 / month", fontWeight = FontWeight.Black, fontSize = 13.sp)
-                            }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            SaiyanButton(
-                                onClick = {
-                                    viewModel.checkoutUrl("annual")?.let { url ->
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("€120 / year", fontWeight = FontWeight.Black, fontSize = 13.sp)
-                            }
-                        }
-                    }
+                    BecomeCoachSection(onBuy)
                 }
-
-                CoachSectionHeader("HAVE AN INVITE CODE?")
-                Text(
-                    "Entering a coach's code lets them see your training history until you revoke it.",
-                    color = TextMuted, fontSize = 13.sp
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .cutBox("redeem code", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
-                    ) {
-                        BasicTextField(
-                            value = uiState.redeemCodeInput,
-                            onValueChange = viewModel::onRedeemCodeInputChange,
-                            singleLine = true,
-                            textStyle = TextStyle(color = TextHigh, fontSize = 15.sp),
-                            cursorBrush = SolidColor(NeonGreen),
-                            decorationBox = { inner ->
-                                if (uiState.redeemCodeInput.isEmpty()) {
-                                    Text("Code", color = TextMuted, fontSize = 15.sp)
-                                }
-                                inner()
-                            }
-                        )
-                    }
-                    SaiyanButton(
-                        onClick = viewModel::onRequestRedeem,
-                        enabled = !uiState.isRedeeming && uiState.redeemCodeInput.isNotBlank()
-                    ) {
-                        Text(if (uiState.isRedeeming) "…" else "Redeem", fontWeight = FontWeight.Black, fontSize = 13.sp)
-                    }
-                }
-
-                CoachSectionHeader("Linked coaches")
-                when {
-                    uiState.isLoadingLinkedCoaches -> Text("Loading…", color = TextMuted, fontSize = 13.sp)
-                    uiState.linkedCoaches.isEmpty() -> Text(
-                        "You haven't linked to a coach yet.",
-                        color = TextMuted, fontSize = 13.sp
-                    )
-                    else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        uiState.linkedCoaches.forEach { link -> LinkedCoachRow(link) { linkPendingRevoke = link } }
-                    }
-                }
+                RedeemSection(uiState, onRedeemCodeChange, onRedeem)
+                LinkedCoachesSection(uiState, onRevoke)
             }
         }
+    }
+}
+
+@Composable
+private fun CoachSection(title: String, hint: String? = null, content: @Composable () -> Unit) {
+    val colors = LocalManga.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column {
+            Text(title, style = SaiyanType.Title, color = colors.ink)
+            hint?.let { Text(it, style = SaiyanType.Small, color = colors.muted) }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun InviteSection(uiState: CoachSettingsUiState, onShareCode: (String) -> Unit, onGenerateCode: () -> Unit) = CoachSection(
+    "Invite an athlete",
+    "Generate a code and share it with an athlete. Once they redeem it and consent, " +
+        "you'll be able to see their training history from the Coach Dashboard."
+) {
+    val colors = LocalManga.current
+    uiState.generatedCode?.let { code ->
+        Row(
+            Modifier.fillMaxWidth().cutBox("invite code", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            FitText(code, SaiyanType.Title, colors.ink, Modifier.weight(1f))
+            SmallButton("Share", { onShareCode(code) })
+        }
+    }
+    SecondaryButton(
+        if (uiState.isGeneratingCode) "Generating…" else if (uiState.generatedCode != null) "Generate new code" else "Generate code",
+        onGenerateCode, Modifier.fillMaxWidth(), enabled = !uiState.isGeneratingCode, seed = "generate code"
+    )
+}
+
+/** Both prices look the same: neither is the one to pick. */
+@Composable
+private fun BecomeCoachSection(onBuy: (String) -> Unit) = CoachSection(
+    "Become a coach",
+    "Manage athletes, see their training history, and push them workout templates. " +
+        "Checkout happens on the web — the app never handles payment."
+) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SmallButton("€12 / month", { onBuy("monthly") }, Modifier.weight(1f).fillMaxHeight(), solid = true)
+        SmallButton("€120 / year", { onBuy("annual") }, Modifier.weight(1f).fillMaxHeight(), solid = true)
+    }
+}
+
+@Composable
+private fun RedeemSection(uiState: CoachSettingsUiState, onCodeChange: (String) -> Unit, onRedeem: () -> Unit) = CoachSection(
+    "Have an invite code?", "Entering a coach's code lets them see your training history until you revoke it."
+) {
+    val field = @Composable { modifier: Modifier ->
+        MangaTextField(uiState.redeemCodeInput, onCodeChange, modifier, placeholder = "Code")
+    }
+    val button = @Composable { modifier: Modifier ->
+        SecondaryButton(
+            if (uiState.isRedeeming) "…" else "Redeem", onRedeem, modifier,
+            enabled = !uiState.isRedeeming && uiState.redeemCodeInput.isNotBlank(), seed = "redeem"
+        )
+    }
+    if (isBigText()) {
+        field(Modifier.fillMaxWidth())
+        button(Modifier.fillMaxWidth())
+    } else {
+        Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            field(Modifier.weight(1f))
+            button(Modifier)
+        }
+    }
+}
+
+@Composable
+private fun LinkedCoachesSection(uiState: CoachSettingsUiState, onRevoke: (CoachLink) -> Unit) = CoachSection("Linked coaches") {
+    val colors = LocalManga.current
+    when {
+        uiState.isLoadingLinkedCoaches -> Text("Loading…", style = SaiyanType.Body, color = colors.muted)
+        uiState.linkedCoaches.isEmpty() -> Text("You haven't linked to a coach yet.", style = SaiyanType.Body, color = colors.muted)
+        else -> uiState.linkedCoaches.forEach { link -> LinkedCoachRow(link) { onRevoke(link) } }
     }
 }
 
 @Composable
 private fun LinkedCoachRow(link: CoachLink, onRevoke: () -> Unit) {
+    val colors = LocalManga.current
+    val bigText = isBigText()
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .cutBox("coach ${link.coachEmail}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().cutBox("coach ${link.linkId}", colors.panel, colors.ink).padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
-            Text(
-                link.coachDisplayName ?: link.coachEmail ?: "Coach",
-                color = TextHigh, fontSize = 14.sp, fontWeight = FontWeight.Bold
-            )
+        Column(Modifier.weight(1f)) {
+            Text(link.coachDisplayName ?: link.coachEmail ?: "Coach", style = SaiyanType.Heading, color = colors.ink)
             Text(
                 "Linked ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(link.linkedAtMs))}",
-                color = TextMuted, fontSize = 13.sp
+                style = SaiyanType.Small, color = colors.muted
             )
+            if (bigText) DeleteButton("Revoke", onRevoke, Modifier.padding(top = 8.dp))
         }
-        Text(
-            "Revoke", color = DangerRed, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable(onClick = onRevoke)
-        )
+        if (!bigText) DeleteButton("Revoke", onRevoke)
     }
 }
 
 @Composable
-private fun CoachSectionHeader(title: String) {
-    Text(title, style = SaiyanType.Heading, color = TextHigh, modifier = Modifier.padding(top = 8.dp))
+private fun ConsentDialog(code: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = MangaDialog(
+    "Share your training data?", onDismiss,
+    buttons = {
+        SmallButton("Cancel", onDismiss, Modifier.weight(1f))
+        SmallButton("Link & share", onConfirm, Modifier.weight(1f), solid = true)
+    }
+) {
+    Text(
+        "Redeeming code \"$code\" will let that coach see your workout history, exercise records, " +
+            "charts, and Power Level — starting now, until you revoke it. You can revoke access " +
+            "anytime from Settings → Coach Mode → Linked Coaches.",
+        style = SaiyanType.Body, color = LocalManga.current.ink
+    )
 }
 
 @Composable
-private fun ConsentDialog(code: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.dialogBox("share data"), containerColor = Color.Transparent,
-        titleContentColor = TextHigh,
-        textContentColor = TextMuted,
-        title = { Text("Share your training data?", fontWeight = FontWeight.Black, fontSize = 16.sp) },
-        text = {
-            Text(
-                "Redeeming code \"$code\" will let that coach see your workout history, exercise records, " +
-                    "charts, and Power Level — starting now, until you revoke it. You can revoke access " +
-                    "anytime from Settings → Coach Mode → Linked Coaches.",
-                fontSize = 13.sp
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Link & share", color = PowerAmber, fontWeight = FontWeight.Black, fontSize = 13.sp)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = NeonGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        }
-    )
+private fun PreviewPage(uiState: CoachSettingsUiState) = SaiyanTheme {
+    CoachSettingsContent(uiState, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {})
 }
+
+@ScreenPreviews
+@Composable
+private fun CoachPreview() = PreviewPage(CoachSettingsUiState(isLoadingStatus = false, isCoach = true, generatedCode = "K7QX2M9P"))
+
+@ScreenPreviews
+@Composable
+private fun NotACoachPreview() = PreviewPage(
+    CoachSettingsUiState(
+        isLoadingStatus = false, redeemCodeInput = "K7QX",
+        linkedCoaches = listOf(CoachLink("1", "1", "a.very.long.address@example.com", null, 1_760_000_000_000))
+    )
+)
