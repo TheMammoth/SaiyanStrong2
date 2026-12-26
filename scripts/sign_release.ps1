@@ -12,7 +12,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'signing_tools.ps1')
-if (-not $Apk) { $Apk = Join-Path $RepoRoot 'app\build\outputs\apk\github\debug\app-github-debug.apk' }
+if (-not $Apk) { $Apk = Join-Path $RepoRoot 'app\build\outputs\apk\github\release\app-github-release.apk' }
 if (-not $SignedApk) { $SignedApk = Join-Path $RepoRoot 'app\build\outputs\signed\SaiyanStrong-signed.apk' }
 $unchecked = "$SignedApk.unchecked"
 

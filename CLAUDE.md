@@ -2,7 +2,7 @@
 
 The app is called **ZUDON**, always in capitals (since v0.149.0, before: SaiyanStrong). Everything the user reads says ZUDON. The old name stays where a
 change would break the update, the login or the data: applicationId, package, `saiyanstrong.db`, DataStore, FileProvider authority, channel ids, WorkManager
-names, Supabase, GitHub repo, Paddle ids, signing files, the release APK's name, class names. Pictures and sounds of the brand: `docs/brand`.
+names, Supabase, GitHub repo, Paddle ids, signing files, class names. Pictures and sounds of the brand: `docs/brand`.
 
 Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
 reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
@@ -273,7 +273,7 @@ short plan and the user's OK first.
 
 ## Release rules
 
-- **Updates must never pile up on the phone.** Every release APK is ~75 MB and the in-app
+- **Updates must never pile up on the phone.** Every release APK is ~67 MB and the in-app
   updater saves it to `cache/updates/`. Keep `UpdateInstaller.clearDownloadedUpdates()` called
   both before each download and in `SaiyanStrongApp.onCreate()`. If the updater, the APK file
   name or its folder ever changes, the cleanup must change with it (fixed in v0.89.1 after
@@ -286,13 +286,15 @@ short plan and the user's OK first.
   anon key and the Google client id aren't empty in its BuildConfig. Exit code 1 = stop, don't release. Never print the values.
 - **No GitHub workflow may build or upload an APK.** It has no `local.properties`: the old `release.yml` replaced every release up to v0.133.0 with
   an APK without the three values, so sign-in and backup didn't work (removed in v0.134.0).
-- Always build the APK locally (`.\gradlew assembleGithubDebug`). Which APK is released depends on the signing key:
-  - **Now, until Orest says "key is made":** the APK from Gradle (`app/build/outputs/apk/github/debug/app-github-debug.apk`), with the old key, like
-    every version up to and including v0.149.0. Check with `apksigner verify --print-certs` that its certificate SHA-256 is
+- Always build the APK locally, and since v0.150.0 always the **release build** (`.\gradlew assembleGithubRelease`), never the debug build: that one is slower and
+  anybody with a cable can read its data. R8 is off (`isMinifyEnabled = false`) until it was tried on a phone. Which APK is released depends on the signing key:
+  - **Now, until Orest says "key is made":** the APK from Gradle (`app/build/outputs/apk/github/release/app-github-release.apk`), with the old key, like
+    every version before. Check with `apksigner verify --print-certs` that its certificate SHA-256 is
     `59ae14f6fdc33da9f4492b89c7a783980541e04becd2903fe2c76147c80728c7`. If not: no release, tell him.
   - **From the first version with the new key on:** always `.\scripts\sign_release.ps1`, and only `app/build/outputs/signed/SaiyanStrong-signed.apk`.
     Never again an APK straight from Gradle: Android 9+ refuses it over a version with the new key. If the script stops with an error: no release.
-- Run `check_apk_config.py` on that APK, copy it to `C:\Users\User\SaiyanStrong-apks\SaiyanStrong-<tag>-debug.apk` and upload that with
+- Compare it with the last release (`aapt2 dump badging`): same package and SDK, no permission missing, no `application-debuggable`. If not: no release, tell him.
+- Run `check_apk_config.py` on that APK, copy it to `C:\Users\User\SaiyanStrong-apks\ZUDON-<tag>.apk` and upload that, as the only APK of the release, with
   `gh release upload <tag> <file> --clobber` immediately after `gh release create`. Then check that the SHA-256 of the uploaded file is the same as
   that of the APK you checked. Never put an APK in the repo folder.
 - **New signing key** (not made yet, no version has it): goes in `%USERPROFILE%\saiyanstrong-keys`, made once by Orest with `scripts/make_signing_key.ps1`. Never open, print or

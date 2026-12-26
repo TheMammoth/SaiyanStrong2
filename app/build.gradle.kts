@@ -102,7 +102,8 @@ android {
         }
         release {
             signingConfig  = signingConfigs.getByName("release")
-            isMinifyEnabled = true
+            // Off until R8 was tried on a phone: see proguard-rules.pro.
+            isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
