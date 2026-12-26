@@ -167,6 +167,7 @@ done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
 1. Orest's first real training with v0.138.1 to v0.149.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit. `docs/workout_spec.md` is built (G1 to G7).
+2. Make the new signing key before the app is shared with more people: the old one is public. Orest runs `scripts/make_signing_key.ps1` and says "key is made" (see "Release rules").
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -285,15 +286,18 @@ short plan and the user's OK first.
   anon key and the Google client id aren't empty in its BuildConfig. Exit code 1 = stop, don't release. Never print the values.
 - **No GitHub workflow may build or upload an APK.** It has no `local.properties`: the old `release.yml` replaced every release up to v0.133.0 with
   an APK without the three values, so sign-in and backup didn't work (removed in v0.134.0).
-- Always build the APK locally (`.\gradlew assembleGithubDebug`), then sign it: `.\scripts\sign_release.ps1`. **Never upload an APK straight from
-  Gradle** (`app/build/outputs/apk/...`): it has only the old key, which is public, and Android 9+ refuses it over v0.148.0 or later.
-  The only APK for a release is `app/build/outputs/signed/SaiyanStrong-signed.apk`. If the script stops with an error: no release.
-- Run `check_apk_config.py` on the signed APK, copy it to `C:\Users\User\SaiyanStrong-apks\SaiyanStrong-<tag>-debug.apk` and upload that with
+- Always build the APK locally (`.\gradlew assembleGithubDebug`). Which APK is released depends on the signing key:
+  - **Now, until Orest says "key is made":** the APK from Gradle (`app/build/outputs/apk/github/debug/app-github-debug.apk`), with the old key, like
+    every version up to and including v0.149.0. Check with `apksigner verify --print-certs` that its certificate SHA-256 is
+    `59ae14f6fdc33da9f4492b89c7a783980541e04becd2903fe2c76147c80728c7`. If not: no release, tell him.
+  - **From the first version with the new key on:** always `.\scripts\sign_release.ps1`, and only `app/build/outputs/signed/SaiyanStrong-signed.apk`.
+    Never again an APK straight from Gradle: Android 9+ refuses it over a version with the new key. If the script stops with an error: no release.
+- Run `check_apk_config.py` on that APK, copy it to `C:\Users\User\SaiyanStrong-apks\SaiyanStrong-<tag>-debug.apk` and upload that with
   `gh release upload <tag> <file> --clobber` immediately after `gh release create`. Then check that the SHA-256 of the uploaded file is the same as
-  that of the signed APK (not of Gradle's build output). Never put an APK in the repo folder.
-- **Signing key** (from v0.148.0): in `%USERPROFILE%\saiyanstrong-keys`, made once by Orest with `scripts/make_signing_key.ps1`. Never open, print or
-  copy its password file, only pass its path; nothing of that folder in the repo, the chat or a log. Android 9+ sees the new key, Android 8 the old
-  one. `app/saiyanstrong.keystore` stays in the repo: the rotation needs it.
+  that of the APK you checked. Never put an APK in the repo folder.
+- **New signing key** (not made yet, no version has it): goes in `%USERPROFILE%\saiyanstrong-keys`, made once by Orest with `scripts/make_signing_key.ps1`. Never open, print or
+  copy its password file, only pass its path; nothing of that folder in the repo, the chat or a log. With it, Android 9+ sees the new key, Android 8
+  the old one. Keep the scripts. `app/saiyanstrong.keystore` stays in the repo: the rotation needs it.
 - Bump `versionCode` (+1) and `versionName` (= release tag without "v") in
   `app/build.gradle.kts` on every release so the in-app updater compares correctly.
   This single version stream is shared by both flavors — never give `play` its own
