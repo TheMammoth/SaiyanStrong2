@@ -4,16 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.BuildConfig
@@ -86,23 +78,4 @@ private fun UpdateLines(checkState: UpdateCheckState, downloadState: DownloadSta
             else -> SmallButton("Download ${update.tagName}", { onDownload(update) }, Modifier.fillMaxWidth(), solid = true, seed = "download")
         }
     }
-}
-
-/** For reporting a problem: closed until it's tapped. */
-@Composable
-private fun TechnicalDetails(hasUpdates: Boolean) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    ValueRow(
-        "Technical details", null, sidePadding = SettingsPadding, onClick = { isOpen = !isOpen },
-        end = {
-            Icon(
-                if (isOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                contentDescription = if (isOpen) "Hide" else "Show", tint = LocalManga.current.ink
-            )
-        }
-    )
-    if (!isOpen) return
-    ValueRow("Package", "com.saiyanstrong", sidePadding = SettingsPadding)
-    ValueRow("Version name used for comparison", "v${BuildConfig.VERSION_NAME}", sidePadding = SettingsPadding)
-    if (hasUpdates) ValueRow("Update API", "api.github.com/repos/TheMammoth/ZUDON", sidePadding = SettingsPadding)
 }

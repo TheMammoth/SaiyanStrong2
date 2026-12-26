@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.AuthUser
 import com.saiyanstrong.domain.model.CloudBackup
+import com.saiyanstrong.presentation.components.COACH_PURCHASE_READY
 import com.saiyanstrong.presentation.components.RowLine
 import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.ValueRow
@@ -65,7 +66,7 @@ private fun CoachRow(status: CoachStatusUiState, onOpen: () -> Unit) {
         value = when {
             status.isLoading -> "Checking…"
             status.isCoach -> expires ?: "Active"
-            else -> "Not a coach yet"
+            else -> "Not a coach yet".takeIf { COACH_PURCHASE_READY }
         },
         hint = if (status.isCoach) "Manage invites & linked athletes" else "Invite codes & linked coaches. You can enter a code from a coach here."
     )

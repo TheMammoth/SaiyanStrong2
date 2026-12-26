@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.CoachLink
+import com.saiyanstrong.presentation.components.COACH_PURCHASE_READY
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.DeleteButton
 import com.saiyanstrong.presentation.components.FitText
@@ -125,7 +126,7 @@ private fun CoachSettingsContent(
                 if (uiState.isCoach) {
                     MangaButton("View coach dashboard", onViewDashboard, Modifier.fillMaxWidth())
                     InviteSection(uiState, onShareCode, onGenerateCode)
-                } else if (!uiState.isLoadingStatus) {
+                } else if (COACH_PURCHASE_READY && !uiState.isLoadingStatus) {
                     BecomeCoachSection(onBuy)
                 }
                 RedeemSection(uiState, onRedeemCodeChange, onRedeem)

@@ -41,7 +41,7 @@ import com.saiyanstrong.domain.model.ExerciseUsage
 import com.saiyanstrong.domain.model.PowerLevel
 import com.saiyanstrong.domain.model.SaiyanStage
 import com.saiyanstrong.domain.usecase.BarPathQuota
-import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.QuotaDialog
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.PowerPanel
 import com.saiyanstrong.presentation.components.SaiyanSpacing
@@ -192,14 +192,7 @@ internal fun HomeContent(
         )
     }
     if (showQuotaUpsell) {
-        ConfirmDialog(
-            title = "Free limit reached",
-            message = "You've used all ${barPathQuota.limit} free bar speed analyses this month. " +
-                "Coach unlocks unlimited analyses.",
-            confirmLabel = "UPGRADE",
-            onConfirm = onOpenCoachUpgrade,
-            onDismiss = { showQuotaUpsell = false }
-        )
+        QuotaDialog(barPathQuota.limit, onUpgrade = onOpenCoachUpgrade, onDismiss = { showQuotaUpsell = false })
     }
     if (showPowerInfoSheet) {
         PowerLevelInfoSheet(

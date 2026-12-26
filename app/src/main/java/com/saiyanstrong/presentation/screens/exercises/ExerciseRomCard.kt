@@ -37,7 +37,7 @@ import com.saiyanstrong.domain.model.RomSource
 import com.saiyanstrong.domain.usecase.BarPathQuota
 import com.saiyanstrong.domain.util.TapeRomCalculator
 import com.saiyanstrong.presentation.components.ArmorCard
-import com.saiyanstrong.presentation.components.ConfirmDialog
+import com.saiyanstrong.presentation.components.QuotaDialog
 import com.saiyanstrong.presentation.components.DeleteButton
 import com.saiyanstrong.presentation.components.MangaButton
 import com.saiyanstrong.presentation.components.MangaSheet
@@ -151,14 +151,7 @@ internal fun ExerciseRomSheets(
     }
 
     if (showQuotaUpsell) {
-        ConfirmDialog(
-            title = "Free limit reached",
-            message = "You've used all ${quota.limit} free bar speed analyses this month. " +
-                "Coach unlocks unlimited analyses. The tape method is always free.",
-            confirmLabel = "Upgrade",
-            onConfirm = onOpenCoachUpgrade,
-            onDismiss = { showQuotaUpsell = false }
-        )
+        QuotaDialog(quota.limit, onUpgrade = onOpenCoachUpgrade, onDismiss = { showQuotaUpsell = false }, more = "The tape method is always free.")
     }
 }
 
