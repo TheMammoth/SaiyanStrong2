@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.AuthUser
+import com.saiyanstrong.domain.util.toAnalyseText
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RowLine
 import com.saiyanstrong.presentation.components.SaiyanSpacing
@@ -59,6 +60,7 @@ fun SettingsScreen(
     val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
     val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
     val isBackingUp by viewModel.isBackingUp.collectAsStateWithLifecycle()
+    val clipCount by viewModel.clipCount.collectAsStateWithLifecycle()
     val isRestoring by viewModel.isRestoring.collectAsStateWithLifecycle()
     val coachStatus by viewModel.coachStatus.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -91,7 +93,8 @@ fun SettingsScreen(
         } ?: "an earlier backup"
         ConfirmDialog(
             title = "RESTORE FROM BACKUP?",
-            message = "Local data will be replaced with your backup from $lastBackupLabel. This cannot be undone.",
+            message = "Local data will be replaced with your backup from $lastBackupLabel. This cannot be undone." +
+                if (clipCount > 0) " Not replaced: ${toAnalyseText(clipCount)}." else "",
             confirmLabel = "Restore",
             onConfirm = { viewModel.onRestoreBackup() },
             onDismiss = { showRestoreConfirm = false }

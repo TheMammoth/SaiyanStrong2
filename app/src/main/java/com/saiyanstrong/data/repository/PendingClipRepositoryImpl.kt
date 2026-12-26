@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import android.content.Context
 import com.saiyanstrong.data.local.dao.PendingClipDao
+import com.saiyanstrong.data.local.dao.findSetsAgain
 import com.saiyanstrong.data.local.entity.PendingClipEntity
 import com.saiyanstrong.domain.model.ClipInfo
 import com.saiyanstrong.domain.model.FilmedClip
@@ -16,6 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -80,6 +82,9 @@ class PendingClipRepositoryImpl internal constructor(
             if (dao.isAnalysed(info.filmedMs, draft?.analysisIds.orEmpty())) delete(fileName)
             else dao.insertIfNew(FilmedClip(fileName, info.filmedMs).toEntity(setLogId = null, info.exerciseId, info.setMs))
         }
+        // The same for one that was already in the list.
+        dao.getAll().first().filter { it.filmedMs < beforeMs && dao.isAnalysed(it.filmedMs, emptyList()) }.forEach { delete(it.fileName) }
+        dao.findSetsAgain()
     }
 
     /** To the end, also when the screen closes. */

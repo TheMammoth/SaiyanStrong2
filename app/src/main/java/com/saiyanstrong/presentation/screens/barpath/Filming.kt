@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.SmallButton
+import com.saiyanstrong.util.SizeFormatter
 
 /** STOPPING = STOP was tapped, the phone is still writing the video. */
 internal enum class FilmPhase { READY, RECORDING, STOPPING }
@@ -79,6 +80,18 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+private const val LITTLE_SPACE_BYTES = 1_000_000_000L
+/** A recording is about 2 MB per second. */
+private const val BYTES_PER_MINUTE = 2_000_000L * 60
+
+/** "Only 600 MB free, about 5 minutes of video"; null = there is enough. It never blocks the filming. */
+internal fun littleSpaceText(freeBytes: Long): String? {
+    if (freeBytes >= LITTLE_SPACE_BYTES) return null
+    val minutes = freeBytes / BYTES_PER_MINUTE
+    val video = if (minutes < 1) "less than a minute" else if (minutes == 1L) "about 1 minute" else "about $minutes minutes"
+    return "Only ${SizeFormatter.format(freeBytes)} free, $video of video"
 }
 
 /** What Back does on the video screens. LATER and KEEP = the video stays with its set. STEP_BACK and ASK_NEW_VIDEO are only for a video without a set. */

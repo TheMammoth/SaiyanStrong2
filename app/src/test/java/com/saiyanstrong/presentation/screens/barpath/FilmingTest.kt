@@ -52,6 +52,27 @@ class FilmingTest {
         assertEquals(BackAnswer.WAIT, back(CaptureStep.RECORDING, FilmPhase.STOPPING))
     }
 
+    @Test
+    fun `back on the page after STOP keeps the video for later`() {
+        assertEquals(BackAnswer.LATER, back(CaptureStep.FILMED))
+        assertEquals(BackAnswer.WAIT, back(CaptureStep.FILMED) { copy(isKeepingClip = true) })
+    }
+
+    @Test
+    fun `back from a kept video never asks, and waits while it's saved`() {
+        CaptureStep.entries.forEach { assertEquals(BackAnswer.KEEP, clipBackAnswer(BarPathCaptureUiState(step = it))) }
+        assertEquals(BackAnswer.WAIT, clipBackAnswer(BarPathCaptureUiState(isSaved = true)))
+        assertEquals(BackAnswer.LEAVE, clipBackAnswer(BarPathCaptureUiState(isSaved = true, saveFinished = true)))
+    }
+
+    @Test
+    fun `little space on the phone`() {
+        assertNull(littleSpaceText(1_000_000_000))
+        assertEquals("Only 600 MB free, about 5 minutes of video", littleSpaceText(600_000_000))
+        assertEquals("Only 130 MB free, about 1 minute of video", littleSpaceText(130_000_000))
+        assertEquals("Only 50 MB free, less than a minute of video", littleSpaceText(50_000_000))
+    }
+
     private fun standaloneBack(step: CaptureStep, change: BarPathCaptureUiState.() -> BarPathCaptureUiState = { this }) =
         standaloneBackAnswer(BarPathCaptureUiState(step = step, videoDurationMs = 9_000).change())
 

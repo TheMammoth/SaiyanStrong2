@@ -32,10 +32,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.FilmedClip
 import com.saiyanstrong.domain.model.PendingClip
 import com.saiyanstrong.domain.model.SetLog
+import com.saiyanstrong.domain.util.ClipRules
+import com.saiyanstrong.domain.util.oldClipsQuestion
 import com.saiyanstrong.domain.util.toAnalyseText
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.DeleteButton
+import com.saiyanstrong.presentation.components.MangaPanel
 import com.saiyanstrong.presentation.components.MangaSheet
+import com.saiyanstrong.presentation.components.SecondaryButton
 import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.screens.history.relativeSessionDate
@@ -54,11 +58,11 @@ internal fun PendingClipsLine(onOpenClip: (PendingClip) -> Unit, viewModel: Pend
     LaunchedEffect(rows.isEmpty()) { if (rows.isEmpty()) isOpen = false }
     if (rows.isEmpty()) return
     ClipsLine(rows) {
-        // One without a set can only be deleted in the list.
-        val only = rows.singleOrNull()?.takeIf { it.set != null }
+        // One without a set can only be deleted in the list, and there is the question about an old one.
+        val only = rows.singleOrNull()?.takeIf { it.set != null && oldRows(rows).isEmpty() }
         if (only != null) onOpenClip(only.clip) else isOpen = true
     }
-    if (isOpen) PendingClipsSheet(rows, onOpen = { isOpen = false; onOpenClip(it) }, onDelete = viewModel::onDelete, onDismiss = { isOpen = false })
+    if (isOpen) PendingClipsSheet(rows, onOpen = { isOpen = false; onOpenClip(it) }, onDelete = viewModel::onDelete, onKeep = viewModel::onKeep, onDismiss = { isOpen = false })
 }
 
 @Composable
@@ -78,11 +82,14 @@ private fun sizeText(rows: List<ClipRow>) = SizeFormatter.format(rows.sumOf { it
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PendingClipsSheet(rows: List<ClipRow>, onOpen: (PendingClip) -> Unit, onDelete: (List<PendingClip>) -> Unit, onDismiss: () -> Unit) =
-    MangaSheet("videos to analyse", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) { ClipList(rows, onOpen, onDelete) }
+private fun PendingClipsSheet(
+    rows: List<ClipRow>, onOpen: (PendingClip) -> Unit, onDelete: (List<PendingClip>) -> Unit, onKeep: (List<PendingClip>) -> Unit, onDismiss: () -> Unit
+) = MangaSheet("videos to analyse", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) { ClipList(rows, onOpen, onDelete, onKeep) }
 
 @Composable
-private fun ClipList(rows: List<ClipRow>, onOpen: (PendingClip) -> Unit, onDelete: (List<PendingClip>) -> Unit) {
+private fun ClipList(
+    rows: List<ClipRow>, onOpen: (PendingClip) -> Unit, onDelete: (List<PendingClip>) -> Unit, onKeep: (List<PendingClip>) -> Unit
+) {
     val colors = LocalManga.current
     var deleting by remember { mutableStateOf<ClipRow?>(null) }
     deleting?.let { row ->
@@ -98,8 +105,24 @@ private fun ClipList(rows: List<ClipRow>, onOpen: (PendingClip) -> Unit, onDelet
     ) {
         Text(toAnalyseText(rows.size), style = SaiyanType.Title, color = colors.ink)
         Text("${sizeText(rows)} on this phone. Tap one to analyse it.", style = SaiyanType.Small, color = colors.muted)
+        oldRows(rows).takeIf { it.isNotEmpty() }?.let { old -> OldClips(old, onDelete, onKeep) }
         rows.forEach { row -> ClipBox(row, onOpen = { onOpen(row.clip) }, onDelete = { deleting = row }) }
     }
+}
+
+/** The ones the app has to ask about now. */
+private fun oldRows(rows: List<ClipRow>): List<ClipRow> {
+    val old = ClipRules.toAskAbout(rows.map { it.clip }, System.currentTimeMillis()).map { it.id }.toSet()
+    return rows.filter { it.clip.id in old }
+}
+
+/** After 14 days. Nothing goes by itself. */
+@Composable
+private fun OldClips(old: List<ClipRow>, onDelete: (List<PendingClip>) -> Unit, onKeep: (List<PendingClip>) -> Unit) = MangaPanel("old videos") {
+    val clips = old.map { it.clip }
+    Text(oldClipsQuestion(old.size, sizeText(old)), style = SaiyanType.Body, color = LocalManga.current.ink)
+    SecondaryButton("Keep ${if (old.size == 1) "it" else "them"}", { onKeep(clips) }, Modifier.fillMaxWidth().padding(top = 10.dp), seed = "keep old videos")
+    DeleteButton("Delete ${if (old.size == 1) "it" else "them"}", { onDelete(clips) }, Modifier.padding(top = 10.dp))
 }
 
 @Composable
@@ -127,6 +150,6 @@ private val previewRows = listOf(
 private fun ClipListPreview() = SaiyanTheme {
     Column(Modifier.background(LocalManga.current.paper)) {
         ClipsLine(previewRows) {}
-        ClipList(previewRows, {}, {})
+        ClipList(previewRows, {}, {}, {})
     }
 }

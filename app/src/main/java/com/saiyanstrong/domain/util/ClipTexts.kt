@@ -13,4 +13,8 @@ fun videosText(videos: Int, toAnalyse: Int): String? = when {
 /** "2 videos to analyse" */
 fun toAnalyseText(count: Int): String = "${videoCount(count)} to analyse"
 
+/** In the list on Home; [size] = "80 MB" */
+fun oldClipsQuestion(count: Int, size: String): String =
+    if (count == 1) "1 video is older than 14 days ($size). Delete it?" else "$count videos are older than 14 days ($size). Delete them?"
+
 fun videoCount(count: Int): String = if (count == 1) "1 video" else "$count videos"

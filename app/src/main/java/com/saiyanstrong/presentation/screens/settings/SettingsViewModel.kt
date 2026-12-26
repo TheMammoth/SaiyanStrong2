@@ -16,6 +16,7 @@ import com.saiyanstrong.domain.model.BackupInfo
 import com.saiyanstrong.domain.repository.AuthRepository
 import com.saiyanstrong.domain.repository.BackupRepository
 import com.saiyanstrong.domain.repository.CoachRepository
+import com.saiyanstrong.domain.repository.PendingClipRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.BackupNowUseCase
 import com.saiyanstrong.domain.usecase.CheckForUpdateUseCase
@@ -78,6 +79,7 @@ class SettingsViewModel @Inject constructor(
     private val backupNowUseCase: BackupNowUseCase,
     private val restoreBackupUseCase: RestoreBackupUseCase,
     private val coachRepository: CoachRepository,
+    pendingClipRepository: PendingClipRepository,
     private val isCoachUseCase: IsCoachUseCase,
     bodyProfileRepository: com.saiyanstrong.domain.repository.BodyProfileRepository
 ) : ViewModel() {
@@ -117,6 +119,10 @@ class SettingsViewModel @Inject constructor(
             _coachStatus.value = CoachStatusUiState(isLoading = false, isCoach = isCoach, entitlementExpiresAtMs = expiresAt)
         }
     }
+
+    /** The videos that aren't analysed yet: a restore keeps them. */
+    val clipCount: StateFlow<Int> = pendingClipRepository.clips.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val backupInfo: StateFlow<BackupInfo?> = backupRepository.lastBackupInfo
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

@@ -40,6 +40,11 @@ class PendingClipsViewModel @Inject constructor(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** "Keep them": the app asks again in 14 days. */
+    fun onKeep(clips: List<PendingClip>) {
+        viewModelScope.launch { pendingClipRepository.askLater(clips.map { it.clip.fileName }, System.currentTimeMillis()) }
+    }
+
     /** The user said yes. */
     fun onDelete(clips: List<PendingClip>) {
         viewModelScope.launch { clips.forEach { pendingClipRepository.delete(it.clip.fileName) } }

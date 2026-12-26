@@ -3,6 +3,7 @@ package com.saiyanstrong.data.draft
 import com.saiyanstrong.domain.model.DraftExercise
 import com.saiyanstrong.domain.model.DraftPlannedRow
 import com.saiyanstrong.domain.model.DraftRest
+import com.saiyanstrong.domain.model.FilmedClip
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RowInput
@@ -145,6 +146,34 @@ class WorkoutDraftFileTest {
         saved.writeText("""{"startedMs":5,"pausedMs":2,"savedMs":9,"templateId":7,"exercises":[],"rest":null}""")
         assertEquals(WorkoutDraft(startedMs = 5, pausedMs = 2, savedMs = 9, templateId = 7), WorkoutDraftFile(folder).read())
         assertEquals(5L, WorkoutDraftFile(folder).read()?.startMs)
+    }
+
+    @Test
+    fun `a file of v0-146-1 has no videos to analyse`() {
+        saved.writeText(
+            """{"startedMs":5,"exercises":[{"exerciseId":3,"sets":[{"setNumber":1,"weightKg":100.0,"reps":5,"timestampMs":9,"analysisId":44}],""" +
+                """"rows":[{"key":"row 1","analysisId":45}]}],"title":"Heavy day"}"""
+        )
+        val read = WorkoutDraftFile(folder).read()!!
+        assertEquals(emptyList<FilmedClip>(), read.clips)
+        assertEquals(listOf(44L, 45L), read.analysisIds)
+        assertEquals("Heavy day", read.title)
+    }
+
+    @Test
+    fun `a video to analyse comes back with its set and with its row`() {
+        val ofSet = FilmedClip("a.mp4", filmedMs = 2_000, trimStartMs = 1_500, trimEndMs = 9_000)
+        val ofRow = FilmedClip("b.mp4", filmedMs = 3_000)
+        val withClips = WorkoutDraft(
+            startedMs = 1_000,
+            exercises = listOf(DraftExercise(3, sets = listOf(SetLog(setNumber = 1, weightKg = 100.0, reps = 5, clip = ofSet)), rows = listOf(OpenRow("row 1", clip = ofRow))))
+        )
+        WorkoutDraftFile(folder).write(withClips)
+        val read = WorkoutDraftFile(folder).read()!!
+        assertEquals(withClips, read)
+        assertEquals(listOf(ofSet, ofRow), read.clips)
+        assertEquals(listOf(ofRow), read.withoutLostClips { it == "b.mp4" }.clips)
+        assertEquals(1, read.withoutLostClips { false }.setCount)
     }
 
     @Test

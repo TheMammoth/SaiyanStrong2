@@ -111,6 +111,8 @@ internal class ClipOpener(
         close()
     }
 
+    fun freeBytes(): Long = clips.freeBytes()
+
     /** Android closed the app on the page after STOP: the same page again. */
     suspend fun restore() {
         val opened = clips.open(filmedFile ?: return)

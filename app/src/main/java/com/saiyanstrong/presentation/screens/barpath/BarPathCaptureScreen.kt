@@ -284,6 +284,7 @@ private fun CaptureSteps(
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
                     isStandalone = viewModel.isStandalone,
+                    freeBytes = viewModel.clips::freeBytes,
                     tipsDismissed = tipsDismissed,
                     onDismissTips = viewModel::onDismissTips,
                     film = film,

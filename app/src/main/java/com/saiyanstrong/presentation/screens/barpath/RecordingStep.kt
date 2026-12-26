@@ -65,6 +65,8 @@ internal fun RecordingStep(
     film: FilmState,
     /** The set of the running workout that is filmed. */
     workoutSet: WorkoutSetUi?,
+    /** Space on the phone. */
+    freeBytes: () -> Long,
     tipsDismissed: Boolean,
     onDismissTips: () -> Unit,
     onFinished: (String?, GyroTimeline?, GravityTimeline?, CameraInUse?, Long, String?) -> Unit,
@@ -107,6 +109,9 @@ internal fun RecordingStep(
     VideoStepLayout(
         top = {
             if (workoutSet != null) Text(workoutSet.load, style = SaiyanType.Title, color = colors.ink)
+            // Asked again after every recording.
+            val space = remember(film.phase == FilmPhase.READY) { littleSpaceText(freeBytes()) }
+            space?.let { Text("! $it", style = SaiyanType.Body, color = colors.redText) }
             Text(FILMING_LINE, style = SaiyanType.Body, color = colors.muted)
             if (!tipsDismissed) BarPathTipsCard(onDismiss = onDismissTips)
             if (isStandalone) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

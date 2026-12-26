@@ -24,6 +24,7 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
     @Inject lateinit var exerciseDao: ExerciseDao
     @Inject lateinit var liftStyleDao: com.saiyanstrong.data.local.dao.LiftStyleDao
     @Inject lateinit var hiltWorkerFactory: HiltWorkerFactory
+    @Inject lateinit var pendingClipRepository: com.saiyanstrong.domain.repository.PendingClipRepository
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -46,6 +47,8 @@ class SaiyanStrongApp : Application(), Configuration.Provider {
             runCatching { com.saiyanstrong.util.DataExportWriter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.PathVideoExporter.clearExports(this@SaiyanStrongApp) }
             runCatching { com.saiyanstrong.util.barpath.RecordingCache.clear(this@SaiyanStrongApp, beforeMs = startedMs) }
+            // Videos nobody knows go into the list on Home.
+            runCatching { pendingClipRepository.tidyUp(beforeMs = startedMs) }
             // Exercise photos from the internet, gone since v0.135.0. Nothing fills this folder any more.
             runCatching { java.io.File(cacheDir, "image_cache").deleteRecursively() }
         }

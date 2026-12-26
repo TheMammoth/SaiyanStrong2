@@ -8,10 +8,12 @@ import com.saiyanstrong.data.local.dao.VideoAnalysisDao
 import com.saiyanstrong.data.local.dao.BodyWeightDao
 import com.saiyanstrong.data.local.dao.ExerciseDao
 import com.saiyanstrong.data.local.dao.ExerciseLogDao
+import com.saiyanstrong.data.local.dao.PendingClipDao
 import com.saiyanstrong.data.local.dao.ProgramDao
 import com.saiyanstrong.data.local.dao.SessionDao
 import com.saiyanstrong.data.local.dao.SetLogDao
 import com.saiyanstrong.data.local.dao.TemplateDao
+import com.saiyanstrong.data.local.dao.findSetsAgain
 import com.saiyanstrong.data.local.entity.BarPathMetricsEntity
 import com.saiyanstrong.data.local.entity.VideoAnalysisEntity
 import com.saiyanstrong.data.local.entity.BodyWeightEntity
@@ -42,6 +44,7 @@ class BackupSerializer @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val barPathMetricsDao: BarPathMetricsDao,
     private val videoAnalysisDao: VideoAnalysisDao,
+    private val pendingClipDao: PendingClipDao,
     private val bodyProfileDao: com.saiyanstrong.data.local.dao.BodyProfileDao,
     private val exerciseRomDao: com.saiyanstrong.data.local.dao.ExerciseRomDao,
     private val liftStyleDao: com.saiyanstrong.data.local.dao.LiftStyleDao,
@@ -160,6 +163,8 @@ class BackupSerializer @Inject constructor(
             exerciseDao.insertNotes(
                 payload.exerciseNotes.map { com.saiyanstrong.data.local.entity.ExerciseNoteEntity(it.exerciseId, it.note, it.updatedMs) }
             )
+            // The videos that aren't analysed yet stay on the phone and lost their sets above.
+            pendingClipDao.findSetsAgain()
         }
         userPreferencesDataStore.setLifetimePowerEarned(payload.lifetimePowerEarned)
         userPreferencesDataStore.setUseFemaleDotsFormula(payload.useFemaleDotsFormula)
