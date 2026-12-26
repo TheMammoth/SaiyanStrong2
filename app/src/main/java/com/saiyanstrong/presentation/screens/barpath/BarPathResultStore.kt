@@ -6,11 +6,13 @@ import com.saiyanstrong.domain.model.NewVideoAnalysis
 import com.saiyanstrong.domain.model.VideoAnalysisRecord
 import com.saiyanstrong.domain.model.VideoAnalysisUpdate
 import com.saiyanstrong.domain.repository.BarPathRepository
+import com.saiyanstrong.domain.repository.TransactionRunner
 import com.saiyanstrong.domain.repository.WorkoutDraftRepository
 import com.saiyanstrong.domain.util.MeasurementConfidence
 import com.saiyanstrong.util.barpath.AnalysisMediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -22,6 +24,7 @@ class BarPathResultStore @Inject constructor(
     private val mediaStore: AnalysisMediaStore,
     private val barPathRepository: BarPathRepository,
     private val workoutDraftRepository: WorkoutDraftRepository,
+    private val transactionRunner: TransactionRunner,
 ) {
     class SaveRequest(
         val setLogId: Long?,
@@ -40,28 +43,55 @@ class BarPathResultStore @Inject constructor(
         val isGallery: Boolean,
         val velocityLoss: Double? = null,
         val rep1MeanVelocityMs: Double? = null,
+        val createdAtMs: Long? = null,
     )
+
+    /**
+     * For a video that was kept for later: everything is saved, or nothing. It throws when the video or its track can't be written (a
+     * full phone), so the whole video is only deleted when the trimmed one is there. [createSet] = makes the set of a video without one.
+     */
+    suspend fun saveWhole(request: SaveRequest, createSet: (suspend () -> Long?)?): Long = withContext(Dispatchers.IO) {
+        val files = write(request)
+        try {
+            if (files.clip == null || files.track == null || !mediaStore.isWhole(files.clip.path)) throw IOException("The video can't be saved")
+            transactionRunner.run {
+                val setLogId = if (createSet == null) request.setLogId else createSet()
+                // Without a set (its exercise is gone) it has to count as a video of its own, or it would be tidied away.
+                insert(request, files, setLogId, isGallery = createSet != null && setLogId == null)
+            }
+        } catch (t: Throwable) {
+            mediaStore.delete(files.clip?.path, files.thumbnail, files.track)
+            throw t
+        }.also { cleanUp() }
+    }
 
     /** Returns the analysis id. Files that fail to write are just left out (the numbers still save). */
     suspend fun save(request: SaveRequest): Long = withContext(Dispatchers.IO) {
-        val source = request.sourceVideoPath
-        val clip = source?.let { mediaStore.saveClip(it, request.trimStartUs, request.trimEndUs) }
-        val thumbnail = source?.let { mediaStore.saveThumbnail(it, request.thumbnailAtUs) }
-        val track = if (request.samples.isNotEmpty()) mediaStore.saveTrack(request.samples) else null
-        val id = barPathRepository.saveVideoAnalysis(
-            NewVideoAnalysis(
-                setLogId = request.setLogId, exerciseId = request.exerciseId,
-                trimStartUs = request.trimStartUs, trimEndUs = request.trimEndUs,
-                reps = request.reps, confidence = request.confidence,
-                videoPath = clip?.path, thumbnailPath = thumbnail, trackPath = track, videoStartUs = clip?.startUs,
-                metersPerPixel = request.metersPerPixel, massKg = request.massKg,
-                isPr = request.isPr, isGallery = request.isGallery,
-                velocityLoss = request.velocityLoss, rep1MeanVelocityMs = request.rep1MeanVelocityMs
-            )
-        )
-        cleanUp()
-        id
+        insert(request, write(request), request.setLogId, request.isGallery).also { cleanUp() }
     }
+
+    private class Files(val clip: AnalysisMediaStore.SavedClip?, val thumbnail: String?, val track: String?)
+
+    private fun write(request: SaveRequest): Files {
+        val source = request.sourceVideoPath
+        return Files(
+            clip = source?.let { mediaStore.saveClip(it, request.trimStartUs, request.trimEndUs) },
+            thumbnail = source?.let { mediaStore.saveThumbnail(it, request.thumbnailAtUs) },
+            track = if (request.samples.isNotEmpty()) mediaStore.saveTrack(request.samples) else null
+        )
+    }
+
+    private suspend fun insert(request: SaveRequest, files: Files, setLogId: Long?, isGallery: Boolean): Long = barPathRepository.saveVideoAnalysis(
+        NewVideoAnalysis(
+            setLogId = setLogId, exerciseId = request.exerciseId,
+            trimStartUs = request.trimStartUs, trimEndUs = request.trimEndUs,
+            reps = request.reps, confidence = request.confidence,
+            videoPath = files.clip?.path, thumbnailPath = files.thumbnail, trackPath = files.track, videoStartUs = files.clip?.startUs,
+            metersPerPixel = request.metersPerPixel, massKg = request.massKg,
+            isPr = request.isPr, isGallery = isGallery,
+            velocityLoss = request.velocityLoss, rep1MeanVelocityMs = request.rep1MeanVelocityMs, createdAtMs = request.createdAtMs
+        )
+    )
 
     /** Saves the corrected numbers of analysis [id] in place, with its track (which holds the camera angle). */
     suspend fun update(

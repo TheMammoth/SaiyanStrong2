@@ -169,7 +169,7 @@ internal class BarPathAnalyzer(
     private suspend fun usualRomCm(reps: Int): Double? = runCatching {
         getRomBookUseCase.execute().first().usualRomCm(
             session.exerciseId, session.styleIdFor(reps),
-            beforeMs = if (_uiState.value.isReopened) session.openedCreatedAtMs else Long.MAX_VALUE
+            beforeMs = if (_uiState.value.isReopened) session.openedCreatedAtMs else session.filmedMs ?: Long.MAX_VALUE
         )
     }.getOrNull()
 

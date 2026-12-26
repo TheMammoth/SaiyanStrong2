@@ -34,7 +34,10 @@ enum class CaptureStep { RECORDING, FILMED, TRIM, PLAYER, PROCESSING, SCALE, RES
 data class TapPoint(val xPx: Float, val yPx: Float)
 
 /** Handed back to the active workout: [analysisId] belongs to set [setIndex] of [exerciseId]. */
-data class WorkoutAnalysisLink(val exerciseId: Int, val setIndex: Int, val analysisId: Long, val setType: SetType)
+data class WorkoutAnalysisLink(val exerciseId: Int, val setIndex: Int, val analysisId: Long, val setType: SetType,
+    /** The kept video it was worked out from: it can go now. */
+    val clipFile: String? = null
+)
 
 /** Handed back to the active workout: set [setIndex] of [exerciseId] now has [reps] reps. */
 data class WorkoutRepsUpdate(val exerciseId: Int, val setIndex: Int, val reps: Int)
@@ -266,3 +269,21 @@ internal fun BarPathCaptureUiState.scaleError(): String? {
 
 /** The badge on a video; null = no PR. */
 internal val BarPathCaptureUiState.prLabel: String? get() = if (isPr) prKind?.label ?: "PR" else null
+
+/** Fill in the player state from the set runner when this ViewModel is fresh (navigated back into
+ * a set in progress); keeps the ViewModel's own values when it already has them. */
+internal fun BarPathCaptureUiState.restoredFrom(st: SetTrackState): BarPathCaptureUiState {
+    if (st.videoPath == null) return this
+    return copy(
+        step = when {
+            step != CaptureStep.RECORDING -> step
+            st.tracking -> CaptureStep.PROCESSING
+            else -> CaptureStep.PLAYER
+        },
+        videoPath = videoPath ?: st.videoPath,
+        trimStartMs = if (videoPath != null) trimStartMs else st.trimStartUs / 1000,
+        trimEndMs = if (videoPath != null) trimEndMs else if (st.trimEndUs == Long.MAX_VALUE) 0L else st.trimEndUs / 1000,
+        videoWidthPx = if (videoWidthPx > 0) videoWidthPx else st.videoWidthPx,
+        videoHeightPx = if (videoHeightPx > 0) videoHeightPx else st.videoHeightPx
+    )
+}

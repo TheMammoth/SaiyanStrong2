@@ -148,7 +148,11 @@ fun ActiveWorkoutScreen(
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
-        onOpenAnalysis = onOpenAnalysis, onOpenClip = onOpenClip,
+        onOpenAnalysis = onOpenAnalysis,
+        onOpenClip = { id, setIndex, _ ->
+            workoutViewModel.onStopTyping() // the analysis uses the kg and reps that are in the cells now
+            workoutViewModel.uiState.value.logOf(id)?.sets?.getOrNull(setIndex)?.let { onOpenClip(id, setIndex, it) }
+        },
         onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> asking(set) { onFilmRow(row, setIndex, set) } } },
         onShowChart = { chartOf = it }, hasOwnPad = hasOwnPad
     )

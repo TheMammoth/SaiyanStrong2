@@ -79,6 +79,8 @@ fun VideoResultScreen(
     onNewVideo: (() -> Unit)?,
     /** Opens the exercise list. */
     onChangeLift: () -> Unit,
+    /** A video that was kept for later: it stays when the analysis is discarded. */
+    keepsVideo: Boolean,
     onDismissLiftNotice: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
@@ -199,5 +201,5 @@ fun VideoResultScreen(
             }
         }
     }
-    if (confirmDelete) DeleteAnalysisDialog(isSaved = uiState.isReopened, onDelete = onDelete, onDismiss = { confirmDelete = false })
+    if (confirmDelete) DeleteAnalysisDialog(isSaved = uiState.isReopened, keepsVideo = keepsVideo, onDelete = onDelete, onDismiss = { confirmDelete = false })
 }

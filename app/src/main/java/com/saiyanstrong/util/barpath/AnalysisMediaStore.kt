@@ -89,6 +89,19 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
         }
     }
 
+    /** The end of a video is written last: when that's readable, all of it is there. */
+    fun isWhole(path: String): Boolean {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(path)
+            (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) > 0
+        } catch (t: Throwable) {
+            false
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
     /** A small JPEG of the frame at [atUs] (source video time). */
     fun saveThumbnail(sourcePath: String, atUs: Long): String? {
         val retriever = MediaMetadataRetriever()

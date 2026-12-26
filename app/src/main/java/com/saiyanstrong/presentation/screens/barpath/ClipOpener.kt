@@ -9,6 +9,7 @@ import com.saiyanstrong.domain.repository.PendingClipRepository
 import com.saiyanstrong.domain.util.BackLens
 import com.saiyanstrong.domain.util.CameraInUse
 import com.saiyanstrong.domain.util.GravityTimeline
+import com.saiyanstrong.presentation.screens.workout.kgText
 import com.saiyanstrong.util.barpath.RecordingCache
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -117,6 +118,46 @@ internal class ClipOpener(
         else _uiState.update {
             it.with(opened.info).copy(step = CaptureStep.FILMED, filmed = FilmedUi(lengthMs = 0, clips.sizeBytes(opened.clip.fileName)))
         }
+    }
+
+    /** Opened from its chip or from Home: no camera while the video is read. */
+    fun showPreparing() = _uiState.update { it.copy(step = CaptureStep.FILMED, isPreparingVideo = true, errorMessage = null) }
+
+    /** Straight to the trim step, with everything the recording had and the trim of the last time. */
+    suspend fun open() {
+        val fileName = session.clipFile ?: return
+        val opened = clips.open(fileName)
+        if (opened == null) {
+            if (session.isWorkoutSet) workoutSet?.setClip?.invoke(null)
+            _uiState.update { it.copy(step = CaptureStep.ERROR, isPreparingVideo = false, errorMessage = VIDEO_GONE) }
+            return
+        }
+        session.filmedMs = opened.clip.filmedMs
+        _uiState.update {
+            val state = it.with(opened.info)
+            if (session.isStandalone && opened.info.weightKg > 0) state.copy(weightKgInput = opened.info.weightKg.kgText()) else state
+        }
+        videoLoader.loadVideo(opened.path, "Couldn't read this video.", opened.clip.trimStartMs, opened.clip.trimEndMs)
+    }
+
+    /** The next time starts with this part of the video. */
+    fun onTrimmed() {
+        if (session.isClip) scope.launch { withContext(NonCancellable) { saveTrim() } }
+    }
+
+    /** Back: the video and its trim stay. */
+    fun onLeave() = work {
+        saveTrim()
+        close()
+    }
+
+    private suspend fun saveTrim() {
+        val fileName = session.clipFile ?: return
+        val state = _uiState.value
+        if (state.videoPath == null || state.videoDurationMs <= 0) return
+        if (!session.isWorkoutSet) return clips.saveTrim(fileName, state.trimStartMs, state.trimEndMs)
+        val clip = workoutSet?.find()?.clip?.takeIf { it.fileName == fileName } ?: return
+        workoutSet?.setClip?.invoke(clip.copy(trimStartMs = state.trimStartMs, trimEndMs = state.trimEndMs))
     }
 
     private fun analyse(path: String) = videoLoader.loadVideo(path, failureMessage = "Couldn't read the recorded video.")

@@ -50,12 +50,17 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
 
     /** From a set in the active workout (the set isn't in the database until the workout is saved). */
     val isWorkoutSet: Boolean = workoutSetIndex >= 0
+    /** The file of a video that was kept for later; null = the screen was opened for another reason. */
+    val clipFile: String? = savedStateHandle.get<String>("clipFile")?.takeIf { it.isNotEmpty() }
+    val isClip: Boolean = clipFile != null
+    /** When that video was filmed. */
+    var filmedMs: Long? = null
     /** From a saved set (History). */
     val isLoggedSet: Boolean = setLogId > 0L && !isWorkoutSet
     /** Opening a saved result. */
     val isReopen: Boolean = openAnalysisId > 0L
 
-    /** No set yet — a gallery video from the Home card. Saving creates its set. */
+    /** No set yet — a gallery video from the Home card, or one whose set is gone. Saving creates its set. */
     val isStandalone: Boolean = !isWorkoutSet && !isLoggedSet && !isReopen
 
     /** Load (kg) of the current results — sent with a Coach summary request. */

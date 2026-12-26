@@ -83,6 +83,7 @@ fun BarPathCaptureScreen(
     val film = remember { FilmState() }
     val workoutSet = uiState.workoutSet
     val answer = when {
+        viewModel.isClip -> clipBackAnswer(uiState)
         workoutSet != null -> backAnswer(film.phase, uiState)
         viewModel.isStandalone -> standaloneBackAnswer(uiState)
         uiState.isChangingLift -> BackAnswer.WAIT
@@ -104,6 +105,7 @@ fun BarPathCaptureScreen(
             uiState.showReplay -> viewModel.onHideReplay()
             answer == BackAnswer.LEAVE -> onDone()
             answer == BackAnswer.LATER -> viewModel.clips.onLater()
+            answer == BackAnswer.KEEP -> viewModel.onLeaveClip()
             answer == BackAnswer.STEP_BACK -> viewModel.onStepBack()
             answer == BackAnswer.ASK_NEW_VIDEO -> asksNewVideo = true
             else -> question = answer
@@ -133,7 +135,7 @@ private fun CaptureSteps(
 ) {
     val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
     /** Null = a set of the workout or a saved analysis. */
-    val newVideo = onNewVideo.takeIf { viewModel.isStandalone }
+    val newVideo = onNewVideo.takeIf { viewModel.isStandalone && !viewModel.isClip }
     var showLiftPicker by rememberSaveable { mutableStateOf(false) }
     if (showLiftPicker) LiftPicker(viewModel, onDismiss = { showLiftPicker = false })
     uiState.liftQuestion?.let { LiftQuestionDialog(it, viewModel::onLiftAnswer, viewModel::onDismissLiftQuestion) }
@@ -203,7 +205,7 @@ private fun CaptureSteps(
             canSave = !uiState.isReopened,
             isSaving = uiState.isSaved,
             onClose = onLeave,
-            onNewVideo = newVideo,
+            onNewVideo = newVideo, keepsVideo = viewModel.isClip,
             onChangeLift = { showLiftPicker = true },
             onDismissLiftNotice = viewModel::onDismissLiftNotice,
             onTrim = viewModel::onReTrim,

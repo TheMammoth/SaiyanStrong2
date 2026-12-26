@@ -44,9 +44,15 @@ class PendingClipRepositoryImpl internal constructor(
 
     override suspend fun open(fileName: String): OpenedClip? = onDisk {
         val video = files.video(fileName).takeIf { it.exists() } ?: return@onDisk null
-        val info = files.readInfo(fileName) ?: return@onDisk null
-        val clip = dao.get(fileName)?.toDomain()?.clip ?: drafts.load()?.clips?.firstOrNull { it.fileName == fileName }
-        OpenedClip(video.absolutePath, clip ?: FilmedClip(fileName, info.filmedMs), info)
+        val info = files.readInfo(fileName)
+        val row = dao.get(fileName)?.toDomain()
+        val clip = row?.clip ?: drafts.load()?.clips?.firstOrNull { it.fileName == fileName }
+            ?: FilmedClip(fileName, info?.filmedMs ?: video.lastModified())
+        // Without its small file the video can still be analysed, only the lean of the phone isn't known.
+        OpenedClip(
+            video.absolutePath, clip,
+            info ?: ClipInfo(row?.exerciseId ?: -1, weightKg = 0.0, reps = 0, setMs = row?.setMs ?: clip.filmedMs, filmedMs = clip.filmedMs)
+        )
     }
 
     override suspend fun saveTrim(fileName: String, startMs: Long, endMs: Long) = dao.updateTrim(fileName, startMs, endMs)

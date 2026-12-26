@@ -13,11 +13,12 @@ import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutViewModel
 import com.saiyanstrong.presentation.screens.workout.RowId
 import com.saiyanstrong.presentation.theme.AlwaysNight
 
-/** Opens the camera for a set of the running workout. [rowKey] = the row it is in, if it isn't ticked yet. */
-internal fun NavHostController.filmSet(exerciseId: Int, setIndex: Int, set: SetLog, rowKey: String? = null) {
+/** Opens the camera for a set of the running workout. [rowKey] = the row it is in, if it isn't ticked yet.
+ * [clipFile] = no camera, its video that isn't analysed yet. */
+internal fun NavHostController.filmSet(exerciseId: Int, setIndex: Int, set: SetLog, rowKey: String? = null, clipFile: String? = null) {
     if (currentDestination?.route != Screen.ActiveWorkout.route) return // the second tap of a double tap
     navigate(
-        Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId, rowKey)
+        Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId, rowKey, clipFile)
     )
 }
 
@@ -34,7 +35,8 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
         navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
         navArgument("duo") { type = NavType.BoolType; defaultValue = false },
         navArgument("styleId") { type = NavType.LongType; defaultValue = -1L },
-        navArgument("rowKey") { type = NavType.StringType; defaultValue = "" }
+        navArgument("rowKey") { type = NavType.StringType; defaultValue = "" },
+        navArgument("clipFile") { type = NavType.StringType; defaultValue = "" }
     )
 ) { entry ->
     // The running workout under this screen; null = opened from somewhere else. By id: its route has arguments.
@@ -57,7 +59,7 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
             // The workout reads these from its own saved state.
             onWorkoutLink = { link ->
                 workoutEntry?.savedStateHandle?.set(
-                    BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}"
+                    BAR_PATH_LINK_KEY, "${link.exerciseId}:${link.setIndex}:${link.analysisId}:${link.setType.name}:${link.clipFile.orEmpty()}"
                 )
             },
             onWorkoutRepsUpdate = { update ->

@@ -52,15 +52,21 @@ sealed class Screen(val route: String) {
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}&clipFile={clipFile}"
     ) {
         /** From a set in the active workout (not saved yet — identified by its index). [rowKey] = it isn't ticked, STOP does that. */
         fun createWorkoutRoute(
-            exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?, rowKey: String? = null
+            exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?, rowKey: String? = null,
+            /** Its video that isn't analysed yet, instead of the camera. */
+            clipFile: String? = null
         ) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
                 "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}" +
-                rowKey?.let { "&rowKey=${Uri.encode(it)}" }.orEmpty()
+                rowKey?.let { "&rowKey=${Uri.encode(it)}" }.orEmpty() + clipFile?.let { "&clipFile=${Uri.encode(it)}" }.orEmpty()
+
+        /** A video of a finished workout that isn't analysed yet; [setLogId] null = its set is gone. */
+        fun createClipRoute(fileName: String, exerciseId: Int, setLogId: Long?) =
+            "bar_path_capture?exerciseId=$exerciseId&setLogId=${setLogId ?: -1L}&weightKg=-1&styleId=-1&clipFile=${Uri.encode(fileName)}"
 
         /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
         fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =

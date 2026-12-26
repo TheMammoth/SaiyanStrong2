@@ -54,9 +54,11 @@ class PendingClipFiles(private val folder: File, private val recordings: File) {
         folder.listFiles { file -> file.name.endsWith(DELETED) }?.forEach { delete(it.name.removeSuffix(DELETED)) }
     }
 
-    /** Every clip that can be analysed. */
-    fun all(): Map<String, ClipInfo> = folder.listFiles { file -> file.extension == "mp4" }.orEmpty()
-        .mapNotNull { file -> readInfo(file.name)?.let { file.name to it } }.toMap()
+    /** Every clip. One whose small file can't be read is there too, without its exercise. */
+    fun all(): Map<String, ClipInfo> = folder.listFiles { file -> file.extension == "mp4" }.orEmpty().associate { file ->
+        val filmedMs = file.lastModified()
+        file.name to (readInfo(file.name) ?: ClipInfo(exerciseId = -1, weightKg = 0.0, reps = 0, setMs = filmedMs, filmedMs = filmedMs))
+    }
 
     fun freeBytes(): Long = (recordings.takeIf { it.exists() } ?: recordings.parentFile)?.usableSpace ?: Long.MAX_VALUE
 

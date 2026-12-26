@@ -11,6 +11,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The videos of the running workout: what the video screen brings back for a set, and what goes. */
 internal class WorkoutVideoLinks(
@@ -57,18 +58,27 @@ internal class WorkoutVideoLinks(
         undo?.clip?.let { CoroutineScope(Dispatchers.IO).launch { clips.delete(it) } }
     }
 
-    /** "exerciseId:setIndex:analysisId:setType" — a video analysis saved for a set of this workout. */
+    /** "exerciseId:setIndex:analysisId:setType:clipFile" — a video analysis saved for a set of this workout; clipFile = the kept video it came from, or empty. */
     fun onLinked(value: String) {
         val parts = value.split(':')
         val exerciseId = parts.getOrNull(0)?.toIntOrNull() ?: return
         val setIndex = parts.getOrNull(1)?.toIntOrNull() ?: return
         val analysisId = parts.getOrNull(2)?.toLongOrNull() ?: return
         val type = SetType.fromName(parts.getOrNull(3))
+        val clipFile = parts.getOrNull(4)?.ifEmpty { null }
         scope.launch {
             loaded.await()
             // A set keeps one analysis: drop the one it had.
             val old = uiState.value.logOf(exerciseId)?.sets?.getOrNull(setIndex)?.analysisId
-            uiState.update { state -> state.withSet(exerciseId, setIndex) { it.copy(analysisId = analysisId, setType = type) } }
+            uiState.update { state ->
+                state.withSet(exerciseId, setIndex) { set ->
+                    set.copy(analysisId = analysisId, setType = type, clip = set.clip?.takeIf { it.fileName != clipFile })
+                }
+            }
+            if (clipFile != null) withContext(NonCancellable) {
+                saveNow() // first the workout knows the analysis, then the whole video goes
+                clips.delete(clipFile)
+            }
             if (old != null && old != analysisId) barPathResultStore.delete(old)
         }
     }

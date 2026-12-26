@@ -127,9 +127,9 @@ internal fun RepMismatchDialog(repMismatch: Pair<Int, Int>?, onAccept: () -> Uni
 }
 
 @Composable
-internal fun DeleteAnalysisDialog(isSaved: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+internal fun DeleteAnalysisDialog(isSaved: Boolean, keepsVideo: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
     title = "Delete analysis",
-    message = if (isSaved) "Delete this saved analysis and its video? This can't be undone." else "Discard this analysis?",
+    message = if (isSaved) "Delete this saved analysis and its video? This can't be undone." else "Discard this analysis?" + if (keepsVideo) " The video stays, you can analyse it again." else "",
     onConfirm = onDelete, onDismiss = onDismiss
 )
 

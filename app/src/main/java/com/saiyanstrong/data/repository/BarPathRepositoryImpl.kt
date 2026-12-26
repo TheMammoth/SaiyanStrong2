@@ -37,7 +37,7 @@ class BarPathRepositoryImpl @Inject constructor(
 ) : BarPathRepository {
 
     override suspend fun saveVideoAnalysis(analysis: NewVideoAnalysis): Long {
-        val now = System.currentTimeMillis()
+        val now = analysis.createdAtMs ?: System.currentTimeMillis()
         val setLogId = analysis.setLogId
         val confidence = analysis.confidence
         return appDatabase.withTransaction {

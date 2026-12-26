@@ -63,6 +63,8 @@ data class NewVideoAnalysis(
     val isGallery: Boolean,
     val velocityLoss: Double? = null,
     val rep1MeanVelocityMs: Double? = null,
+    /** When it was filmed, for a video that was analysed later; null = now. */
+    val createdAtMs: Long? = null,
 )
 
 /** A saved analysis worked out again with another scale; everything else about it stays. */

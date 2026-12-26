@@ -26,8 +26,9 @@ internal class BarPathVideoLoader(
     private var autoTrimJob: Job? = null
 
     /** Read the video dimensions + length (fast metadata reads), then the TRIM step (the plate-tap
-     * player directly when the length is unknown). The timeline strip loads in the background. */
-    fun loadVideo(path: String, failureMessage: String) {
+     * player directly when the length is unknown). The timeline strip loads in the background.
+     * [savedStartMs] to [savedEndMs] = the part that was picked before; end 0 = all of it. */
+    fun loadVideo(path: String, failureMessage: String, savedStartMs: Long = 0, savedEndMs: Long = 0) {
         trackingRunner.clear() // a new video discards any previous (possibly restored) tracking pass
         thumbnailJob?.cancel()
         autoTrimJob?.cancel()
@@ -35,12 +36,14 @@ internal class BarPathVideoLoader(
         scope.launch(Dispatchers.Default) {
             val (vw, vh) = runCatching { videoFrames.videoDimensions(path) }.getOrDefault(0 to 0)
             val durationMs = timelineThumbnails.durationMs(path)
+            val endMs = if (savedEndMs > 0) savedEndMs.coerceAtMost(durationMs) else durationMs
+            val startMs = savedStartMs.coerceIn(0L, (endMs - MIN_TRIM_MS).coerceAtLeast(0L))
             _uiState.update {
                 if (vw > 0 && vh > 0) {
                     it.copy(
                         step = if (durationMs > 0) CaptureStep.TRIM else CaptureStep.PLAYER, videoPath = path,
                         videoWidthPx = vw, videoHeightPx = vh, isPreparingVideo = false,
-                        videoDurationMs = durationMs, trimStartMs = 0L, trimEndMs = durationMs,
+                        videoDurationMs = durationMs, trimStartMs = startMs, trimEndMs = endMs,
                         trimThumbnails = emptyList(), isAutoTrimming = false, autoTrimProgress = 0f, trimMessage = null,
                         currentMarks = emptyList()
                     )

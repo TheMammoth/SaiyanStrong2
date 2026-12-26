@@ -96,7 +96,7 @@ class BarPathCaptureViewModel @Inject constructor(
     private val platePicker = BarPathPlatePicker(session, viewModelScope, plateFinder, plateFrameReader, trackingRunner)
     private val saver = BarPathResultSaver(
         session, viewModelScope, resultStore, trackingRunner, videoFrames, barPathRepository, sessionRepository, userRepository,
-        liftStyleRepository, createVideoAnalysisSetUseCase, checkSetPrUseCase, setAlertFeedback, recordingCache
+        liftStyleRepository, createVideoAnalysisSetUseCase, checkSetPrUseCase, setAlertFeedback, recordingCache, pendingClips
     )
     private val sharing = BarPathResultSharing(
         session, viewModelScope, analyzeVideoSetUseCase, trackingReportBuilder, sessionShareImageSaver, exerciseRepository,
@@ -126,6 +126,8 @@ class BarPathCaptureViewModel @Inject constructor(
 
     /** No set yet — a gallery video from the Home card. Saving creates its set. */
     val isStandalone: Boolean = session.isStandalone
+    /** A video that was kept for later. */
+    val isClip: Boolean = session.isClip
 
     /** Opened by a long-press on a set's thumbnail: show the Duo picker once the result is ready. */
     private var openDuoOnResult: Boolean = savedStateHandle.get<Boolean>("duo") ?: false
@@ -155,24 +157,6 @@ class BarPathCaptureViewModel @Inject constructor(
             st.samples.size >= 2 -> platePicker.check(st)
             st.failedMessage != null -> _uiState.update { it.copy(step = CaptureStep.PLAYER, errorMessage = st.failedMessage) }
         }
-    }
-
-    /** Fill in the player state from the set runner when this ViewModel is fresh (navigated back into
-     * a set in progress); keeps the ViewModel's own values when it already has them. */
-    private fun BarPathCaptureUiState.restoredFrom(st: SetTrackState): BarPathCaptureUiState {
-        if (st.videoPath == null) return this
-        return copy(
-            step = when {
-                step != CaptureStep.RECORDING -> step
-                st.tracking -> CaptureStep.PROCESSING
-                else -> CaptureStep.PLAYER
-            },
-            videoPath = videoPath ?: st.videoPath,
-            trimStartMs = if (videoPath != null) trimStartMs else st.trimStartUs / 1000,
-            trimEndMs = if (videoPath != null) trimEndMs else if (st.trimEndUs == Long.MAX_VALUE) 0L else st.trimEndUs / 1000,
-            videoWidthPx = if (videoWidthPx > 0) videoWidthPx else st.videoWidthPx,
-            videoHeightPx = if (videoHeightPx > 0) videoHeightPx else st.videoHeightPx
-        )
     }
 
     val uiState: StateFlow<BarPathCaptureUiState> = _uiState.asStateFlow()
@@ -363,6 +347,12 @@ class BarPathCaptureViewModel @Inject constructor(
         recordingCache.delete(_uiState.value.videoPath)
     }
 
+    /** Back from a video that was kept for later. */
+    fun onLeaveClip() {
+        onThrowAway() // everything but the video: that isn't in the cache
+        clips.onLeave()
+    }
+
     /** The user left during the recording; it comes when this view model may already be gone. */
     fun onRecordingThrownAway(path: String?) = recordingCache.delete(path)
 
@@ -379,12 +369,21 @@ class BarPathCaptureViewModel @Inject constructor(
             isInRunningWorkout = _uiState.value.isInRunningWorkout, isCoach = _uiState.value.isCoach, setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
             liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
         )
+        if (isClip) openClip()
+    }
+
+    private fun openClip() {
+        clips.showPreparing()
+        viewModelScope.launch { clips.open() }
     }
 
     // Loading and trimming, the plate, saving and sharing live in their own classes.
     fun onTrimRangeChanged(startMs: Long, endMs: Long) = videoLoader.onTrimRangeChanged(startMs, endMs)
     fun onAutoTrim() = videoLoader.onAutoTrim()
-    fun onConfirmTrim() = videoLoader.onConfirmTrim()
+    fun onConfirmTrim() {
+        clips.onTrimmed()
+        videoLoader.onConfirmTrim()
+    }
     fun onBackToTrim() {
         platePicker.cancel()
         videoLoader.onBackToTrim()
@@ -392,7 +391,8 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onSave() = saver.onSave()
     fun onDeleteAnalysis() = saver.onDeleteAnalysis(
         onDiscard = {
-            if (session.isWorkoutSet) { // back to the workout: its set is done
+            if (isClip) onLeaveClip()
+            else if (session.isWorkoutSet) { // back to the workout: its set is done
                 onThrowAway()
                 _uiState.update { it.copy(saveFinished = true) }
             } else onRetry()
@@ -425,6 +425,10 @@ class BarPathCaptureViewModel @Inject constructor(
     // Declared LAST so every StateFlow it touches (_uiState) is initialised before the
     // collector's first (synchronous) emission — otherwise applyTrackState NPEs on a null field.
     init {
+        if (isClip) {
+            trackingRunner.clear()
+            clips.showPreparing()
+        }
         // The track in progress was given another lift on the check screen: keep that when the screen is opened the same way
         // again. Opened with a different lift, that one counts.
         if (session.isStandalone) {
@@ -441,7 +445,9 @@ class BarPathCaptureViewModel @Inject constructor(
             val facesRight = userRepository.getLifterFacesRight().first()
             val bySpeed = userRepository.getPathColorBySpeed().first()
             _uiState.update { it.copy(plateDiameterCm = formatCm(cm), lifterFacesRight = facesRight, pathColorBySpeed = bySpeed) }
-            clips.restore() // after the settings: the video brings its own
+            // After the settings: the video brings its own.
+            clips.restore()
+            clips.open()
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
         if (session.isStandalone) liftChanger.load()

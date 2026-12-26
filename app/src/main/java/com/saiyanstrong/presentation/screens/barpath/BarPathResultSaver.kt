@@ -13,6 +13,7 @@ import com.saiyanstrong.domain.util.ConfidenceLevel
 import com.saiyanstrong.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
 import com.saiyanstrong.domain.util.PrKind
 import com.saiyanstrong.domain.util.VelocityLoss
+import com.saiyanstrong.domain.util.freeTime
 import com.saiyanstrong.util.SetAlertFeedback
 import com.saiyanstrong.util.barpath.VideoFrames
 import java.text.SimpleDateFormat
@@ -41,6 +42,7 @@ internal class BarPathResultSaver(
     private val checkSetPrUseCase: CheckSetPrUseCase,
     private val setAlertFeedback: SetAlertFeedback,
     private val recordingCache: com.saiyanstrong.util.barpath.RecordingCache,
+    private val pendingClips: com.saiyanstrong.domain.repository.PendingClipRepository,
 ) {
     private val _uiState = session.uiState
 
@@ -59,42 +61,51 @@ internal class BarPathResultSaver(
         _uiState.update { it.copy(isSaved = true) }
         scope.launch {
           try {
+            suspend fun createSet(dateMs: Long) = createVideoAnalysisSetUseCase.execute(
+                exerciseId = session.exerciseId, weightKg = session.resultsMassKg, reps = repCount,
+                setType = state.setType, styleId = session.styleIdFor(repCount), dateMs = dateMs
+            )
             val targetSetId: Long? = when {
                 session.isLoggedSet -> session.setLogId
-                session.isStandalone -> createVideoAnalysisSetUseCase.execute(
-                    exerciseId = session.exerciseId, weightKg = session.resultsMassKg, reps = repCount,
-                    setType = state.setType, styleId = session.styleIdFor(repCount), dateMs = System.currentTimeMillis()
-                )
+                session.isStandalone && !session.isClip -> createSet(System.currentTimeMillis())
                 else -> null
             }
             val trimEndUs = if (state.trimEndMs > 0) state.trimEndMs * 1000 else state.videoDurationMs * 1000
-            val analysisId = resultStore.save(
-                BarPathResultStore.SaveRequest(
-                    setLogId = targetSetId, exerciseId = session.exerciseId, sourceVideoPath = state.videoPath,
-                    trimStartUs = state.trimStartUs(), trimEndUs = trimEndUs,
-                    thumbnailAtUs = (best.metrics?.liftOffMs ?: state.trimStartMs) * 1000,
-                    samples = state.trackedSamples, reps = listOf(best), confidence = state.confidence,
-                    metersPerPixel = session.resultsMetersPerPixel, massKg = session.resultsMassKg,
-                    isPr = state.isPr, isGallery = session.isStandalone,
-                    velocityLoss = state.velocityLoss,
-                    rep1MeanVelocityMs = state.repResults.firstOrNull()?.analysis?.meanConcentricVelocityMs
-                )
+            val request = BarPathResultStore.SaveRequest(
+                setLogId = targetSetId, exerciseId = session.exerciseId, sourceVideoPath = state.videoPath,
+                trimStartUs = state.trimStartUs(), trimEndUs = trimEndUs,
+                thumbnailAtUs = (best.metrics?.liftOffMs ?: state.trimStartMs) * 1000,
+                samples = state.trackedSamples, reps = listOf(best), confidence = state.confidence,
+                metersPerPixel = session.resultsMetersPerPixel, massKg = session.resultsMassKg,
+                isPr = state.isPr, isGallery = session.isStandalone,
+                velocityLoss = state.velocityLoss,
+                rep1MeanVelocityMs = state.repResults.firstOrNull()?.analysis?.meanConcentricVelocityMs,
+                createdAtMs = session.filmedMs
+            )
+            val analysisId = if (!session.isClip) resultStore.save(request) else resultStore.saveWhole(
+                request,
+                createSet = if (!session.isStandalone) null else ({
+                    createSet(freeTime(session.filmedMs ?: System.currentTimeMillis()) { sessionRepository.getSessionIdByDate(it) != null })
+                })
             )
             session.savedAnalysisId = analysisId
             if (session.isLoggedSet) sessionRepository.updateSetType(session.setLogId, state.setType)
             recordingCache.delete(state.videoPath) // the trimmed clip is kept
+            // The running workout deletes it itself, once its file knows the analysis.
+            session.clipFile?.takeIf { !session.isWorkoutSet }?.let { pendingClips.delete(it) }
             trackingRunner.clear() // set saved — release it so a new session starts clean
             _uiState.update {
                 it.copy(
                     saveFinished = true,
-                    workoutLink = if (session.isWorkoutSet) WorkoutAnalysisLink(session.exerciseId, session.workoutSetIndex, analysisId, it.setType)
+                    workoutLink = if (session.isWorkoutSet) WorkoutAnalysisLink(session.exerciseId, session.workoutSetIndex, analysisId, it.setType, session.clipFile)
                     else null
                 )
             }
           } catch (e: CancellationException) {
             throw e
           } catch (t: Throwable) {
-            _uiState.update { it.copy(isSaved = false) } // nothing saved — SAVE can be tapped again
+            // Nothing saved — SAVE can be tapped again.
+            _uiState.update { it.copy(isSaved = false, liftNotice = if (session.isClip) NOT_SAVED else it.liftNotice) }
           }
         }
     }
@@ -210,7 +221,7 @@ internal class BarPathResultSaver(
                 val styleIds = if (styles.isEmpty()) null else LiftStyle.sameSetupIds(styles, session.styleIdFor(repCount))
                 barPathRepository.getPreviousSameWeight(
                     session.exerciseId, mass, excludeId = session.savedAnalysisId,
-                    beforeMs = if (reopened) session.openedCreatedAtMs else System.currentTimeMillis(),
+                    beforeMs = if (reopened) session.openedCreatedAtMs else session.filmedMs ?: System.currentTimeMillis(),
                     styleIds = styleIds
                 )
             }.getOrNull() ?: return@launch
@@ -232,3 +243,5 @@ internal class BarPathResultSaver(
         if (session.exerciseId > 0) scope.launch { userRepository.setVelocityLossTargetPct(session.exerciseId, target) }
     }
 }
+
+private const val NOT_SAVED = "This couldn't be saved. Is the phone full? Nothing was changed, and your video is still there."
