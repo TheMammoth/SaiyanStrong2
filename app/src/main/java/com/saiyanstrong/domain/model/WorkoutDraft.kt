@@ -46,6 +46,10 @@ data class WorkoutDraft(
     val analysisIds: List<Long>
         get() = exercises.flatMap { exercise -> exercise.sets.mapNotNull { it.analysisId } + exercise.currentRows.mapNotNull { it.analysisId } }
 
+    /** Its videos that aren't analysed yet, also of sets that were unticked. */
+    val clips: List<FilmedClip>
+        get() = exercises.flatMap { exercise -> exercise.sets.mapNotNull { it.clip } + exercise.currentRows.mapNotNull { it.clip } }
+
     /** The workout goes on at [nowMs]: more than [LONG_BREAK_MS] without a change counts as a break. */
     fun resumedAt(nowMs: Long): WorkoutDraft {
         val breakMs = nowMs - savedMs
@@ -103,9 +107,10 @@ data class OpenRow(
     val maxKg: Double? = null,
     /** The rest after this set; null = the rest of the exercise. */
     val restSec: Int? = null,
-    /** Of a set that was unticked: its style if it was picked by hand, and its video. */
+    /** Of a set that was unticked: its style if it was picked by hand, and its video ([clip] = not analysed yet). */
     val style: PickedStyle? = null,
-    val analysisId: Long? = null
+    val analysisId: Long? = null,
+    val clip: FilmedClip? = null
 ) {
     /** The plan gives a weight, but what it's a share of isn't known: the kg cell starts empty. */
     val isWeightMissing: Boolean get() = target != null && weightKg == null && target.loadMode != TargetLoad.NONE

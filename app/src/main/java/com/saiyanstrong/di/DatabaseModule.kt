@@ -24,6 +24,7 @@ import com.saiyanstrong.data.local.MIGRATION_21_22
 import com.saiyanstrong.data.local.MIGRATION_22_23
 import com.saiyanstrong.data.local.MIGRATION_23_24
 import com.saiyanstrong.data.local.MIGRATION_24_25
+import com.saiyanstrong.data.local.MIGRATION_25_26
 import com.saiyanstrong.data.local.AppDatabase
 import com.saiyanstrong.data.local.dao.BarPathMetricsDao
 import com.saiyanstrong.data.local.dao.CoachSummaryDao
@@ -75,7 +76,7 @@ object DatabaseModule {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-                MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25
+                MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26
             )
             .build()
 
@@ -130,4 +131,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideLiftStyleDao(database: AppDatabase): com.saiyanstrong.data.local.dao.LiftStyleDao = database.liftStyleDao()
+
+    @Provides
+    @Singleton
+    fun providePendingClipDao(database: AppDatabase): com.saiyanstrong.data.local.dao.PendingClipDao = database.pendingClipDao()
 }

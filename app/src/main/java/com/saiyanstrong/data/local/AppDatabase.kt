@@ -384,6 +384,27 @@ val MIGRATION_24_25 = object : Migration(24, 25) {
     }
 }
 
+/** Filmed videos that aren't analysed yet. Only a new table: nothing that exists is touched. */
+val MIGRATION_25_26 = object : Migration(25, 26) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pending_clips` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`set_log_id` INTEGER, " +
+                "`exercise_id` INTEGER NOT NULL, " +
+                "`set_ms` INTEGER NOT NULL, " +
+                "`file_name` TEXT NOT NULL, " +
+                "`filmed_ms` INTEGER NOT NULL, " +
+                "`trim_start_ms` INTEGER NOT NULL, " +
+                "`trim_end_ms` INTEGER NOT NULL, " +
+                "`ask_ms` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`set_log_id`) REFERENCES `set_logs`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+        )
+        database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pending_clips_set_log_id` ON `pending_clips` (`set_log_id`)")
+        database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pending_clips_file_name` ON `pending_clips` (`file_name`)")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -404,9 +425,10 @@ val MIGRATION_24_25 = object : Migration(24, 25) {
         VideoAnalysisEntity::class,
         BodyProfileEntity::class,
         ExerciseRomEntity::class,
-        com.saiyanstrong.data.local.entity.LiftStyleEntity::class
+        com.saiyanstrong.data.local.entity.LiftStyleEntity::class,
+        com.saiyanstrong.data.local.entity.PendingClipEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -423,4 +445,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bodyProfileDao(): BodyProfileDao
     abstract fun exerciseRomDao(): ExerciseRomDao
     abstract fun liftStyleDao(): com.saiyanstrong.data.local.dao.LiftStyleDao
+    abstract fun pendingClipDao(): com.saiyanstrong.data.local.dao.PendingClipDao
 }

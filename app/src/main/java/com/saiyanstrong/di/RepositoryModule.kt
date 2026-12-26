@@ -49,6 +49,11 @@ abstract class RepositoryModule {
     abstract fun bindWorkoutDraftRepository(impl: WorkoutDraftRepositoryImpl): WorkoutDraftRepository
 
     @Binds
+    abstract fun bindPendingClipRepository(
+        impl: com.saiyanstrong.data.repository.PendingClipRepositoryImpl
+    ): com.saiyanstrong.domain.repository.PendingClipRepository
+
+    @Binds
     abstract fun bindTransactionRunner(impl: RoomTransactionRunner): TransactionRunner
 
     @Binds

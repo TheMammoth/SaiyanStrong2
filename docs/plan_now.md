@@ -1,6 +1,16 @@
 # Plan: film now, analyse later (G7, v0.147.0)
 
-**Waiting for Orest's answers (section 11). No app code is written yet.**
+**Accepted by Orest on 2026-12-26: 1A, 2A, 3A, 4A, 5A, 6B, 7 yes.**
+
+- 1: "Later" is red after STOP.
+- 2: The line on Home opens a list where you can also delete. With one video it opens at once.
+- 3: "Next video, 2 left" after Save, only when you came from Home.
+- 4: The question about videos older than 14 days is only in the list on Home.
+- 5: One clip per set. Filming again asks before it replaces the first one.
+- 6: "Without a set" videos don't count for the 5 free ones a month.
+- 7: One check of the database change on the computer before the release, also with workouts, sets and analyses in the old database. If it fails: no release.
+- Only the one place that may delete a clip does it. Never because its set is deleted or replaced in the database.
+- Not touched: tracking, calculations, rest timer, bell, GO!, number pad.
 
 Branch `manga`. Database 25 → 26. "Clip" = a video you filmed and haven't analysed yet.
 
