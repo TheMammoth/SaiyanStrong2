@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.AuthUser
+import com.saiyanstrong.domain.model.CloudBackup
 import com.saiyanstrong.domain.util.toAnalyseText
 import com.saiyanstrong.presentation.components.ConfirmDialog
 import com.saiyanstrong.presentation.components.RowLine
@@ -36,8 +37,6 @@ import com.saiyanstrong.presentation.components.ScreenHeader
 import com.saiyanstrong.presentation.components.ScreenPreviews
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanTheme
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun SettingsScreen(
@@ -58,7 +57,8 @@ fun SettingsScreen(
     val restVibrationEnabled by viewModel.restVibrationEnabled.collectAsStateWithLifecycle()
     val dropSoundEnabled by viewModel.dropSoundEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
-    val backupInfo by viewModel.backupInfo.collectAsStateWithLifecycle()
+    val cloudBackup by viewModel.cloudBackup.collectAsStateWithLifecycle()
+    val replaceQuestion by viewModel.replaceQuestion.collectAsStateWithLifecycle()
     val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
     val isBackingUp by viewModel.isBackingUp.collectAsStateWithLifecycle()
     val clipCount by viewModel.clipCount.collectAsStateWithLifecycle()
@@ -89,10 +89,13 @@ fun SettingsScreen(
         }
     }
 
+    // Every time Settings opens with somebody signed in, and after signing in here.
+    LaunchedEffect(authUser?.id) { if (authUser != null) viewModel.onLookInCloud() }
+
+    replaceQuestion?.let { ReplaceBackupDialog(it, onReplace = viewModel::onReplaceBackup, onDismiss = viewModel::onKeepBackup) }
+
     if (showRestoreConfirm) {
-        val lastBackupLabel = backupInfo?.let {
-            DateFormat.getDateTimeInstance().format(Date(it.lastBackupAtMs))
-        } ?: "an earlier backup"
+        val lastBackupLabel = (cloudBackup as? CloudBackup.Found)?.dateText() ?: "an earlier backup"
         ConfirmDialog(
             title = "RESTORE FROM BACKUP?",
             message = "Local data will be replaced with your backup from $lastBackupLabel. This cannot be undone." +
@@ -139,7 +142,7 @@ fun SettingsScreen(
                 SettingsGroup(4) {
                     AccountSection(
                         user = authUser, isSigningIn = isSigningIn, onSignIn = { viewModel.onSignInClick(context) }, onSignOut = viewModel::onSignOut,
-                        backupInfo = backupInfo, isBackingUp = isBackingUp, onBackUp = viewModel::onBackupNow,
+                        cloudBackup = cloudBackup, onLookAgain = viewModel::onLookInCloud, isBackingUp = isBackingUp, onBackUp = viewModel::onBackupNow,
                         isRestoring = isRestoring, onRestore = { showRestoreConfirm = true },
                         coachStatus = coachStatus, onManageCoachMode = onManageCoachMode,
                         isDeleting = isDeletingAccount, onDeleteAccount = viewModel::onDeleteAccount
@@ -188,7 +191,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = SaiyanTheme {
         SettingsGroup(4) {
             AccountSection(
                 user = AuthUser("1", "a.very.long.address@example.com", null, null).takeIf { isSignedIn }, isSigningIn = false, onSignIn = {}, onSignOut = {},
-                backupInfo = null, isBackingUp = false, onBackUp = {}, isRestoring = false, onRestore = {},
+                cloudBackup = CloudBackup.Unknown, onLookAgain = {}, isBackingUp = false, onBackUp = {}, isRestoring = false, onRestore = {},
                 coachStatus = CoachStatusUiState(), onManageCoachMode = {},
                 isDeleting = false, onDeleteAccount = {}, showsDelete = true
             )

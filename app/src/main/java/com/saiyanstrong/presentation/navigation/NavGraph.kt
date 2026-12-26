@@ -43,6 +43,7 @@ import com.saiyanstrong.presentation.screens.home.HomeScreen
 import com.saiyanstrong.presentation.screens.home.PendingClipsLine
 import com.saiyanstrong.presentation.screens.onboarding.OnboardingScreen
 import com.saiyanstrong.presentation.screens.session_complete.SessionCompleteScreen
+import com.saiyanstrong.presentation.screens.settings.RestoreOffer
 import com.saiyanstrong.presentation.screens.settings.SettingsScreen
 import com.saiyanstrong.presentation.screens.stage.NewStageScreen
 import com.saiyanstrong.presentation.screens.workout.ActiveWorkoutScreen
@@ -460,4 +461,5 @@ fun NavGraph() {
 
     // Over everything, the bottom bar too.
     GoFlash(isAllowed = !isVideoScreen)
+    RestoreOffer()
 }

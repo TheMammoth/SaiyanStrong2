@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saiyanstrong.domain.model.AuthUser
-import com.saiyanstrong.domain.model.BackupInfo
+import com.saiyanstrong.domain.model.CloudBackup
 import com.saiyanstrong.presentation.components.RowLine
 import com.saiyanstrong.presentation.components.SmallButton
 import com.saiyanstrong.presentation.components.ValueRow
@@ -22,7 +22,7 @@ import java.util.Date
 @Composable
 internal fun AccountSection(
     user: AuthUser?, isSigningIn: Boolean, onSignIn: () -> Unit, onSignOut: () -> Unit,
-    backupInfo: BackupInfo?, isBackingUp: Boolean, onBackUp: () -> Unit, isRestoring: Boolean, onRestore: () -> Unit,
+    cloudBackup: CloudBackup, onLookAgain: () -> Unit, isBackingUp: Boolean, onBackUp: () -> Unit, isRestoring: Boolean, onRestore: () -> Unit,
     coachStatus: CoachStatusUiState, onManageCoachMode: () -> Unit,
     isDeleting: Boolean, onDeleteAccount: () -> Unit, showsDelete: Boolean = ACCOUNT_DELETION_READY,
 ) {
@@ -41,20 +41,11 @@ internal fun AccountSection(
             }
             return@SettingsPanel
         }
-        val lastBackup = backupInfo?.let {
-            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.lastBackupAtMs))
-        } ?: "never"
         ValueRow(
-            user.email ?: user.displayName ?: "Google account", null, hint = "Signed in. Last backup: $lastBackup", sidePadding = SettingsPadding
+            user.email ?: user.displayName ?: "Google account", null, hint = "Signed in", sidePadding = SettingsPadding
         )
         RowLine()
-        ActionRow(if (isBackingUp) "Backing up…" else "Back up now", onBackUp, enabled = !isBackingUp && !isDeleting)
-        RowLine()
-        ActionRow(
-            if (isRestoring) "Restoring…" else "Restore from backup", onRestore,
-            hint = if (backupInfo == null) "There is no backup yet" else "Replaces what's on this phone",
-            enabled = !isRestoring && !isDeleting && backupInfo != null
-        )
+        BackupLines(cloudBackup, isBackingUp, onBackUp, isRestoring, onRestore, onLookAgain, isDeleting)
         RowLine()
         CoachRow(coachStatus, onManageCoachMode)
         RowLine()

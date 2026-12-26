@@ -18,6 +18,7 @@ import com.saiyanstrong.data.mapper.toDomain
 import com.saiyanstrong.data.mapper.toEntity
 import com.saiyanstrong.domain.model.ExerciseLog
 import com.saiyanstrong.domain.model.ExerciseSetHistory
+import com.saiyanstrong.domain.model.PhoneContent
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.SessionRepository
@@ -52,6 +53,8 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun getSessionIdByDate(dateMs: Long): Long? = sessionDao.getIdByDate(dateMs)
 
     override fun getTotalPowerEarned(): Flow<Int> = sessionDao.getTotalPowerEarned()
+
+    override fun getPhoneContent(): Flow<PhoneContent> = sessionDao.getPhoneContent()
 
     override suspend fun saveSession(session: WorkoutSession): Long =
         appDatabase.withTransaction {

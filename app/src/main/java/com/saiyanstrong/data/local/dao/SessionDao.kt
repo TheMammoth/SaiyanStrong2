@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.saiyanstrong.data.local.entity.SessionEntity
+import com.saiyanstrong.domain.model.PhoneContent
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -43,4 +44,17 @@ interface SessionDao {
 
     @Query("SELECT COALESCE(SUM(power_earned), 0) FROM sessions")
     fun getTotalPowerEarned(): Flow<Int>
+
+    @Query(
+        """
+        SELECT (SELECT COUNT(*) FROM sessions) AS workouts,
+               (SELECT COUNT(*) FROM set_logs) AS sets,
+               (SELECT COUNT(*) FROM templates WHERE id NOT IN (SELECT template_id FROM program_days)) AS templates,
+               (SELECT COUNT(*) FROM programs) AS programs,
+               (SELECT COUNT(*) FROM body_weight_logs) AS bodyWeights,
+               (SELECT COUNT(*) FROM video_analyses) AS analyses,
+               (SELECT COALESCE(SUM(power_earned), 0) FROM sessions) AS powerLevel
+        """
+    )
+    fun getPhoneContent(): Flow<PhoneContent>
 }

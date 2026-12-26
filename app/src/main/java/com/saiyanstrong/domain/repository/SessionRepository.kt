@@ -3,6 +3,7 @@ package com.saiyanstrong.domain.repository
 import com.saiyanstrong.domain.model.LoggedSet
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.ExerciseSetHistory
+import com.saiyanstrong.domain.model.PhoneContent
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ interface SessionRepository {
     /** The workout that started exactly at [dateMs], or null. */
     suspend fun getSessionIdByDate(dateMs: Long): Long?
     fun getTotalPowerEarned(): Flow<Int>
+    fun getPhoneContent(): Flow<PhoneContent>
     suspend fun saveSession(session: WorkoutSession): Long
     suspend fun deleteSession(sessionId: Long)
     suspend fun updateTitle(sessionId: Long, title: String)

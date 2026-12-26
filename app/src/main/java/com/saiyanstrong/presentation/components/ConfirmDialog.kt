@@ -32,7 +32,7 @@ fun ConfirmDialog(
     dismissLabel: String = "Cancel"
 ) {
     val label = confirmLabel.sentenceCase()
-    val destructive = listOf("Delete", "Remove", "Discard", "Throw", "Restore", "Revoke").any { label.startsWith(it) }
+    val destructive = listOf("Delete", "Remove", "Discard", "Throw", "Restore", "Replace", "Revoke").any { label.startsWith(it) }
     val confirm = { onConfirm(); onDismiss() }
     MangaDialog(
         if (title == title.uppercase()) title.sentenceCase() else title, onDismiss,

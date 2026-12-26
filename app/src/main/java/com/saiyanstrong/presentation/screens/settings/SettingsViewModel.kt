@@ -14,7 +14,8 @@ import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.domain.model.AppUpdate
 import com.saiyanstrong.domain.model.AuthUser
-import com.saiyanstrong.domain.model.BackupInfo
+import com.saiyanstrong.domain.model.BackupOutcome
+import com.saiyanstrong.domain.model.CloudBackup
 import com.saiyanstrong.domain.repository.AuthRepository
 import com.saiyanstrong.domain.repository.BackupRepository
 import com.saiyanstrong.domain.repository.CoachRepository
@@ -128,8 +129,18 @@ class SettingsViewModel @Inject constructor(
     val clipCount: StateFlow<Int> = pendingClipRepository.clips.map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val backupInfo: StateFlow<BackupInfo?> = backupRepository.lastBackupInfo
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val cloudBackup: StateFlow<CloudBackup> = backupRepository.cloudBackup
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CloudBackup.Looking)
+
+    fun onLookInCloud() {
+        viewModelScope.launch { backupRepository.lookInCloud() }
+    }
+
+    /** "Back up now" would replace this backup of another install; null = no question. */
+    private val _replaceQuestion = MutableStateFlow<CloudBackup.Found?>(null)
+    val replaceQuestion: StateFlow<CloudBackup.Found?> = _replaceQuestion.asStateFlow()
+
+    fun onKeepBackup() { _replaceQuestion.value = null }
 
     private val _isSigningIn = MutableStateFlow(false)
     val isSigningIn: StateFlow<Boolean> = _isSigningIn.asStateFlow()
@@ -167,23 +178,34 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onBackupNow() {
-        if (_isBackingUp.value || isDeletingAccount.value) return
+    fun onBackupNow() = backUp(replaceMadeAtMs = null)
+
+    /** Only the backup the user saw the date of. */
+    fun onReplaceBackup() = backUp(replaceMadeAtMs = _replaceQuestion.value?.madeAtMs)
+
+    private fun backUp(replaceMadeAtMs: Long?) {
+        if (_isBackingUp.value || _isRestoring.value || isDeletingAccount.value) return
+        _isBackingUp.value = true
         viewModelScope.launch {
-            _isBackingUp.value = true
-            backupNowUseCase.execute()
-                .onFailure { e -> _snackbarEvents.emit(e.userText("Backup failed. Try again.")) }
-                .onSuccess { _snackbarEvents.emit("Backup complete") }
+            val result = backupNowUseCase.execute(replaceMadeAtMs)
             _isBackingUp.value = false
+            result
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Backup failed. Try again.")) }
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        BackupOutcome.Done -> _snackbarEvents.emit("Backup complete")
+                        is BackupOutcome.NotOurs -> _replaceQuestion.value = outcome.found
+                    }
+                }
         }
     }
 
     fun onRestoreBackup() {
-        if (_isRestoring.value) return
+        if (_isRestoring.value || _isBackingUp.value) return
         viewModelScope.launch {
             _isRestoring.value = true
             restoreBackupUseCase.execute()
-                .onFailure { e -> _snackbarEvents.emit(e.userText("Restore failed. Try again.")) }
+                .onFailure { e -> _snackbarEvents.emit(e.userText(RESTORE_FAILED_TEXT)) }
                 .onSuccess { _snackbarEvents.emit("Restore complete") }
             _isRestoring.value = false
         }

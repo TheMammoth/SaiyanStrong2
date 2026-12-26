@@ -24,7 +24,7 @@ private val LAST_DISMISSED_UPDATE_VERSION   = stringPreferencesKey("last_dismiss
 private val USE_FEMALE_DOTS_FORMULA         = booleanPreferencesKey("use_female_dots_formula")
 private val DEFAULT_REST_SECONDS            = intPreferencesKey("default_rest_seconds")
 private val LAST_BACKUP_AT_MS               = longPreferencesKey("last_backup_at_ms")
-private val LAST_BACKUP_VERSION_CODE        = intPreferencesKey("last_backup_version_code")
+private val STARTED_BACKUP_AT_MS            = longPreferencesKey("started_backup_at_ms")
 private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_complete")
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
 private val REST_VIBRATION_ENABLED          = booleanPreferencesKey("rest_vibration_enabled")
@@ -206,17 +206,20 @@ class UserPreferencesDataStore @Inject constructor(
         }
     }
 
+    /** The time inside the last backup this install uploaded or restored; 0 = none. */
     val lastBackupAtMs: Flow<Long> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[LAST_BACKUP_AT_MS] ?: 0L }
 
-    val lastBackupVersionCode: Flow<Int> = context.userPreferencesDataStore.data
-        .map { preferences -> preferences[LAST_BACKUP_VERSION_CODE] ?: 0 }
+    suspend fun setLastBackupAtMs(atMs: Long) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[LAST_BACKUP_AT_MS] = atMs }
+    }
 
-    suspend fun setLastBackupInfo(atMs: Long, versionCode: Int) {
-        context.userPreferencesDataStore.edit { preferences ->
-            preferences[LAST_BACKUP_AT_MS] = atMs
-            preferences[LAST_BACKUP_VERSION_CODE] = versionCode
-        }
+    /** The time inside the backup that was uploaded last, also when it isn't known whether it arrived. */
+    val startedBackupAtMs: Flow<Long> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[STARTED_BACKUP_AT_MS] ?: 0L }
+
+    suspend fun setStartedBackupAtMs(atMs: Long) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[STARTED_BACKUP_AT_MS] = atMs }
     }
 
     val onboardingComplete: Flow<Boolean> = context.userPreferencesDataStore.data

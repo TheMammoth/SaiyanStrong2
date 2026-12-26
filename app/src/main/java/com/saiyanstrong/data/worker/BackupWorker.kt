@@ -17,6 +17,7 @@ class BackupWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result =
         backupNowUseCase.execute().fold(
+            // Also when nothing was uploaded because the backup is from another install: only the user can decide that.
             onSuccess = { Result.success() },
             onFailure = { Result.retry() }
         )
