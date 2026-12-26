@@ -1,6 +1,19 @@
 # Plan: the rest of the app in the manga look, and cleaning up (prompt 9)
 
-**Waiting for Orest's OK.** Branch `manga`. No database change. No number is calculated differently.
+**Accepted by Orest on 2026-12-26: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8A, 9A, 10A.**
+
+- 1: Bangers and Chakra Petch stay, only for videos.
+- 2: Version and build once, the rest under "Technical details", the line at the bottom goes.
+- 3: "Restore" and "Revoke" look like delete, "Cancel" is solid.
+- 4: Both coach prices solid black and equal, Redeem white.
+- 5: Small drawings in the range of motion list.
+- 6: "Video guide coming soon" is one small line.
+- 7: Best 1RM in a recap with one decimal, like the shared picture.
+- 8: Set rows of a finished workout stay white.
+- 9: Bodyweight sheet says "Enter 20 to 400 kg."
+- 10: In release 2: delete the two imports, `currentVersionCode`, `onBack` of `SettingsScreen` and the colour. The video code stays.
+
+Branch `manga`. No database change. No number is calculated differently.
 
 | Release | What |
 |---|---|
