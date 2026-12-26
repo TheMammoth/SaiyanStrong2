@@ -101,6 +101,7 @@ user table.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
   the workout goes through `rememberWorkoutStarter`. A set is ticked only in `SetTicker` (row, bar, camera).
+- **Typed numbers:** kg and reps typed in a ticked set wait in `TypedSets` and are saved by `onStopTyping()`: when a cell is left, before anything that reads or moves the sets, and in ON_PAUSE. Never with every key: back-off sets follow the top set.
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
   the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
@@ -129,6 +130,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - Boxes are hand-cut: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. The seed is a fixed label or key, never a value
   that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes, crash screen
   (straight boxes and no shared parts, so it always opens).
+- kg and reps of a set: only `NumberCell` inside a `NumberPadLayout` (`NumberPad.kt`, `PadCell.kt`; what a key does is `PadNumber`). `LocalNumberPad` null = the phone's keyboard.
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
 - Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
@@ -150,14 +152,14 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.145.0)
+## What's next (as of 2026-12-26, v0.146.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-2. Orest's first real training with v0.138.1 to v0.145.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+1. `docs/workout_spec.md` (accepted), G7 (G1 to G6 are built), plan first. G3 works on his phone, so G7 can be built.
+2. Orest's first real training with v0.138.1 to v0.146.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of 2026-12-26: v0.143.1 (Details follows the tapped rep, the rep card shows the chosen rep, Replay, saving a video) and v0.144.0 (Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text) are fine. The rest of those lists stays open.
 
@@ -179,6 +181,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
+- Own number pad (v0.146.0): kg and reps, Next, Tick, Done, hold − + and ⌫, RPE; no typed number lost (other cell, other exercise, Finish, scrolling, turning, lock, leaving the app), also with "Phone"; the question at Finish; rest time at the top while typing; the row always visible; small phone, 150%, on its side; TalkBack, real keyboard. A tap on the stickman in "Choose a body"; the names in Custom proportions.
 - Prompt 9, second release (v0.145.0): body mechanics (tick on the chosen body, back arrow on the lift page, names under the slider, dots in the bar, phone on its side), the stickman moves as before with the same numbers; coach screens with a real coach and athlete (links, code, redeem, revoke, push template); crash screen; red dumbbell in the notifications; everything else looks as before.
 - Prompt 9, first release (v0.144.0; confirmed: Back up now, the restore question with Cancel, a changed kg in a finished workout, the bodyweight message, one recap, Settings with large text): everything in Settings is there and works (rest time, switches, slowest speed per lift, backup, updates, export); Restore asks first with the date of the backup; body measurements, range of motion list, week, recaps; a recap is red only with a PR; share cards and saved videos look as before; day, night, 150%.
 - Fixes (v0.143.1; the low strip under the label is confirmed with the phone upright): the strip at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;
