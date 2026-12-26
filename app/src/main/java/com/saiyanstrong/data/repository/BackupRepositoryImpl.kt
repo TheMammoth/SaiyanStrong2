@@ -6,6 +6,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Constraints
+import androidx.work.await
 import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.data.backup.BackupEnvelope
 import com.saiyanstrong.data.backup.BackupSerializer
@@ -71,6 +72,12 @@ class BackupRepositoryImpl @Inject constructor(
         WorkManager.getInstance(context)
             .enqueueUniqueWork(BackupWorker.UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
     }
+
+    override suspend fun cancelAutoBackup() {
+        WorkManager.getInstance(context).cancelUniqueWork(BackupWorker.UNIQUE_WORK_NAME).await()
+    }
+
+    override suspend fun forgetLastBackup() = userPreferencesDataStore.setLastBackupInfo(0L, 0)
 
     private companion object {
         const val BACKUPS_BUCKET = "backups"

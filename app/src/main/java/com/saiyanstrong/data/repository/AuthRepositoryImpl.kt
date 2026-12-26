@@ -1,5 +1,6 @@
 package com.saiyanstrong.data.repository
 
+import com.saiyanstrong.domain.model.AccountDeletion
 import com.saiyanstrong.domain.model.AuthUser
 import com.saiyanstrong.domain.repository.AuthRepository
 import io.github.jan.supabase.SupabaseClient
@@ -8,6 +9,10 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.plugins.timeout
+import io.ktor.http.HttpMethod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
@@ -41,6 +46,21 @@ class AuthRepositoryImpl @Inject constructor(
         supabaseClient.auth.signOut()
     }
 
+    override suspend fun deleteAccount(): AccountDeletion = try {
+        val response = supabaseClient.functions.invoke(DELETE_FUNCTION) {
+            method = HttpMethod.Post
+            timeout { requestTimeoutMillis = DELETE_TIMEOUT_MS }
+        }
+        AccountDeletion.ofStatus(response.status.value)
+    } catch (e: RestException) {
+        // Never log or show its message: the sign-in token is in it.
+        AccountDeletion.ofStatus(e.statusCode)
+    } catch (e: Exception) {
+        AccountDeletion.FAILED
+    }
+
+    override suspend fun forgetSession() = supabaseClient.auth.clearSession()
+
     override fun currentUserId(): String? = supabaseClient.auth.currentUserOrNull()?.id
 
     private fun UserInfo.toAuthUser(): AuthUser {
@@ -55,4 +75,11 @@ class AuthRepositoryImpl @Inject constructor(
 
     private fun JsonObject?.stringOrNull(key: String): String? =
         this?.get(key)?.jsonPrimitive?.contentOrNull
+
+    private companion object {
+        const val DELETE_FUNCTION = "delete-account"
+
+        /** The files go first, so it can take longer than a normal request. */
+        const val DELETE_TIMEOUT_MS = 60_000L
+    }
 }

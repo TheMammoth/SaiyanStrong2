@@ -11,4 +11,10 @@ interface BackupRepository {
 
     /** Fire-and-forget: enqueues a background auto-backup, no-op when signed out. */
     fun scheduleAutoBackup()
+
+    /** Takes back a planned auto-backup and stops one that is running. */
+    suspend fun cancelAutoBackup()
+
+    /** There is no backup in the cloud any more. */
+    suspend fun forgetLastBackup()
 }

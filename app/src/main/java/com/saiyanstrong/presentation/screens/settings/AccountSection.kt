@@ -24,6 +24,7 @@ internal fun AccountSection(
     user: AuthUser?, isSigningIn: Boolean, onSignIn: () -> Unit, onSignOut: () -> Unit,
     backupInfo: BackupInfo?, isBackingUp: Boolean, onBackUp: () -> Unit, isRestoring: Boolean, onRestore: () -> Unit,
     coachStatus: CoachStatusUiState, onManageCoachMode: () -> Unit,
+    isDeleting: Boolean, onDeleteAccount: () -> Unit, showsDelete: Boolean = ACCOUNT_DELETION_READY,
 ) {
     SectionHeader("Account")
     SettingsPanel("account") {
@@ -47,17 +48,21 @@ internal fun AccountSection(
             user.email ?: user.displayName ?: "Google account", null, hint = "Signed in. Last backup: $lastBackup", sidePadding = SettingsPadding
         )
         RowLine()
-        ActionRow(if (isBackingUp) "Backing up…" else "Back up now", onBackUp, enabled = !isBackingUp)
+        ActionRow(if (isBackingUp) "Backing up…" else "Back up now", onBackUp, enabled = !isBackingUp && !isDeleting)
         RowLine()
         ActionRow(
             if (isRestoring) "Restoring…" else "Restore from backup", onRestore,
             hint = if (backupInfo == null) "There is no backup yet" else "Replaces what's on this phone",
-            enabled = !isRestoring && backupInfo != null
+            enabled = !isRestoring && !isDeleting && backupInfo != null
         )
         RowLine()
         CoachRow(coachStatus, onManageCoachMode)
         RowLine()
-        ActionRow("Sign out", onSignOut)
+        ActionRow("Sign out", onSignOut, enabled = !isDeleting)
+        if (showsDelete) {
+            RowLine()
+            DeleteAccountRow(isDeleting, enabled = !isBackingUp && !isRestoring, onDelete = onDeleteAccount)
+        }
     }
 }
 

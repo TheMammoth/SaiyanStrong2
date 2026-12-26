@@ -63,6 +63,7 @@ fun SettingsScreen(
     val isBackingUp by viewModel.isBackingUp.collectAsStateWithLifecycle()
     val clipCount by viewModel.clipCount.collectAsStateWithLifecycle()
     val isRestoring by viewModel.isRestoring.collectAsStateWithLifecycle()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
     val coachStatus by viewModel.coachStatus.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val bodyProfileLabel by viewModel.bodyProfileLabel.collectAsStateWithLifecycle()
@@ -140,7 +141,8 @@ fun SettingsScreen(
                         user = authUser, isSigningIn = isSigningIn, onSignIn = { viewModel.onSignInClick(context) }, onSignOut = viewModel::onSignOut,
                         backupInfo = backupInfo, isBackingUp = isBackingUp, onBackUp = viewModel::onBackupNow,
                         isRestoring = isRestoring, onRestore = { showRestoreConfirm = true },
-                        coachStatus = coachStatus, onManageCoachMode = onManageCoachMode
+                        coachStatus = coachStatus, onManageCoachMode = onManageCoachMode,
+                        isDeleting = isDeletingAccount, onDeleteAccount = viewModel::onDeleteAccount
                     )
                 }
                 SettingsGroup(5) {
@@ -184,7 +186,8 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = SaiyanTheme {
             AccountSection(
                 user = AuthUser("1", "a.very.long.address@example.com", null, null).takeIf { isSignedIn }, isSigningIn = false, onSignIn = {}, onSignOut = {},
                 backupInfo = null, isBackingUp = false, onBackUp = {}, isRestoring = false, onRestore = {},
-                coachStatus = CoachStatusUiState(), onManageCoachMode = {}
+                coachStatus = CoachStatusUiState(), onManageCoachMode = {},
+                isDeleting = false, onDeleteAccount = {}, showsDelete = true
             )
         }
         SettingsGroup(5) {

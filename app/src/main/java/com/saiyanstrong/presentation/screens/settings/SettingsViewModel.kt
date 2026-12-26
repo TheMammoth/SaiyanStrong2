@@ -20,6 +20,7 @@ import com.saiyanstrong.domain.repository.PendingClipRepository
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.BackupNowUseCase
 import com.saiyanstrong.domain.usecase.CheckForUpdateUseCase
+import com.saiyanstrong.domain.usecase.DeleteAccountUseCase
 import com.saiyanstrong.domain.usecase.IsCoachUseCase
 import com.saiyanstrong.domain.usecase.RestoreBackupUseCase
 import com.saiyanstrong.domain.usecase.SignInWithGoogleUseCase
@@ -76,6 +77,7 @@ class SettingsViewModel @Inject constructor(
     private val googleSignInHelper: GoogleSignInHelper,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val signOutUseCase: SignOutUseCase,
+    private val deleteAccountUseCase: DeleteAccountUseCase,
     private val backupNowUseCase: BackupNowUseCase,
     private val restoreBackupUseCase: RestoreBackupUseCase,
     private val coachRepository: CoachRepository,
@@ -154,8 +156,17 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { signOutUseCase.execute() }
     }
 
+    val isDeletingAccount: StateFlow<Boolean> = deleteAccountUseCase.isRunning
+
+    fun onDeleteAccount() {
+        if (_isBackingUp.value || _isRestoring.value) return
+        viewModelScope.launch {
+            deleteAccountUseCase.execute()?.let { _snackbarEvents.emit(it.message()) }
+        }
+    }
+
     fun onBackupNow() {
-        if (_isBackingUp.value) return
+        if (_isBackingUp.value || isDeletingAccount.value) return
         viewModelScope.launch {
             _isBackingUp.value = true
             backupNowUseCase.execute()

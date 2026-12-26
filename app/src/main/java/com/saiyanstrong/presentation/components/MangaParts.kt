@@ -166,20 +166,21 @@ fun AddButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
 
 /** Never red: a dashed line with a red cross. The caller asks first (see [ConfirmDialog]). */
 @Composable
-fun DeleteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    DashedButton(text, Icons.Default.Close, onClick, modifier)
+fun DeleteButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, seed: String = text) =
+    DashedButton(text, Icons.Default.Close, onClick, modifier, enabled, seed)
 
 @Composable
-private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
+private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier, enabled: Boolean = true, seed: String = text) {
     val colors = LocalManga.current
+    val ink = if (enabled) colors.ink else colors.muted
     Row(
-        modifier.heightIn(min = TouchSize).cutBox(text, Color.Transparent, colors.ink, 2.5.dp, dashed = true).clickable(role = Role.Button, onClick = onClick)
+        modifier.heightIn(min = TouchSize).cutBox(seed, Color.Transparent, ink, 2.5.dp, dashed = true).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.redText, modifier = Modifier.size(22.dp))
-        Text(text, style = SaiyanType.Heading, color = colors.ink, textAlign = TextAlign.Center)
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (enabled) colors.redText else colors.muted, modifier = Modifier.size(22.dp))
+        Text(text, style = SaiyanType.Heading, color = ink, textAlign = TextAlign.Center)
     }
 }
 
