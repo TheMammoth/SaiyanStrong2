@@ -13,7 +13,7 @@ class BackupFormatTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val oldPayload = """
-        "sessions":[{"id":1,"dateMs":1766000000000,"durationMs":3600000,"totalVolumeKg":500.0,"powerEarned":625,"notes":""}],
+        "sessions":[{"id":1,"dateMs":1766000000000,"durationMs":3600000,"totalVolumeKg":500.0,"powerEarned":625,"notes":"","title":"Leg day"}],
         "exerciseLogs":[{"id":2,"sessionId":1,"exerciseId":3,"orderIndex":0}],
         "setLogs":[{"id":4,"exerciseLogId":2,"setNumber":1,"weightKg":100.0,"reps":5,"rpe":8.0,"isFailure":false,"volumeKg":500.0,"timestampMs":1766000000000}],
         "templates":[],"templateExercises":[],"bodyWeightLogs":[],"exerciseRestTimerOverrides":[],
