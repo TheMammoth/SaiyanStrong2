@@ -131,7 +131,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
   that changes and never a random or navigation id. Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes.
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
-- Parts in `components/`: `SmallButton`, `MangaSlider`, `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
+- Parts in `components/`: `SmallButton`, `MangaSlider`, `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `SaiyanKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
   `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
 - An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
@@ -150,15 +150,15 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.143.1)
+## What's next (as of 2026-12-26, v0.144.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order, all on branch `manga`:**
-1. `docs/manga_ui_spec.md`, prompt 9 (the rest, and cleaning up): plan first. `OverlayPainter` still uses the old letter types, so those two files must stay. Prompt 8 is built (v0.142.0, v0.143.0).
+1. `docs/manga_ui_spec.md`, prompt 9, second release (v0.145.0: body mechanics, coach, crash screen, notification icon, then cleaning up). The plan is accepted: `docs/plan_now.md`, sections 11 to 15; start when Orest says so. The first release is built (v0.144.0). Bangers and Chakra Petch stay, only for videos (`OverlayPainter`, `NumbersStrip`).
 2. `docs/workout_spec.md` (accepted), G6, G7 (G1 to G5 are built), one prompt per session, plan first. G3 works on his phone, so G7 can be built.
-3. Orest's first real training with v0.138.1 to v0.143.1 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
+3. Orest's first real training with v0.138.1 to v0.144.0 (checklists in `docs/phone_test.md`). What he finds is fixed first, in its own commit.
 
 Phone test of v0.142.0 (2026-12-25, one video): trim, the plate check, analysing and recording work. Everything else on the lists stays open.
 
@@ -178,7 +178,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**
-- Fixes (v0.143.1): a video wider than high has one low strip with the numbers, at most a quarter of the height with the label, at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;
+- Prompt 9, first release (v0.144.0): everything in Settings is there and works (rest time, switches, slowest speed per lift, backup, updates, export); Restore asks first with the date of the backup; body measurements, range of motion list, week, recaps; a recap is red only with a PR; typed kg in a finished workout still saved; share cards and saved videos look as before; day, night, 150%.
+- Fixes (v0.143.1; the low strip under the label is confirmed with the phone upright): the strip at the bottom when the path would go behind it, easy to read, the same when saved and shared; high and square videos as before;
   Replay and the rep card mark the same sticking point as the charts, or none; the rep card is of the rep chosen in Details and says which one.
 - The result (v0.143.0): a tap on a rep shows its numbers, horsepower and charts, ▶ plays it, and it's still chosen after; each number once; replay of a saved, trimmed video on time; compare chart; rep card complete, with the date of the video; a saved video looks the same as before; buttons in two rows at 150%.
 - Video flow up to the result (v0.142.0; with one video trim, plate check, analysing and recording work, the details are open): trim with the two red handles, also close together and at the edge of the screen (no Android Back); plate line red with white dots, easy to drag; record, tap, analysing, "Lost the plate";

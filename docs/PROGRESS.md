@@ -3928,3 +3928,8 @@ _(Claude Code appends here after each completed task)_
   Replay and the rep card draw `metrics.stickingPoint` (`stickingFrameIndex`) instead of the slowest frame, and nothing without one (the rep card then has one number box less). The rep card is of the rep chosen in Details, with "Rep 3" when the set has more.
   Known gaps: compile check only, never seen on a screen; `NumbersStripTest` not run; a path that goes from the top to the bottom of the picture still gets behind the strip at the bottom; the small numbers box in Replay is as before.
   versionCode 188, versionName 0.143.1.
+- [x] The screens used most in the manga look (`docs/manga_ui_spec.md` prompt 9, first of two releases, v0.144.0, branch `manga`, no database change): Settings, body measurements, range of motion list, week, recaps, one recap, bodyweight sheet, cards on the exercise page, set rows of a finished workout, superset mark. Only the look; no ViewModel changed.
+  Settings is split: `TrainingSection`, `AccountSection`, `AppSection`, `SettingsParts`. New shared parts: `ValueRow`, `RowLine` (`SaiyanKit.kt`), `ScreenPreviews` (day, night, 150%, small phone). "Restore" and "Revoke" have the dashed delete button, "Cancel" is solid. Version once, the rest under "Technical details".
+  A recap's top panel is red only with a PR; best 1RM with one decimal. The bodyweight sheet says "Enter 20 to 400 kg." instead of doing nothing.
+  Known gaps: compile check only, never seen on a screen; `RecapFormatTest`, `BodyWeightInputTest` not run; body mechanics, coach, crash screen and the old colour names come in v0.145.0 (plan in `docs/plan_now.md`).
+  versionCode 189, versionName 0.144.0.

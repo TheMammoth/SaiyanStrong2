@@ -36,7 +36,7 @@ If I remove them, every video you save looks different from before. You asked fo
 
 ---
 
-# Release 1: v0.144.0
+# Release 1: v0.144.0 (built on 2026-12-26, not tested on a phone yet)
 
 ## 1. Settings (`settings.png`)
 
@@ -162,7 +162,7 @@ Only in the template editor. The thick line and the word "Superset" stay, in the
 
 ---
 
-# Release 2: v0.145.0
+# Release 2: v0.145.0 (accepted, not started)
 
 ## 11. Body mechanics
 
