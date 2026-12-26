@@ -1,8 +1,6 @@
 package com.saiyanstrong.presentation.theme
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
@@ -51,21 +49,3 @@ object FullColour {
 
 /** The edition in use here: day or night. */
 val LocalManga = staticCompositionLocalOf { MangaNight }
-
-// ── Old names, redirected (removed in prompt 9 of docs/manga_ui_spec.md, once no screen uses them) ──
-val Void: Color @Composable @ReadOnlyComposable get() = LocalManga.current.paper
-val MatteBlack: Color @Composable @ReadOnlyComposable get() = LocalManga.current.paper
-val Armor: Color @Composable @ReadOnlyComposable get() = LocalManga.current.panel
-val ArmorRaised: Color @Composable @ReadOnlyComposable get() = LocalManga.current.panel
-val SaiyanGray: Color @Composable @ReadOnlyComposable get() = LocalManga.current.panel
-val TextHigh: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val TextMuted: Color @Composable @ReadOnlyComposable get() = LocalManga.current.muted
-val Hairline: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val GiOrange: Color @Composable @ReadOnlyComposable get() = LocalManga.current.red
-val KiGold: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val NeonGreen: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val PowerAmber: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val ScouterGreen: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val TelemetryGreen: Color @Composable @ReadOnlyComposable get() = LocalManga.current.ink
-val Danger: Color @Composable @ReadOnlyComposable get() = LocalManga.current.redText
-val DangerRed: Color @Composable @ReadOnlyComposable get() = LocalManga.current.redText

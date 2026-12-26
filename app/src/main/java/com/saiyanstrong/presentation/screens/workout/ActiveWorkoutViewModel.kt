@@ -8,7 +8,6 @@ import com.saiyanstrong.domain.model.LiftStyle
 import com.saiyanstrong.domain.model.OpenRow
 import com.saiyanstrong.domain.model.PickedStyle
 import com.saiyanstrong.domain.model.RepeatOf
-import com.saiyanstrong.domain.model.RowInput
 import com.saiyanstrong.domain.model.SetLog
 import com.saiyanstrong.domain.model.SetType
 import com.saiyanstrong.domain.model.TemplateExercise

@@ -171,7 +171,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     val currentVersion: String = BuildConfig.VERSION_NAME
-    val currentVersionCode: Int = BuildConfig.VERSION_CODE
 
     val useFemaleDotsFormula: StateFlow<Boolean> = userRepository.getUseFemaleDotsFormula()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)

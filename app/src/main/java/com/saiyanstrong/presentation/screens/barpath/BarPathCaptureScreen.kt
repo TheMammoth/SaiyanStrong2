@@ -40,7 +40,6 @@ import com.saiyanstrong.presentation.components.cutBox
 import com.saiyanstrong.presentation.screens.workout.ExercisePickerSheet
 import com.saiyanstrong.presentation.theme.LocalManga
 import com.saiyanstrong.presentation.theme.SaiyanType
-import com.saiyanstrong.util.barpath.scaleLabel
 
 /**
  * The VBT flow: record (or import) a set → trim → tap the plate → the app follows it and finds the biggest plate →

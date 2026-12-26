@@ -334,7 +334,6 @@ fun NavGraph() {
 
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    onBack = { navController.popBackStack() },
                     onReplayIntro = { navController.navigate(Screen.Onboarding.createRoute(replay = true)) },
                     onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },

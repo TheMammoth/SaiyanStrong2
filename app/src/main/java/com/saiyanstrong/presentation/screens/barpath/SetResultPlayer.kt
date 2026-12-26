@@ -29,11 +29,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.saiyanstrong.presentation.theme.MatteBlack
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.media3.exoplayer.SeekParameters
+import com.saiyanstrong.presentation.theme.LocalManga
 import java.io.File
 
 /**
@@ -229,7 +229,7 @@ internal fun ResultVideoSurface(
     modifier: Modifier = Modifier,
 ) {
     val scene = painter.scene
-    Box(modifier.background(MatteBlack)) {
+    Box(modifier.background(LocalManga.current.paper)) {
         AndroidView(
             factory = {
                 PlayerView(it).apply {

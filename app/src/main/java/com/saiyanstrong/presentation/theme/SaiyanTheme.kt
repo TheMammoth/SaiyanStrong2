@@ -14,9 +14,6 @@ import com.saiyanstrong.domain.model.AppLook
 import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.domain.model.SaiyanStage
 
-/** Old name for the highlight colour, now always ink (removed in prompt 9). */
-val LocalSaiyanAccent = staticCompositionLocalOf { MangaNight.ink }
-
 /** The Look part of the settings: day or night, moving panels, sound words. */
 val LocalAppearance = staticCompositionLocalOf { Appearance() }
 
@@ -58,23 +55,19 @@ fun OnInk(content: @Composable () -> Unit) {
     // The other edition has the grey and the red that are readable on this ink.
     val other = if (page.isNight) MangaDay else MangaNight
     val colors = page.copy(paper = page.ink, panel = page.ink, ink = page.onInk, onInk = page.ink, redText = other.redText, muted = other.muted)
-    CompositionLocalProvider(
-        LocalManga provides colors, LocalSaiyanAccent provides colors.ink, LocalContentColor provides colors.ink, content = content
-    )
+    CompositionLocalProvider(LocalManga provides colors, LocalContentColor provides colors.ink, content = content)
 }
 
 /** For a sheet, a menu or a dialog that is opened from inside [OnInk]: the normal colours again. */
 @Composable
 fun OnPage(content: @Composable () -> Unit) {
     val colors = if (LocalManga.current.isNight) MangaNight else MangaDay
-    CompositionLocalProvider(
-        LocalManga provides colors, LocalSaiyanAccent provides colors.ink, LocalContentColor provides colors.ink, content = content
-    )
+    CompositionLocalProvider(LocalManga provides colors, LocalContentColor provides colors.ink, content = content)
 }
 
 @Composable
 private fun MangaEdition(colors: MangaColors, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalManga provides colors, LocalSaiyanAccent provides colors.ink) {
+    CompositionLocalProvider(LocalManga provides colors) {
         MaterialTheme(
             colorScheme = if (colors.isNight) NightScheme else DayScheme,
             typography = SaiyanTypography, shapes = SaiyanShapes, content = content

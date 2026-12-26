@@ -40,7 +40,6 @@ import java.util.Date
 
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
     onReplayIntro: () -> Unit = {},
     onManageCoachMode: () -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
@@ -111,7 +110,7 @@ fun SettingsScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            // Settings is a tab: no back arrow ([onBack] kept for callers).
+            // Settings is a tab: no back arrow.
             ScreenHeader(title = "Settings")
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
