@@ -11,9 +11,11 @@ import com.saiyanstrong.BuildConfig
 import com.saiyanstrong.data.backup.BackupEnvelope
 import com.saiyanstrong.data.backup.BackupSerializer
 import com.saiyanstrong.data.datastore.UserPreferencesDataStore
+import com.saiyanstrong.data.remote.cloudCall
 import com.saiyanstrong.data.worker.BackupWorker
 import com.saiyanstrong.domain.model.BackupInfo
 import com.saiyanstrong.domain.repository.BackupRepository
+import com.saiyanstrong.domain.util.OwnMessageException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -38,8 +40,8 @@ class BackupRepositoryImpl @Inject constructor(
         if (atMs == 0L) null else BackupInfo(atMs, versionCode)
     }
 
-    override suspend fun backupNow(): Result<Unit> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun backupNow(): Result<Unit> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val nowMs = System.currentTimeMillis()
         val envelope = BackupEnvelope(
             timestampMs = nowMs,
@@ -54,12 +56,12 @@ class BackupRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setLastBackupInfo(nowMs, BuildConfig.VERSION_CODE)
     }
 
-    override suspend fun restoreLatest(): Result<Unit> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun restoreLatest(): Result<Unit> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val bytes = supabaseClient.storage.from(BACKUPS_BUCKET).downloadAuthenticated("$userId/latest.json")
         val envelope = backupSerializer.decode(String(bytes))
-        check(envelope.appVersionCode <= BuildConfig.VERSION_CODE) {
-            "Backup was made with a newer app version — update the app first."
+        if (envelope.appVersionCode > BuildConfig.VERSION_CODE) {
+            throw OwnMessageException("Backup was made with a newer app version. Update the app first.")
         }
         backupSerializer.restore(envelope.payload)
     }

@@ -9,6 +9,7 @@ import com.saiyanstrong.domain.usecase.GenerateInviteCodeUseCase
 import com.saiyanstrong.domain.usecase.IsCoachUseCase
 import com.saiyanstrong.domain.usecase.RedeemInviteCodeUseCase
 import com.saiyanstrong.domain.usecase.RevokeCoachLinkUseCase
+import com.saiyanstrong.domain.util.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +63,7 @@ class CoachSettingsViewModel @Inject constructor(
             _uiState.update { it.copy(isGeneratingCode = true) }
             generateInviteCodeUseCase.execute()
                 .onSuccess { code -> _uiState.update { it.copy(generatedCode = code) } }
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Couldn't generate a code") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Couldn't make a code. Try again.")) }
             _uiState.update { it.copy(isGeneratingCode = false) }
         }
     }
@@ -90,7 +91,7 @@ class CoachSettingsViewModel @Inject constructor(
                     _uiState.update { it.copy(redeemCodeInput = "") }
                     refreshLinkedCoaches()
                 }
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Couldn't redeem that code") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Couldn't use that code. Try again.")) }
             _uiState.update { it.copy(isRedeeming = false) }
         }
     }
@@ -102,7 +103,7 @@ class CoachSettingsViewModel @Inject constructor(
                     _snackbarEvents.emit("Coach access revoked")
                     refreshLinkedCoaches()
                 }
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Couldn't revoke") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Couldn't revoke the access. Try again.")) }
         }
     }
 

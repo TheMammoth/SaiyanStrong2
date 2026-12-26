@@ -40,7 +40,9 @@ Package `com.saiyanstrong` · min SDK 26 · target/compile SDK 35 · **Kotlin on
 9. **Database changes:** every schema change gets a Room Migration (never `fallbackToDestructiveMigration`),
    check it against the exported JSON in `app/schemas/`, and add new fields to the backup DTOs with defaults
    so old backups still decode.
-10. **After every completed task:** add ONE short entry (max 6 lines: what changed, Room version if it changed,
+10. **Never show or log the message of a cloud or network error:** it can have the sign-in token in it. Every Supabase call goes through `cloudCall`
+    (`data/remote/CloudCall.kt`), a screen shows `userText("…")` (`ErrorText.kt`), our own text for the user is an `OwnMessageException`.
+11. **After every completed task:** add ONE short entry (max 6 lines: what changed, Room version if it changed,
     known gaps, versionCode/versionName) at the end of `docs/PROGRESS.md`, and update "What's next" below.
     Never add progress notes to this file. Commit message format: `feat(layer): short description`.
 

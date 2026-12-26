@@ -27,6 +27,7 @@ import com.saiyanstrong.domain.usecase.NewStageUseCase
 import com.saiyanstrong.domain.util.TrainingWeek
 import com.saiyanstrong.domain.util.WorkContext
 import com.saiyanstrong.domain.util.WorkSummary
+import com.saiyanstrong.domain.util.isNoInternet
 import com.saiyanstrong.util.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -195,14 +196,14 @@ class HomeViewModel @Inject constructor(
         if (_downloadState.value is UpdateDownloadState.Downloading) return
         _downloadState.value = UpdateDownloadState.Downloading(0)
         viewModelScope.launch {
-            val uri = updateInstaller.downloadToCache(update) { percent ->
+            val download = updateInstaller.downloadToCache(update) { percent ->
                 _downloadState.value = UpdateDownloadState.Downloading(percent)
             }
-            if (uri != null) {
+            download.onSuccess { uri ->
                 _downloadState.value = UpdateDownloadState.Ready(uri)
-            } else {
+            }.onFailure { e ->
                 _downloadState.value = UpdateDownloadState.Idle
-                _updateStatus.value = "download failed — tap to retry"
+                _updateStatus.value = if (e.isNoInternet()) "download failed, no internet" else "download failed"
             }
         }
     }
@@ -224,7 +225,7 @@ class HomeViewModel @Inject constructor(
             _updateStatus.value = "checking…"
             val dismissed = userRepository.getLastDismissedUpdateVersion().first()
             val retryDelaysMs = listOf(0L, 5_000L, 15_000L)
-            var lastError: String? = null
+            var isOffline = false
             for ((attempt, delayMs) in retryDelaysMs.withIndex()) {
                 if (delayMs > 0L) delay(delayMs)
                 _updateStatus.value = "try ${attempt + 1}/3…"
@@ -242,10 +243,10 @@ class HomeViewModel @Inject constructor(
                     _updateStatus.value = "up to date (v${BuildConfig.VERSION_NAME})"
                     return@launch
                 } catch (e: Exception) {
-                    lastError = e.message
+                    isOffline = e.isNoInternet()
                 }
             }
-            _updateStatus.value = "check failed: $lastError"
+            _updateStatus.value = if (isOffline) "check failed, no internet" else "check failed"
         }
     }
 

@@ -3,6 +3,8 @@ package com.saiyanstrong.presentation.screens.settings
 import com.saiyanstrong.domain.model.Appearance
 import com.saiyanstrong.domain.model.MvtSetting
 import com.saiyanstrong.domain.util.MvtLift
+import com.saiyanstrong.domain.util.userText
+import com.saiyanstrong.util.SIGN_IN_FAILED_TEXT
 import kotlin.math.roundToInt
 
 import android.content.Context
@@ -147,7 +149,7 @@ class SettingsViewModel @Inject constructor(
             _isSigningIn.value = true
             val result = googleSignInHelper.signIn(activityContext)
                 .mapCatching { tokens -> signInWithGoogleUseCase.execute(tokens.idToken, tokens.rawNonce).getOrThrow() }
-            result.onFailure { e -> _snackbarEvents.emit(e.message ?: "Sign-in failed") }
+            result.onFailure { e -> _snackbarEvents.emit(e.userText(SIGN_IN_FAILED_TEXT)) }
             _isSigningIn.value = false
         }
     }
@@ -170,7 +172,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _isBackingUp.value = true
             backupNowUseCase.execute()
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Backup failed") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Backup failed. Try again.")) }
                 .onSuccess { _snackbarEvents.emit("Backup complete") }
             _isBackingUp.value = false
         }
@@ -181,7 +183,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _isRestoring.value = true
             restoreBackupUseCase.execute()
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Restore failed") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Restore failed. Try again.")) }
                 .onSuccess { _snackbarEvents.emit("Restore complete") }
             _isRestoring.value = false
         }
@@ -280,7 +282,7 @@ class SettingsViewModel @Inject constructor(
                 else
                     UpdateCheckState.UpToDate(currentVersion)
             } catch (e: Exception) {
-                _checkState.value = UpdateCheckState.Error(e.message ?: "Unknown error")
+                _checkState.value = UpdateCheckState.Error(e.userText("Couldn't check for updates. Try again later."))
             }
         }
     }
@@ -289,12 +291,13 @@ class SettingsViewModel @Inject constructor(
         if (_downloadState.value is DownloadState.InProgress) return
         _downloadState.value = DownloadState.InProgress(0)
         viewModelScope.launch {
-            val uri = updateInstaller.downloadToCache(update) { percent ->
+            val download = updateInstaller.downloadToCache(update) { percent ->
                 _downloadState.value = DownloadState.InProgress(percent)
             }
-            _downloadState.value =
-                if (uri != null) DownloadState.Ready(uri)
-                else DownloadState.Failed("Download failed — check connection and retry")
+            _downloadState.value = download.fold(
+                onSuccess = { DownloadState.Ready(it) },
+                onFailure = { DownloadState.Failed(it.userText("Download failed. Try again.")) }
+            )
         }
     }
 

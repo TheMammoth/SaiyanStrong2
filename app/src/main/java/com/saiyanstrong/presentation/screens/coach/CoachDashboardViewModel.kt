@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.model.AthleteSummary
 import com.saiyanstrong.domain.usecase.GetAthleteSummariesUseCase
+import com.saiyanstrong.domain.util.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,7 @@ class CoachDashboardViewModel @Inject constructor(
                         )
                     }
                 }
-                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load athletes") } }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.userText("Couldn't load your athletes. Try again.")) } }
         }
     }
 }

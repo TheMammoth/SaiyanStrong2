@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import com.saiyanstrong.data.backup.BackupPayload
 import com.saiyanstrong.data.backup.BackupSerializer
+import com.saiyanstrong.data.remote.cloudCall
 import com.saiyanstrong.domain.model.AthleteSummary
 import com.saiyanstrong.domain.model.CoachLink
 import com.saiyanstrong.domain.model.CoachProfile
@@ -12,6 +13,7 @@ import com.saiyanstrong.domain.model.WorkoutSession
 import com.saiyanstrong.domain.repository.CoachRepository
 import com.saiyanstrong.domain.repository.ExerciseRepository
 import com.saiyanstrong.domain.usecase.CalculatePowerLevelUseCase
+import com.saiyanstrong.domain.util.OwnMessageException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -88,15 +90,15 @@ class CoachRepositoryImpl @Inject constructor(
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase
 ) : CoachRepository {
 
-    override suspend fun isCoach(): Result<Boolean> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun isCoach(): Result<Boolean> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         supabaseClient.postgrest
             .rpc("is_coach", buildJsonObject { put("uid", userId) })
             .decodeAs<Boolean>()
     }
 
-    override suspend fun getProfile(): Result<CoachProfile> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun getProfile(): Result<CoachProfile> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val row = supabaseClient.postgrest.from("profiles").select {
             filter { eq("id", userId) }
             single()
@@ -111,23 +113,23 @@ class CoachRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun generateInviteCode(): Result<String> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun generateInviteCode(): Result<String> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val code = (1..8).map { INVITE_CODE_ALPHABET.random() }.joinToString("")
         supabaseClient.postgrest.from("coach_invite_codes")
             .insert(InviteCodeInsert(code = code, coachId = userId))
         code
     }
 
-    override suspend fun redeemInviteCode(code: String): Result<Unit> = runCatching {
+    override suspend fun redeemInviteCode(code: String): Result<Unit> = cloudCall {
         val success = supabaseClient.postgrest
             .rpc("redeem_invite_code", buildJsonObject { put("invite_code", code) })
             .decodeAs<Boolean>()
-        check(success) { "That invite code is invalid or expired" }
+        if (!success) throw OwnMessageException("That invite code is invalid or expired.")
     }
 
-    override suspend fun getLinkedCoaches(): Result<List<CoachLink>> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun getLinkedCoaches(): Result<List<CoachLink>> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val links = supabaseClient.postgrest.from("coach_athletes").select {
             filter {
                 eq("athlete_id", userId)
@@ -135,7 +137,7 @@ class CoachRepositoryImpl @Inject constructor(
             }
         }.decodeList<CoachAthleteRow>()
 
-        if (links.isEmpty()) return@runCatching emptyList()
+        if (links.isEmpty()) return@cloudCall emptyList()
 
         val coachIds = links.map { it.coachId }.distinct()
         val profilesById = supabaseClient.postgrest.from("linked_profile_public").select {
@@ -154,15 +156,15 @@ class CoachRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun revokeCoachLink(linkId: String): Result<Unit> = runCatching {
+    override suspend fun revokeCoachLink(linkId: String): Result<Unit> = cloudCall {
         supabaseClient.postgrest.from("coach_athletes").update(RevokeStatusUpdate()) {
             filter { eq("id", linkId) }
         }
         Unit
     }
 
-    override suspend fun getAthleteSummaries(): Result<List<AthleteSummary>> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun getAthleteSummaries(): Result<List<AthleteSummary>> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val links = supabaseClient.postgrest.from("coach_athletes").select {
             filter {
                 eq("coach_id", userId)
@@ -170,7 +172,7 @@ class CoachRepositoryImpl @Inject constructor(
             }
         }.decodeList<CoachAthleteRow>()
 
-        if (links.isEmpty()) return@runCatching emptyList()
+        if (links.isEmpty()) return@cloudCall emptyList()
 
         val athleteIds = links.map { it.athleteId }.distinct()
         val profilesById = supabaseClient.postgrest.from("linked_profile_public").select {
@@ -204,7 +206,7 @@ class CoachRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getAthleteHistory(athleteId: String): Result<List<WorkoutSession>> = runCatching {
+    override suspend fun getAthleteHistory(athleteId: String): Result<List<WorkoutSession>> = cloudCall {
         val payload = downloadAthleteBackupPayload(athleteId)
         val exercisesById = exerciseRepository.getAllExercises().first().associateBy { it.id }
         val exerciseLogsBySessionId = payload.exerciseLogs.groupBy { it.sessionId }
@@ -243,16 +245,16 @@ class CoachRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun pushTemplate(athleteId: String, name: String, exerciseIds: List<Int>): Result<Unit> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun pushTemplate(athleteId: String, name: String, exerciseIds: List<Int>): Result<Unit> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         supabaseClient.postgrest.from("coach_pushed_templates").insert(
             PushedTemplateInsert(coachId = userId, athleteId = athleteId, name = name, exerciseIds = exerciseIds)
         )
         Unit
     }
 
-    override suspend fun getPendingPushedTemplates(): Result<List<PushedTemplate>> = runCatching {
-        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: error("Not signed in")
+    override suspend fun getPendingPushedTemplates(): Result<List<PushedTemplate>> = cloudCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: throw OwnMessageException("You're not signed in.")
         val rows = supabaseClient.postgrest.from("coach_pushed_templates").select {
             filter {
                 eq("athlete_id", userId)
@@ -260,7 +262,7 @@ class CoachRepositoryImpl @Inject constructor(
             }
         }.decodeList<PushedTemplateRow>()
 
-        if (rows.isEmpty()) return@runCatching emptyList()
+        if (rows.isEmpty()) return@cloudCall emptyList()
 
         val coachIds = rows.map { it.coachId }.distinct()
         val profilesById = supabaseClient.postgrest.from("linked_profile_public").select {
@@ -279,7 +281,7 @@ class CoachRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun markPushedTemplateAccepted(pushedTemplateId: String): Result<Unit> = runCatching {
+    override suspend fun markPushedTemplateAccepted(pushedTemplateId: String): Result<Unit> = cloudCall {
         supabaseClient.postgrest.from("coach_pushed_templates").update(AcceptedUpdate()) {
             filter { eq("id", pushedTemplateId) }
         }

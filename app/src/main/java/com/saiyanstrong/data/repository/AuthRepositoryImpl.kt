@@ -1,8 +1,10 @@
 package com.saiyanstrong.data.repository
 
+import com.saiyanstrong.data.remote.cloudCall
 import com.saiyanstrong.domain.model.AccountDeletion
 import com.saiyanstrong.domain.model.AuthUser
 import com.saiyanstrong.domain.repository.AuthRepository
+import com.saiyanstrong.domain.util.OwnMessageException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -32,18 +34,19 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
     override suspend fun signInWithGoogle(idToken: String, rawNonce: String): Result<AuthUser> =
-        runCatching {
+        cloudCall {
             supabaseClient.auth.signInWith(IDToken) {
                 this.idToken = idToken
                 provider = Google
                 nonce = rawNonce
             }
             supabaseClient.auth.currentUserOrNull()?.toAuthUser()
-                ?: error("Sign-in succeeded but no user session was returned")
+                ?: throw OwnMessageException("Sign-in didn't finish. Try again.")
         }
 
     override suspend fun signOut() {
-        supabaseClient.auth.signOut()
+        // Without internet too: this phone forgets the session, whatever the server says.
+        cloudCall { supabaseClient.auth.signOut() }.onFailure { supabaseClient.auth.clearSession() }
     }
 
     override suspend fun deleteAccount(): AccountDeletion = try {

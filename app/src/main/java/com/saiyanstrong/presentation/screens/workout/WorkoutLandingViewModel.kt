@@ -15,6 +15,7 @@ import com.saiyanstrong.domain.util.HeroPose
 import com.saiyanstrong.domain.util.LiftArt
 import com.saiyanstrong.domain.util.artFor
 import com.saiyanstrong.domain.util.poseFor
+import com.saiyanstrong.domain.util.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,7 +101,7 @@ class WorkoutLandingViewModel @Inject constructor(
                     _snackbarEvents.emit("\"${pushedTemplate.name}\" added to your templates")
                     _pendingPushedTemplates.update { list -> list.filterNot { it.id == pushedTemplate.id } }
                 }
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Couldn't accept template") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Couldn't accept the template. Try again.")) }
             _isAcceptingTemplateId.value = null
         }
     }

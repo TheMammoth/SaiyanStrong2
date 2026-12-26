@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saiyanstrong.domain.repository.UserRepository
 import com.saiyanstrong.domain.usecase.SignInWithGoogleUseCase
+import com.saiyanstrong.domain.util.userText
 import com.saiyanstrong.util.GoogleSignInHelper
+import com.saiyanstrong.util.SIGN_IN_FAILED_TEXT
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +60,7 @@ class OnboardingViewModel @Inject constructor(
             googleSignInHelper.signIn(activityContext)
                 .mapCatching { tokens -> signInWithGoogleUseCase.execute(tokens.idToken, tokens.rawNonce).getOrThrow() }
                 .onSuccess { _signedIn.value = true }
-                .onFailure { e -> _signInError.value = e.message ?: "Sign-in failed" }
+                .onFailure { e -> _signInError.value = e.userText(SIGN_IN_FAILED_TEXT) }
             _isSigningIn.value = false
         }
     }

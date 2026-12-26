@@ -2,6 +2,7 @@ package com.saiyanstrong.data.repository
 
 import com.saiyanstrong.data.local.dao.CoachSummaryDao
 import com.saiyanstrong.data.local.entity.CoachSummaryEntity
+import com.saiyanstrong.data.remote.cloudCall
 import com.saiyanstrong.domain.model.CoachSummaryRequest
 import com.saiyanstrong.domain.model.VelocityAtHeight
 import com.saiyanstrong.domain.repository.CoachSummaryRepository
@@ -27,10 +28,10 @@ class CoachSummaryRepositoryImpl @Inject constructor(
     private val coachSummaryDao: CoachSummaryDao
 ) : CoachSummaryRepository {
 
-    override suspend fun getSummary(request: CoachSummaryRequest): Result<String> = runCatching {
+    override suspend fun getSummary(request: CoachSummaryRequest): Result<String> = cloudCall {
         val payload = coachSummaryPayload(request)
         val hash = requestHash(payload)
-        coachSummaryDao.getSummary(hash)?.let { return@runCatching it }
+        coachSummaryDao.getSummary(hash)?.let { return@cloudCall it }
 
         val response = supabaseClient.functions.invoke(function = FUNCTION_NAME, body = payload)
         val summary = Json.parseToJsonElement(response.bodyAsText()).jsonObject["summary"]

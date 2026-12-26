@@ -57,8 +57,10 @@ dependencies and the merged manifest of the `github` flavor; `play` only leaves 
 3. The analysis privacy note says videos stay on the phone. True for the app; a user who ticks "include
    the clip" in a report and sends it is sharing it themselves.
 4. Open: contact is only the public GitHub Issues page. The policy needs an e-mail address and the name of who is responsible.
-5. Open: `RestException` of supabase-kt puts the request headers, with the sign-in token, into its message. Settings and the coach screens show such messages
-   when something fails (e.g. "Back up now"), so a screenshot of one could have a token in it. The new code for deleting never shows it.
+5. Fixed in v0.151.0: `RestException` of supabase-kt puts the request headers, with the sign-in token, into its message, and Settings and the coach screens
+   showed it. Now every Supabase call goes through `cloudCall` (`data/remote/CloudCall.kt`), which replaces the real error, and screens only show
+   `userText` (`domain/util/ErrorText.kt`): our own text, "no internet", or the text of the action. Two more ways out are closed: supabase-kt's own log is
+   off, and a failed sign-out no longer crashes the app (the crash screen showed the message). Unit test: `CloudCallTest`.
 
 ## Play Store "Data safety" draft
 

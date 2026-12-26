@@ -8,6 +8,7 @@ import com.saiyanstrong.domain.model.WorkoutTemplate
 import com.saiyanstrong.domain.repository.TemplateRepository
 import com.saiyanstrong.domain.usecase.GetAthleteHistoryUseCase
 import com.saiyanstrong.domain.usecase.PushTemplateUseCase
+import com.saiyanstrong.domain.util.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,7 @@ class AthleteDetailViewModel @Inject constructor(
         viewModelScope.launch {
             getAthleteHistoryUseCase.execute(athleteId)
                 .onSuccess { sessions -> _uiState.update { it.copy(isLoading = false, sessions = sessions) } }
-                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load history") } }
+                .onFailure { e -> _uiState.update { it.copy(isLoading = false, error = e.userText("Couldn't load the history. Try again.")) } }
         }
     }
 
@@ -65,7 +66,7 @@ class AthleteDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isPushing = true, showTemplatePicker = false) }
             pushTemplateUseCase.execute(athleteId, template.name, template.exerciseIds)
                 .onSuccess { _snackbarEvents.emit("\"${template.name}\" pushed to this athlete") }
-                .onFailure { e -> _snackbarEvents.emit(e.message ?: "Couldn't push template") }
+                .onFailure { e -> _snackbarEvents.emit(e.userText("Couldn't push the template. Try again.")) }
             _uiState.update { it.copy(isPushing = false) }
         }
     }

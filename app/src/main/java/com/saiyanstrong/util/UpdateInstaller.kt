@@ -22,12 +22,12 @@ class UpdateInstaller @Inject constructor(
     /**
      * Downloads the APK straight into the app cache (following GitHub's CDN
      * redirects manually — DownloadManager chokes on them) and returns a
-     * FileProvider uri ready for ACTION_VIEW install. Null on failure.
+     * FileProvider uri ready for ACTION_VIEW install.
      */
     suspend fun downloadToCache(
         update: AppUpdate,
         onProgress: (Int) -> Unit = {}
-    ): Uri? = withContext(Dispatchers.IO) {
+    ): Result<Uri> = withContext(Dispatchers.IO) {
         runCatching {
             var url = URL(update.downloadUrl)
             var connection: HttpURLConnection
@@ -73,7 +73,7 @@ class UpdateInstaller @Inject constructor(
             connection.disconnect()
 
             FileProvider.getUriForFile(context, "com.saiyanstrong.fileprovider", apkFile)
-        }.getOrNull()
+        }
     }
 
     fun canInstallPackages(): Boolean =

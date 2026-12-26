@@ -80,7 +80,7 @@ private fun UpdateLines(checkState: UpdateCheckState, downloadState: DownloadSta
                 ProgressBar(downloadState.percent / 100f, Modifier.fillMaxWidth())
             }
             is DownloadState.Failed -> {
-                Text("! Download failed: ${downloadState.reason}", style = SaiyanType.Small, color = colors.redText)
+                Text("! ${downloadState.reason}", style = SaiyanType.Small, color = colors.redText)
                 SmallButton("Retry download", { onDownload(update) }, Modifier.fillMaxWidth(), solid = true)
             }
             else -> SmallButton("Download ${update.tagName}", { onDownload(update) }, Modifier.fillMaxWidth(), solid = true, seed = "download")
