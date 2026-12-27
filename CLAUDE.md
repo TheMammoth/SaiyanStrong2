@@ -22,7 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
-  Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1 and the opening of a recap O2, built; the opening as a video O3; the model of O2 is `docs/opening/preview.html`).
+  `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, the opening as a video O3; all built; the model of O2 is `docs/opening/preview.html`).
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
 - Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
 
@@ -126,8 +126,9 @@ other user table.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
 - **Drop sound:** one per finished workout (`OneDrop`, remembered in the saved state), only through `DropPlayer`: `drop_pr` with the PR page, else `drop_workout`. The vibration is timed by what the
   speaker really plays (`WavPlayer`, shared with the rest bell). Never at the same time as the bell. Continue or leaving fades it out, turning the phone doesn't.
-- **Opening of a recap:** `OpeningInputs` → `OpeningPlanner` (panels, wall) and `OpeningTiming` (times of `docs/opening/times.json`; the page sounds fit only these) → `OpeningPainter.draw(canvas, seconds)` (`screens/recaps/opening/`), for any canvas and size, also for the video of O3.
+- **Opening of a recap:** `OpeningInputs` → `OpeningPlanner` (panels, wall) and `OpeningTiming` (times of `docs/opening/times.json`; the page sounds fit only these) → `OpeningPainter.draw(canvas, seconds)` (`screens/recaps/opening/`), for any canvas and size, also for the video.
   All pictures are made in `prepare`, nothing while it plays; more than 1 s = no opening. `OpeningSound` mixes pages and drop into one sound, and the picture waits for the speaker. Its PR follows the rule of the recap, not `SessionPrs`. Seen once per kind (`setOpeningSeen`), not in the backup.
+- **Video of a recap:** `OpeningVideoRunner` (app scope, one at a time, the same content isn't made twice) → `OpeningVideoMaker` (blank image + `OpeningPainter` as overlay + WAV); length, bitrate and last picture only in `OpeningVideo`. `OverlayVideoMaker` runs media3 for it and for `PathVideoExporter`: a change there changes both. Its files have a prefix of their own.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
@@ -175,7 +176,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.159.2)
+## What's next (as of 2026-12-27, v0.160.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -183,7 +184,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -210,6 +211,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Video of a recap (v0.160.0, never made one): Picture as before; week and month, with and without a PR; hit and sound together in the finished file, also in WhatsApp and the gallery; the change to the last picture; size below 15 MB and how long it takes; leave the page and come back, Cancel, another recap, twice the same; a phone with little memory; a lift video saved and shared as before; the 45° line at the first tap.
 - Sideways drift of a turned camera (v0.159.2, never seen running): one lift filmed from the side and turned about 30° at the same time shows about the same drift; height, ROM and speed of an old video as before; the note over 30° on the plate check, Analyse still works, the result doesn't say "wasn't sure about the plate"; the new filming tips. Known: a deviation saved before stays old in the finished workout (until "Fix plate size") and where the video is gone; the first tap on the plate doesn't have the 45° line.
 - Minimise and the bar above the tabs (v0.159.1, never seen running): Minimise goes to Home, a double tap too; workout time, rest and "GO!" in the bar; back to the workout from every tab and from an exercise page, never a second one; typed numbers kept; after closing the app; gone after Finish and "Throw away"; the raised button covers nothing; 150%, on its side.
 - The new man for all exercises (v0.159.0, never seen running): panel like the preview for a floor, drive, press, calm and cycle exercise; smooth, also on an older phone; word only in the first rep; "Moving panels" and "Sound words" off; feet whole in the list, scrolling smooth; PR page and red cards without the muscle; share card, recap and opening;

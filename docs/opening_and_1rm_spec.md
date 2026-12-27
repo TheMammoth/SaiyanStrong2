@@ -75,13 +75,17 @@ A month has more panels, a second, larger wall, and the letters crack the whole 
 
 Seen openings are remembered per kind (start of the newest period seen), like the messages. Not in the backup; after a restore no old opening comes up. The new switch is in the backup.
 
-## 3. O3: as a video
+## 3. O3: as a video (built, v0.160.0)
 
-- On the recap page: "Share recap" asks "Picture" or "Video". The video: 1080 × 1920, 30 pictures a second, H.264, with sound, 6 or 10 s, at most about 15 MB. The same opening, plus 2 s of a last picture with the numbers, "ZUDON" small.
-- Drawn picture by picture from the same description as on the screen (time in, picture out), not recorded from the screen. So O2 must be built as "draw the opening at time t" from the beginning.
-- With what `PathVideoExporter` already does. No new library.
-- Progress with "Cancel", goes on when the page is left, a clear text when it fails. Files are cleaned up like the other shared files.
-- Shown before sharing: what is in it (exercises, kg, PRs). No name, no e-mail, no bodyweight.
+- "Share recap" asks "Picture" or "Video" in a sheet. Picture = as before. A period without sets has no opening: no question, only the picture.
+- Before it's made: "Your exercises, kg and PRs of this week, with sound. About 11 seconds." (a month about 16, without a PR about 15). No name, no e-mail, no bodyweight.
+- While it's made: % and "Cancel". Then "Share" and "Save to gallery" (Android 10 and newer). The share sheet never opens by itself. When it fails: a clear sentence and "Try again".
+- 1080 × 1920, 30 pictures a second, H.264 with AAC, 6 Mbit/s: about 9 MB for a week and 12 MB for a month, at most about 15. Always upright, always the day edition, also with "Moving panels" or the phone's animations off.
+- The same opening from the same `OpeningPainter`, picture by picture from its time, not recorded from the screen. After its end a soft change of 0.25 s to the share picture of the recap, in the middle of the same paper; together 2 s.
+- The same sound as in the app, as a WAV with silence to the end, also with "Sound in the opening" off or in a call. The hit is at `times.hit` in sound and picture. Nothing plays or vibrates while it's made.
+- Made in the scope of the app: it goes on when the page is left, and the page of the recap shows it. One at a time: a new one for another recap stops the old one, and the sheet says so first. The same recap with the same numbers isn't made twice while the file is there.
+- media3 1.4.1, no new library: a blank image with a length and a frame rate is the source, the painter lies over all of it, the WAV is a second sequence. `OverlayVideoMaker` runs the Transformer for this and for the lift videos.
+- Files: `cache/shares/zudon-recap-video-*`, removed before a new one, after Cancel and at app start; the WAV and the blank image as soon as the video is done.
 
 ## 4. Order and stops
 
