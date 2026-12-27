@@ -73,8 +73,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.zudon.app.domain.util.LiftedAnimal
 import com.zudon.app.domain.util.PrKind
 import com.zudon.app.domain.util.powerText
+import com.zudon.app.presentation.components.AnimalCard
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
@@ -253,7 +255,7 @@ internal fun SessionCompleteContent(
             }
 
             Spacer(Modifier.height(ZudonSpacing.Gap))
-            ResultNumbers(session, powerLevel, work, onWhyKj = { showWhyKj = true })
+            ResultNumbers(session, powerLevel, work, chapter?.number, onWhyKj = { showWhyKj = true })
 
             if (showMeasureBodyCard) {
                 Spacer(Modifier.height(ZudonSpacing.Gap))
@@ -357,9 +359,9 @@ private fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composabl
     }
 }
 
-/** Work, power and hard sets, the small lines about the work, and the level. */
+/** Work, power and hard sets, the small lines about the work, the animal it could have lifted, and the level. */
 @Composable
-private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, onWhyKj: () -> Unit) {
+private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, chapterNumber: Int?, onWhyKj: () -> Unit) {
     val colors = LocalManga.current
     val (workNumber, workUnit) = splitUnit(work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—")
     val sets = session?.exerciseLogs?.sumOf { it.sets.size } ?: 0
@@ -378,6 +380,10 @@ private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, wor
     )
     if (details.isNotEmpty()) Text(details.joinToString(", "), style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
     SmallButton("Why kJ?", onWhyKj, Modifier.padding(top = 8.dp))
+
+    // Not before the number of the workout is known: it decides which animal it is.
+    val lifted = chapterNumber?.let { LiftedAnimal.of(work?.kilojoules, work?.estimated == true, turn = it) }
+    lifted?.let { AnimalCard(it, Modifier.padding(top = ZudonSpacing.Gap)) }
 
     powerLevel?.let { level ->
         Spacer(Modifier.height(ZudonSpacing.Gap))

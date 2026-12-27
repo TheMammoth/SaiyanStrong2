@@ -20,6 +20,7 @@ class GetRecapsUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val barPathRepository: BarPathRepository,
     private val milestoneRepository: MilestoneRepository,
+    private val getWorkContextUseCase: GetWorkContextUseCase,
 ) {
     suspend fun summaries(kind: RecapKind, nowMs: Long = System.currentTimeMillis()): List<RecapSummary> {
         val sessions = sessionRepository.getAllSessions().first()
@@ -33,7 +34,8 @@ class GetRecapsUseCase @Inject constructor(
         val period = RecapCalculator.finishedPeriods(kind, nowMs, ZoneId.systemDefault(), count = 60)
             .firstOrNull { it.startMs == startMs } ?: return null
         return RecapCalculator.build(
-            period, sessionRepository.getAllSessions().first(), barPathRepository.getRecapAnalyses(), milestoneRepository.getMilestones()
+            period, sessionRepository.getAllSessions().first(), barPathRepository.getRecapAnalyses(), milestoneRepository.getMilestones(),
+            getWorkContextUseCase.execute().first()
         )
     }
 

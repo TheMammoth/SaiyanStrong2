@@ -119,7 +119,7 @@ internal fun DrawScope.onArt(block: DrawScope.() -> Unit) {
     }, block)
 }
 
-private fun DrawScope.drawStroke(stroke: HeroStroke, shapes: Map<HeroStroke.Shape, Path>, color: Color, grow: Float) {
+internal fun DrawScope.drawStroke(stroke: HeroStroke, shapes: Map<HeroStroke.Shape, Path>, color: Color, grow: Float) {
     when (stroke) {
         is HeroStroke.Line -> drawLine(
             color, Offset(stroke.x1, stroke.y1), Offset(stroke.x2, stroke.y2), stroke.width + 2 * grow, StrokeCap.Round
