@@ -1,10 +1,13 @@
 package com.zudon.app.presentation.screens.body
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,10 +24,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,38 +61,66 @@ fun BodyMeasurementsScreen(
     val goBack = { if (viewModel.backLeavesScreen()) onBack() else viewModel.onBack() }
     BackHandler { goBack() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LocalManga.current.paper)
-            .imePadding()
-    ) {
-        ScreenHeader(title = "BODY MEASUREMENTS", onBack = goBack)
-        if (!state.loaded) return@Column
-        val field = state.currentField
-        if (field != null) {
-            SetupStep(state, field, viewModel::onTextChange, viewModel::onNext, viewModel::onBack, viewModel::onSkip)
-        } else {
-            state.profile?.let { Summary(it, state.latestBodyweightKg, viewModel::startSetup) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(LocalManga.current.paper).imePadding()) {
+        // On its side the keyboard leaves too little height for the title.
+        val hasTitle = !isOnItsSide() || maxHeight >= MinHeightWithTitle
+        Column(Modifier.fillMaxSize()) {
+            if (hasTitle) ScreenHeader(title = "BODY MEASUREMENTS", onBack = goBack)
+            if (!state.loaded) return@Column
+            val field = state.currentField
+            if (field != null) {
+                SetupStep(state, field, viewModel::onTextChange, viewModel::onNext, viewModel::onBack, viewModel::onSkip)
+            } else {
+                state.profile?.let { Summary(it, state.latestBodyweightKg, viewModel::startSetup) }
+            }
         }
     }
 }
 
+private val MinHeightWithTitle = 220.dp
+private val MinDrawingHeight = 88.dp
+
+/** Of the whole screen: the keyboard doesn't change it. */
+@Composable
+private fun isOnItsSide(): Boolean = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+
+/** The drawing stays where it is; only what is under it (or next to it, with the phone on its side) scrolls. */
 @Composable
 private fun SetupStep(
     state: BodyMeasurementsUiState, field: BodyField,
     onTextChange: (String) -> Unit, onNext: () -> Unit, onBack: () -> Unit, onSkip: () -> Unit
 ) {
+    val scroll = rememberScrollState()
+    val focusManager = LocalFocusManager.current
+    // The keyboard only opens with a tap on the field, so every step starts with a big drawing.
+    LaunchedEffect(field) {
+        focusManager.clearFocus()
+        scroll.scrollTo(0)
+    }
+    val hasDrawing = tapePlaceOf(field) != null
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val drawingHeight = minOf((maxWidth - 40.dp) * 0.72f, maxHeight * 0.42f).coerceAtLeast(MinDrawingHeight)
+        if (isOnItsSide()) Row(Modifier.fillMaxSize()) {
+            if (hasDrawing) TapeDrawing(field, Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp, top = 4.dp, bottom = 8.dp))
+            StepFields(state, field, scroll, onTextChange, onNext, onBack, onSkip, Modifier.weight(1f).fillMaxHeight())
+        } else Column(Modifier.fillMaxSize()) {
+            if (hasDrawing) TapeDrawing(field, Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).height(drawingHeight))
+            StepFields(state, field, scroll, onTextChange, onNext, onBack, onSkip, Modifier.fillMaxWidth().weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun StepFields(
+    state: BodyMeasurementsUiState, field: BodyField, scroll: ScrollState,
+    onTextChange: (String) -> Unit, onNext: () -> Unit, onBack: () -> Unit, onSkip: () -> Unit, modifier: Modifier
+) {
     val colors = LocalManga.current
     val steps = state.steps.orEmpty()
     val isLast = state.stepIndex == steps.lastIndex
-    val focus = remember(field) { FocusRequester() }
-    LaunchedEffect(field) { runCatching { focus.requestFocus() } }
-
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+        modifier = modifier
+            .verticalScroll(scroll)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -101,12 +133,10 @@ private fun SetupStep(
             style = ZudonType.Title, color = colors.ink
         )
         Text(field.instruction(), style = ZudonType.Body, color = colors.ink)
-        // Until the measuring videos exist.
-        Text("Video guide coming soon", style = ZudonType.Small, color = colors.muted)
         MangaTextField(
             value = state.texts[field].orEmpty(),
             onValueChange = onTextChange,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth(),
             label = "${field.label} (${field.unit})",
             isError = state.error != null,
             keyboardOptions = KeyboardOptions(
@@ -175,6 +205,9 @@ internal fun formatCm(value: Double): String =
     if (value % 1.0 == 0.0) value.toLong().toString() else "%.1f".format(Locale.US, value)
 
 @ScreenPreviews
+@Preview(name = "On its side", widthDp = 740, heightDp = 340)
+@Preview(name = "With the keyboard", widthDp = 360, heightDp = 400)
+@Preview(name = "On its side with the keyboard", widthDp = 740, heightDp = 140)
 @Composable
 private fun SetupStepPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper)) {
