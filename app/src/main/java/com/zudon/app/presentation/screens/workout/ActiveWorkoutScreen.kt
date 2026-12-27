@@ -52,18 +52,18 @@ import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.domain.util.HeroPose
+import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.WorkSummary
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.FitText
-import com.zudon.app.presentation.components.Hero
-import com.zudon.app.presentation.components.HeroStyle
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.NumberPadLayout
 import com.zudon.app.presentation.components.PadState
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
+import com.zudon.app.presentation.components.SketchPicture
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.missingSetsNote
@@ -382,8 +382,8 @@ private fun BlankPage(title: @Composable () -> Unit, onAddExercise: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
     ) {
         Column { title() }
-        Hero(
-            HeroPose.PRESS, HeroStyle.SKETCH,
+        SketchPicture(
+            LiftArt(null, HeroPose.PRESS),
             Modifier.fillMaxWidth().height(260.dp).cutBox("blank page", colors.panel, colors.ink, dashed = true, clip = true)
         )
         FitText("A blank page", ZudonType.Display, colors.ink, centered = true)

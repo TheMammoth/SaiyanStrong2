@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.AppLook
 import com.zudon.app.domain.model.Appearance
 import com.zudon.app.domain.util.HeroPose
-import com.zudon.app.presentation.components.Hero
-import com.zudon.app.presentation.components.HeroStyle
+import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
@@ -92,7 +92,7 @@ private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, mod
 
 @Composable
 private fun LookDrawing(edition: MangaColors, modifier: Modifier) = CompositionLocalProvider(LocalManga provides edition) {
-    Hero(HeroPose.PRESS, HeroStyle.SOLID, modifier.fillMaxHeight())
+    ExercisePicture(LiftArt(null, HeroPose.PRESS), modifier.fillMaxHeight())
 }
 
 @PreviewLightDark

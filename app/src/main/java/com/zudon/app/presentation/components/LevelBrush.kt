@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
-import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.SeededRandom
 import com.zudon.app.presentation.theme.LevelColors
 import kotlin.math.PI
@@ -62,7 +61,7 @@ internal class LevelBrush(val canvas: Canvas, val width: Float, val height: Floa
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     // 10 = the miter limit of a browser.
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeMiter = 10f }
-    private val strokes = strokesOf(HeroPose.PRESS)
+    private val strokes = PressFigure
     private val body = strokes.take(BODY_STROKES)
     private val iron = strokes.drop(BODY_STROKES)
     private val torsoPaths = strokes.filterIsInstance<HeroStroke.Shape>().associateWith { PathParser().parsePathString(it.path).toPath().asAndroidPath() }

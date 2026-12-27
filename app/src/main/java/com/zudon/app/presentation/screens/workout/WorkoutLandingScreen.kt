@@ -49,7 +49,7 @@ import com.zudon.app.domain.model.WorkoutTemplate
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.components.ConfirmDialog
-import com.zudon.app.presentation.components.DarkDrawing
+import com.zudon.app.presentation.components.DarkPlate
 import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.LiftRow
 import com.zudon.app.presentation.components.MangaButton
@@ -207,7 +207,7 @@ private fun ProgramsRow(active: ActiveProgram?, onClick: () -> Unit, modifier: M
     active?.let { "${it.program.name}, week ${it.position.week} of ${it.program.weeks}" } ?: "Plan your training week by week",
     onClick, modifier, arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight
 ) { tile ->
-    if (active == null) DarkDrawing(HeroPose.PLATE, tile)
+    if (active == null) DarkPlate(tile)
     else WeeksTile(active.program.weeks, tile)
 }
 

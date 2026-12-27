@@ -109,9 +109,9 @@ private fun LiftPartsPreview() = ZudonTheme {
                 Text("Target 3 × 8 at RPE 8", style = ZudonType.Small, color = LocalManga.current.ink)
             }
         }
-        LiftRow("row", "Front squat", "3 × 6 at 110 kg", {}, arrow = Icons.Default.KeyboardArrowDown) { DarkDrawing(HeroPose.SQUAT, it) }
+        LiftRow("row", "Front squat", "3 × 6 at 110 kg", {}, arrow = Icons.Default.KeyboardArrowDown) { ExercisePicture(LiftArt(null, HeroPose.SQUAT), it, dark = true) }
         LiftRow("row 2", "Repeat last workout", "Bench press, row, dips, curl", {}, arrow = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
-            DarkDrawing(HeroPose.PLATE, it)
+            DarkPlate(it)
         }
     }
 }

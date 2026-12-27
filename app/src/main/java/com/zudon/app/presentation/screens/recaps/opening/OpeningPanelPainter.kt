@@ -25,9 +25,7 @@ import com.zudon.app.presentation.components.ART_HEIGHT
 import com.zudon.app.presentation.components.ART_WIDTH
 import com.zudon.app.presentation.components.DrawnLayer
 import com.zudon.app.presentation.components.ExerciseArtBook
-import com.zudon.app.presentation.components.drawHero
-import com.zudon.app.presentation.components.shapePaths
-import com.zudon.app.presentation.components.strokesOf
+import com.zudon.app.presentation.components.drawPlate
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.MangaColors
 import com.zudon.app.presentation.theme.MangaDay
@@ -169,7 +167,7 @@ internal class OpeningPanelPainter(
         translate(x, floor)
         scale(scale, scale)
         val layers = layersOf(art, side)
-        if (layers == null) drawPose(art, with) else layers.forEach { layer ->
+        if (layers == null) drawPlate(with) else layers.forEach { layer ->
             val color = when (layer.tone) {
                 DrawingTone.BODY -> with.body
                 DrawingTone.MACHINE -> with.machine
@@ -185,16 +183,15 @@ internal class OpeningPanelPainter(
         restore()
     }
 
-    /** An exercise without its own drawing. */
-    private fun Canvas.drawPose(art: LiftArt, with: LiftColors) {
-        val strokes = strokesOf(art.pose)
+    /** An exercise without a drawing. */
+    private fun Canvas.drawPlate(with: LiftColors) {
         translate(-ART_WIDTH / 2, -ART_HEIGHT)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, ComposeCanvas(this), Size(ART_WIDTH, ART_HEIGHT)) {
-            drawHero(strokes, shapePaths(strokes), fill = with.body, outline = with.line)
+            drawPlate(fill = with.body, outline = with.line)
         }
     }
 
-    private fun layersOf(art: LiftArt, side: DrawingSide): List<DrawnLayer>? = art.exerciseId?.let { book.layersOf(it, side) }?.takeIf { it.isNotEmpty() }
+    private fun layersOf(art: LiftArt, side: DrawingSide): List<DrawnLayer>? = book.layersOf(art, side)?.takeIf { it.isNotEmpty() }
 
     /** The lifter and the weights, without the machine. */
     private fun boundsOf(art: LiftArt, side: DrawingSide): RectF {

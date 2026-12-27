@@ -15,11 +15,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.util.HeroPose
-import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.MangaColors
 import com.zudon.app.presentation.theme.MangaNight
+
+// The plate, and the brush for everything made of `HeroStroke`s. The lifters are in ExerciseArt.kt.
 
 internal const val ART_WIDTH = 240f
 internal const val ART_HEIGHT = 255f
@@ -29,86 +27,33 @@ private const val OUTLINE = 3f
 private const val PLATE_MIDDLE_Y = -122f
 private const val PLATE_MIDDLE_RADIUS = 11f
 
-/** The look of a drawing that has nothing to do with the user's level. */
-enum class HeroStyle {
-    /** A pale outline on the help lines of a sketch. */
-    SKETCH,
-    /** Solid ink on speed lines. */
-    SOLID
-}
-
-/** A lifter in one of the poses, always in the same [style]; the one with the user's level is [LevelHero]. Decoration: no content description. */
+/** A plate next to text, dark in both editions. [speedLines] = white lines around it. Decoration: no content description. */
 @Composable
-fun Hero(pose: HeroPose, style: HeroStyle, modifier: Modifier = Modifier) {
-    val colors = LocalManga.current
-    Spacer(modifier.clipDrawing().drawWithCache {
-        val background = backgroundOf(style, colors, size, 1.dp.toPx())
-        val figure = figureColors(style, colors)
-        val strokes = strokesOf(pose)
-        val shapes = shapePaths(strokes)
-        onDrawBehind {
-            background()
-            drawHero(strokes, shapes, fill = figure.first, outline = figure.second)
-        }
-    })
-}
-
-/** A small drawing next to text, dark in both editions. [speedLines] = white lines around it. */
-@Composable
-fun DarkDrawing(pose: HeroPose, modifier: Modifier = Modifier, speedLines: Boolean = false) {
+fun DarkPlate(modifier: Modifier = Modifier, speedLines: Boolean = false) {
     Spacer(modifier.clipDrawing().drawWithCache {
         val lines = if (speedLines) speedLinesPath(size) else null
-        val strokes = strokesOf(pose)
-        val shapes = shapePaths(strokes)
         onDrawBehind {
             drawRect(MangaNight.paper)
             lines?.let { drawPath(it, MangaNight.ink) }
-            drawDarkHero(pose, strokes, shapes)
+            drawDarkPlate()
         }
     })
 }
 
-/** On a dark background: the plate is a dark plate with light rings and a red middle, a lifter is light. */
-internal fun DrawScope.drawDarkHero(pose: HeroPose, strokes: List<HeroStroke>, shapes: Map<HeroStroke.Shape, Path>) {
-    if (pose != HeroPose.PLATE) return drawHero(strokes, shapes, fill = MangaNight.ink, outline = MangaNight.paper)
-    drawHero(strokes, shapes, fill = MangaNight.paper, outline = MangaNight.ink)
+/** On a dark background: a dark plate with light rings and a red middle. */
+internal fun DrawScope.drawDarkPlate() {
+    drawPlate(fill = MangaNight.paper, outline = MangaNight.ink)
     onArt { drawCircle(MangaNight.red, PLATE_MIDDLE_RADIUS, Offset(0f, PLATE_MIDDLE_Y)) }
 }
 
-/** Fill and outline of the figure. */
-private fun figureColors(style: HeroStyle, colors: MangaColors): Pair<Color, Color> = when (style) {
-    HeroStyle.SKETCH -> colors.panel to colors.muted
-    HeroStyle.SOLID -> colors.ink to colors.panel
-}
-
-private fun backgroundOf(style: HeroStyle, colors: MangaColors, size: Size, dp: Float): DrawScope.() -> Unit = when (style) {
-    // Help lines of a sketch.
-    HeroStyle.SKETCH -> {
-        {
-            val middle = Offset(size.width / 2f, size.height / 2f)
-            drawRect(colors.panel)
-            drawLine(colors.muted, Offset(0f, middle.y), Offset(size.width, middle.y), dp)
-            drawLine(colors.muted, Offset(middle.x, 0f), Offset(middle.x, size.height), dp)
-            drawCircle(colors.muted, size.height * 0.24f, middle, style = Stroke(dp))
-        }
-    }
-    HeroStyle.SOLID -> {
-        val lines = speedLinesPath(size);
-        { drawRect(colors.panel); drawPath(lines, colors.ink) }
-    }
+/** Standing on the bottom edge: first wider in the outline colour, then in the fill colour. */
+internal fun DrawScope.drawPlate(fill: Color, outline: Color) = onArt {
+    PlateStrokes.forEach { if (!it.detail) drawOval(it, outline, OUTLINE) }
+    PlateStrokes.forEach { drawOval(it, if (it.detail) outline else fill, 0f) }
 }
 
 internal fun shapePaths(strokes: List<HeroStroke>): Map<HeroStroke.Shape, Path> =
     strokes.filterIsInstance<HeroStroke.Shape>().associateWith { PathParser().parsePathString(it.path).toPath() }
-
-/** The whole figure, standing on the bottom edge: first wider in the outline colour, then in the fill colour. */
-internal fun DrawScope.drawHero(strokes: List<HeroStroke>, shapes: Map<HeroStroke.Shape, Path>, fill: Color, outline: Color) {
-    onArt {
-        strokes.forEach { drawStroke(it, shapes, outline, OUTLINE) }
-        strokes.forEach { drawStroke(it, shapes, fill, 0f) }
-        strokes.filterIsInstance<HeroStroke.Oval>().filter { it.detail }.forEach { drawOval(it, outline, 0f) }
-    }
-}
 
 /** Draws in the units of [HeroStroke]. */
 internal fun DrawScope.onArt(block: DrawScope.() -> Unit) {

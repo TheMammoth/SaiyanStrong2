@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.exercises
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,7 @@ import com.zudon.app.domain.model.ExerciseMedia
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.StartAndFinish
+import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
@@ -34,7 +35,7 @@ internal fun LazyListScope.aboutItems(
     uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxCard: @Composable () -> Unit, romCard: @Composable () -> Unit, styleCard: (@Composable () -> Unit)?
 ) {
     val exercise = uiState.exercise ?: return
-    item(key = "pictures") { StartAndFinish(artFor(exercise)) }
+    item(key = "pictures") { ExercisePicture(artFor(exercise), Modifier.fillMaxWidth().aspectRatio(1f)) }
     item(key = "max") { maxCard() }
     item(key = "rom") { romCard() }
     if (styleCard != null) item(key = "styles") { styleCard() }

@@ -196,7 +196,7 @@ class OpeningPainter private constructor(
                 panels.forEach { panel ->
                     ensureActive()
                     val content = panel.content
-                    if (content is PanelContent.Lift) content.art.exerciseId?.let { book.layersOf(it, content.side) }
+                    if (content is PanelContent.Lift) book.layersOf(content.art, content.side)
                 }
                 val isFlying = { index: Int -> index <= plan.pages.lastIndex || panels[index] === plan.record }
                 val onePicture = layout.panelWidth * layout.panelHeight * 4

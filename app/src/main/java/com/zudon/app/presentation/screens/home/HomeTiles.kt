@@ -32,7 +32,7 @@ import com.zudon.app.domain.model.BuiltInProgram
 import com.zudon.app.domain.usecase.BarPathQuota
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
-import com.zudon.app.presentation.components.DarkDrawing
+import com.zudon.app.presentation.components.DarkPlate
 import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.NumberWithUnit
 import com.zudon.app.presentation.components.SecondaryButton
@@ -101,7 +101,7 @@ internal fun ScanCard(quota: BarPathQuota, onClick: () -> Unit, modifier: Modifi
                 style = ZudonType.Small, color = colors.ink
             )
         }
-        DarkDrawing(HeroPose.PLATE, Modifier.weight(1f).fillMaxHeight().heightIn(min = 120.dp), speedLines = true)
+        DarkPlate(Modifier.weight(1f).fillMaxHeight().heightIn(min = 120.dp), speedLines = true)
     }
 }
 

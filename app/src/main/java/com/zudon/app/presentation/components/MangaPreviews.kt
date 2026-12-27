@@ -21,6 +21,7 @@ import com.zudon.app.domain.model.PowerLevel
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.usecase.CalculatePowerLevelUseCase
 import com.zudon.app.domain.util.HeroPose
+import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -118,7 +119,7 @@ private fun HeroStagesPreview() = PreviewPage {
 private fun HeroPosesPreview() = PreviewPage {
     HeroPose.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { Hero(it, HeroStyle.SOLID, Modifier.weight(1f).height(130.dp)) }
+            pair.forEach { ExercisePicture(LiftArt(null, it), Modifier.weight(1f).height(130.dp)) }
         }
     }
 }
