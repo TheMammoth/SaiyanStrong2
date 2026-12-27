@@ -21,7 +21,11 @@ data class BodyLengths(
     val squatHipCm: Double?,
     val estimated: List<String>,
     /** Bottom of the squat: knee joint in front of the ankle; null = not measured. */
-    val kneeTravelCm: Double? = null
+    val kneeTravelCm: Double? = null,
+    /** Bottom of the squat: the part of the thigh that can't be seen from the side, because the knees go out. */
+    val stanceShortening: Double = 0.0,
+    /** Length of the foot, 1 = average. The bar stays over its middle. */
+    val footShare: Double = 1.0
 ) {
     val shinCm get() = kneeCm - ankleCm
     val thighCm get() = hipCm - kneeCm
@@ -37,14 +41,14 @@ data class BodyLengths(
         private fun maxKneeTravel(kneeCm: Double) = kneeCm * BodyMeasurementValidator.MAX_KNEE_TRAVEL_SHARE
 
         // Average segment heights as shares of standing height (Drillis and Contini).
-        private const val ANKLE = 0.039
+        internal const val ANKLE = 0.039
         private const val KNEE = 0.285
         private const val HIP = 0.530
         private const val SHOULDER = 0.818
-        private const val UPPER_ARM = 0.186
-        private const val FOREARM = 0.146
+        internal const val UPPER_ARM = 0.186
+        internal const val FOREARM = 0.146
         /** Wrist to the bar in a closed hand. */
-        private const val GRIP = 0.05
+        internal const val GRIP = 0.05
 
         fun from(profile: BodyProfile): BodyLengths {
             val h = profile.heightCm

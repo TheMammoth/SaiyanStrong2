@@ -2,26 +2,26 @@
   {
     "archetype": "LONG_FEMUR",
     "name": "Long Femur",
-    "description": "Long legs, shorter torso"
+    "description": "Long thighs, shorter back"
   },
   {
     "archetype": "SHORT_FEMUR",
     "name": "Short Femur",
-    "description": "Compact legs, longer torso"
+    "description": "Short thighs, longer back"
   },
   {
     "archetype": "PROPORTIONAL",
     "name": "Proportional",
-    "description": "Balanced proportions"
+    "description": "Balanced"
   },
   {
     "archetype": "WIDE_HIP",
     "name": "Wide Hip",
-    "description": "Wider hip relative to shoulders"
+    "description": "Wider stance, knees out"
   },
   {
     "archetype": "CUSTOM",
     "name": "Custom",
-    "description": "Set your own exact proportions"
+    "description": "Set your own lengths"
   }
 ]

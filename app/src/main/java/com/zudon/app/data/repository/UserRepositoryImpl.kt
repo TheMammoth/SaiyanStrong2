@@ -234,9 +234,9 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setBarPathTipsDismissed(dismissed)
     }
 
-    override fun getSelectedArchetype(): Flow<Archetype> =
+    override fun getSelectedArchetype(): Flow<Archetype?> =
         userPreferencesDataStore.selectedArchetypeName.map { name ->
-            runCatching { Archetype.valueOf(name) }.getOrDefault(Archetype.PROPORTIONAL)
+            name?.let { runCatching { Archetype.valueOf(it) }.getOrNull() }
         }
 
     override suspend fun setSelectedArchetype(archetype: Archetype) {

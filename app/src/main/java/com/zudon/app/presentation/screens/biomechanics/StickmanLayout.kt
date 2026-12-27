@@ -87,9 +87,12 @@ internal fun StickmanLayout(
 
 /** The slider through the rep with its [ticks] under it. */
 @Composable
-internal fun RepSlider(progress: Float, onChange: (Float) -> Unit, ticks: List<BiomechanicsVisualizerViewModel.PhaseTick>) {
+internal fun RepSlider(
+    progress: Float, onChange: (Float) -> Unit, ticks: List<BiomechanicsVisualizerViewModel.PhaseTick>,
+    valueText: String = "${(progress * 100).roundToInt()}%"
+) {
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        SliderLine(progress, onChange, 0f..1f, "Position in the rep", "${(progress * 100).roundToInt()}%")
+        SliderLine(progress, onChange, 0f..1f, "Position in the rep", valueText)
         PhaseTicks(ticks)
     }
 }

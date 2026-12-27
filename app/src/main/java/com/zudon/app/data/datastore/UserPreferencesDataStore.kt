@@ -39,7 +39,7 @@ private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_bo
 private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_program_run_id")
 private val LAST_SHOWN_STAGE                 = stringPreferencesKey("last_shown_stage")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
-private val SELECTED_ARCHETYPE              = stringPreferencesKey("selected_archetype")
+private val PICKED_BUILD                    = stringPreferencesKey("picked_build")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
 private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diameter_cm")
@@ -327,14 +327,14 @@ class UserPreferencesDataStore @Inject constructor(
         }
     }
 
-    /** Stored as the enum's name (not the enum itself, matching this file's domain-free style) —
-     * "PROPORTIONAL" default per spec section 12 Prompt 4. Caller converts via Archetype.valueOf(). */
-    val selectedArchetypeName: Flow<String> = context.userPreferencesDataStore.data
-        .map { preferences -> preferences[SELECTED_ARCHETYPE] ?: "PROPORTIONAL" }
+    /** The body type the user picked, as the enum's name; null = none yet. "selected_archetype" of versions up to
+     * v0.157.1 isn't read any more: there nobody could tell a pick from the default. */
+    val selectedArchetypeName: Flow<String?> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[PICKED_BUILD] }
 
     suspend fun setSelectedArchetypeName(name: String) {
         context.userPreferencesDataStore.edit { preferences ->
-            preferences[SELECTED_ARCHETYPE] = name
+            preferences[PICKED_BUILD] = name
         }
     }
 
@@ -368,7 +368,7 @@ class UserPreferencesDataStore @Inject constructor(
             openingSoundEnabled = prefs[OPENING_SOUND_ENABLED] ?: true,
             ownNumberPad = prefs[OWN_NUMBER_PAD] ?: true,
             plateDiameterCm = plateDiameterCm.first(),
-            selectedArchetype = selectedArchetypeName.first(),
+            pickedBuild = prefs[PICKED_BUILD],
             customLimbRatiosJson = prefs[CUSTOM_LIMB_RATIOS_JSON],
             recapNotifications = prefs[RECAP_NOTIFICATIONS] ?: true,
             mvtOverrides = prefs[MVT_OVERRIDES] ?: "",
@@ -396,7 +396,7 @@ class UserPreferencesDataStore @Inject constructor(
             put(OPENING_SOUND_ENABLED, settings.openingSoundEnabled)
             put(OWN_NUMBER_PAD, settings.ownNumberPad)
             put(PLATE_DIAMETER_CM, settings.plateDiameterCm?.coerceIn(10.0, 60.0))
-            put(SELECTED_ARCHETYPE, settings.selectedArchetype)
+            put(PICKED_BUILD, settings.pickedBuild)
             put(CUSTOM_LIMB_RATIOS_JSON, settings.customLimbRatiosJson)
             put(RECAP_NOTIFICATIONS, settings.recapNotifications)
             put(MVT_OVERRIDES, settings.mvtOverrides)

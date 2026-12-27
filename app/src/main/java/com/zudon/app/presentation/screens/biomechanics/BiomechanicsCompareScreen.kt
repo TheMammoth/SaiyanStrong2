@@ -21,15 +21,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.Archetype
+import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
+import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -37,6 +40,9 @@ import com.zudon.app.presentation.theme.ZudonType
 private val TICKS = listOf(
     BiomechanicsVisualizerViewModel.PhaseTick(0f, "Start"), BiomechanicsVisualizerViewModel.PhaseTick(1f, "End of rep")
 )
+
+private typealias Figure = @Composable (BiomechanicsCompareViewModel.CompareEntry, Modifier) -> Unit
+private typealias Caption = @Composable (BiomechanicsCompareViewModel.CompareEntry) -> Unit
 
 @Composable
 fun BiomechanicsCompareScreen(
@@ -54,14 +60,22 @@ fun BiomechanicsCompareContent(
     onSliderChanged: (Float) -> Unit,
     onChoice: (Archetype) -> Unit = {}
 ) {
+    val clock = rememberRepClock(uiState.stillProgress, runs = uiState.hasMan)
+    // Everybody at the same scale.
+    val viewCm = remember(uiState.entries) { viewOf(uiState.entries.mapNotNull { it.motion }) }
+    val figure = @Composable { entry: BiomechanicsCompareViewModel.CompareEntry, modifier: Modifier ->
+        if (entry.motion != null) SideManPicture(entry.motion, clock, modifier, hasLevers = true, viewCm = viewCm)
+        else StickmanCanvas(entry.nodes, modifier = modifier)
+    }
+    val caption = @Composable { entry: BiomechanicsCompareViewModel.CompareEntry -> entry.motion?.let { ManCaption(it, clock) } ?: Unit }
     StickmanLayout(
         title = "Compare builds",
         onBack = onBack,
         choices = if (uiState.choices.isEmpty()) null else {
             { BuildChoice(uiState.choices, uiState.choice, onChoice) }
         },
-        picture = { sideways -> if (sideways) SidewaysCells(uiState.entries) else UprightCells(uiState.entries) },
-        slider = { RepSlider(uiState.sliderProgress, onSliderChanged, TICKS) }
+        picture = { sideways -> if (sideways) SidewaysCells(uiState.entries, figure, caption) else UprightCells(uiState.entries, figure, caption) },
+        slider = { if (uiState.hasMan) ManControls(clock, TICKS) else RepSlider(uiState.sliderProgress, onSliderChanged, TICKS) }
     )
 }
 
@@ -79,7 +93,7 @@ private fun BuildChoice(choices: List<Archetype>, choice: Archetype?, onChoice: 
 
 /** Two next to each other, as high as they are; it scrolls when they don't fit. */
 @Composable
-private fun UprightCells(entries: List<BiomechanicsCompareViewModel.CompareEntry>) {
+private fun UprightCells(entries: List<BiomechanicsCompareViewModel.CompareEntry>, figure: Figure, caption: Caption) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(entries.size.coerceIn(1, 2)),
         modifier = Modifier.fillMaxSize(),
@@ -87,7 +101,8 @@ private fun UprightCells(entries: List<BiomechanicsCompareViewModel.CompareEntry
     ) {
         items(entries) { entry ->
             CompareCell(entry, Modifier.fillMaxWidth()) {
-                StickmanCanvas(entry.nodes, modifier = Modifier.fillMaxWidth().height(160.dp))
+                figure(entry, Modifier.fillMaxWidth().height(if (entry.motion != null) 200.dp else 160.dp))
+                caption(entry)
             }
         }
     }
@@ -95,15 +110,17 @@ private fun UprightCells(entries: List<BiomechanicsCompareViewModel.CompareEntry
 
 /** All of them share the height, each in a square, so the bodies aren't stretched. */
 @Composable
-private fun SidewaysCells(entries: List<BiomechanicsCompareViewModel.CompareEntry>) {
+private fun SidewaysCells(entries: List<BiomechanicsCompareViewModel.CompareEntry>, figure: Figure, caption: Caption) {
     Column(Modifier.fillMaxSize().padding(8.dp)) {
         entries.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 row.forEach { entry ->
                     CompareCell(entry, Modifier.weight(1f).fillMaxHeight()) {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            StickmanCanvas(entry.nodes, modifier = Modifier.aspectRatio(1f))
+                            figure(entry, if (entry.motion != null) Modifier.fillMaxSize() else Modifier.aspectRatio(1f))
                         }
+                        // Four of them share the height: no room for a text.
+                        if (entries.size <= 2) caption(entry)
                     }
                 }
             }
@@ -126,7 +143,7 @@ private fun CompareCell(
 private fun ComparePreview(entries: List<Archetype>, choices: List<Archetype> = emptyList()) = ZudonTheme {
     BiomechanicsCompareContent(
         uiState = BiomechanicsCompareViewModel.UiState(
-            entries = entries.map { BiomechanicsCompareViewModel.CompareEntry(it, previewNodes) },
+            entries = entries.map { BiomechanicsCompareViewModel.CompareEntry(it, previewMotion) }, hasMan = true,
             isLoading = false, sliderProgress = 0.4f, choices = choices, choice = choices.firstOrNull()
         ),
         onBack = {},

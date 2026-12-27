@@ -4,21 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeInfo
-import com.zudon.app.domain.model.BiomechanicsPhase
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.NodePosition
-import com.zudon.app.domain.repository.BodyProfileRepository
 import com.zudon.app.domain.repository.UserRepository
-import com.zudon.app.domain.util.BodyLengths
-import com.zudon.app.domain.util.BodyStickmanBuilder
-import com.zudon.app.domain.usecase.GetArchetypeAnimationUseCase
 import com.zudon.app.domain.usecase.GetArchetypeInfoListUseCase
-import com.zudon.app.domain.util.StickmanKinematics
+import com.zudon.app.domain.usecase.GetBuildMotionsUseCase
+import com.zudon.app.domain.usecase.GetMyStickmanUseCase
+import com.zudon.app.domain.util.BodyMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,15 +29,17 @@ import javax.inject.Inject
 @HiltViewModel
 class ArchetypeSelectionViewModel @Inject constructor(
     private val getArchetypeInfoListUseCase: GetArchetypeInfoListUseCase,
-    private val getArchetypeAnimationUseCase: GetArchetypeAnimationUseCase,
     private val userRepository: UserRepository,
-    bodyProfileRepository: BodyProfileRepository
+    getBuildMotionsUseCase: GetBuildMotionsUseCase,
+    getMyStickmanUseCase: GetMyStickmanUseCase
 ) : ViewModel() {
 
     data class UiState(
         val archetypes: List<ArchetypeInfo> = emptyList(),
-        val standingNodes: Map<Archetype, List<NodePosition>> = emptyMap(),
-        val selectedArchetype: Archetype = Archetype.PROPORTIONAL,
+        /** Everybody's squat. "Me" is missing without a height. */
+        val motions: Map<Archetype, BodyMotion> = emptyMap(),
+        /** Null while loading. */
+        val selectedArchetype: Archetype? = null,
         val isLoading: Boolean = true,
         val showDisclaimer: Boolean = false,
         /** No height saved yet, so "Me" can't be drawn. */
@@ -51,23 +52,18 @@ class ArchetypeSelectionViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val infos = getArchetypeInfoListUseCase.execute()
-            val standing = (Archetype.FIXED + Archetype.CUSTOM).associateWith { archetype ->
-                val animation = getArchetypeAnimationUseCase.execute(archetype, LiftType.SQUAT)
-                val standingAngles = animation.keyframes.first { it.phase == BiomechanicsPhase.STANDING }.angles
-                StickmanKinematics.buildNodes(animation.limbRatios, standingAngles)
+            combine(
+                getBuildMotionsUseCase.execute(Archetype.FIXED + Archetype.CUSTOM, LiftType.SQUAT),
+                getMyStickmanUseCase.execute(LiftType.SQUAT),
+                userRepository.getSelectedArchetype()
+            ) { builds, me, picked ->
+                UiState(
+                    archetypes = infos, motions = if (me == null) builds else builds + (Archetype.ME to me.motion),
+                    selectedArchetype = shownBuild(picked, hasBodyProfile = me != null), isLoading = false, needsBodyProfile = me == null
+                )
             }
-            _uiState.update { it.copy(archetypes = infos, standingNodes = it.standingNodes + standing, isLoading = false) }
-        }
-        viewModelScope.launch {
-            bodyProfileRepository.getLatest().collect { profile ->
-                val nodes = profile?.let { BodyStickmanBuilder.standing(BodyLengths.from(it)) }.orEmpty()
-                _uiState.update { it.copy(needsBodyProfile = profile == null, standingNodes = it.standingNodes + (Archetype.ME to nodes)) }
-            }
-        }
-        viewModelScope.launch {
-            userRepository.getSelectedArchetype().collect { archetype ->
-                _uiState.update { it.copy(selectedArchetype = archetype) }
-            }
+                .flowOn(Dispatchers.Default)
+                .collect { state -> _uiState.update { state.copy(showDisclaimer = it.showDisclaimer) } }
         }
         viewModelScope.launch {
             val alreadyShown = userRepository.getBiomechanicsDisclaimerShown().first()
@@ -83,4 +79,11 @@ class ArchetypeSelectionViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setBiomechanicsDisclaimerShown(true) }
         _uiState.update { it.copy(showDisclaimer = false) }
     }
+}
+
+/** What the user [picked]; without a pick "Me" as soon as there are measurements. */
+internal fun shownBuild(picked: Archetype?, hasBodyProfile: Boolean): Archetype = when {
+    picked != null && (picked != Archetype.ME || hasBodyProfile) -> picked
+    hasBodyProfile -> Archetype.ME
+    else -> Archetype.PROPORTIONAL
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -30,9 +32,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeInfo
-import com.zudon.app.domain.model.NodePosition
+import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.util.BodyMotion
+import com.zudon.app.domain.util.RepTiming
 import com.zudon.app.presentation.components.MangaDialog
+import com.zudon.app.presentation.components.RepClock
+import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.ZudonSpacing
+import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SmallButton
@@ -41,6 +48,8 @@ import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
+
+private const val CARD_RATIO = 1 / 1.08f
 
 @Composable
 fun ArchetypeSelectionScreen(
@@ -78,6 +87,9 @@ fun ArchetypeSelectionContent(
 ) {
     val colors = LocalManga.current
     val bigText = isBigText()
+    // One clock for all: they squat at the same time.
+    val clock = rememberRepClock(RepTiming.stillProgress(LiftType.SQUAT))
+    val viewCm = remember(uiState.motions) { viewOf(uiState.motions.values.toList()) }
     if (uiState.showDisclaimer) {
         MangaDialog(
             "About this tool", onDisclaimerDismissed,
@@ -109,12 +121,14 @@ fun ArchetypeSelectionContent(
             }
 
             val me = ArchetypeInfo(
-                Archetype.ME, "Me", if (uiState.needsBodyProfile) "Add your height to see yourself" else "Your own lengths and depth"
+                Archetype.ME, "Me", if (uiState.needsBodyProfile) "Add your height to see yourself" else "Your own lengths"
             )
             items(listOf(me) + uiState.archetypes) { info ->
                 ArchetypeCard(
                     info = info,
-                    standingNodes = uiState.standingNodes[info.archetype].orEmpty(),
+                    motion = uiState.motions[info.archetype],
+                    clock = clock,
+                    viewCm = viewCm,
                     selected = uiState.selectedArchetype == info.archetype,
                     sideBySide = bigText,
                     onClick = { onArchetypeClick(info.archetype) }
@@ -128,11 +142,13 @@ fun ArchetypeSelectionContent(
     }
 }
 
-/** [sideBySide] = the text next to the stickman, for big letters. */
+/** [sideBySide] = the text next to the man, for big letters. */
 @Composable
 private fun ArchetypeCard(
     info: ArchetypeInfo,
-    standingNodes: List<NodePosition>,
+    motion: BodyMotion?,
+    clock: RepClock,
+    viewCm: Double,
     selected: Boolean,
     sideBySide: Boolean,
     onClick: () -> Unit
@@ -145,19 +161,26 @@ private fun ArchetypeCard(
         .padding(10.dp)
     if (sideBySide) {
         Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StickmanCanvas(nodes = standingNodes, showBar = true, canTurn = false, modifier = Modifier.width(104.dp).aspectRatio(0.8f))
-            CardText(info, selected, Modifier.weight(1f))
+            CardMan(motion, clock, viewCm, Modifier.width(104.dp))
+            CardText(info, motion?.leanText(), selected, Modifier.weight(1f))
         }
     } else {
         Column(box) {
-            StickmanCanvas(nodes = standingNodes, showBar = true, canTurn = false, modifier = Modifier.fillMaxWidth().aspectRatio(0.8f))
-            CardText(info, selected, Modifier.fillMaxWidth().padding(top = 6.dp))
+            CardMan(motion, clock, viewCm, Modifier.fillMaxWidth())
+            CardText(info, motion?.leanText(), selected, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
 }
 
 @Composable
-private fun CardText(info: ArchetypeInfo, selected: Boolean, modifier: Modifier) {
+private fun CardMan(motion: BodyMotion?, clock: RepClock, viewCm: Double, modifier: Modifier) {
+    val shape = modifier.aspectRatio(CARD_RATIO)
+    if (motion != null) SideManPicture(motion, clock, shape, viewCm = viewCm) else Spacer(shape)
+}
+
+/** [lean] = how far the back leans at the bottom. */
+@Composable
+private fun CardText(info: ArchetypeInfo, lean: String?, selected: Boolean, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,6 +188,7 @@ private fun CardText(info: ArchetypeInfo, selected: Boolean, modifier: Modifier)
             if (selected) Icon(Icons.Default.Check, contentDescription = "Chosen", tint = colors.redText, modifier = Modifier.size(24.dp))
         }
         Text(info.description, style = ZudonType.Small, color = colors.muted)
+        lean?.let { Text(it, style = ZudonType.Heading, color = colors.ink) }
     }
 }
 
@@ -175,12 +199,12 @@ private fun ArchetypeSelectionPreview() {
         ArchetypeSelectionContent(
             uiState = ArchetypeSelectionViewModel.UiState(
                 archetypes = listOf(
-                    ArchetypeInfo(Archetype.LONG_FEMUR, "Long Femur", "Long legs, shorter torso"),
-                    ArchetypeInfo(Archetype.SHORT_FEMUR, "Short Femur", "Compact legs, longer torso"),
-                    ArchetypeInfo(Archetype.PROPORTIONAL, "Proportional", "Balanced proportions"),
-                    ArchetypeInfo(Archetype.WIDE_HIP, "Wide Hip", "Wider hip relative to shoulders")
+                    ArchetypeInfo(Archetype.LONG_FEMUR, "Long Femur", "Long thighs, shorter back"),
+                    ArchetypeInfo(Archetype.SHORT_FEMUR, "Short Femur", "Short thighs, longer back"),
+                    ArchetypeInfo(Archetype.PROPORTIONAL, "Proportional", "Balanced"),
+                    ArchetypeInfo(Archetype.WIDE_HIP, "Wide Hip", "Wider stance, knees out")
                 ),
-                standingNodes = Archetype.entries.associateWith { previewNodes },
+                motions = Archetype.entries.associateWith { previewMotion },
                 selectedArchetype = Archetype.LONG_FEMUR,
                 isLoading = false
             ),

@@ -46,8 +46,6 @@ fun StickmanCanvas(
     nodes: List<NodePosition>,
     activeJoint: NodeId? = null,
     showBar: Boolean = true,
-    /** false = taps and drags go to what is around it, like the card it stands in. */
-    canTurn: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -55,7 +53,7 @@ fun StickmanCanvas(
     val rotatedNodes = remember(nodes, yaw.value) { StickmanKinematics.applyYaw(nodes, yaw.value) }
 
     val colors = LocalManga.current
-    val turning = if (!canTurn) Modifier else Modifier
+    val turning = Modifier
         // Drag to spin; on release, snap to the nearest detent (front / three-quarter / side)
         // with a short animation instead of leaving it at an arbitrary angle.
         .pointerInput(Unit) {

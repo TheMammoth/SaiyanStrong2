@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -32,11 +35,13 @@ import com.zudon.app.domain.util.JointDemand
 import com.zudon.app.domain.util.JointDemandCalculator
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.NumberWithUnit
+import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.halftonePath
 import com.zudon.app.presentation.components.isBigText
+import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.components.splitUnit
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -56,8 +61,8 @@ data class DemandUi(
     val loadKg: Double,
     /** Null = no bodyweight logged, so nothing can be calculated. */
     val shares: List<DemandShare>?,
-    /** At the slider's position. */
-    val now: JointDemand? = null,
+    /** At a place on the slider. */
+    val at: ((Float) -> JointDemand)? = null,
     val notes: List<String> = emptyList(),
     /** Squat styles to put next to this one ([LiftStyle.NONE_ID] = the normal squat), and the chosen one. */
     val compareOptions: List<Pair<Long, String>> = emptyList(),
@@ -65,6 +70,8 @@ data class DemandUi(
 )
 
 internal fun MyStickman.styleName(): String = style?.name ?: "No style"
+
+private const val PLAYING_STEPS = 20f
 
 /** Joint demand can be drawn from the side: squat and conventional deadlift. */
 internal fun MyStickman.hasDemand(): Boolean = motion.sideAt != null && style?.stance != DeadliftStance.SUMO
@@ -104,7 +111,7 @@ internal fun demandNotes(me: MyStickman, other: MyStickman?, shares: List<Demand
 }
 
 @Composable
-internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, onCompare: (Long?) -> Unit, modifier: Modifier = Modifier) {
+internal fun JointDemandPanel(demand: DemandUi, clock: RepClock, onLoadStep: (Double) -> Unit, onCompare: (Long?) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     MangaPanel("joint demand", modifier) {
         Text("Joint demand, estimate", style = ZudonType.Heading, color = colors.ink)
@@ -114,7 +121,7 @@ internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, on
             return@MangaPanel
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-            demand.now?.let { DemandNow(it) }
+            demand.at?.let { DemandNow(it, clock) }
             Text("At the hardest point", style = ZudonType.Small, color = colors.muted)
             shares.forEach { ShareBar(it, showName = shares.size > 1) }
             demand.notes.forEach { Text(it, style = ZudonType.Small, color = colors.ink) }
@@ -145,7 +152,11 @@ internal fun JointDemandPanel(demand: DemandUi, onLoadStep: (Double) -> Unit, on
 
 /** The three joints at the slider's position: next to each other, or as lines with big text. */
 @Composable
-private fun DemandNow(now: JointDemand) {
+private fun DemandNow(at: (Float) -> JointDemand, clock: RepClock) {
+    // In steps while he moves, or the numbers would be too fast to read; exact when he stands.
+    val now by remember(at, clock) {
+        derivedStateOf { at(if (clock.isPlaying) (clock.progress * PLAYING_STEPS).roundToInt() / PLAYING_STEPS else clock.progress) }
+    }
     val colors = LocalManga.current
     val joints = listOf("Hips" to now.hipNm, "Knees" to now.kneeNm, "Lower back" to now.backNm)
     if (isBigText()) {
@@ -209,7 +220,8 @@ private fun ShareBar(share: DemandShare, showName: Boolean) {
 @Composable
 private fun JointDemandPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        JointDemandPanel(previewDemand, {}, {})
-        JointDemandPanel(DemandUi(100.0, shares = null), {}, {})
+        val clock = rememberRepClock(stillProgress = 0.5f)
+        JointDemandPanel(previewDemand, clock, {}, {})
+        JointDemandPanel(DemandUi(100.0, shares = null), clock, {}, {})
     }
 }

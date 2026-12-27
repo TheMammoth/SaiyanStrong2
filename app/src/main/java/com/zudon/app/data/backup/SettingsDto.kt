@@ -15,7 +15,7 @@ data class SettingsDto(
     val openingSoundEnabled: Boolean? = null,
     val ownNumberPad: Boolean? = null,
     val plateDiameterCm: Double? = null,
-    /** Name of the `Archetype`. */
+    /** Only in backups up to v0.157.1, where it could also be the default. Not used any more. */
     val selectedArchetype: String? = null,
     /** The own proportions, as they are stored on the phone. */
     val customLimbRatiosJson: String? = null,
@@ -36,4 +36,6 @@ data class SettingsDto(
     val soundWords: Boolean? = null,
     /** The program run whose "Program finished" card was closed. Its id is the one in this backup. */
     val closedProgramRunId: Long? = null,
+    /** Name of the `Archetype` the user picked; null = none, so "Me" as soon as there are measurements. */
+    val pickedBuild: String? = null,
 )

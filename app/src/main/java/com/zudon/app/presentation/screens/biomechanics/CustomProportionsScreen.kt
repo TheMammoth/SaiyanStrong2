@@ -1,17 +1,24 @@
 package com.zudon.app.presentation.screens.biomechanics
 
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.model.LimbRatios
+import com.zudon.app.domain.util.RepTiming
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSlider
+import com.zudon.app.presentation.components.rememberRepClock
+import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
+import com.zudon.app.presentation.theme.ZudonType
 
 /** Slider range for each ratio — a first-pass default centered on the 4 fixed archetypes'
  * existing values; adjust if it turns out too tight or too loose once tried. Thigh/shank widened
@@ -37,7 +44,6 @@ fun CustomProportionsScreen(
     CustomProportionsContent(
         uiState = uiState,
         onBack = onBack,
-        onScrubChanged = viewModel::onScrubChanged,
         onThighChanged = viewModel::onThighRatioChanged,
         onShankChanged = viewModel::onShankRatioChanged,
         onTorsoChanged = viewModel::onTorsoRatioChanged,
@@ -52,7 +58,6 @@ fun CustomProportionsScreen(
 fun CustomProportionsContent(
     uiState: CustomProportionsViewModel.UiState,
     onBack: () -> Unit,
-    onScrubChanged: (Float) -> Unit,
     onThighChanged: (Float) -> Unit,
     onShankChanged: (Float) -> Unit,
     onTorsoChanged: (Float) -> Unit,
@@ -61,22 +66,31 @@ fun CustomProportionsContent(
     onFootChanged: (Float) -> Unit,
     onSave: () -> Unit
 ) {
+    val clock = rememberRepClock(RepTiming.stillProgress(LiftType.SQUAT))
+    val hasNumbersUnderHim = hasRoomForNumbers()
     StickmanLayout(
         title = "Custom proportions",
         onBack = onBack,
         pictureShare = 0.45f,
-        picture = { sideways ->
-            // On its side: a square, so the body isn't stretched.
-            StickmanCanvas(nodes = uiState.nodes, modifier = if (sideways) Modifier.aspectRatio(1f) else Modifier.fillMaxSize())
+        picture = { uiState.motion?.let { OneMan(it, clock) } },
+        slider = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hasNumbersUnderHim) uiState.motion?.let { ManNumbersRow(it, clock) }
+                ManControls(clock, uiState.phaseTicks)
+            }
         },
-        slider = { RepSlider(uiState.sliderProgress, onScrubChanged, uiState.phaseTicks) },
         below = {
+            if (!hasNumbersUnderHim) uiState.motion?.let { ManNumbersRow(it, clock) }
             RatioSlider("Femur (thigh)", uiState.ratios.thighRatio, RatioRanges.thigh, onThighChanged)
             RatioSlider("Shin (shank)", uiState.ratios.shankRatio, RatioRanges.shank, onShankChanged)
             RatioSlider("Torso", uiState.ratios.torsoRatio, RatioRanges.torso, onTorsoChanged)
             RatioSlider("Shoulder width", uiState.ratios.shoulderHalfRatio, RatioRanges.shoulderHalf, onShoulderChanged)
             RatioSlider("Hip width", uiState.ratios.hipHalfRatio, RatioRanges.hipHalf, onHipChanged)
             RatioSlider("Foot length", uiState.ratios.footLenRatio, RatioRanges.footLen, onFootChanged)
+            Text(
+                "Wider hips = a wider stance. The shoulder width can't be seen from the side.",
+                style = ZudonType.Small, color = LocalManga.current.muted
+            )
             MangaButton(if (uiState.justSaved) "Saved ✓" else "Save", onSave, Modifier.fillMaxWidth(), seed = "save proportions")
         }
     )
@@ -97,11 +111,11 @@ private fun CustomProportionsPreview() {
                     footLenRatio = 0.10f, shoulderHalfRatio = 0.09f, hipHalfRatio = 0.07f,
                     kneeHalfRatio = 0.05f, ankleHalfRatio = 0.045f, barRiseRatio = 0.04f, gripHalfRatio = 0.12f
                 ),
-                nodes = previewNodes,
+                motion = previewMotion,
                 phaseTicks = previewTicks,
                 isLoading = false
             ),
-            onBack = {}, onScrubChanged = {}, onThighChanged = {}, onShankChanged = {},
+            onBack = {}, onThighChanged = {}, onShankChanged = {},
             onTorsoChanged = {}, onShoulderChanged = {}, onHipChanged = {}, onFootChanged = {}, onSave = {}
         )
     }

@@ -94,7 +94,8 @@ interface UserRepository {
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)
 
-    fun getSelectedArchetype(): Flow<Archetype>
+    /** The body type the user picked; null = none yet. */
+    fun getSelectedArchetype(): Flow<Archetype?>
     suspend fun setSelectedArchetype(archetype: Archetype)
 
     fun getBiomechanicsDisclaimerShown(): Flow<Boolean>

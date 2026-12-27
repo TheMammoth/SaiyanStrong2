@@ -13,19 +13,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LiftStyle
-import com.zudon.app.domain.model.NodePosition
 import com.zudon.app.domain.util.JointDemand
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
+import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -60,6 +58,8 @@ fun BiomechanicsVisualizerContent(
     onCompareStyle: (Long?) -> Unit = {},
     onLoadStep: (Double) -> Unit = {}
 ) {
+    val clock = rememberRepClock(uiState.stillProgress, runs = uiState.hasMan)
+    val hasNumbersUnderHim = hasRoomForNumbers()
     StickmanLayout(
         title = "${uiState.liftName}: ${uiState.archetypeName}",
         onBack = onBack,
@@ -68,15 +68,28 @@ fun BiomechanicsVisualizerContent(
         },
         picture = { sideways ->
             when {
-                uiState.compareNodes.isNotEmpty() -> TwoStickmen(uiState.nodes, uiState.compareNodes, uiState.names)
+                uiState.hasMan -> uiState.motion?.let { motion ->
+                    val other = uiState.compareMotion
+                    if (other != null) TwoMen(listOf(motion, other), uiState.names, clock) else OneMan(motion, clock)
+                }
                 // A square, so the body isn't stretched.
                 sideways -> StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.aspectRatio(1f))
                 else -> StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.fillMaxSize())
             }
         },
-        slider = { RepSlider(uiState.sliderProgress, onSliderChanged, uiState.phaseTicks) },
+        slider = {
+            if (uiState.hasMan) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hasNumbersUnderHim && uiState.compareMotion == null) uiState.motion?.let { ManNumbersRow(it, clock) }
+                ManControls(clock, uiState.phaseTicks)
+            } else RepSlider(uiState.sliderProgress, onSliderChanged, uiState.phaseTicks)
+        },
         below = {
-            uiState.demand?.let { JointDemandPanel(it, onLoadStep, onCompareStyle) }
+            if (!hasNumbersUnderHim && uiState.compareMotion == null) uiState.motion?.takeIf { uiState.hasMan }?.let { ManNumbersRow(it, clock) }
+            if (uiState.isAssumed) Text(
+                "Depth and shin angle are assumed until you measure squat depth and knee travel.",
+                style = ZudonType.Small, color = LocalManga.current.muted
+            )
+            uiState.demand?.let { JointDemandPanel(it, clock, onLoadStep, onCompareStyle) }
             FactsPanel(uiState.mechanicalFacts)
             if (uiState.irrelevantCue.isNotEmpty()) CuePanel(uiState.irrelevantCue, uiState.stanceCue)
             SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
@@ -93,21 +106,6 @@ private fun StyleChoice(styles: List<LiftStyle>, styleId: Long?, onStyleSelected
         ZudonChip("No style", styleId == null, { onStyleSelected(null) }, Modifier.minimumInteractiveComponentSize())
         styles.forEach { style ->
             ZudonChip(style.name, style.id == styleId, { onStyleSelected(style.id) }, Modifier.minimumInteractiveComponentSize())
-        }
-    }
-}
-
-@Composable
-private fun TwoStickmen(first: List<NodePosition>, second: List<NodePosition>, names: List<String>) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        listOf(first, second).forEachIndexed { index, nodes ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    names.getOrElse(index) { "" }, style = ZudonType.Body, color = LocalManga.current.ink, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-                StickmanCanvas(nodes = nodes, modifier = Modifier.weight(1f, fill = false).aspectRatio(1f))
-            }
         }
     }
 }
@@ -152,13 +150,13 @@ private fun BiomechanicsVisualizerPreview() = PreviewPage(
     BiomechanicsVisualizerViewModel.UiState(
         archetypeName = "Long Femur",
         liftName = "Squat",
-        nodes = previewNodes,
+        hasMan = true,
+        motion = previewMotion,
         phaseTicks = previewTicks,
-        sliderProgress = 0.4f,
         mechanicalFacts = listOf(
             "Forward torso lean is greater than standard. This is structurally necessary, not a form error.",
-            "Knee travel is more forward to keep the bar over mid-foot.",
-            "Hip crease reaches parallel later in the descent arc."
+            "The hips sit further behind the bar line than the knees sit in front of it, so hips and back do more of the work.",
+            "With the thighs level, the hips are further back than in every other build here."
         ),
         stanceCue = "Lifters with this structure typically find a stance slightly wider than hip-width works well.",
         irrelevantCue = "\"Keep your torso upright\" → With long femurs, an upright torso moves the bar forward of mid-foot.",
@@ -172,11 +170,11 @@ private fun MePreview() = PreviewPage(
     BiomechanicsVisualizerViewModel.UiState(
         archetypeName = "Me",
         liftName = "Squat",
-        nodes = previewNodes,
-        compareNodes = previewNodes,
+        hasMan = true,
+        motion = previewMotion,
+        compareMotion = previewMotion,
         names = listOf("Low bar with a wide stance", "High bar"),
         phaseTicks = previewTicks,
-        sliderProgress = 0.5f,
         styles = listOf(
             LiftStyle(id = 1, exerciseId = 1, name = "Low bar with a wide stance"), LiftStyle(id = 2, exerciseId = 1, name = "High bar")
         ),
@@ -190,7 +188,7 @@ private fun MePreview() = PreviewPage(
 internal val previewDemand get() = DemandUi(
     loadKg = 142.5,
     shares = listOf(DemandShare("Low bar with a wide stance", 58, 67), DemandShare("High bar", 52, 52)),
-    now = JointDemand(hipNm = 512.0, kneeNm = 334.0, backNm = 478.0),
+    at = { JointDemand(hipNm = 512.0, kneeNm = 334.0, backNm = 478.0) },
     notes = listOf("To say which one uses the hips more, both need their own knee travel."),
     compareOptions = listOf(LiftStyle.NONE_ID to "No style", 2L to "High bar"),
     compareId = 2L

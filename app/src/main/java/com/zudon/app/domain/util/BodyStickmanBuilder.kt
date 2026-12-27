@@ -17,7 +17,9 @@ import kotlin.math.sqrt
 /** A labelled moment of the rep; [fraction] is 0..1 along the slider. */
 data class MotionTick(val fraction: Float, val label: String)
 
-/** A whole rep of the "Me" stickman. [nodesAt] takes the slider position (0..1). */
+private typealias P = SidePoint
+
+/** A whole rep of a body. [nodesAt] and [manAt] take the slider position (0..1). */
 class BodyMotion(
     /** How far the bar rises in the drawing; null when no distance is claimed (overhead press). */
     val barTravelCm: Double?,
@@ -27,6 +29,8 @@ class BodyMotion(
     val torsoLeanDeg: Double? = null,
     /** Where the joints and the bar are, for joint demand; null for lifts that need a front view. */
     val sideAt: ((Float) -> SideView)? = null,
+    /** The pose for the man seen from the side; null for lifts that keep the stick figure. */
+    val manAt: ((Float) -> ManPose)? = null,
     val nodesAt: (Float) -> List<NodePosition>
 )
 
@@ -47,22 +51,23 @@ object BodyStickmanBuilder {
     private const val PRESS_SCALE = 0.72
     private const val FLOOR_Y = 0.93
 
-    private data class P(val x: Double, val y: Double)
     private class Pose(val knee: P, val hip: P, val shoulder: P, val bar: P, val leanDeg: Double)
 
-    /** [romCm] = the distance the app uses for this lift (or style). [shinDeg] forces the squat's shin angle at the bottom. */
+    /**
+     * [romCm] = the distance the app uses for this lift (or style). [shinDeg] forces the squat's shin angle at the bottom.
+     * [stopsEarly] = with lengths that can't squat to level thighs with the bar over mid-foot, he only goes as deep as he can.
+     */
     fun build(
-        body: BodyLengths, lift: LiftType, romCm: Double?, barPosition: BarPosition? = null, shinDeg: Double? = null
+        body: BodyLengths, lift: LiftType, romCm: Double?, barPosition: BarPosition? = null, shinDeg: Double? = null,
+        stopsEarly: Boolean = false
     ): BodyMotion = when (lift) {
-        LiftType.SQUAT -> squat(body, romCm, barPosition, shinDeg)
+        LiftType.SQUAT -> squat(body, romCm, barPosition, shinDeg, stopsEarly)
         LiftType.DEADLIFT -> deadlift(body)
         LiftType.OVERHEAD_PRESS -> press(body)
         LiftType.BENCH -> bench(body, romCm)
     }
 
-    fun standing(body: BodyLengths): List<NodePosition> = squat(body, null, null).nodesAt(0f)
-
-    private fun midFoot(b: BodyLengths) = 0.036 * b.heightCm
+    private fun midFoot(b: BodyLengths) = 0.036 * b.heightCm * b.footShare
 
     /** 0 at both ends of the slider, 1 in the middle. */
     private fun halfRep(progress: Float): Double = 1.0 - abs(progress.coerceIn(0f, 1f) * 2.0 - 1.0)
@@ -73,16 +78,16 @@ object BodyStickmanBuilder {
     // ── Squat ──────────────────────────────────────────────────────────────────
 
     /** Null when the bar can't be balanced over mid-foot in this position. */
-    private fun squatPose(b: BodyLengths, shinDeg: Double, thighDeg: Double, span: Double): Pose? {
+    private fun squatPose(b: BodyLengths, shinDeg: Double, thighDeg: Double, thighCm: Double, span: Double): Pose? {
         val knee = P(b.shinCm * sinDeg(shinDeg), b.ankleCm + b.shinCm * cosDeg(shinDeg))
-        val hip = knee.up(b.thighCm, -thighDeg)
+        val hip = knee.up(thighCm, -thighDeg)
         val s = (midFoot(b) - hip.x) / span
         if (abs(s) > 0.985) return null // folded flat: nobody squats like that
         val lean = Math.toDegrees(asin(s))
         return Pose(knee, hip, hip.up(b.torsoCm, lean), hip.up(span, lean), lean)
     }
 
-    private fun squat(b: BodyLengths, romCm: Double?, position: BarPosition?, shinDeg: Double? = null): BodyMotion {
+    private fun squat(b: BodyLengths, romCm: Double?, position: BarPosition?, shinDeg: Double?, stopsEarly: Boolean): BodyMotion {
         // The bar along the back, measured from the shoulder point.
         val span = b.torsoCm + when (position) {
             BarPosition.HIGH_BAR -> 0.01 * b.heightCm
@@ -95,9 +100,13 @@ object BodyStickmanBuilder {
             val aboveKnee = hip - b.ankleCm - b.shinCm * cosDeg(maxShin)
             return Math.toDegrees(acos((aboveKnee / b.thighCm).coerceIn(-1.0, 1.0)))
         }
+        /** How deep he can go, 1 = all the way. */
+        var deepest = 1.0
         /** [u] 0 = standing, 1 = bottom. A higher [ease] brings the knees back sooner on the way up, so the hips lead. */
-        fun pose(maxShin: Double, u: Double, ease: Double = 1.0) =
-            squatPose(b, maxShin * u.pow(ease), bottomThigh(maxShin) * u, span)
+        fun pose(maxShin: Double, u: Double, ease: Double = 1.0): Pose? {
+            val down = u * deepest
+            return squatPose(b, maxShin * deepest * u.pow(ease), bottomThigh(maxShin) * down, b.thighCm * (1 - b.stanceShortening * down), span)
+        }
         fun works(maxShin: Double, ease: Double) = (0..20).all { pose(maxShin, it / 20.0, ease) != null }
         fun travel(maxShin: Double) = pose(maxShin, 0.0)!!.bar.y - pose(maxShin, 1.0)!!.bar.y
 
@@ -112,6 +121,7 @@ object BodyStickmanBuilder {
             works(wanted, 1.0) -> wanted
             else -> workingAngles(0.0..60.0).minByOrNull { abs(it - wanted) }
         } ?: SHIN_RANGE_DEG.endInclusive
+        if (stopsEarly) while (deepest > 0.05 && !works(shin, 1.0)) deepest -= 0.05
         val ease = listOf(1.6, 1.3).firstOrNull { works(shin, it) } ?: 1.0
         val bottom = pose(shin, 1.0)
 
@@ -125,7 +135,8 @@ object BodyStickmanBuilder {
         fun poseAt(progress: Float) =
             pose(shin, halfRep(progress), if (progress > 0.5f) ease else 1.0) ?: pose(shin, 0.0)!!
         return BodyMotion(
-            if (bottom == null) null else travel(shin), ticks, shin, bottom?.leanDeg, sideAt = { side(b, poseAt(it)) }
+            if (bottom == null) null else travel(shin), ticks, shin * deepest, bottom?.leanDeg,
+            sideAt = { side(b, poseAt(it)) }, manAt = { man(b, poseAt(it), isBarOnBack = true) }
         ) { progress -> nodes(b, poseAt(progress), halfGrip = 0.12 * b.heightCm) }
     }
 
@@ -157,7 +168,7 @@ object BodyStickmanBuilder {
         return BodyMotion(
             top - start,
             listOf(MotionTick(0f, "FLOOR"), MotionTick(kneeFraction, "KNEES"), MotionTick(0.5f, "LOCK"), MotionTick(1f, "FLOOR")),
-            startShin, setup.leanDeg, sideAt = { side(b, poseAt(it)) }
+            startShin, setup.leanDeg, sideAt = { side(b, poseAt(it)) }, manAt = { man(b, poseAt(it), isBarOnBack = false) }
         ) { progress -> nodes(b, poseAt(progress), halfGrip = 0.09 * b.heightCm) }
     }
 
@@ -209,6 +220,9 @@ object BodyStickmanBuilder {
 
     private fun side(b: BodyLengths, p: Pose) =
         SideView(p.knee.x, p.hip.x, p.shoulder.x, p.shoulder.up(0.11 * b.heightCm, p.leanDeg).x, p.bar.x)
+
+    private fun man(b: BodyLengths, p: Pose, isBarOnBack: Boolean) =
+        ManPose(P(0.0, b.ankleCm), p.knee, p.hip, p.shoulder, p.bar, p.leanDeg, isBarOnBack, b.heightCm, b.footShare)
 
     private fun nodes(
         b: BodyLengths, p: Pose, halfGrip: Double, scale: Double = SCALE, ankleX: Double = 0.0,

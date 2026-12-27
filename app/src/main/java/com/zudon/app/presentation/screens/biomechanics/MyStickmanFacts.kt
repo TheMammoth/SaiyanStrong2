@@ -8,7 +8,7 @@ import com.zudon.app.presentation.screens.body.formatCm
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The lines under the "Me" stickman: distances, angles, and what is only an estimate. */
+/** The lines under the "Me" drawing: distances, angles, and what is only an estimate. */
 internal fun myStickmanFacts(me: MyStickman, lift: LiftType): List<String> = buildList {
     val body = me.body
     val result = me.rom?.result
