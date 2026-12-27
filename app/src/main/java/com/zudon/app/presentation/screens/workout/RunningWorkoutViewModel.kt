@@ -7,6 +7,7 @@ import com.zudon.app.domain.repository.PendingClipRepository
 import com.zudon.app.domain.repository.WorkoutDraftRepository
 import com.zudon.app.domain.usecase.LoadRunningWorkoutUseCase
 import com.zudon.app.presentation.screens.barpath.BarPathResultStore
+import com.zudon.app.util.rest.RestState
 import com.zudon.app.util.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -31,6 +32,9 @@ class RunningWorkoutViewModel @Inject constructor(
         restTimer.resume(loadRunningWorkoutUseCase.execute()?.rest)
         emitAll(workoutDraftRepository.running)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val rest: StateFlow<RestState> = restTimer.state
+    val restSeconds: StateFlow<Int?> = restTimer.seconds
 
     suspend fun find(): WorkoutDraft? = loadRunningWorkoutUseCase.execute()
 

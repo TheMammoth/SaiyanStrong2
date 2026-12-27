@@ -141,4 +141,22 @@ class WorkoutDraftMapperTest {
 
     @Test
     fun `long breaks don't count in the duration`() = assertEquals(2_995L, start.durationMs(nowMs = 4_000))
+
+    @Test
+    fun `a very long name leaves room for the sets`() {
+        assertEquals("Afternoon workout, 1 set", barTitle("Afternoon workout", "1 set"))
+        assertEquals("Day 1, no sets yet", barTitle("Day 1", "No sets yet"))
+        assertEquals("a".repeat(40) + "…, 12 sets", barTitle("a".repeat(60), "12 sets"))
+    }
+
+    @Test
+    fun `the bar outside the workout shows the time the workout shows when it's opened`() {
+        val draft = WorkoutDraft(startedMs = 1_000, savedMs = 61_000)
+        assertEquals(90_000L, draft.elapsedMs(nowMs = 91_000))
+        // The app was closed overnight: the time stands where the last change was.
+        val morningMs = 61_000 + WorkoutDraft.LONG_BREAK_MS + 5_000
+        assertEquals(60_000L, draft.elapsedMs(morningMs))
+        assertEquals(draft.resumedAt(morningMs).start.durationMs(morningMs), draft.elapsedMs(morningMs))
+        assertEquals(30_000L, draft.copy(pickedStartMs = 61_000).elapsedMs(nowMs = 91_000))
+    }
 }

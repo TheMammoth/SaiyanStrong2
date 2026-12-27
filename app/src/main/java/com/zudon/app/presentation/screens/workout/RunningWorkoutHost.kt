@@ -1,9 +1,5 @@
 package com.zudon.app.presentation.screens.workout
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,28 +8,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import com.zudon.app.domain.model.DraftExercise
 import com.zudon.app.domain.model.ProgramDay
-import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.WorkoutDraft
 import com.zudon.app.domain.util.videosText
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.DeleteButton
-import com.zudon.app.presentation.components.FitText
-import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaDialog
-import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.navigation.Screen
 import com.zudon.app.presentation.theme.LocalManga
-import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 import java.text.DateFormat
 import java.util.Date
@@ -45,8 +31,8 @@ class WorkoutStarter(
     val running: WorkoutDraft?,
     /** A route of [Screen.ActiveWorkout]. */
     val start: (route: String) -> Unit,
+    /** Back to the workout screen that is still open, else a new one. */
     val onContinue: () -> Unit,
-    val onThrowAway: (WorkoutDraft) -> Unit,
     /** From the notification: opens the workout, if there still is one. */
     val openRunning: () -> Unit
 ) {
@@ -62,13 +48,10 @@ fun rememberWorkoutStarter(navController: NavHostController, viewModel: RunningW
 
     val open = { route: String ->
         // A double tap must not open two workouts.
-        if (navController.currentDestination?.route != Screen.ActiveWorkout.route) {
-            navController.forgetWorkoutScreens()
-            navController.navigate(route)
-        }
+        if (navController.currentDestination?.route != Screen.ActiveWorkout.route) navController.navigate(route)
     }
-    // The screen finds the unfinished workout by itself.
-    val onContinue = { open(Screen.ActiveWorkout.createRoute()) }
+    // Never two workout screens: the older one would show an old copy. A new one finds the unfinished workout by itself.
+    val onContinue = { if (!navController.popBackStack(navController.workoutScreenId, inclusive = false)) open(Screen.ActiveWorkout.createRoute()) }
 
     question?.let { (route, draft) ->
         StartAnotherDialog(
@@ -81,33 +64,20 @@ fun rememberWorkoutStarter(navController: NavHostController, viewModel: RunningW
         running = running,
         start = { route -> scope.launch { viewModel.find()?.let { question = route to it } ?: open(route) } },
         onContinue = onContinue,
-        onThrowAway = { draft -> scope.launch { viewModel.throwAway(draft); navController.forgetWorkoutScreens() } },
         openRunning = { scope.launch { if (viewModel.find() != null) onContinue() } }
     )
 }
 
-/** Workout screens that wait behind another tab: they would show an older copy of the workout, or one that is thrown away. */
-private fun NavHostController.forgetWorkoutScreens() {
-    val firstScreens = listOf(Screen.WorkoutLanding.route, Screen.Programs.route, Screen.ActiveWorkout.route)
-    // By id: by route it would try to read "{templateId}" as a number.
-    graph.filter { it.route in firstScreens }.forEach { clearBackStack(it.id) }
+/** By id: by route it would try to read "{templateId}" as a number. */
+private val NavHostController.workoutScreenId: Int get() = graph.first { it.route == Screen.ActiveWorkout.route }.id
+
+/** To Home. Only from the workout: the second tap of a double tap must not close Home. */
+internal fun NavHostController.minimiseWorkout() {
+    if (currentDestination?.route == Screen.ActiveWorkout.route) popBackStack(Screen.Home.route, inclusive = false)
 }
 
-/** On top of Home and the Workout tab while a workout isn't finished. */
-@Composable
-fun RunningWorkoutCard(draft: WorkoutDraft, onContinue: () -> Unit, onThrowAway: (WorkoutDraft) -> Unit) {
-    val colors = LocalManga.current
-    var showConfirm by remember { mutableStateOf(false) }
-    if (showConfirm) ThrowAwayDialog(draft, onConfirm = { onThrowAway(draft) }, onDismiss = { showConfirm = false })
-    MangaPanel("running workout", Modifier.padding(bottom = ZudonSpacing.Gap)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FitText("Workout running", ZudonType.Title, colors.ink)
-            Text("${draft.setsText()}, started ${draft.startText()}", style = ZudonType.Body, color = colors.ink)
-            MangaButton("Continue", onContinue, Modifier.fillMaxWidth())
-            DeleteButton("Throw away", { showConfirm = true }, Modifier.fillMaxWidth())
-        }
-    }
-}
+/** Also when it's under another screen. */
+internal fun NavHostController.hasWorkoutScreen(): Boolean = runCatching { getBackStackEntry(workoutScreenId) }.isSuccess
 
 @Composable
 private fun StartAnotherDialog(draft: WorkoutDraft, onContinue: () -> Unit, onThrowAway: () -> Unit, onDismiss: () -> Unit) {
@@ -140,7 +110,7 @@ internal fun ThrowAwayDialog(draft: WorkoutDraft, onConfirm: () -> Unit, onDismi
     )
 }
 
-private fun WorkoutDraft.setsText() = when (setCount) {
+internal fun WorkoutDraft.setsText() = when (setCount) {
     0 -> "No sets yet"
     1 -> "1 set"
     else -> "$setCount sets"
@@ -151,14 +121,4 @@ private fun WorkoutDraft.startText(): String {
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(startMs))
     return if (date.format(Date(startMs)) == date.format(Date())) time else "${date.format(Date(startMs))}, $time"
-}
-
-@PreviewLightDark
-@Preview(name = "Big text", fontScale = 1.5f)
-@Composable
-private fun RunningWorkoutPreview() = ZudonTheme {
-    RunningWorkoutCard(
-        WorkoutDraft(startedMs = 1_766_600_000_000, exercises = listOf(DraftExercise(1, List(4) { SetLog(setNumber = it + 1, weightKg = 100.0, reps = 5) }))),
-        onContinue = {}, onThrowAway = {}
-    )
 }

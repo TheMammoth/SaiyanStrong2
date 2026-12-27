@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,7 +50,7 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
-private val SidePadding = 12.dp
+internal val BarSidePadding = 12.dp
 private const val TOO_SOON_MS = 1_000L
 
 /** After a tick something else stands in its place, so the second tap of a double tap must not count. */
@@ -87,9 +88,9 @@ internal fun WorkoutBar(
     AlwaysNight {
         val colors = LocalManga.current
         Column(modifier.fillMaxWidth().background(colors.paper)) {
-            Line()
+            BarLine()
             if (hasRest) RestPart(uiState, restSeconds, actions)
-            if (hasRest && content != null) Line()
+            if (hasRest && content != null) BarLine()
             when (content) {
                 is BarContent.NextSet -> NextSet(
                     content, restExerciseId = uiState.rest?.exerciseId,
@@ -114,13 +115,13 @@ internal fun WorkoutBar(
 }
 
 @Composable
-private fun Line() = Box(Modifier.fillMaxWidth().height(3.dp).background(LocalManga.current.ink))
+internal fun BarLine() = Box(Modifier.fillMaxWidth().height(3.dp).background(LocalManga.current.ink))
 
 @Composable
 private fun RestPart(uiState: ActiveWorkoutUiState, seconds: () -> Int?, actions: WorkoutActions) {
     val colors = LocalManga.current
     val size = Modifier.fillMaxWidth().heightIn(min = 72.dp)
-    val padding = Modifier.padding(horizontal = SidePadding, vertical = 8.dp)
+    val padding = Modifier.padding(horizontal = BarSidePadding, vertical = 8.dp)
     val rest = uiState.rest
     val skipped = uiState.skippedRest
     when {
@@ -129,53 +130,71 @@ private fun RestPart(uiState: ActiveWorkoutUiState, seconds: () -> Int?, actions
             Text("Rest skipped", style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
             if (skipped.canUndo) SmallButton("Undo", actions::onUndoSkipRest, solid = true)
         }
-        else -> Box(size.then(padding), contentAlignment = Alignment.Center) {
-            Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) { Text("GO!", style = ZudonType.Title, color = colors.ink) }
-        }
+        else -> Box(size.then(padding), contentAlignment = Alignment.Center) { GoBurst() }
     }
 }
 
-/** The light part behind the time is what is left; it shrinks to the left. */
 @Composable
-private fun RunningRestPart(rest: RunningRest, seconds: () -> Int?, actions: WorkoutActions, size: Modifier, padding: Modifier) {
-    val light = LocalManga.current.ink
-    var barWidth by remember { mutableIntStateOf(0) }
-    val lightWidth = { barWidth * restFraction(seconds() ?: 0, rest.totalSec) }
+internal fun GoBurst() = Burst(padding = PaddingValues(horizontal = 44.dp, vertical = 20.dp)) {
+    Text("GO!", style = ZudonType.Title, color = LocalManga.current.ink)
+}
+
+@Composable
+private fun RunningRestPart(
+    rest: RunningRest, seconds: () -> Int?, actions: WorkoutActions, size: Modifier, padding: Modifier
+) = RestLight(rest, seconds, size, padding) { lightWidth ->
     val time = @Composable { timeModifier: Modifier -> RestTime(seconds, lightWidth, timeModifier) }
     val buttons = @Composable { buttonModifier: Modifier ->
         SmallButton("−30", { actions.onAdjustRestTimer(-30) }, buttonModifier)
         SmallButton("+30", { actions.onAdjustRestTimer(30) }, buttonModifier)
         SmallButton("Skip", actions::onSkipRest, buttonModifier)
     }
-    Box(
-        size.onSizeChanged { barWidth = it.width }.drawBehind { drawRect(light, size = Size(lightWidth(), this.size.height)) }.then(padding),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            time(Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
-        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            time(Modifier.weight(1f))
-            buttons(Modifier)
-        }
+    if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        time(Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
+    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        time(Modifier.weight(1f))
+        buttons(Modifier)
     }
 }
 
-/** Drawn twice, dark on the light part and light on the dark part, so it can be read wherever the edge is. */
+/** The light part behind [content] is what is left of the rest; it shrinks to the left. */
 @Composable
-private fun RestTime(seconds: () -> Int?, lightWidth: () -> Float, modifier: Modifier) {
+internal fun RestLight(
+    rest: RunningRest, seconds: () -> Int?, size: Modifier, padding: Modifier, content: @Composable (lightWidth: () -> Float) -> Unit
+) {
+    val light = LocalManga.current.ink
+    var barWidth by remember { mutableIntStateOf(0) }
+    val lightWidth = { barWidth * restFraction(seconds() ?: 0, rest.totalSec) }
+    Box(
+        size.onSizeChanged { barWidth = it.width }.drawBehind { drawRect(light, size = Size(lightWidth(), this.size.height)) }.then(padding),
+        contentAlignment = Alignment.CenterStart
+    ) { content(lightWidth) }
+}
+
+/** The big time of a bar: the rest, or how long the workout goes on. */
+internal val BarTimeStyle = ZudonType.MovingNumber.copy(fontSize = 38.sp, lineHeight = 44.sp)
+
+@Composable
+internal fun RestTime(seconds: () -> Int?, lightWidth: () -> Float, modifier: Modifier = Modifier) =
+    RestText(formatElapsed(seconds() ?: 0), BarTimeStyle, lightWidth, modifier)
+
+/**
+ * Drawn twice, dark on the light part and light on the dark part, so it can be read wherever the edge is. It has to start
+ * [BarSidePadding] from the left of the bar.
+ */
+@Composable
+internal fun RestText(text: String, style: TextStyle, lightWidth: () -> Float, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    val text = formatElapsed(seconds() ?: 0)
-    val style = ZudonType.MovingNumber.copy(fontSize = 38.sp, lineHeight = 44.sp)
     Box(modifier) {
         FitText(
             text, style, colors.ink,
-            Modifier.fillMaxWidth().drawWithContent { clipRect(left = (lightWidth() - SidePadding.toPx()).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() } }
+            Modifier.fillMaxWidth().drawWithContent { clipRect(left = (lightWidth() - BarSidePadding.toPx()).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() } }
         )
         FitText(
             text, style, colors.onInk,
             Modifier.fillMaxWidth().clearAndSetSemantics {}
-                .drawWithContent { clipRect(right = (lightWidth() - SidePadding.toPx()).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() } }
+                .drawWithContent { clipRect(right = (lightWidth() - BarSidePadding.toPx()).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() } }
         )
     }
 }
@@ -220,7 +239,7 @@ private fun NextSet(
 private fun TwoLines(small: String?, big: String, onClick: (() -> Unit)? = null, button: @Composable () -> Unit) {
     val colors = LocalManga.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = SidePadding, vertical = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = BarSidePadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))) {

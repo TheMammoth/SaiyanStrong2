@@ -247,6 +247,9 @@ class ActiveWorkoutViewModel @Inject constructor(
         if (loaded.isCompleted && currentDraft() != untouched) viewModelScope.launch(NonCancellable) { saveNow() }
     }
 
+    /** The screen closes or another one opens, but the workout goes on, also one that nobody touched yet. */
+    fun onLeaveRunning() { untouched = null; onStopTyping() }
+
     private fun currentDraft() = _uiState.value.toDraft(_start.value, rowInputs.all.value)
 
     private suspend fun saveNow() = if (isFinishing) Unit else workoutDraftRepository.save(this, currentDraft())
@@ -445,10 +448,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     val asksForNotification: StateFlow<Boolean> = userRepository.getRestNotificationAsked().map { !it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    fun onNotificationAsked() {
-        viewModelScope.launch { userRepository.setRestNotificationAsked() }
-    }
-
+    fun onNotificationAsked() { viewModelScope.launch { userRepository.setRestNotificationAsked() } }
     fun onNotificationsAllowed() = rest.onNotificationsAllowed()
 
     override fun onSkipRest() = rest.skip()

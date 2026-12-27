@@ -76,8 +76,8 @@ fun WorkoutLandingScreen(
     onEditTemplate: (Long?) -> Unit,
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
-    /** The unfinished workout with the red Continue; null = none. */
-    runningCard: (@Composable () -> Unit)? = null,
+    /** Its bar is above the tabs, and nothing here is red. */
+    isWorkoutRunning: Boolean = false,
     viewModel: WorkoutLandingViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -95,7 +95,7 @@ fun WorkoutLandingScreen(
         templates, poses, lastSession, activeProgram, pendingPushedTemplates, isAcceptingTemplateId, snackbarHostState,
         onStartEmpty, onStartTemplate, onRepeat, onEditTemplate, onOpenPrograms,
         onDeleteTemplate = viewModel::onDeleteTemplate, onAcceptPushedTemplate = viewModel::onAcceptPushedTemplate,
-        programCard = programCard, runningCard = runningCard
+        programCard = programCard, isWorkoutRunning = isWorkoutRunning
     )
 }
 
@@ -118,7 +118,7 @@ private fun WorkoutLandingContent(
     onDeleteTemplate: (Long) -> Unit,
     onAcceptPushedTemplate: (PushedTemplate) -> Unit,
     programCard: @Composable () -> Unit,
-    runningCard: (@Composable () -> Unit)?
+    isWorkoutRunning: Boolean
 ) {
     val colors = LocalManga.current
     Scaffold(
@@ -138,12 +138,11 @@ private fun WorkoutLandingContent(
             item { ScreenHeader(title = "Workout", horizontalPadding = 0.dp) }
             item {
                 Column(Modifier.panelEnter(0)) {
-                    runningCard?.invoke()
                     programCard()
-                    // One red button: the running workout, else the program's day (both on their cards), else this one.
+                    // One red button: the program's day (on its card), else this one. None while a workout runs.
                     when {
                         activeProgram == null -> Unit
-                        activeProgram.isEmpty() && runningCard == null -> MangaButton("Empty workout", onStartEmpty, Modifier.fillMaxWidth())
+                        activeProgram.isEmpty() && !isWorkoutRunning -> MangaButton("Empty workout", onStartEmpty, Modifier.fillMaxWidth())
                         else -> SecondaryButton("Empty workout", onStartEmpty, Modifier.fillMaxWidth())
                     }
                 }
@@ -290,6 +289,6 @@ private fun WorkoutLandingPreview() = ZudonTheme {
         lastSession = LastSessionPreview(1, listOf("Bench press", "Row", "Dips", "Curl"), LiftArt(null, HeroPose.BENCH)),
         activeProgram = emptyList(), pendingPushedTemplates = emptyList(), isAcceptingTemplateId = null, snackbarHostState = SnackbarHostState(),
         onStartEmpty = {}, onStartTemplate = {}, onRepeat = {}, onEditTemplate = {}, onOpenPrograms = {},
-        onDeleteTemplate = {}, onAcceptPushedTemplate = {}, programCard = {}, runningCard = null
+        onDeleteTemplate = {}, onAcceptPushedTemplate = {}, programCard = {}, isWorkoutRunning = false
     )
 }

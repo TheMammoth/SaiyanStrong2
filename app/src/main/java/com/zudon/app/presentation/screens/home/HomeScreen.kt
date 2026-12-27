@@ -69,8 +69,8 @@ fun HomeScreen(
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
-    /** The unfinished workout with the red Continue; null = none. */
-    runningCard: (@Composable () -> Unit)? = null,
+    /** Its bar is above the tabs, and nothing here is red. */
+    isWorkoutRunning: Boolean = false,
     /** The videos that aren't analysed yet. */
     clipsLine: @Composable () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
@@ -140,7 +140,7 @@ fun HomeScreen(
         onOpenBuiltIn = onOpenBuiltIn,
         onOpenPrograms = onOpenPrograms,
         programCard = programCard,
-        runningCard = runningCard,
+        isWorkoutRunning = isWorkoutRunning,
         clipsLine = clipsLine
     )
 }
@@ -175,7 +175,7 @@ internal fun HomeContent(
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
-    runningCard: (@Composable () -> Unit)? = null,
+    isWorkoutRunning: Boolean = false,
     clipsLine: @Composable () -> Unit = {}
 ) {
     var showExercisePicker by remember { mutableStateOf(false) }
@@ -225,7 +225,6 @@ internal fun HomeContent(
                 )
             }
 
-            runningCard?.invoke()
             PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = onOpenLevels)
             Spacer(Modifier.height(ZudonSpacing.Gap))
             StageLine(shownPower, Modifier.clickable(onClickLabel = "All levels", onClick = onOpenLevels))
@@ -233,9 +232,9 @@ internal fun HomeContent(
             Box(Modifier.panelEnter(1)) { StatTiles(dashboardStats, thisWeekStats, dots, onOpenWeek) }
             Spacer(Modifier.height(ZudonSpacing.Gap))
 
-            // One red button: the running workout, else the program's day (both on their cards), else a free workout.
+            // One red button: the program's day (on its card), else a free workout. None while a workout runs.
             programCard()
-            if (start?.hasProgram == true || start != null && runningCard != null) {
+            if (start?.hasProgram == true || start != null && isWorkoutRunning) {
                 SecondaryButton("Start another workout", onStartWorkout, Modifier.fillMaxWidth())
             } else if (start != null) MangaButton("Start workout", onStartWorkout, Modifier.fillMaxWidth())
             if (isFirstDay && start?.hasProgram == false) {

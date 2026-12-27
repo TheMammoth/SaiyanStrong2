@@ -40,6 +40,9 @@ data class WorkoutStart(
 internal val WorkoutDraft.start: WorkoutStart get() = 
     WorkoutStart(startedMs, pausedMs, templateId, programDayId, title, note, planName, pickedStartMs, lastBreakMs)
 
+/** The time the workout shows when it's opened at [nowMs]: a long break that goes on now doesn't count either. */
+internal fun WorkoutDraft.elapsedMs(nowMs: Long): Long = resumedAt(nowMs).start.durationMs(nowMs)
+
 internal fun ActiveWorkoutUiState.toDraft(start: WorkoutStart, typed: Map<RowId, RowInput>): WorkoutDraft = WorkoutDraft(
     startedMs = start.startedMs, pausedMs = start.pausedMs, templateId = start.templateId, programDayId = start.programDayId,
     title = start.title, note = start.note, planName = start.planName,

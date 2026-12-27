@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.zudon.app.presentation.theme.SystemBars
 import com.zudon.app.presentation.theme.MangaNight
@@ -58,8 +59,10 @@ import com.zudon.app.presentation.screens.program.ProgramsScreen
 import com.zudon.app.presentation.screens.program.TodayProgramCard
 import com.zudon.app.presentation.screens.template.TemplateEditorScreen
 import com.zudon.app.presentation.screens.workout.GoFlash
-import com.zudon.app.presentation.screens.workout.RunningWorkoutCard
+import com.zudon.app.presentation.screens.workout.RunningWorkoutBar
 import com.zudon.app.presentation.screens.workout.WorkoutLandingScreen
+import com.zudon.app.presentation.screens.workout.hasWorkoutScreen
+import com.zudon.app.presentation.screens.workout.minimiseWorkout
 import com.zudon.app.presentation.screens.workout.rememberWorkoutStarter
 
 @Composable
@@ -85,14 +88,14 @@ fun NavGraph() {
         // While filming or looking at a video the app only comes to the front.
         if (!route.startsWith("bar_path_capture") && route != Screen.DuoCompare.route) workout.openRunning()
     }
-    val runningCard: (@Composable () -> Unit)? = workout.running?.let { draft ->
-        { RunningWorkoutCard(draft, workout.onContinue, workout.onThrowAway) }
-    }
+    val isWorkoutRunning = workout.running != null
 
     // Measuring the body, step by step: the bar would cover the buttons.
     var isMeasuringBody by rememberSaveable { mutableStateOf(false) }
     val showBottomBar = !(currentRoute == Screen.BodyMeasurements.route && isMeasuringBody) &&
             currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
+            // The analysis under it may not be saved yet, and the way back to the workout would close it.
+            !(currentRoute == Screen.DuoCompare.route && isWorkoutRunning) &&
             currentRoute != Screen.ProgramEditor.route && currentRoute != Screen.BuiltInProgram.route &&
             currentRoute != Screen.Onboarding.route &&
             !currentRoute.startsWith("session_complete") && currentRoute != Screen.NewStage.route &&
@@ -111,10 +114,13 @@ fun NavGraph() {
     Scaffold(
         containerColor = if (isNight) MangaNight.paper else LocalManga.current.paper,
         bottomBar = {
-            if (showBottomBar) {
+            if (showBottomBar) Column {
+                workout.running?.let { RunningWorkoutBar(it, onOpen = workout.onContinue) }
                 ZudonBottomBar(currentRoute = currentRoute) { tab ->
+                    // A workout screen doesn't wait behind a tab: the bar opens it again, and there would be two.
+                    val canWait = !navController.hasWorkoutScreen()
                     navController.navigate(tab.route) {
-                        popUpTo(Screen.Home.route) { saveState = true }
+                        popUpTo(Screen.Home.route) { saveState = canWait }
                         launchSingleTop = true
                         restoreState = true
                     }
@@ -160,8 +166,8 @@ fun NavGraph() {
                     onOpenLevels = { navController.navigate(Screen.Levels.route) },
                     onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
-                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
-                    runningCard = runningCard,
+                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = !isWorkoutRunning) },
+                    isWorkoutRunning = isWorkoutRunning,
                     clipsLine = { PendingClipsLine(onOpenClip = { clip -> navController.openClip(clip, fromHome = true) }) }
                 )
             }
@@ -200,8 +206,8 @@ fun NavGraph() {
                     onRepeat = { sessionId -> workout.start(Screen.ActiveWorkout.createRoute(repeatSessionId = sessionId)) },
                     onEditTemplate = { templateId -> navController.navigate(Screen.TemplateEditor.createRoute(templateId)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
-                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
-                    runningCard = runningCard
+                    programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = !isWorkoutRunning) },
+                    isWorkoutRunning = isWorkoutRunning
                 )
             }
 
@@ -266,7 +272,7 @@ fun NavGraph() {
                         }
                     },
                     onThrownAway = { if (navController.currentDestination?.route == Screen.ActiveWorkout.route) navController.popBackStack() },
-                    onMinimise = { navController.navigate(Screen.History.route) },
+                    onMinimise = navController::minimiseWorkout,
                     onRecordBarPath = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set) },
                     onOpenExercisePage = { exerciseId -> navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId)) },
                     onOpenClip = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set, clipFile = set.clip?.fileName) },

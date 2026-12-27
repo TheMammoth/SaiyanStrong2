@@ -138,7 +138,8 @@ fun ActiveWorkoutScreen(
     var chartOf by rememberSaveable { mutableStateOf<Int?>(null) }
     uiState.exerciseLogs.firstOrNull { it.exercise.id == chartOf }?.exercise?.let { exercise ->
         ProgressSheet(
-            exercise.id, exercise.name, maxes[exercise.id], onOpenPage = { chartOf = null; onOpenExercisePage(exercise.id) }, onDismiss = { chartOf = null }
+            exercise.id, exercise.name, maxes[exercise.id], onDismiss = { chartOf = null },
+            onOpenPage = { chartOf = null; workoutViewModel.onLeaveRunning(); onOpenExercisePage(exercise.id) }
         )
     }
     /** Filming a set again whose video isn't analysed yet: the set, and what opens the camera. */
@@ -155,7 +156,7 @@ fun ActiveWorkoutScreen(
         start = start, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, maxes = maxes, analysisSummaries = analysisSummaries,
-        onMinimise = onMinimise, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
+        onMinimise = { workoutViewModel.onLeaveRunning(); onMinimise() }, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
         onOpenAnalysis = onOpenAnalysis,
         onOpenClip = { id, setIndex, _ ->
             workoutViewModel.onStopTyping() // the analysis uses the kg and reps that are in the cells now
