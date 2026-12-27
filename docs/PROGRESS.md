@@ -3984,3 +3984,4 @@ _(Claude Code appends here after each completed task)_
   `manga` had one commit that `zudon` didn't have (the same change was already in the moved file): joined with a normal merge. After that `manga` and `main` went to `zudon`, fast-forward only. Work goes on in `main`. `docs/opening_and_1rm_spec.md` is in the repo.
   Found: after building the old app in the same folder, the new one doesn't build ("Could not find class file for com.saiyanstrong…"): `.\gradlew :app:clean` first.
   Known gaps: compile check only, tests not run, never on a phone; Google sign-in with the new key and the move itself (N6) are Orest's test. versionCode 199, versionName 0.153.0.
+- [x] The move to the new app (`docs/new_app_spec.md` N6, 2026-12-27, no code). Orest moved to `com.zudon.app` v0.153.0 and uninstalled the old app. He didn't name single points of the checklist; he had no workouts, so a restore with workouts in it is still not proven.

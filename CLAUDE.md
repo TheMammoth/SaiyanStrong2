@@ -22,7 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
-  Accepted, comes after the move to the new app: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, as a video O3).
+  Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, as a video O3).
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
 - Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
 
@@ -172,14 +172,13 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
-**Next, in this order** (`docs/new_app_spec.md`; it takes the place of the key rotation R6 in `docs/release_spec.md`):
-1. **N6, the move, on Orest's phone** (`docs/phone_test.md`). v0.153.0, the first version of the new app, is released (N5), but nobody has run it on a phone yet. He backs up in the old app, installs the new one next to it, signs in, restores, compares the numbers.
-   **He must not uninstall the old app** before everything is there. His phone has 2 bodyweight entries and no workouts (he deleted his test workouts himself), so 0 workouts after the restore is right, and it doesn't prove yet that workouts arrive.
-   The old app offers v0.153.0 for ever, because it isn't replaced by it: that's normal. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
-2. `docs/opening_and_1rm_spec.md` (accepted), only when the move is done: O1, O2 (first a moving preview for his OK), O3.
-3. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
-4. R7: his list of small visual fixes, in one release. He gives the list.
-5. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
+**The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
+
+**Next, in this order:**
+1. `docs/opening_and_1rm_spec.md` (accepted): O1, O2 (first a moving preview for his OK), O3.
+2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
+3. R7: his list of small visual fixes, in one release. He gives the list.
+4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
 
 Orest on 2026-12-26, about the app up to v0.149.0: everything works fine. He named no points, so the list below stays open.
 
@@ -202,8 +201,8 @@ results for M3, M4 and the lean correction are still owed (list below). If hand-
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
 short plan and the user's OK first.
 
-**Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now, except the updates of the old one.
-- The new app (v0.153.0): the old app finds it and installs it as a second app; Google sign-in works with the new key; "We found your backup"; same numbers and settings after "Restore"; "Back up now" doesn't ask; Check for updates says "Up to date"; `BackupFormatTest` was never run.
+**Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- The new app (v0.153.0; the move is confirmed, he didn't name the points): same numbers and settings after "Restore"; "Back up now" doesn't ask; Check for updates says "Up to date"; `BackupFormatTest` was never run.
 - Backup (v0.152.0): the update installs by itself; Settings shows the date of the cloud backup; "Back up now" doesn't ask; Restore gives the same numbers in Technical details and brings the settings; flight mode never says
   "There is no backup yet"; "Become a coach" is gone. With a second install: "We found your backup", and "Replace the backup?" before it's overwritten. An analysis whose video isn't there.
 - Safety fix and new addresses (v0.151.0): v0.150.0 finds this update by itself; in flight mode "Back up now", "Restore", "Check for updates" and the coach screens say "No internet connection", and signing out works;
