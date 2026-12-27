@@ -19,7 +19,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
 - `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6), `docs/new_key_steps.md` (the key, steps for Orest). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
-- Specs (all built): `docs/side_man_spec.md` (the man from the side in body mechanics and the squat drawings; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
   Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1 and the opening of a recap O2, built; the opening as a video O3; the model of O2 is `docs/opening/preview.html`).
@@ -89,7 +89,7 @@ armeabi-v7a only). Never hardcode a version in `build.gradle.kts`.
   week, body, biomechanics, barpath, recaps, coach, settings, onboarding).
 - `util/` — formatters, updater, share saver, sounds, notifications. `util/rest/` = rest timer (`RestTimerController`, `RestService`, `RestNotifications`, `RestAlert`). `util/barpath/` = video analysis
   (`PlateFinder`, `PlateEdges`, `PlateFrame`, `PlateEdgeTracker`, `EdgeFollower`, `PlateHubTracker`, `HubTracking`, `CameraMotionCompensator`, decoder) and recording (`BarPathVideoRecorder`, `CameraStarter`).
-- `assets/` — `exercise_mechanics.json`, `exercise_drawings.json` (start and finish of every exercise), `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
+- `assets/` — `exercise_mechanics.json`, `exercise_drawings.json` (start, finish and tile of every exercise), `exercise_motion.json` and `exercise_motion/` (the moving pictures: red = man, green = muscle, blue = machine; all made by `scripts/exercise_art`, don't change them by hand), `licences/` (the same texts as `docs/licences`; a new one goes into both and into `LicenceFile`), `weak_point_rules.json`, `biomechanics/`, `recaps/milestones.json`, `programs/library.json`.
 
 ## Database
 
@@ -110,7 +110,7 @@ other user table.
 - **Tape drawings:** places in `TapePlaces.kt`, drawn by `TapePainter` for any second (`screens/body/`). A new `BodyField` with a length needs a place there.
 - **The man from the side:** poses only from `BodyStickmanBuilder` (`BodyMotion.manAt`), his shape in `SideMan` (all thicknesses in `SideManSizes`), drawn by `SideManPainter`. Speed: `RepTiming`. Lengths of the body types: `BuildLengths`. Squat and deadlift; bench and overhead press keep `StickmanCanvas`.
   One `RepClock` per page moves everybody on it; read `progress` only while drawing. `picked_build` null = nobody picked: "Me" with measurements, else Proportional.
-- **Moving exercise:** `movingModelOf(id)` (`MovingModels.kt`): an exercise has a model or its page shows two pictures. Everywhere else still pictures. After a change of the man run `scripts/make_squat_drawings.py`: it makes `squat` and `box_squat` in `assets/exercise_drawings.json` again (`docs/manga/exercise_drawings.json` keeps the old ones).
+- **Moving exercise:** `MovingPanel` on the exercise page, only there. When and how fast: `MotionTiming`; all sizes: `MotionSizes`; drawn by `MotionPainter` (colour filters on one picture, no pixel loops). `ExerciseMotionViewModel` decodes only the picture of the open page and lets it go 5 s after. Nothing may move, still loading or broken: the still picture in the same panel. The sound word only in the first rep (`showsWord`).
 - **Share cards:** `HiddenShareCard` + `ShareCardPage` (360 × 450 dp, day edition). No `graphicsLayer`, `clip`, `clipToBounds` or `alpha` modifiers inside: they stay empty. Use `cutBox(clip = true)` or `clipDrawing()`.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
   finished workout is in the database or after "Throw away" is confirmed; a broken file is kept under another name; new fields need defaults. Every way into
@@ -156,9 +156,9 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
 - Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `ZudonKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
-  `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
-  `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only `LevelHero` changes with the user's level (`LevelBrush`, `LevelPainter`, `LevelWorlds`, colours in `LevelColors`; one picture per size, kept). `Hero` with a `HeroStyle` is for everything else and never gets a body of a level.
-- An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
+  `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero.kt` (`DarkPlate`
+  = the plate as a small drawing), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only `LevelHero` changes with the user's level (`LevelBrush`, `LevelPainter`, `LevelWorlds`, colours in `LevelColors`; one picture per size, kept). `PressFigure` (`HeroStrokes.kt`) is only for the levels.
+- An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `MovingPanel`. A dark tile is drawn once (`ExerciseArtBook.tileOf`) and then copied. The working muscle is `redText`, without a line, and never on red. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing: a `HeroPose` takes the drawing of exercise 1, 2, 3 or 4, or the plate. `SketchPicture` = the pale one on the blank workout.
 
 ---
 
@@ -174,7 +174,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.158.0)
+## What's next (as of 2026-12-27, v0.159.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -182,7 +182,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2, of the eight levels (v0.156.0) of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -209,8 +209,10 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
-- The man from the side (v0.158.0, never seen running; only the still squat drawings were looked at, in a browser): Me, deadlift, slider, Stop, the three numbers, Day and Night, 150%, on its side; six cards together and smooth; Custom follows the sliders; compare; joint demand and style chips; "Moving panels" off;
-  the four squats in lists, workout, PR page, share card, recap, and moving on their own page; all other drawings as before; measuring: no bottom bar, heads whole, the note about the arm; "Me" chosen after the first measurements.
+- The new man for all exercises (v0.159.0, never seen running): panel like the preview for a floor, drive, press, calm and cycle exercise; smooth, also on an older phone; word only in the first rep; "Moving panels" and "Sound words" off; feet whole in the list, scrolling smooth; PR page and red cards without the muscle; share card, recap and opening;
+  Look and the blank workout; the eight levels as before; memory after opening many exercises; Settings, Licences.
+- The man from the side (v0.158.0, never seen running): Me, deadlift, slider, Stop, the three numbers, Day and Night, 150%, on its side; six cards together and smooth; Custom follows the sliders; compare; joint demand and style chips; "Moving panels" off;
+  measuring: no bottom bar, heads whole, the note about the arm; "Me" chosen after the first measurements.
 - Animal card removed (v0.157.1): a finished workout goes from "Why kJ?" straight to Power, a recap from the totals to Power, no gap; kJ and kWh as before.
 - Levels in colour, tape drawings (v0.157.0, never seen running): plates and feet whole in the small pictures of the levels page, the introduction and the new-level page, Day and Night; the lock;
   all 12 tape drawings like the preview; the keyboard opens only with a tap, the drawing stays in sight above it, also at 150% and on its side; "Moving panels" off = one still picture.
