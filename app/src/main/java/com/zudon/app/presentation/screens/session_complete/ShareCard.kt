@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.ExerciseLog
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.util.SetPower
@@ -36,12 +36,15 @@ import com.zudon.app.domain.util.PrKind
 import com.zudon.app.domain.util.SetPr
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.domain.util.automaticName
+import com.zudon.app.domain.util.powerText
 import com.zudon.app.presentation.components.FitText
+import com.zudon.app.presentation.components.LevelHero
 import com.zudon.app.presentation.components.LiftScene
 import com.zudon.app.presentation.components.ShareCardPage
 import com.zudon.app.presentation.components.SpeedLines
 import com.zudon.app.presentation.components.StatTile
 import com.zudon.app.presentation.components.cutBox
+import com.zudon.app.presentation.components.previewPower
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -80,15 +83,16 @@ internal fun ShareCardContent(
         CardTitle(session, prs, topLifts.firstOrNull(), Modifier.fillMaxWidth().weight(1f))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile("Total volume", WeightFormatter.format(session.totalVolumeKg), Modifier.weight(1.2f))
-            StatTile("Power earned", "+%,d".format(session.powerEarned), Modifier.weight(1f))
+            StatTile("Power earned", "+${powerText(session.powerEarned)}", Modifier.weight(1f))
         }
         powerLevel?.let {
             Row(
-                Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp, clip = true).padding(end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(it.stage.label, style = ZudonType.Heading, color = colors.ink)
-                Text("Power level ${"%,d".format(it.current)}", style = ZudonType.Body, color = colors.ink)
+                LevelHero(it.stage, Modifier.size(width = 68.dp, height = 56.dp))
+                Text(it.stage.label, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+                Text("Power ${powerText(it.current)}", style = ZudonType.Body, color = colors.ink)
             }
         }
         if (topLifts.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
@@ -148,6 +152,6 @@ private fun ShareCardPreview() = ZudonTheme {
             1, 1_700_000_000_000, 3_720_000, totalVolumeKg = 4250.0, powerEarned = 612, title = "Deadlift night",
             exerciseLogs = listOf(deadlift, squat).mapIndexed { i, pr -> ExerciseLog(exercise = pr.exercise, sets = listOf(pr.set), orderIndex = i) }
         ),
-        PowerLevel(14_500, ZudonStage.SKETCH, 20_000, 0.7f), listOf(deadlift)
+        previewPower(14_500), listOf(deadlift)
     )
 }

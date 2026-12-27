@@ -1,26 +1,40 @@
 package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.ZudonStage
+import java.util.Locale
 
-/** A new stage the user hasn't seen yet: the drawing before and the one now. */
+/** A new level the user hasn't seen yet: the body before and the one now. */
 data class StageStep(val from: ZudonStage, val to: ZudonStage)
 
-/** The step to show, or null. [lastShown] null = the app didn't remember stages before, so there's nothing to show. */
+/** The step to show, or null. [lastShown] null = nothing was remembered yet, so there's nothing to show. */
 fun stageStep(lastShown: ZudonStage?, current: ZudonStage): StageStep? =
     lastShown?.takeIf { current > it }?.let { StageStep(it, current) }
 
-/** Null at the last stage. */
+/** A saved name; null when nothing was saved, or a name from before v0.156.0. */
+fun stageNamed(name: String?): ZudonStage? = ZudonStage.entries.firstOrNull { it.name == name }
+
+/** Null at the last level. */
 fun nextStage(power: Int): ZudonStage? = ZudonStage.entries.firstOrNull { it.threshold > power }
 
-/** What the hero on Home says: the power left to the next drawing style. */
+private const val THOUSANDS_SPACE = '\u00A0'
+
+/** "1 000 000", never broken over two lines. */
+fun powerText(power: Int): String = "%,d".format(Locale.US, power).replace(',', THOUSANDS_SPACE)
+
+/** For the screen reader, which would read "238 000" as two numbers. */
+fun spokenPower(text: String): String = text.replace(THOUSANDS_SPACE.toString(), "")
+
+/** What the hero on Home says: the power left to his next body. */
 fun powerBubble(power: Int): String {
-    val next = nextStage(power) ?: return "I'm finished. You're not!"
-    val left = "%,d".format(next.threshold - power)
-    return when (next) {
-        ZudonStage.SKETCH, ZudonStage.INK -> "$left more and I get inked!"
-        ZudonStage.TONE -> "$left more and I get my dots!"
-        ZudonStage.IMPACT -> "$left more and I get speed lines!"
-        ZudonStage.RED_PRINT -> "$left more and I turn red!"
-        ZudonStage.FULL_COLOUR -> "$left more and I get full colour!"
+    val next = nextStage(power) ?: return "I'm made of stars. Top that!"
+    val left = powerText(next.threshold - power)
+    return "$left more and " + when (next) {
+        ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN -> "I get abs!"
+        ZudonStage.ENHANCED_HUMAN -> "I turn solid black!"
+        ZudonStage.SUPERHUMAN -> "I get lightning and a cape!"
+        ZudonStage.TITAN -> "I turn to stone!"
+        ZudonStage.MYTHIC -> "I turn to gold!"
+        ZudonStage.PLANETARY -> "I become a planet!"
+        ZudonStage.COSMIC -> "I turn into stars!"
     }
 }

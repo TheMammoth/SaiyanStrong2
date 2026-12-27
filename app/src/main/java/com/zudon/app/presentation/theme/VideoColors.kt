@@ -24,12 +24,12 @@ object VideoColors {
 
     /** The colour of the dot, and of the path when it isn't coloured by speed. */
     fun accentFor(stage: ZudonStage): Color = when (stage) {
-        ZudonStage.SKETCH -> StageBase
-        ZudonStage.INK, ZudonStage.TONE, ZudonStage.IMPACT -> Gold
-        ZudonStage.RED_PRINT -> StageGod
-        ZudonStage.FULL_COLOUR -> StageUltra
+        ZudonStage.HUMAN -> StageBase
+        ZudonStage.PEAK_HUMAN, ZudonStage.ENHANCED_HUMAN, ZudonStage.SUPERHUMAN, ZudonStage.MYTHIC -> Gold
+        ZudonStage.TITAN -> StageGod
+        ZudonStage.PLANETARY, ZudonStage.COSMIC -> StageUltra
     }
 }
 
-/** [VideoColors.accentFor] the user's stage. */
-val LocalVideoAccent = staticCompositionLocalOf { VideoColors.accentFor(ZudonStage.SKETCH) }
+/** [VideoColors.accentFor] the user's level. */
+val LocalVideoAccent = staticCompositionLocalOf { VideoColors.accentFor(ZudonStage.HUMAN) }

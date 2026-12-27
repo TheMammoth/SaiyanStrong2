@@ -14,9 +14,9 @@ internal fun periodLabel(period: RecapPeriod): String = when (period.kind) {
     RecapKind.MONTH -> SimpleDateFormat("MMMM yyyy", Locale.US).format(Date(period.startMs))
 }
 
-/** "Ink → Tone: 64% of the way", or the top stage. */
+/** "Human → Peak human: 64% of the way", or the top level. */
 internal fun powerProgressLabel(power: PowerProgress): String {
-    val next = power.nextStage ?: return "${power.stage.label} — the top stage"
+    val next = power.nextStage ?: return "${power.stage.label} — the top level"
     return "${power.stage.label} → ${next.label}: %.0f%% of the way".format(Locale.US, power.progress * 100)
 }
 

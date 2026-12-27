@@ -31,8 +31,8 @@ import com.zudon.app.presentation.screens.biomechanics.CustomProportionsScreen
 import com.zudon.app.presentation.screens.biomechanics.LiftSelectorScreen
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.StageStep
+import com.zudon.app.domain.util.stageNamed
 import com.zudon.app.presentation.screens.coach.AthleteDetailScreen
 import com.zudon.app.presentation.screens.coach.CoachDashboardScreen
 import com.zudon.app.presentation.screens.coach.CoachSettingsScreen
@@ -46,6 +46,7 @@ import com.zudon.app.presentation.screens.recaps.opening.OpeningExampleScreen
 import com.zudon.app.presentation.screens.session_complete.SessionCompleteScreen
 import com.zudon.app.presentation.screens.settings.RestoreOffer
 import com.zudon.app.presentation.screens.settings.SettingsScreen
+import com.zudon.app.presentation.screens.stage.LevelsScreen
 import com.zudon.app.presentation.screens.stage.NewStageScreen
 import com.zudon.app.presentation.screens.workout.ActiveWorkoutScreen
 import com.zudon.app.presentation.screens.program.BuiltInProgramScreen
@@ -150,6 +151,7 @@ fun NavGraph() {
                     onOpenCoachUpgrade = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenRecaps = { navController.navigate(Screen.Recaps.route) },
                     onOpenWeek = { navController.navigate(Screen.Week.route) },
+                    onOpenLevels = { navController.navigate(Screen.Levels.route) },
                     onOpenBuiltIn = { key -> navController.navigate(Screen.BuiltInProgram.createRoute(key)) },
                     onOpenPrograms = { navController.navigate(Screen.Programs.route) },
                     programCard = { TodayProgramCard(onStart = workout::startDay, isMainAction = runningCard == null) },
@@ -161,6 +163,8 @@ fun NavGraph() {
             composable(Screen.Week.route) {
                 com.zudon.app.presentation.screens.week.WeekScreen(onBack = { navController.popBackStack() })
             }
+
+            composable(Screen.Levels.route) { LevelsScreen(onBack = { navController.popBackStack() }) }
 
             composable(Screen.Recaps.route) {
                 RecapsScreen(
@@ -293,8 +297,13 @@ fun NavGraph() {
             }
 
             composable(Screen.NewStage.route) { entry ->
-                fun stage(name: String) = ZudonStage.valueOf(checkNotNull(entry.arguments?.getString(name)))
-                NewStageScreen(StageStep(stage("from"), stage("to")), onContinue = { navController.popBackStack() })
+                val from = stageNamed(entry.arguments?.getString("from"))
+                val to = stageNamed(entry.arguments?.getString("to"))
+                // Null only when Android brings back this page of a version that had other levels.
+                if (from == null || to == null) LaunchedEffect(Unit) { navController.popBackStack() }
+                else NewStageScreen(
+                    StageStep(from, to), onContinue = { navController.popBackStack() }, onAllLevels = { navController.navigate(Screen.Levels.route) }
+                )
             }
 
             composable(

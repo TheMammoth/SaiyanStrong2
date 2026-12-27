@@ -249,7 +249,7 @@ private fun ConsentDialog(code: String, onConfirm: () -> Unit, onDismiss: () -> 
 ) {
     Text(
         "Redeeming code \"$code\" will let that coach see your workout history, exercise records, " +
-            "charts, and Power Level — starting now, until you revoke it. You can revoke access " +
+            "charts, and power — starting now, until you revoke it. You can revoke access " +
             "anytime from Settings → Coach Mode → Linked Coaches.",
         style = ZudonType.Body, color = LocalManga.current.ink
     )

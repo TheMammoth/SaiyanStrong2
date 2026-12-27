@@ -98,7 +98,7 @@ object RecapCalculator {
         )
     }
 
-    fun stageFor(total: Int): ZudonStage = ZudonStage.entries.filter { it.threshold <= total }.maxByOrNull { it.threshold } ?: ZudonStage.SKETCH
+    fun stageFor(total: Int): ZudonStage = ZudonStage.entries.filter { it.threshold <= total }.maxByOrNull { it.threshold } ?: ZudonStage.HUMAN
 
     fun powerProgress(startTotal: Int, endTotal: Int): PowerProgress {
         val stage = stageFor(endTotal)

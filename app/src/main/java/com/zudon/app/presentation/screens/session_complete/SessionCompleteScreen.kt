@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.BarPathAnalysis
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.presentation.components.ConfirmDialog
@@ -75,19 +74,22 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.zudon.app.domain.util.PrKind
+import com.zudon.app.domain.util.powerText
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.NumberPadLayout
 import com.zudon.app.presentation.components.PadState
+import com.zudon.app.presentation.components.PowerNumber
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.StageLine
 import com.zudon.app.presentation.components.isBigText
+import com.zudon.app.presentation.components.previewPower
 import com.zudon.app.presentation.components.splitUnit
 
 @Composable
 fun SessionCompleteScreen(
-    /** With the stage this workout reached, if its page has to be shown. */
+    /** With the level this workout reached, if its page has to be shown. */
     onDone: (newStage: StageStep?) -> Unit,
     /** Back to where it was opened from. */
     onBack: () -> Unit,
@@ -355,7 +357,7 @@ private fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composabl
     }
 }
 
-/** Work, power and hard sets, the small lines about the work, and the stage. */
+/** Work, power and hard sets, the small lines about the work, and the level. */
 @Composable
 private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, onWhyKj: () -> Unit) {
     val colors = LocalManga.current
@@ -364,7 +366,7 @@ private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, wor
     val tonnage = session?.let { WeightFormatter.formatVolume(it.totalVolumeKg) }
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { StatTile("Work", workNumber, it, unit = workUnit) },
-        { StatTile("Power", "+%,d".format(session?.powerEarned ?: 0), it) },
+        { StatTile("Power", "+${powerText(session?.powerEarned ?: 0)}", it) },
         { StatTile("Hard sets", work?.let { w -> "${w.hardSets}" } ?: "—", it, caption = "of $sets") },
     )
     if (isBigText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -380,8 +382,8 @@ private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, wor
     powerLevel?.let { level ->
         Spacer(Modifier.height(ZudonSpacing.Gap))
         MangaPanel("stage") {
-            Text("Power level", style = ZudonType.Small, color = colors.muted)
-            FitText("%,d".format(level.current), ZudonType.Display, colors.ink)
+            Text("Power", style = ZudonType.Small, color = colors.muted)
+            PowerNumber(level.current)
             Spacer(Modifier.height(8.dp))
             StageLine(level)
         }
@@ -404,10 +406,7 @@ internal fun SessionCompletePreview() {
                 id = 1, dateMs = 1_700_000_000_000, durationMs = 3_720_000,
                 exerciseLogs = emptyList(), totalVolumeKg = 4250.0, powerEarned = 612
             ),
-            powerLevel = PowerLevel(
-                current = 14_500, stage = ZudonStage.INK,
-                nextStageThreshold = 50_000, progressToNext = 0.7f
-            ),
+            powerLevel = previewPower(14_500),
             exerciseRows = previewRows,
             chapter = Chapter(47, listOf(previewPr(2, "Squat (Barbell)", 190.0, 2, PrKind.REPS)), nextDay = "Bench day"),
             titleInput = "",

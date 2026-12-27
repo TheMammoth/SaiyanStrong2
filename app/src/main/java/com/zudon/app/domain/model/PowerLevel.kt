@@ -1,13 +1,18 @@
 package com.zudon.app.domain.model
 
-/** Only the labels are shown. The milestones in `assets/recaps/milestones.json` use the names. */
+/**
+ * The eight levels and the power each one needs: the only place with these numbers. The milestones in
+ * `assets/recaps/milestones.json` use the names. Keep them in order, the first one at 0.
+ */
 enum class ZudonStage(val label: String, val threshold: Int) {
-    SKETCH("Sketch",      0),
-    INK("Ink",         20_000),
-    TONE("Tone",        50_000),
-    IMPACT("Impact",      120_000),
-    RED_PRINT("Red print",   300_000),
-    FULL_COLOUR("Full colour", 750_000)
+    HUMAN("Human", 0),
+    PEAK_HUMAN("Peak human", 40_000),
+    ENHANCED_HUMAN("Enhanced human", 150_000),
+    SUPERHUMAN("Superhuman", 400_000),
+    TITAN("Titan", 1_000_000),
+    MYTHIC("Mythic", 2_000_000),
+    PLANETARY("Planetary", 3_500_000),
+    COSMIC("Cosmic", 6_000_000)
 }
 
 data class PowerLevel(

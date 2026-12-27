@@ -36,13 +36,8 @@ val MangaNight = MangaColors(
     red = Color(0xFFE8142F), redText = Color(0xFFFF2C44), onRed = Color(0xFFFFFFFF), muted = Color(0xFFC9C2B4), machine = Color(0xFF8F877B), isNight = true,
 )
 
-/** The hero's drawing at the last stage, the same in day and night. */
+/** Fixed colours for drawings on red, the same in day and night. */
 object FullColour {
-    val Sky = Color(0xFF1976D8)
-    val SkyDots = Color(0xFF155FB0)
-    val Yellow = Color(0xFFFFD21F)
-    val Orange = Color(0xFFFF7F1F)
-    val Suit = Color(0xFF2B1A6B)
     val Line = Color(0xFF111111)
     val White = Color(0xFFFFFFFF)
 }

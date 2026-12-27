@@ -104,7 +104,7 @@ fun SpeedLines(modifier: Modifier = Modifier, color: Color = LocalManga.current.
     })
 }
 
-/** Only for a PR, the Power Level and the end of the rest timer. [padding] = the room the points need around the content. */
+/** Only for a PR, the power and the end of the rest timer. [padding] = the room the points need around the content. */
 @Composable
 fun Burst(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(horizontal = 56.dp, vertical = 36.dp), content: @Composable BoxScope.() -> Unit) {
     val colors = LocalManga.current

@@ -17,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.model.PowerLevel
 import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.usecase.CalculatePowerLevelUseCase
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -30,6 +32,9 @@ import com.zudon.app.presentation.theme.Slant
 @Preview(name = "Big text", heightDp = 2400, fontScale = 1.5f)
 @Preview(name = "Small phone", heightDp = 1800, widthDp = 320)
 annotation class ScreenPreviews
+
+/** For previews: so they stay right when the limits of the levels change. */
+internal fun previewPower(power: Int): PowerLevel = CalculatePowerLevelUseCase().getPowerLevel(power)
 
 @Composable
 private fun PreviewPage(content: @Composable () -> Unit) = ZudonTheme {
@@ -103,7 +108,7 @@ private fun ArtPreview() = PreviewPage {
 private fun HeroStagesPreview() = PreviewPage {
     ZudonStage.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { Hero(HeroPose.PRESS, it, Modifier.weight(1f).height(130.dp)) }
+            pair.forEach { LevelHero(it, Modifier.weight(1f).height(130.dp)) }
         }
     }
 }
@@ -113,7 +118,7 @@ private fun HeroStagesPreview() = PreviewPage {
 private fun HeroPosesPreview() = PreviewPage {
     HeroPose.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { Hero(it, ZudonStage.INK, Modifier.weight(1f).height(130.dp)) }
+            pair.forEach { Hero(it, HeroStyle.SOLID, Modifier.weight(1f).height(130.dp)) }
         }
     }
 }

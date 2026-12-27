@@ -257,14 +257,14 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
         }
     }
     val progress by animateFloatAsState(target, tween(900), label = "power")
-    val stage = ZudonStage.INK
-    val nextThreshold = ZudonStage.TONE.threshold
+    val stage = ZudonStage.PEAK_HUMAN
+    val nextThreshold = ZudonStage.ENHANCED_HUMAN.threshold
     val power = PowerLevel(stage.threshold + ((nextThreshold - stage.threshold) * progress).toInt(), stage, nextThreshold, progress)
 
     OnboardingPageScaffold(
         eyebrow = "Step 2 of 4",
         title = "Earn power",
-        body = "Every kg of volume you lift feeds your Power Level. Heavier sets, more reps, bigger score."
+        body = "Every kg of volume you lift gives you power. Heavier sets, more reps, more power."
     ) {
         PowerPanel(power, minHeight = 320.dp)
         Spacer(Modifier.height(12.dp))
@@ -278,8 +278,8 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
 private fun EvolvePage() {
     OnboardingPageScaffold(
         eyebrow = "Step 3 of 4",
-        title = "Get drawn in",
-        body = "Cross each threshold and you reach the next stage, with a new drawing style."
+        title = "Eight bodies",
+        body = "He changes at every level: what he is made of and how big he is."
     ) { StageDrawings() }
 }
 

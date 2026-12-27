@@ -38,6 +38,8 @@ sealed class Screen(val route: String) {
     data object NewStage : Screen("new_stage/{from}/{to}") {
         fun createRoute(step: StageStep) = "new_stage/${step.from.name}/${step.to.name}"
     }
+    /** All levels, and how far it is to the next one. */
+    data object Levels : Screen("levels")
     data object History        : Screen("history")
     data object ExerciseDetail : Screen("exercise/{exerciseId}") {
         fun createRoute(exerciseId: Int) = "exercise/$exerciseId"

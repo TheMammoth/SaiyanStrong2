@@ -41,7 +41,7 @@ class RecapNotifier @Inject constructor(@ApplicationContext private val context:
             .setSmallIcon(R.drawable.ic_rest)
             .setColor(MangaDay.red.toArgb())
             .setContentTitle(title)
-            .setContentText("Sessions, PRs, bar speed and your Power Level progress.")
+            .setContentText("Sessions, PRs, bar speed and your power.")
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build()

@@ -27,7 +27,7 @@ data class ChangedExercise(val movedSets: Int, val prKind: PrKind?, val extraKgI
 
 /**
  * A finished set and its video were saved for the wrong exercise. Records, charts, ROM and best HP are worked out from the
- * sets and videos, so they follow. Power Level doesn't change: it only uses kg, reps and set type.
+ * sets and videos, so they follow. Power doesn't change: it only uses kg, reps and set type.
  */
 class ChangeSetExerciseUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,

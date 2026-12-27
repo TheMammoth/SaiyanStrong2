@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -26,10 +28,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.PowerLevel
 import com.zudon.app.domain.model.ZudonStage
-import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.nextStage
 import com.zudon.app.domain.util.powerBubble
-import com.zudon.app.presentation.theme.FullColour
+import com.zudon.app.domain.util.powerText
+import com.zudon.app.domain.util.spokenPower
+import com.zudon.app.presentation.theme.LevelColors
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -39,8 +42,8 @@ import com.zudon.app.presentation.theme.ZudonType
 private val UnderTheBar = 104.dp
 
 /**
- * The hero with the Power Level in a burst. The words stand in rows, so with big text the panel grows and nothing covers
- * anything else. [power] null = still loading. [isFirstDay] = no workout yet: the plain sketch, without a number.
+ * The hero with his power in a burst. The words stand in rows, so with big text the panel grows and nothing covers
+ * anything else. [power] null = still loading. [isFirstDay] = no workout yet: without a number.
  */
 @Composable
 fun PowerPanel(
@@ -48,7 +51,7 @@ fun PowerPanel(
     modifier: Modifier = Modifier,
     isFirstDay: Boolean = false,
     minHeight: Dp = 360.dp,
-    /** Opens the explanation; null = no "?" and no tap. */
+    /** Opens the page with all levels; null = no "?" and no tap. */
     onInfo: (() -> Unit)? = null,
 ) {
     val colors = LocalManga.current
@@ -58,23 +61,21 @@ fun PowerPanel(
             .cutBox("power panel", colors.panel, colors.ink, clip = true)
             .then(if (onInfo != null) Modifier.clickable(onClickLabel = INFO_LABEL, onClick = onInfo) else Modifier)
     ) {
-        if (power != null) Hero(HeroPose.PRESS, power.stage, Modifier.matchParentSize(), speedLines = !isFirstDay)
+        if (power != null) LevelHero(power.stage, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth().padding(top = UnderTheBar), horizontalArrangement = Arrangement.SpaceBetween) {
                 Box { if (power != null && !isFirstDay) HeroSoundWord("ド\nン", power.stage, big = !bigText) }
                 if (power != null) {
-                    SpeechBubble(
-                        if (isFirstDay) "I'm only a sketch. Draw me!" else powerBubble(power.current),
-                        Modifier.widthIn(max = if (bigText) 200.dp else 150.dp)
-                    )
+                    val words = if (isFirstDay) "I'm only a sketch. Draw me!" else powerBubble(power.current)
+                    SpeechBubble(words, Modifier.widthIn(max = if (bigText) 200.dp else 150.dp).speaks(words))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 if (isFirstDay) ChapterTitle("Chapter 1", "The first lift", Modifier.weight(1f)) else {
                     Burst(Modifier.weight(1f)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Power level", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
-                            FitText(power?.let { "%,d".format(it.current) } ?: "…", ZudonType.Display, colors.ink, centered = true)
+                            Text("Power", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
+                            PowerNumber(power?.current, centered = true)
                         }
                     }
                 }
@@ -84,7 +85,7 @@ fun PowerPanel(
     }
 }
 
-private const val INFO_LABEL = "What is Power Level?"
+private const val INFO_LABEL = "All levels"
 
 @Composable
 private fun ChapterTitle(chapter: String, title: String, modifier: Modifier) {
@@ -95,43 +96,56 @@ private fun ChapterTitle(chapter: String, title: String, modifier: Modifier) {
     }
 }
 
-/** A sound word on the hero's drawing, unless sound words are off. On the red drawing it's white. */
+/** Power in big letters; null = still loading. */
+@Composable
+fun PowerNumber(power: Int?, modifier: Modifier = Modifier, centered: Boolean = false) {
+    val words = power?.let(::powerText) ?: "…"
+    FitText(words, ZudonType.Display, LocalManga.current.ink, modifier.speaks(words), centered = centered)
+}
+
+/** For a text with a [powerText] in it, see [spokenPower]. */
+fun Modifier.speaks(text: String): Modifier = semantics { contentDescription = spokenPower(text) }
+
+/** A sound word on the hero's drawing, unless sound words are off. Its colours stand out on every background. */
 @Composable
 fun HeroSoundWord(word: String, stage: ZudonStage, big: Boolean, modifier: Modifier = Modifier) {
     if (!LocalAppearance.current.soundWords) return
-    if (stage == ZudonStage.RED_PRINT) SoundWord(word, big, modifier, FullColour.White, FullColour.Line) else SoundWord(word, big, modifier)
+    when (stage) {
+        ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN, ZudonStage.ENHANCED_HUMAN -> SoundWord(word, big, modifier)
+        ZudonStage.TITAN -> SoundWord(word, big, modifier, LevelColors.White, LevelColors.Line)
+        ZudonStage.SUPERHUMAN, ZudonStage.MYTHIC, ZudonStage.PLANETARY, ZudonStage.COSMIC ->
+            SoundWord(word, big, modifier, LevelColors.Cape, LevelColors.White)
+    }
 }
 
-/** The stage's name, a bar and "62% to Ink". [power] null = still loading. */
+/** The level's name, a bar and "62% to Peak human". [power] null = still loading. */
 @Composable
 fun StageLine(power: PowerLevel?, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     val next = power?.let { nextStage(it.current) }
     val left = when {
         power == null -> "…"
-        next == null -> "Top stage"
-        power.current == 0 -> "${"%,d".format(next.threshold)} to ${next.label}"
+        next == null -> "You are at the top."
+        power.current == 0 -> "${powerText(next.threshold)} to ${next.label}"
         else -> "${(power.progressToNext * 100).toInt()}% to ${next.label}"
     }
     val progress = if (power != null && next == null) 1f else power?.progressToNext ?: 0f
+    val bigText = isBigText()
     val name = @Composable {
-        Text(
-            power?.stage?.label ?: "…", style = ZudonType.Title, color = colors.onInk, maxLines = 1,
+        FitText(
+            power?.stage?.label ?: "…", ZudonType.Title, colors.onInk, maxLines = if (bigText) 2 else 1,
             modifier = Modifier.cutBox("stage name", colors.ink, colors.ink).padding(horizontal = 12.dp, vertical = 4.dp)
         )
     }
-    if (isBigText()) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (bigText) 8.dp else 4.dp)) {
+        if (bigText) {
             name()
             ProgressBar(progress, Modifier.fillMaxWidth())
-            Text(left, style = ZudonType.Body, color = colors.ink)
-        }
-    } else {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             name()
             ProgressBar(progress, Modifier.weight(1f))
-            Text(left, style = ZudonType.Body, color = colors.ink, maxLines = 1)
         }
+        Text(left, style = ZudonType.Body, color = colors.ink, modifier = Modifier.speaks(left))
     }
 }
 
@@ -145,28 +159,32 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PowerPreview(current: Int, stage: ZudonStage, progress: Float, isFirstDay: Boolean = false) = ZudonTheme {
-    val power = PowerLevel(current, stage, nextStage(current)?.threshold ?: current, progress)
+private fun PowerPreview(power: Int, isFirstDay: Boolean = false) = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PowerPanel(power, isFirstDay = isFirstDay, onInfo = {})
-        StageLine(power)
+        PowerPanel(previewPower(power), isFirstDay = isFirstDay, onInfo = {})
+        StageLine(previewPower(power))
     }
 }
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun SketchPreview() = PowerPreview(12_480, ZudonStage.SKETCH, 0.62f)
+private fun HumanPreview() = PowerPreview(12_480)
 
 @PreviewLightDark
 @Composable
-private fun FirstDayPreview() = PowerPreview(0, ZudonStage.SKETCH, 0f, isFirstDay = true)
-
-@PreviewLightDark
-@Composable
-private fun RedPrintPreview() = PowerPreview(512_000, ZudonStage.RED_PRINT, 0.47f)
+private fun FirstDayPreview() = PowerPreview(0, isFirstDay = true)
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
 @Composable
-private fun TopStagePreview() = PowerPreview(1_250_000, ZudonStage.FULL_COLOUR, 1f)
+private fun EnhancedHumanPreview() = PowerPreview(ZudonStage.ENHANCED_HUMAN.threshold)
+
+@PreviewLightDark
+@Composable
+private fun TitanPreview() = PowerPreview(ZudonStage.TITAN.threshold)
+
+@PreviewLightDark
+@Preview(name = "Big text", fontScale = 1.5f)
+@Composable
+private fun CosmicPreview() = PowerPreview(ZudonStage.COSMIC.threshold)

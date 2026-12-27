@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,43 +32,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.BodyWeightLog
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.components.ProgressBar
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenPreviews
-import com.zudon.app.presentation.components.StageDrawings
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.WeightFormatter
-
-// ── Power Level info sheet ──────────────────────────────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PowerLevelInfoSheet(currentPower: Int, currentStage: ZudonStage?, onDismiss: () -> Unit) {
-    val colors = LocalManga.current
-    MangaSheet("power level", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("WHAT IS POWER LEVEL?", style = ZudonType.Title, color = colors.ink)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Every set you log adds to your Power Level. Heavier weight and more reps earn more, and " +
-                    "heavy low-rep sets score a bigger multiplier than light high-rep ones. Cross a " +
-                    "threshold below and you reach the next stage: your lifter gets a new drawing style.",
-                style = ZudonType.Body, color = colors.muted
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("You're at %,d.".format(currentPower), style = ZudonType.Heading, color = colors.ink)
-            Spacer(Modifier.height(18.dp))
-            StageDrawings(current = currentStage)
-        }
-    }
-}
 
 // ── Bodyweight sheet ────────────────────────────────────────────────────────
 

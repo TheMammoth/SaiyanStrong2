@@ -19,14 +19,14 @@ import com.zudon.app.domain.model.ExerciseCategory
 import com.zudon.app.domain.model.LiftBest
 import com.zudon.app.domain.model.MilestoneHit
 import com.zudon.app.domain.model.MuscleGroup
-import com.zudon.app.domain.model.PowerProgress
 import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.domain.util.RecapCalculator
 import com.zudon.app.domain.util.artFor
+import com.zudon.app.domain.util.powerText
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LiftScene
 import com.zudon.app.presentation.components.ProgressBar
@@ -51,7 +51,7 @@ internal fun RecapShareCard(recap: Recap) = ShareCardPage {
         // The picture takes the height that the numbers leave.
         TotalsPanel(recap, Modifier.fillMaxWidth().weight(1f))
         Column(Modifier.fillMaxWidth().cutBox("recap power", colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Power level +${"%,d".format(recap.power.earned)}", style = ZudonType.Heading, color = colors.ink)
+            Text("Power +${powerText(recap.power.earned)}", style = ZudonType.Heading, color = colors.ink)
             Text(powerProgressLabel(recap.power), style = ZudonType.Small, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             ProgressBar(recap.power.progress, Modifier.fillMaxWidth().padding(top = 4.dp))
         }
@@ -125,7 +125,7 @@ private fun RecapShareCardPreview() = ZudonTheme {
                 LiftBest(exercise(3, "Bench Press (Barbell)"), 126.0, 3.0)
             ),
             avgSpeedLoss = 0.18, speedLossSets = 9, fastestReps = emptyList(),
-            power = PowerProgress(4_310, 39_200, ZudonStage.INK, ZudonStage.INK, ZudonStage.TONE, 0.64f),
+            power = RecapCalculator.powerProgress(34_890, 39_200),
             milestones = listOf(MilestoneHit("a", "First analysed video", 0), MilestoneHit("b", "250 kg deadlift", 0))
         )
     )

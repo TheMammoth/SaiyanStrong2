@@ -15,14 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.AthleteSummary
-import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.RowLine
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.ValueRow
+import com.zudon.app.presentation.components.previewPower
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -77,7 +76,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
         )
         ValueRow("This week", WeightFormatter.formatVolume(athlete.weeklyVolumeKg))
         RowLine()
-        ValueRow("Stage", athlete.powerLevel.stage.label)
+        ValueRow("Level", athlete.powerLevel.stage.label)
     }
 }
 
@@ -94,7 +93,7 @@ private fun daysAgoLabel(dateMs: Long): String {
 @ScreenPreviews
 @Composable
 private fun CoachDashboardPreview() = ZudonTheme {
-    val power = PowerLevel(62_000, ZudonStage.TONE, 120_000, 0.2f)
+    val power = previewPower(62_000)
     CoachDashboardContent(
         CoachDashboardUiState(
             isLoading = false,

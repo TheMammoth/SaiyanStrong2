@@ -30,7 +30,7 @@ fun AppLook.isNight(): Boolean = when (this) {
 fun ZudonTheme(stage: ZudonStage? = null, appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAppearance provides appearance,
-        LocalVideoAccent provides VideoColors.accentFor(stage ?: ZudonStage.SKETCH),
+        LocalVideoAccent provides VideoColors.accentFor(stage ?: ZudonStage.HUMAN),
     ) {
         MangaEdition(if (appearance.look.isNight()) MangaNight else MangaDay, content)
     }

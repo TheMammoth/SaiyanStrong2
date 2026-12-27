@@ -39,7 +39,6 @@ import com.zudon.app.domain.model.BuiltInProgram
 import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseUsage
 import com.zudon.app.domain.model.PowerLevel
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.usecase.BarPathQuota
 import com.zudon.app.presentation.components.QuotaDialog
 import com.zudon.app.presentation.components.MangaButton
@@ -50,6 +49,7 @@ import com.zudon.app.presentation.components.SectionGap
 import com.zudon.app.presentation.components.SectionTitle
 import com.zudon.app.presentation.components.StageLine
 import com.zudon.app.presentation.components.panelEnter
+import com.zudon.app.presentation.components.previewPower
 import com.zudon.app.presentation.screens.workout.ExercisePickerSheet
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -65,6 +65,7 @@ fun HomeScreen(
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    onOpenLevels: () -> Unit = {},
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     programCard: @Composable () -> Unit = {},
@@ -134,6 +135,7 @@ fun HomeScreen(
         onOpenCoachUpgrade = onOpenCoachUpgrade,
         onOpenRecaps = onOpenRecaps,
         onOpenWeek = onOpenWeek,
+        onOpenLevels = onOpenLevels,
         starterPrograms = starterPrograms,
         onOpenBuiltIn = onOpenBuiltIn,
         onOpenPrograms = onOpenPrograms,
@@ -168,6 +170,7 @@ internal fun HomeContent(
     onOpenCoachUpgrade: () -> Unit = {},
     onOpenRecaps: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    onOpenLevels: () -> Unit = {},
     starterPrograms: List<BuiltInProgram> = emptyList(),
     onOpenBuiltIn: (key: String) -> Unit = {},
     onOpenPrograms: () -> Unit = {},
@@ -175,7 +178,6 @@ internal fun HomeContent(
     runningCard: (@Composable () -> Unit)? = null,
     clipsLine: @Composable () -> Unit = {}
 ) {
-    var showPowerInfoSheet by remember { mutableStateOf(false) }
     var showExercisePicker by remember { mutableStateOf(false) }
     var showQuotaUpsell by remember { mutableStateOf(false) }
     var showBodyWeight by remember { mutableStateOf(false) }
@@ -193,13 +195,6 @@ internal fun HomeContent(
     }
     if (showQuotaUpsell) {
         QuotaDialog(barPathQuota.limit, onUpgrade = onOpenCoachUpgrade, onDismiss = { showQuotaUpsell = false })
-    }
-    if (showPowerInfoSheet) {
-        PowerLevelInfoSheet(
-            currentPower = powerLevel?.current ?: 0,
-            currentStage = powerLevel?.stage,
-            onDismiss = { showPowerInfoSheet = false }
-        )
     }
     if (showBodyWeight) {
         BodyWeightSheet(logs = bodyWeightLogs, onLog = onLogBodyWeight, onDismiss = { showBodyWeight = false })
@@ -231,9 +226,9 @@ internal fun HomeContent(
             }
 
             runningCard?.invoke()
-            PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = { showPowerInfoSheet = true })
+            PowerPanel(shownPower, Modifier.panelEnter(0), isFirstDay = isFirstDay, onInfo = onOpenLevels)
             Spacer(Modifier.height(ZudonSpacing.Gap))
-            StageLine(shownPower)
+            StageLine(shownPower, Modifier.clickable(onClickLabel = "All levels", onClick = onOpenLevels))
             Spacer(Modifier.height(ZudonSpacing.Gap))
             Box(Modifier.panelEnter(1)) { StatTiles(dashboardStats, thisWeekStats, dots, onOpenWeek) }
             Spacer(Modifier.height(ZudonSpacing.Gap))
@@ -325,7 +320,7 @@ private fun HomePreviewOf(start: HomeStart?, power: PowerLevel?, dashboard: Dash
 @Composable
 private fun HomePreview() = HomePreviewOf(
     HomeStart(hasWorkouts = true, hasProgram = false),
-    PowerLevel(current = 32_450, stage = ZudonStage.INK, nextStageThreshold = 50_000, progressToNext = 0.41f),
+    previewPower(32_450),
     DashboardStats(
         streakWeeks = 4,
         bigThree = listOf(
@@ -341,7 +336,7 @@ private fun HomePreview() = HomePreviewOf(
 @Composable
 private fun HomeFirstDayPreview() = HomePreviewOf(
     HomeStart(hasWorkouts = false, hasProgram = false),
-    PowerLevel(current = 0, stage = ZudonStage.SKETCH, nextStageThreshold = 20_000, progressToNext = 0f),
+    previewPower(0),
     DashboardStats(bigThree = listOf("SQ", "BP", "DL").map { LiftStat(it, 0.0, emptyList()) }, heat = List(12) { 0 })
 )
 

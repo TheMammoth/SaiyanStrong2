@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.LoadSuggestion
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.usecase.LiftMax
@@ -58,6 +57,7 @@ import com.zudon.app.domain.util.WorkSummary
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.Hero
+import com.zudon.app.presentation.components.HeroStyle
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.NumberPadLayout
@@ -383,7 +383,7 @@ private fun BlankPage(title: @Composable () -> Unit, onAddExercise: () -> Unit) 
     ) {
         Column { title() }
         Hero(
-            HeroPose.PRESS, ZudonStage.SKETCH,
+            HeroPose.PRESS, HeroStyle.SKETCH,
             Modifier.fillMaxWidth().height(260.dp).cutBox("blank page", colors.panel, colors.ink, dashed = true, clip = true)
         )
         FitText("A blank page", ZudonType.Display, colors.ink, centered = true)

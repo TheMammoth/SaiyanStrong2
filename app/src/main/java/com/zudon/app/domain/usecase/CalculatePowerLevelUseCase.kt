@@ -25,7 +25,7 @@ class CalculatePowerLevelUseCase @Inject constructor() {
         val total = BASE_POWER + lifetimePowerEarned
         val stage = ZudonStage.entries
             .filter { it.threshold <= total }
-            .maxByOrNull { it.threshold } ?: ZudonStage.SKETCH
+            .maxByOrNull { it.threshold } ?: ZudonStage.HUMAN
         val next = ZudonStage.entries.firstOrNull { it.threshold > total }
         val progress = next?.let {
             val base = stage.threshold.coerceAtLeast(BASE_POWER)

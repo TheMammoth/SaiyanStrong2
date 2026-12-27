@@ -16,9 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.HeroPose
-import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
 import com.zudon.app.presentation.theme.MangaNight
@@ -31,17 +29,21 @@ private const val OUTLINE = 3f
 private const val PLATE_MIDDLE_Y = -122f
 private const val PLATE_MIDDLE_RADIUS = 11f
 
-/**
- * The lifter in one of the poses, drawn richer with every stage. Decoration: no content description.
- * [speedLines] = speed lines around the figure at Sketch and Ink too, whose own background is plain.
- */
+/** The look of a drawing that has nothing to do with the user's level. */
+enum class HeroStyle {
+    /** A pale outline on the help lines of a sketch. */
+    SKETCH,
+    /** Solid ink on speed lines. */
+    SOLID
+}
+
+/** A lifter in one of the poses, always in the same [style]; the one with the user's level is [LevelHero]. Decoration: no content description. */
 @Composable
-fun Hero(pose: HeroPose, stage: ZudonStage, modifier: Modifier = Modifier, speedLines: Boolean = false) {
+fun Hero(pose: HeroPose, style: HeroStyle, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Spacer(modifier.clipDrawing().drawWithCache {
-        val isPlain = stage == ZudonStage.SKETCH || stage == ZudonStage.INK
-        val background = backgroundOf(if (speedLines && isPlain) ZudonStage.IMPACT else stage, colors, size, 1.dp.toPx())
-        val figure = figureColors(stage, colors)
+        val background = backgroundOf(style, colors, size, 1.dp.toPx())
+        val figure = figureColors(style, colors)
         val strokes = strokesOf(pose)
         val shapes = shapePaths(strokes)
         onDrawBehind {
@@ -74,17 +76,14 @@ internal fun DrawScope.drawDarkHero(pose: HeroPose, strokes: List<HeroStroke>, s
 }
 
 /** Fill and outline of the figure. */
-private fun figureColors(stage: ZudonStage, colors: MangaColors): Pair<Color, Color> = when (stage) {
-    ZudonStage.SKETCH -> colors.panel to colors.muted
-    ZudonStage.INK -> colors.panel to colors.ink
-    ZudonStage.TONE, ZudonStage.IMPACT -> colors.ink to colors.panel
-    ZudonStage.RED_PRINT -> FullColour.White to FullColour.Line
-    ZudonStage.FULL_COLOUR -> FullColour.Suit to FullColour.White
+private fun figureColors(style: HeroStyle, colors: MangaColors): Pair<Color, Color> = when (style) {
+    HeroStyle.SKETCH -> colors.panel to colors.muted
+    HeroStyle.SOLID -> colors.ink to colors.panel
 }
 
-private fun backgroundOf(stage: ZudonStage, colors: MangaColors, size: Size, dp: Float): DrawScope.() -> Unit = when (stage) {
+private fun backgroundOf(style: HeroStyle, colors: MangaColors, size: Size, dp: Float): DrawScope.() -> Unit = when (style) {
     // Help lines of a sketch.
-    ZudonStage.SKETCH -> {
+    HeroStyle.SKETCH -> {
         {
             val middle = Offset(size.width / 2f, size.height / 2f)
             drawRect(colors.panel)
@@ -93,32 +92,9 @@ private fun backgroundOf(stage: ZudonStage, colors: MangaColors, size: Size, dp:
             drawCircle(colors.muted, size.height * 0.24f, middle, style = Stroke(dp))
         }
     }
-    ZudonStage.INK -> {
-        { drawRect(colors.panel) }
-    }
-    ZudonStage.TONE -> {
-        val dots = halftonePath(size, 8 * dp, 1.4f * dp);
-        { drawRect(colors.panel); drawPath(dots, colors.ink) }
-    }
-    ZudonStage.IMPACT -> {
+    HeroStyle.SOLID -> {
         val lines = speedLinesPath(size);
         { drawRect(colors.panel); drawPath(lines, colors.ink) }
-    }
-    ZudonStage.RED_PRINT -> {
-        val lines = speedLinesPath(size);
-        { drawRect(colors.red); drawPath(lines, FullColour.Line) }
-    }
-    ZudonStage.FULL_COLOUR -> {
-        val dots = halftonePath(size, 8 * dp, 1.2f * dp)
-        val star = burstPath(size, points = 12)
-        val core = burstPath(size, inset = size.minDimension * 0.14f, points = 12);
-        {
-            drawRect(FullColour.Sky)
-            drawPath(dots, FullColour.SkyDots)
-            drawPath(star, FullColour.Yellow)
-            drawPath(star, FullColour.Line, style = Stroke(3 * dp, join = StrokeJoin.Miter))
-            drawPath(core, FullColour.Orange)
-        }
     }
 }
 

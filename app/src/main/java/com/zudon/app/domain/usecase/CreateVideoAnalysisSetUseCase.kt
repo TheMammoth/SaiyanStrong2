@@ -10,7 +10,7 @@ import javax.inject.Inject
 
 /**
  * A gallery video analysis gets its own logged set: a "Video analysis" session with one exercise and
- * one set (it shows in History and counts towards Power Level, like any finished workout).
+ * one set (it shows in History and counts towards power, like any finished workout).
  */
 class CreateVideoAnalysisSetUseCase @Inject constructor(
     private val exerciseRepository: ExerciseRepository,

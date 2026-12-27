@@ -16,7 +16,7 @@ ZUDON ("the app") is a training log for powerlifting. This page says what data t
 
 ## On your phone
 
-- **Your training:** workouts, sets, kg, reps, RPE, notes, templates, programs, records and Power Level.
+- **Your training:** workouts, sets, kg, reps, RPE, notes, templates, programs, records and power.
 - **Your body:** bodyweight and body measurements, only if you enter them. They are used to calculate DOTS, work and range of motion.
 - **Videos you save:** a trimmed copy without sound, a small picture, and the measured bar path. Also videos you filmed to analyse later. They are in the app's own storage, where other apps can't read them.
 - **Settings**, and the last crash report. The app shows a crash report to you; it is sent to nobody.

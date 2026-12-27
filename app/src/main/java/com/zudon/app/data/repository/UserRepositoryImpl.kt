@@ -10,6 +10,7 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.BodyWeightLog
 import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.util.stageNamed
 import com.zudon.app.domain.model.WarmupSettings
 import com.zudon.app.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
@@ -222,7 +223,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun setClosedProgramRunId(runId: Long) = userPreferencesDataStore.setClosedProgramRunId(runId)
 
     override fun getLastShownStage(): Flow<ZudonStage?> =
-        userPreferencesDataStore.lastShownStage.map { name -> ZudonStage.entries.firstOrNull { it.name == name } }
+        userPreferencesDataStore.lastShownStage.map(::stageNamed)
 
     override suspend fun setLastShownStage(stage: ZudonStage) = userPreferencesDataStore.setLastShownStage(stage.name)
 

@@ -42,7 +42,6 @@ import com.zudon.app.domain.model.DrawingLayer
 import com.zudon.app.domain.model.DrawingSide
 import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseDrawings
-import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
@@ -120,8 +119,8 @@ fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSi
     val layers = art.exerciseId?.let { book?.layersOf(it, side) }
     val isLoading = art.exerciseId != null && book == null
     if (layers == null && !isLoading) {
-        // Always solid ink: only the hero of the Power Level changes with the stage.
-        if (dark) DarkDrawing(art.pose, modifier) else Hero(art.pose, ZudonStage.IMPACT, modifier)
+        // Always solid ink: only the lifter with the user's level changes.
+        if (dark) DarkDrawing(art.pose, modifier) else Hero(art.pose, HeroStyle.SOLID, modifier)
         return
     }
     val colors = if (dark) MangaNight else LocalManga.current

@@ -67,7 +67,7 @@ private fun PhoneContentLines(content: PhoneContent?) = listOf(
     "Programs" to content?.programs,
     "Bodyweight entries" to content?.bodyWeights,
     "Video analyses" to content?.analyses,
-    "Power Level" to content?.powerLevel,
+    "Power" to content?.powerLevel,
 ).forEach { (name, count) -> ValueRow(name, count?.let { "%,d".format(it) } ?: "…", sidePadding = SettingsPadding) }
 
 @ScreenPreviews

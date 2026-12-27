@@ -26,11 +26,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.FastestRep
 import com.zudon.app.domain.model.MilestoneHit
-import com.zudon.app.domain.model.PowerProgress
 import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.util.RecapCalculator
+import com.zudon.app.domain.util.powerText
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HiddenShareCard
 import com.zudon.app.presentation.components.LiftScene
@@ -98,11 +98,11 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPla
 private fun RecapBody(r: Recap, onShare: () -> Unit) {
     val colors = LocalManga.current
     TotalsPanel(r)
-    MangaPanel("recap power level") {
-        PanelTitle("Power level")
-        ValueRow("Earned", "+${"%,d".format(r.power.earned)}", hint = "${"%,d".format(r.power.totalAtEnd)} total", valueStyle = ZudonType.Number)
+    MangaPanel("recap power") {
+        PanelTitle("Power")
+        ValueRow("Earned", "+${powerText(r.power.earned)}", hint = "${powerText(r.power.totalAtEnd)} total", valueStyle = ZudonType.Number)
         if (r.power.stageAtStart != r.power.stage) {
-            Text("New stage: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", style = ZudonType.Heading, color = colors.ink)
+            Text("New level: ${r.power.stageAtStart.label} → ${r.power.stage.label}!", style = ZudonType.Heading, color = colors.ink)
         }
         Text(powerProgressLabel(r.power), style = ZudonType.Body, color = colors.ink)
         ProgressBar(r.power.progress, Modifier.fillMaxWidth().padding(top = 6.dp))
@@ -168,7 +168,7 @@ private fun previewRecap(prCount: Int) = Recap(
     period = RecapPeriod(RecapKind.WEEK, 1_700_000_000_000, 1_700_600_000_000), sessions = 1, sets = 212, volumeKg = 86_400.0, prCount = prCount,
     liftBests = emptyList(), avgSpeedLoss = if (prCount == 0) null else 0.18, speedLossSets = 4,
     fastestReps = listOf(FastestRep("Close-grip bench press with a pause", listOf(100.0 to 0.41, 112.5 to 0.33))),
-    power = PowerProgress(4_310, 18_600, ZudonStage.SKETCH, ZudonStage.SKETCH, ZudonStage.INK, 0.62f),
+    power = RecapCalculator.powerProgress(14_290, 18_600),
     milestones = listOf(MilestoneHit("a", "250 kg deadlift", 1_700_000_000_000))
 )
 

@@ -11,7 +11,7 @@ class GetEvolutionStageUseCase @Inject constructor(
     private val calculatePowerLevelUseCase: CalculatePowerLevelUseCase
 ) {
     // Derived live from actual sessions rather than a separately-maintained counter —
-    // deleting a session immediately reduces Power Level with no bookkeeping to forget.
+    // deleting a session immediately reduces the power with no bookkeeping to forget.
     fun execute(): Flow<PowerLevel> =
         sessionRepository.getTotalPowerEarned().map { totalPowerEarned ->
             calculatePowerLevelUseCase.getPowerLevel(totalPowerEarned)
