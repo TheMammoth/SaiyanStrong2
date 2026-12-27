@@ -15,6 +15,7 @@ import com.zudon.app.domain.util.SeededRandom
 import com.zudon.app.presentation.theme.LevelColors
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -22,8 +23,25 @@ import kotlin.math.sin
 
 private const val HERO_FEET = 5f
 /** The first strokes of the pose are the body, the rest is the bar with its plates. */
-private const val BODY_STROKES = 12
+internal const val BODY_STROKES = 12
 private const val EYE_Y = -174f
+
+/** Wedges from the edge of a picture of [width] × [height] towards ([x], [y]); [inner] = how near they come at least. */
+internal fun wedgesPath(width: Float, height: Float, count: Int, x: Float, y: Float, inner: Float): Path {
+    val random = SeededRandom(7)
+    val reach = hypot(width, height) * 0.62f
+    val path = Path()
+    repeat(count) { index ->
+        val angle = 6.283f * (index + (random.next() - 0.5f) * 0.6f) / count
+        val half = PI.toFloat() / count * (0.25f + random.next() * 0.55f)
+        val near = reach * (inner + random.next() * 0.26f)
+        path.moveTo(x + cos(angle - half) * reach * 1.3f, y + sin(angle - half) * reach * 1.3f)
+        path.lineTo(x + cos(angle + half) * reach * 1.3f, y + sin(angle + half) * reach * 1.3f)
+        path.lineTo(x + cos(angle) * near, y + sin(angle) * near)
+        path.close()
+    }
+    return path
+}
 
 /** A line around the body or the iron: [grow] = how far it comes out on each side. */
 internal class Outline(val color: Color, val grow: Float)
@@ -36,9 +54,10 @@ internal class Iron(val fill: Color, val line: Color, val grow: Float = 3f, val 
 
 /**
  * The tools of docs/levels/preview.html on [canvas], [width] × [height] px. The helper functions have the preview's numbers,
- * so both can be compared line by line. [unit] = 1/255 of the height.
+ * so both can be compared line by line. [unit] = 1/255 of the height. The background goes on for [room] px on every side: there a
+ * hand-cut frame may cover the picture, and the lifter stays out of it.
  */
-internal class LevelBrush(val canvas: Canvas, val width: Float, val height: Float) {
+internal class LevelBrush(val canvas: Canvas, val width: Float, val height: Float, val room: Float = 0f) {
     val unit = height / 255f
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     // 10 = the miter limit of a browser.
@@ -54,26 +73,18 @@ internal class LevelBrush(val canvas: Canvas, val width: Float, val height: Floa
         this.color = color.toArgb(); strokeWidth = width; strokeCap = cap; strokeJoin = join
     }
 
-    fun paper(color: Color) = canvas.drawRect(0f, 0f, width, height, fillOf(color))
+    fun paper(color: Color) = canvas.drawRect(-room, -room, width + room, height + room, fillOf(color))
 
-    fun halftone(color: Color, step: Float, radius: Float) = canvas.drawPath(halftonePath(Size(width, height), step, radius).asAndroidPath(), fillOf(color))
-
-    /** Wedges from the edge towards ([x], [y]); [inner] = how near they come at least. */
-    fun wedges(color: Color, count: Int = 72, x: Float = width / 2, y: Float = height / 2, inner: Float = 0.42f) {
-        val random = SeededRandom(7)
-        val reach = hypot(width, height) * 0.62f
-        val path = Path()
-        repeat(count) { index ->
-            val angle = 6.283f * (index + (random.next() - 0.5f) * 0.6f) / count
-            val half = PI.toFloat() / count * (0.25f + random.next() * 0.55f)
-            val near = reach * (inner + random.next() * 0.26f)
-            path.moveTo(x + cos(angle - half) * reach * 1.3f, y + sin(angle - half) * reach * 1.3f)
-            path.lineTo(x + cos(angle + half) * reach * 1.3f, y + sin(angle + half) * reach * 1.3f)
-            path.lineTo(x + cos(angle) * near, y + sin(angle) * near)
-            path.close()
-        }
-        canvas.drawPath(path, fillOf(color))
+    fun halftone(color: Color, step: Float, radius: Float) {
+        // Whole steps, so the dots stay where they are without room.
+        val before = ceil(room / step) * step
+        val dots = halftonePath(Size(width + 2 * before, height + 2 * before), step, radius).asAndroidPath()
+        dots.offset(-before, -before)
+        canvas.drawPath(dots, fillOf(color))
     }
+
+    fun wedges(color: Color, count: Int = 72, x: Float = width / 2, y: Float = height / 2, inner: Float = 0.42f) =
+        canvas.drawPath(wedgesPath(width, height, count, x, y, inner), fillOf(color))
 
     /** Draws in the units of [HeroStroke], standing on the bottom edge. */
     fun onHero(block: () -> Unit) {

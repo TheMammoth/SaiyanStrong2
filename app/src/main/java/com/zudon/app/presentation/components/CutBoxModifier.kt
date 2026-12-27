@@ -19,6 +19,12 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.Slant
 
 /**
+ * How far a clipped [cutBox] can reach over its content: a corner that is 4 dp off plus a line of 4 dp at its thickest.
+ * What has to be seen whole in a picture stays this far from the edge.
+ */
+internal val FrameRoom = 10.dp
+
+/**
  * Draws a hand-cut box behind the content: hard shadow, ink line, fill (see [cutBox]). It never changes the size or
  * the tap area.
  *

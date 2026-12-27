@@ -36,7 +36,7 @@ private fun StageDrawing(stage: ZudonStage, modifier: Modifier) {
     val colors = LocalManga.current
     val limit = if (stage.threshold == 0) "where everyone starts" else "from ${powerText(stage.threshold)} power"
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        LevelHero(stage, Modifier.fillMaxWidth().height(104.dp).cutBox(stage.name, colors.panel, colors.ink, clip = true))
+        LevelHero(stage, Modifier.fillMaxWidth().height(124.dp).cutBox(stage.name, colors.panel, colors.ink, clip = true), isFramed = true)
         FitText(stage.label, ZudonType.Heading, colors.ink, maxLines = 2)
         Text(limit, style = ZudonType.Small, color = colors.muted, modifier = Modifier.speaks(limit))
     }

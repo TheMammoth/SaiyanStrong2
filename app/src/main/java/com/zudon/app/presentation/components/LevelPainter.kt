@@ -26,9 +26,13 @@ private fun buildOf(stage: ZudonStage): Build = when (stage) {
     ZudonStage.COSMIC -> Build(1f, 1f)
 }
 
-/** Draws the lifter of [stage] with his background, as in docs/levels/preview.html. [dp] = pixels per dp. */
-internal fun drawLevel(canvas: Canvas, width: Float, height: Float, dp: Float, stage: ZudonStage, colors: MangaColors) {
-    val brush = LevelBrush(canvas, width, height)
+/**
+ * Draws the lifter of [stage] with his background, as in docs/levels/preview.html. [dp] = pixels per dp. [room] = px on every
+ * side with only background, see [LevelBrush].
+ */
+internal fun drawLevel(canvas: Canvas, width: Float, height: Float, dp: Float, stage: ZudonStage, colors: MangaColors, room: Float) {
+    val brush = LevelBrush(canvas, width - 2 * room, height - 2 * room, room)
+    canvas.translate(room, room)
     val build = buildOf(stage)
     when (stage) {
         ZudonStage.HUMAN -> brush.human(build, colors, dp)
@@ -42,30 +46,12 @@ internal fun drawLevel(canvas: Canvas, width: Float, height: Float, dp: Float, s
     }
 }
 
-/** A level that isn't reached yet: the outline of its body on black, with a little colour. */
-internal fun drawComingLevel(canvas: Canvas, width: Float, height: Float, stage: ZudonStage) = with(LevelBrush(canvas, width, height)) {
-    paper(LevelColors.ComingPaper)
-    wedges(
-        when (stage) {
-            ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN, ZudonStage.ENHANCED_HUMAN, ZudonStage.SUPERHUMAN -> LevelColors.ComingGrey
-            ZudonStage.TITAN -> LevelColors.ComingTitan
-            ZudonStage.MYTHIC -> LevelColors.ComingMythic
-            ZudonStage.PLANETARY -> LevelColors.ComingPlanetary
-            ZudonStage.COSMIC -> LevelColors.ComingCosmic
-        }
-    )
-    lifter(
-        buildOf(stage), Iron(LevelColors.ComingPaper, LevelColors.ComingLine, grow = 1.6f, plates = (stage.ordinal + 1).coerceAtMost(3)),
-        listOf(Outline(LevelColors.ComingLine, 1.8f))
-    ) { wholeBody(LevelColors.ComingPaper) }
-}
-
 /** Pencil: thin, pale, with the help lines of a sketch. */
 private fun LevelBrush.human(build: Build, colors: MangaColors, dp: Float) {
     paper(colors.panel)
     val help = lineOf(colors.muted, dp)
-    canvas.drawLine(0f, height / 2, width, height / 2, help)
-    canvas.drawLine(width / 2, 0f, width / 2, height, help)
+    canvas.drawLine(-room, height / 2, width + room, height / 2, help)
+    canvas.drawLine(width / 2, -room, width / 2, height + room, help)
     canvas.drawCircle(width / 2, height / 2, height * 0.24f, help)
     lifter(build, Iron(colors.panel, colors.muted, grow = 1.6f, plates = 1), listOf(Outline(colors.muted, 1.8f))) {
         wholeBody(colors.panel)

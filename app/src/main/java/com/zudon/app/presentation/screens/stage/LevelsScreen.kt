@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.stage
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,7 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -31,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LevelProgress
@@ -47,6 +57,7 @@ import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.previewPower
+import com.zudon.app.presentation.theme.LevelColors
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
@@ -55,9 +66,11 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val PictureWidth = 118.dp
-private val RowHeight = 104.dp
-private val CurrentPictureHeight = 230.dp
+// With the room for the frame.
+private val PictureWidth = 140.dp
+private val RowHeight = 132.dp
+private val CurrentPictureHeight = 250.dp
+private val LockSize = 24.sp
 
 /** All eight levels under each other: the ones reached, the current one and the ones to come. */
 @Composable
@@ -109,12 +122,32 @@ private fun LevelRow(stage: ZudonStage, reachedMs: Long?, isComing: Boolean) {
             .clearAndSetSemantics { contentDescription = spokenPower("${stage.label}. $detail." + if (isComing) " Not reached yet." else "") },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LevelHero(stage, Modifier.width(PictureWidth).heightIn(min = RowHeight).fillMaxHeight(), isComing = isComing)
+        LevelHero(stage, Modifier.width(PictureWidth).heightIn(min = RowHeight).fillMaxHeight(), isFramed = true)
         Box(Modifier.width(3.dp).fillMaxHeight().background(colors.ink))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FitText(stage.label, ZudonType.Title, colors.ink, maxLines = 2)
-            Text(detail, style = ZudonType.Small, color = colors.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isComing) Lock()
+                Text(detail, style = ZudonType.Small, color = colors.muted)
+            }
         }
+    }
+}
+
+/** Not reached yet. The words for the screen reader are on the row. */
+@Composable
+private fun Lock() = Canvas(Modifier.size(with(LocalDensity.current) { LockSize.toDp() })) {
+    drawRect(LevelColors.Line)
+    // The drawing is 26 wide and high.
+    scale(size.width / 26f, pivot = Offset.Zero) {
+        val shackle = Path().apply {
+            moveTo(9f, 12f)
+            lineTo(9f, 9f)
+            arcTo(Rect(9f, 5f, 17f, 13f), startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false)
+            lineTo(17f, 12f)
+        }
+        drawPath(shackle, LevelColors.White, style = Stroke(2.4f))
+        drawRect(LevelColors.White, Offset(6.5f, 12f), Size(13f, 8.5f))
     }
 }
 
@@ -150,11 +183,11 @@ private fun CurrentLevel(progress: LevelProgress, isWide: Boolean) {
         }
     }
     if (isWide) Row(box.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        LevelHero(power.stage, Modifier.weight(1f).heightIn(min = CurrentPictureHeight).fillMaxHeight())
+        LevelHero(power.stage, Modifier.weight(1f).heightIn(min = CurrentPictureHeight).fillMaxHeight(), isFramed = true)
         Box(Modifier.width(3.dp).fillMaxHeight().background(colors.ink))
         words(Modifier.weight(1f))
     } else Column(box) {
-        LevelHero(power.stage, Modifier.fillMaxWidth().height(CurrentPictureHeight))
+        LevelHero(power.stage, Modifier.fillMaxWidth().height(CurrentPictureHeight), isFramed = true)
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         words(Modifier)
     }

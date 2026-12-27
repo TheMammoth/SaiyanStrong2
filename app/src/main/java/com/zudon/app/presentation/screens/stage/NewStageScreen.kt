@@ -64,7 +64,7 @@ fun NewStageScreen(step: StageStep, onContinue: () -> Unit, onAllLevels: () -> U
 private fun BeforePanel(stage: ZudonStage, modifier: Modifier) {
     val colors = LocalManga.current
     Box(modifier.panelEnter(0).cutBox("before", colors.panel, colors.ink, clip = true)) {
-        LevelHero(stage, Modifier.fillMaxSize())
+        LevelHero(stage, Modifier.fillMaxSize(), isFramed = true)
         Text(
             "Before", style = ZudonType.Body, color = colors.ink,
             modifier = Modifier.padding(12.dp).cutBox("before label", colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 6.dp)
@@ -76,7 +76,7 @@ private fun BeforePanel(stage: ZudonStage, modifier: Modifier) {
 private fun NewPanel(stage: ZudonStage, modifier: Modifier) {
     val colors = LocalManga.current
     Box(modifier.panelEnter(4).cutBox("new stage", colors.panel, colors.ink, clip = true)) {
-        LevelHero(stage, Modifier.fillMaxSize())
+        LevelHero(stage, Modifier.fillMaxSize(), isFramed = true)
         HeroSoundWord("バ\nン", stage, big = !isBigText(), Modifier.align(Alignment.TopEnd).padding(16.dp))
         Column(
             Modifier.align(Alignment.BottomStart).padding(14.dp).cutBox("new stage name", colors.panel, colors.ink)

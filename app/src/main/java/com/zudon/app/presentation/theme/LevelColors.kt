@@ -2,7 +2,7 @@ package com.zudon.app.presentation.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** The bodies of the levels from Superhuman on, and the dark outlines of the levels to come: the same in day and night. */
+/** The bodies of the levels from Superhuman on, and the lock of a level to come: the same in day and night. */
 object LevelColors {
     val Line = Color(0xFF111111)
     val White = Color(0xFFFFFFFF)
@@ -52,13 +52,4 @@ object LevelColors {
     val Pink = Color(0xFFFF4FA3)
     val Violet = Color(0xFF9A7BFF)
     val Blue = Color(0xFF2B3FD0)
-
-    // A level to come
-    val ComingPaper = Color(0xFF0B0A09)
-    val ComingLine = Color(0xFFC9C2B4)
-    val ComingGrey = Color(0xFF2C2824)
-    val ComingTitan = Color(0xFF5C0B17)
-    val ComingMythic = Color(0xFF173F66)
-    val ComingPlanetary = Color(0xFF7A3B0D)
-    val ComingCosmic = Color(0xFF2A1580)
 }

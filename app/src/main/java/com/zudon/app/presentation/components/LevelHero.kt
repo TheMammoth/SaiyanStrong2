@@ -14,7 +14,9 @@ import com.zudon.app.presentation.theme.MangaColors
 import kotlin.math.roundToInt
 
 /** Only the first levels follow the edition; [isNight] is false for all others. */
-private data class LevelPictureKey(val stage: ZudonStage, val isComing: Boolean, val isNight: Boolean, val widthPx: Int, val heightPx: Int, val density: Float)
+private data class LevelPictureKey(
+    val stage: ZudonStage, val isNight: Boolean, val widthPx: Int, val heightPx: Int, val density: Float, val roomPx: Float
+)
 
 /** The finished pictures, each drawn once per size: scrolling only copies them. */
 private object LevelPictures {
@@ -28,10 +30,7 @@ private object LevelPictures {
 
     private fun draw(key: LevelPictureKey, colors: MangaColors): Bitmap {
         val bitmap = Bitmap.createBitmap(key.widthPx, key.heightPx, Bitmap.Config.ARGB_8888)
-        val width = key.widthPx.toFloat()
-        val height = key.heightPx.toFloat()
-        if (key.isComing) drawComingLevel(Canvas(bitmap), width, height, key.stage)
-        else drawLevel(Canvas(bitmap), width, height, key.density, key.stage, colors)
+        drawLevel(Canvas(bitmap), key.widthPx.toFloat(), key.heightPx.toFloat(), key.density, key.stage, colors, key.roomPx)
         bitmap.prepareToDraw()
         return bitmap
     }
@@ -39,18 +38,19 @@ private object LevelPictures {
 
 /**
  * The lifter with the body of [stage]: only for the level of the user, never for an exercise (that is [Hero] or
- * [ExercisePicture]). [isComing] = not reached yet, a dark outline. Decoration: no content description. No graphics layer, so
- * it also comes out in a share card.
+ * [ExercisePicture]). [isFramed] = the picture reaches the edge of a `cutBox(clip = true)`: he keeps [FrameRoom] from it, or the
+ * frame covers the plates and the feet. Decoration: no content description. No graphics layer, so it also comes out in a share card.
  */
 @Composable
-fun LevelHero(stage: ZudonStage, modifier: Modifier = Modifier, isComing: Boolean = false) {
+fun LevelHero(stage: ZudonStage, modifier: Modifier = Modifier, isFramed: Boolean = false) {
     val colors = LocalManga.current
     Spacer(modifier.clipDrawing().drawWithCache {
         val widthPx = size.width.roundToInt()
         val heightPx = size.height.roundToInt()
-        val followsEdition = !isComing && stage <= ZudonStage.ENHANCED_HUMAN
+        val isNight = colors.isNight && stage <= ZudonStage.ENHANCED_HUMAN
+        val roomPx = if (isFramed) minOf(FrameRoom.toPx(), size.minDimension / 6) else 0f
         val picture = if (widthPx <= 0 || heightPx <= 0) null else {
-            LevelPictures.of(LevelPictureKey(stage, isComing, colors.isNight && followsEdition, widthPx, heightPx, density), colors).asImageBitmap()
+            LevelPictures.of(LevelPictureKey(stage, isNight, widthPx, heightPx, density, roomPx), colors).asImageBitmap()
         }
         onDrawBehind { picture?.let { drawImage(it) } }
     })
