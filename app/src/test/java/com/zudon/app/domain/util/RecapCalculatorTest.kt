@@ -45,7 +45,7 @@ class RecapCalculatorTest {
     fun `totals, PRs, e1RM change and power progress`() {
         val period = RecapPeriod(RecapKind.WEEK, day(2026, 12, 14), day(2026, 12, 21))
         val sessions = listOf(
-            session(day(2026, 12, 7), 15_000, set(180.0, 1)),
+            session(day(2026, 12, 7), ZudonStage.PEAK_HUMAN.threshold - 5_000, set(180.0, 1)),
             session(day(2026, 12, 15), 10_000, set(100.0, 5, SetType.WARMUP), set(190.0, 1)),
             session(day(2026, 12, 22), 5_000, set(200.0, 1)) // after the period
         )
@@ -56,9 +56,9 @@ class RecapCalculatorTest {
         assertEquals(190.0, r.liftBests.single().e1rmKg, 1e-9)
         assertEquals(10.0, r.liftBests.single().changeKg!!, 1e-9)
         assertEquals(10_000, r.power.earned)
-        assertEquals(ZudonStage.INK, r.power.stage)
-        assertEquals(ZudonStage.SKETCH, r.power.stageAtStart)
-        assertEquals(5_000f / 30_000f, r.power.progress, 1e-4f)
+        assertEquals(ZudonStage.PEAK_HUMAN, r.power.stage)
+        assertEquals(ZudonStage.HUMAN, r.power.stageAtStart)
+        assertEquals(5_000f / (ZudonStage.ENHANCED_HUMAN.threshold - ZudonStage.PEAK_HUMAN.threshold), r.power.progress, 1e-4f)
     }
 
     @Test
@@ -81,18 +81,18 @@ class RecapCalculatorTest {
     fun `milestones from JSON definitions`() {
         val defs = listOf(
             MilestoneDef("dl200", "First 200 kg deadlift", "LIFT_WEIGHT", lift = "DEADLIFT", kg = 200.0),
-            MilestoneDef("ink", "Reached Ink", "POWER_STAGE", stage = "INK"),
+            MilestoneDef("peak", "Reached Peak human", "POWER_STAGE", stage = "PEAK_HUMAN"),
             MilestoneDef("first", "First analysed set", "FIRST_ANALYSIS"),
             MilestoneDef("total2", "2 sessions", "TOTAL_SESSIONS", count = 2),
         )
         val sessions = listOf(
-            session(day(2026, 12, 7), 15_000, set(180.0, 1)),
+            session(day(2026, 12, 7), ZudonStage.PEAK_HUMAN.threshold - 5_000, set(180.0, 1)),
             session(day(2026, 12, 15), 10_000, set(200.0, 1)),
         )
         val analyses = listOf(RecapAnalysis(day(2026, 12, 10), 2, "Deadlift (Barbell)", 180.0, 0.3, null, null))
         val hits = RecapCalculator.milestoneHits(defs, sessions, analyses).associate { it.id to it.atMs }
         assertEquals(day(2026, 12, 15), hits["dl200"])
-        assertEquals(day(2026, 12, 15), hits["ink"])
+        assertEquals(day(2026, 12, 15), hits["peak"])
         assertEquals(day(2026, 12, 10), hits["first"])
         assertEquals(day(2026, 12, 15), hits["total2"])
         val statuses = RecapCalculator.milestoneStatuses(defs + MilestoneDef("x", "Locked", "TOTAL_SESSIONS", count = 99), sessions, analyses)

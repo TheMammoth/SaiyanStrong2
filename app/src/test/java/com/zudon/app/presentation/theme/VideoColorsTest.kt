@@ -21,10 +21,11 @@ class VideoColorsTest {
     }
 
     @Test
-    fun `the dot follows the stage`() {
+    fun `the dot follows the level`() {
         val expected = mapOf(
-            ZudonStage.SKETCH to "FFCFE3FF", ZudonStage.INK to "FFFFC83D", ZudonStage.TONE to "FFFFC83D",
-            ZudonStage.IMPACT to "FFFFC83D", ZudonStage.RED_PRINT to "FFFF3D5A", ZudonStage.FULL_COLOUR to "FFD9DDE6"
+            ZudonStage.HUMAN to "FFCFE3FF", ZudonStage.PEAK_HUMAN to "FFFFC83D", ZudonStage.ENHANCED_HUMAN to "FFFFC83D",
+            ZudonStage.SUPERHUMAN to "FFFFC83D", ZudonStage.TITAN to "FFFF3D5A", ZudonStage.MYTHIC to "FFFFC83D",
+            ZudonStage.PLANETARY to "FFD9DDE6", ZudonStage.COSMIC to "FFD9DDE6"
         )
         ZudonStage.entries.forEach { assertEquals(expected[it], hex(VideoColors.accentFor(it).toArgb())) }
     }
