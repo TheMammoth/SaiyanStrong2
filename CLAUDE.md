@@ -120,6 +120,7 @@ other user table.
 - **Video to analyse later ("clip"):** filmed in a workout, kept by `PendingClipRepository` in `noBackupFilesDir/pending_clips` with a small file (`ClipInfo`: how the phone was held, camera, plate, time). While the workout runs it's `SetLog.clip` / `OpenRow.clip` in its file; Finish moves it to `pending_clips` in the same transaction as the set.
   `PendingClipRepository.delete` is the only place that deletes one: after its analysis is saved with the video (`saveWhole`), or after the user said yes. A deleted or restored set only takes away the link (SET NULL); `findSetsAgain` (`ClipRules.relink`) links by exercise and time, never by a guess. The analysis gets the time of filming as its date.
 - **Typed numbers:** kg and reps typed in a ticked set wait in `TypedSets` and are saved by `onStopTyping()`: when a cell is left, before anything that reads or moves the sets, and in ON_PAUSE. Never with every key: back-off sets follow the top set.
+- **Running workout outside its screen:** only `RunningWorkoutBar` above the tabs (`NavGraph`). Never two workout screens in the back stack: open it with `WorkoutStarter.onContinue`; a tab doesn't keep a stack with a workout in it. Minimise = `onLeaveRunning` (saves), then Home.
 - **Rest timer:** only through `RestTimerController` (`@Singleton`); the workout screen copies its state. `RestService` (foreground, type `health`) and its wake lock keep it going with the phone locked; every new end time starts
   the limit of the wake lock again. What comes next (bar and notification) is `barContent()` in `NextSet.kt`.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
@@ -174,7 +175,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.159.0)
+## What's next (as of 2026-12-27, v0.159.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -182,7 +183,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -209,6 +210,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Minimise and the bar above the tabs (v0.159.1, never seen running): Minimise goes to Home, a double tap too; workout time, rest and "GO!" in the bar; back to the workout from every tab and from an exercise page, never a second one; typed numbers kept; after closing the app; gone after Finish and "Throw away"; the raised button covers nothing; 150%, on its side.
 - The new man for all exercises (v0.159.0, never seen running): panel like the preview for a floor, drive, press, calm and cycle exercise; smooth, also on an older phone; word only in the first rep; "Moving panels" and "Sound words" off; feet whole in the list, scrolling smooth; PR page and red cards without the muscle; share card, recap and opening;
   Look and the blank workout; the eight levels as before; memory after opening many exercises; Settings, Licences.
 - The man from the side (v0.158.0, never seen running): Me, deadlift, slider, Stop, the three numbers, Day and Night, 150%, on its side; six cards together and smooth; Custom follows the sliders; compare; joint demand and style chips; "Moving panels" off;
