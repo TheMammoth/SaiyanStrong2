@@ -253,6 +253,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setDropSoundEnabled(enabled) }
     }
 
+    val openingSoundEnabled: StateFlow<Boolean> = userRepository.getOpeningSoundEnabled()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun onToggleOpeningSound(enabled: Boolean) {
+        viewModelScope.launch { userRepository.setOpeningSoundEnabled(enabled) }
+    }
+
     /** Minimum velocity thresholds per lift (speed-based e1RM). */
     val mvtSettings: StateFlow<Map<MvtLift, MvtSetting>> = userRepository.getMvtSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

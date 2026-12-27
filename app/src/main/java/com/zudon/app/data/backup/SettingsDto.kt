@@ -5,13 +5,14 @@ import kotlinx.serialization.Serializable
 /**
  * The settings in a backup. A value that is missing changes nothing on the phone. The names are part of the backup
  * file: never rename one. Not here, because it belongs to one install: tips and questions already seen, the update that
- * was put off, the last stage and recap that were shown, and the time of the last backup.
+ * was put off, the last stage, recap and opening that were shown, and the time of the last backup.
  */
 @Serializable
 data class SettingsDto(
     val restTimerSoundsEnabled: Boolean? = null,
     val restVibrationEnabled: Boolean? = null,
     val dropSoundEnabled: Boolean? = null,
+    val openingSoundEnabled: Boolean? = null,
     val ownNumberPad: Boolean? = null,
     val plateDiameterCm: Double? = null,
     /** Name of the `Archetype`. */

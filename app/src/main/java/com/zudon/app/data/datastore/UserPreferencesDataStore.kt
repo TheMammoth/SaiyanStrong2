@@ -32,6 +32,7 @@ private val ONBOARDING_COMPLETE             = booleanPreferencesKey("onboarding_
 private val REST_TIMER_SOUNDS_ENABLED       = booleanPreferencesKey("rest_timer_sounds_enabled")
 private val REST_VIBRATION_ENABLED          = booleanPreferencesKey("rest_vibration_enabled")
 private val DROP_SOUND_ENABLED              = booleanPreferencesKey("drop_sound_enabled")
+private val OPENING_SOUND_ENABLED           = booleanPreferencesKey("opening_sound_enabled")
 private val OWN_NUMBER_PAD                  = booleanPreferencesKey("own_number_pad")
 private val REST_NOTIFICATION_ASKED         = booleanPreferencesKey("rest_notification_asked")
 private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
@@ -45,6 +46,8 @@ private val PLATE_DIAMETER_CM               = doublePreferencesKey("plate_diamet
 private val RECAP_NOTIFICATIONS = booleanPreferencesKey("recap_notifications")
 private val RECAP_NOTIFIED_WEEK = longPreferencesKey("recap_notified_week_start")
 private val RECAP_NOTIFIED_MONTH = longPreferencesKey("recap_notified_month_start")
+private val OPENING_SEEN_WEEK = longPreferencesKey("opening_seen_week_start")
+private val OPENING_SEEN_MONTH = longPreferencesKey("opening_seen_month_start")
 private val MVT_OVERRIDES = stringPreferencesKey("mvt_overrides")
 private val MVT_LEARN = stringPreferencesKey("mvt_learn")
 private val VELOCITY_LOSS_TARGETS = stringPreferencesKey("velocity_loss_targets")
@@ -183,6 +186,18 @@ class UserPreferencesDataStore @Inject constructor(
         }
     }
 
+    /** Start of the newest week and month whose opening was seen; 0 = none yet. */
+    val openingSeenWeekStart: Flow<Long> = context.userPreferencesDataStore.data.map { it[OPENING_SEEN_WEEK] ?: 0L }
+    val openingSeenMonthStart: Flow<Long> = context.userPreferencesDataStore.data.map { it[OPENING_SEEN_MONTH] ?: 0L }
+
+    /** Never goes back to an older one. */
+    suspend fun setOpeningSeen(weekStart: Long?, monthStart: Long?) {
+        context.userPreferencesDataStore.edit { prefs ->
+            weekStart?.let { prefs[OPENING_SEEN_WEEK] = maxOf(it, prefs[OPENING_SEEN_WEEK] ?: 0L) }
+            monthStart?.let { prefs[OPENING_SEEN_MONTH] = maxOf(it, prefs[OPENING_SEEN_MONTH] ?: 0L) }
+        }
+    }
+
     suspend fun setMvtOverrides(encoded: String) {
         context.userPreferencesDataStore.edit { it[MVT_OVERRIDES] = encoded }
     }
@@ -252,6 +267,14 @@ class UserPreferencesDataStore @Inject constructor(
 
     val dropSoundEnabled: Flow<Boolean> = context.userPreferencesDataStore.data
         .map { preferences -> preferences[DROP_SOUND_ENABLED] ?: true }
+
+    /** Page sounds and the falling bar in the opening of a recap. */
+    val openingSoundEnabled: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[OPENING_SOUND_ENABLED] ?: true }
+
+    suspend fun setOpeningSoundEnabled(enabled: Boolean) {
+        context.userPreferencesDataStore.edit { preferences -> preferences[OPENING_SOUND_ENABLED] = enabled }
+    }
 
     suspend fun setDropSoundEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences -> preferences[DROP_SOUND_ENABLED] = enabled }
@@ -342,6 +365,7 @@ class UserPreferencesDataStore @Inject constructor(
             restTimerSoundsEnabled = prefs[REST_TIMER_SOUNDS_ENABLED] ?: true,
             restVibrationEnabled = prefs[REST_VIBRATION_ENABLED] ?: true,
             dropSoundEnabled = prefs[DROP_SOUND_ENABLED] ?: true,
+            openingSoundEnabled = prefs[OPENING_SOUND_ENABLED] ?: true,
             ownNumberPad = prefs[OWN_NUMBER_PAD] ?: true,
             plateDiameterCm = plateDiameterCm.first(),
             selectedArchetype = selectedArchetypeName.first(),
@@ -369,6 +393,7 @@ class UserPreferencesDataStore @Inject constructor(
             put(REST_TIMER_SOUNDS_ENABLED, settings.restTimerSoundsEnabled)
             put(REST_VIBRATION_ENABLED, settings.restVibrationEnabled)
             put(DROP_SOUND_ENABLED, settings.dropSoundEnabled)
+            put(OPENING_SOUND_ENABLED, settings.openingSoundEnabled)
             put(OWN_NUMBER_PAD, settings.ownNumberPad)
             put(PLATE_DIAMETER_CM, settings.plateDiameterCm?.coerceIn(10.0, 60.0))
             put(SELECTED_ARCHETYPE, settings.selectedArchetype)

@@ -56,6 +56,7 @@ fun SettingsScreen(
     val hasOwnNumberPad by viewModel.hasOwnNumberPad.collectAsStateWithLifecycle()
     val restVibrationEnabled by viewModel.restVibrationEnabled.collectAsStateWithLifecycle()
     val dropSoundEnabled by viewModel.dropSoundEnabled.collectAsStateWithLifecycle()
+    val openingSoundEnabled by viewModel.openingSoundEnabled.collectAsStateWithLifecycle()
     val authUser by viewModel.authUser.collectAsStateWithLifecycle()
     val cloudBackup by viewModel.cloudBackup.collectAsStateWithLifecycle()
     val replaceQuestion by viewModel.replaceQuestion.collectAsStateWithLifecycle()
@@ -132,6 +133,7 @@ fun SettingsScreen(
                         restTimerSoundsEnabled, viewModel::onToggleRestTimerSounds,
                         restVibrationEnabled, viewModel::onToggleRestVibration,
                         dropSoundEnabled, viewModel::onToggleDropSound,
+                        openingSoundEnabled, viewModel::onToggleOpeningSound,
                         hasOwnNumberPad, viewModel::onPickNumberPad,
                         recapNotifications, viewModel::onToggleRecapNotifications,
                         useFemaleDots, viewModel::onToggleDotsFormula
@@ -206,7 +208,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = ZudonTheme {
 }
 
 @Composable
-private fun TrainingPreviewSection() = SettingsGroup(1) { TrainingSection(90, {}, true, {}, false, {}, true, {}, true, {}, true, {}, false, {}) }
+private fun TrainingPreviewSection() = SettingsGroup(1) { TrainingSection(90, {}, true, {}, false, {}, true, {}, true, {}, true, {}, true, {}, false, {}) }
 
 @ScreenPreviews
 @Composable

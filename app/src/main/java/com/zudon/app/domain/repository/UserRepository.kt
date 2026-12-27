@@ -42,6 +42,9 @@ interface UserRepository {
     /** Start (ms) of the last weekly / monthly recap already notified (0 = none). */
     suspend fun getRecapNotified(): Pair<Long, Long>
     suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?)
+    /** Start of the newest (week, month) whose opening was seen; 0 = none yet. */
+    suspend fun getOpeningSeen(): Pair<Long, Long>
+    suspend fun setOpeningSeen(weekStart: Long?, monthStart: Long?)
     fun getPathColorBySpeed(): Flow<Boolean>
     suspend fun setPathColorBySpeed(bySpeed: Boolean)
     fun getPostVideoOptions(): Flow<com.zudon.app.domain.model.PostVideoOptions>
@@ -67,6 +70,10 @@ interface UserRepository {
     /** A heavy bar hits the floor when a workout is finished. */
     fun getDropSoundEnabled(): Flow<Boolean>
     suspend fun setDropSoundEnabled(enabled: Boolean)
+
+    /** Page sounds and the falling bar in the opening of a recap. */
+    fun getOpeningSoundEnabled(): Flow<Boolean>
+    suspend fun setOpeningSoundEnabled(enabled: Boolean)
 
     /** The app asked once whether it may show the rest on the lock screen. */
     fun getRestNotificationAsked(): Flow<Boolean>

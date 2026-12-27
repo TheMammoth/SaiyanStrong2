@@ -46,6 +46,7 @@ class BackupFormatTest {
         assertEquals("NIGHT", settings.look)
         assertEquals(false, settings.dropSoundEnabled)
         assertNull(settings.restVibrationEnabled)
+        assertNull(settings.openingSoundEnabled)
     }
 
     @Test

@@ -152,6 +152,11 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun setRecapNotified(weekStart: Long?, monthStart: Long?) =
         userPreferencesDataStore.setRecapNotified(weekStart, monthStart)
 
+    override suspend fun getOpeningSeen(): Pair<Long, Long> =
+        userPreferencesDataStore.openingSeenWeekStart.first() to userPreferencesDataStore.openingSeenMonthStart.first()
+
+    override suspend fun setOpeningSeen(weekStart: Long?, monthStart: Long?) = userPreferencesDataStore.setOpeningSeen(weekStart, monthStart)
+
     override fun getPathColorBySpeed(): Flow<Boolean> = userPreferencesDataStore.pathColorBySpeed
 
     override suspend fun setPathColorBySpeed(bySpeed: Boolean) {
@@ -199,6 +204,10 @@ class UserRepositoryImpl @Inject constructor(
     override fun getDropSoundEnabled(): Flow<Boolean> = userPreferencesDataStore.dropSoundEnabled
 
     override suspend fun setDropSoundEnabled(enabled: Boolean) = userPreferencesDataStore.setDropSoundEnabled(enabled)
+
+    override fun getOpeningSoundEnabled(): Flow<Boolean> = userPreferencesDataStore.openingSoundEnabled
+
+    override suspend fun setOpeningSoundEnabled(enabled: Boolean) = userPreferencesDataStore.setOpeningSoundEnabled(enabled)
 
     override fun getRestNotificationAsked(): Flow<Boolean> = userPreferencesDataStore.restNotificationAsked
 

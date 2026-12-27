@@ -28,6 +28,7 @@ internal fun TrainingSection(
     restSounds: Boolean, onRestSounds: (Boolean) -> Unit,
     restVibration: Boolean, onRestVibration: (Boolean) -> Unit,
     dropSound: Boolean, onDropSound: (Boolean) -> Unit,
+    openingSound: Boolean, onOpeningSound: (Boolean) -> Unit,
     hasOwnNumberPad: Boolean, onNumberPad: (Boolean) -> Unit,
     recapNotifications: Boolean, onRecapNotifications: (Boolean) -> Unit,
     useFemaleDots: Boolean, onUseFemaleDots: (Boolean) -> Unit,
@@ -48,6 +49,8 @@ internal fun TrainingSection(
         SwitchRow("Vibrate when the rest is over", restVibration, onRestVibration, hint = "Also with the phone locked or on silent.")
         RowLine()
         SwitchRow("Drop sound", dropSound, onDropSound, hint = "A heavy bar hits the floor when you finish a workout. Bigger with a PR.")
+        RowLine()
+        SwitchRow("Sound in the opening", openingSound, onOpeningSound, hint = "Pages turn and a heavy bar falls before the recap of a week or month.")
         RowLine()
         Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Number pad", style = ZudonType.Body, color = LocalManga.current.ink)

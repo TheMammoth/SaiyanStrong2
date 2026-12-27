@@ -17,9 +17,10 @@ class RestoreBackupUseCase @Inject constructor(
 ) {
     suspend fun execute(): Result<Unit> = withContext(NonCancellable) {
         backupRepository.restoreLatest().onSuccess {
-            // Nothing in the backup is news: no "new stage" page, no old recap, no intro.
+            // Nothing in the backup is news: no "new stage" page, no old recap or its opening, no intro.
             newStageUseCase.rememberCurrent()
             userRepository.setRecapNotified(weekStart = lastPeriodStart(RecapKind.WEEK), monthStart = lastPeriodStart(RecapKind.MONTH))
+            userRepository.setOpeningSeen(weekStart = lastPeriodStart(RecapKind.WEEK), monthStart = lastPeriodStart(RecapKind.MONTH))
             userRepository.setOnboardingComplete(true)
         }
     }
