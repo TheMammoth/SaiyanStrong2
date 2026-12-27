@@ -1,6 +1,5 @@
 package com.zudon.app.presentation.screens.exercises
 
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.ExerciseMedia
+import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
-import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
@@ -32,10 +31,11 @@ import java.util.Date
 // The About, Records and History tabs as items of the exercise page. Charts: ExerciseCharts.kt.
 
 internal fun LazyListScope.aboutItems(
-    uiState: ExerciseDetailUiState, media: ExerciseMedia?, maxCard: @Composable () -> Unit, romCard: @Composable () -> Unit, styleCard: (@Composable () -> Unit)?
+    uiState: ExerciseDetailUiState, media: ExerciseMedia?, movingPicture: @Composable (LiftArt) -> Unit,
+    maxCard: @Composable () -> Unit, romCard: @Composable () -> Unit, styleCard: (@Composable () -> Unit)?
 ) {
     val exercise = uiState.exercise ?: return
-    item(key = "pictures") { ExercisePicture(artFor(exercise), Modifier.fillMaxWidth().aspectRatio(1f)) }
+    item(key = "pictures") { movingPicture(artFor(exercise)) }
     item(key = "max") { maxCard() }
     item(key = "rom") { romCard() }
     if (styleCard != null) item(key = "styles") { styleCard() }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,8 @@ import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LiftPicture
+import com.zudon.app.presentation.components.MovingPanel
+import com.zudon.app.presentation.components.panelsMove
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SegmentedChoice
@@ -63,7 +66,8 @@ fun ExerciseDetailScreen(
     onOpenBodyMeasurements: () -> Unit,
     onOpenCoachUpgrade: () -> Unit,
     onOpenExercise: (Int) -> Unit,
-    viewModel: ExerciseDetailViewModel = hiltViewModel()
+    viewModel: ExerciseDetailViewModel = hiltViewModel(),
+    motionViewModel: ExerciseMotionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
@@ -74,6 +78,9 @@ fun ExerciseDetailScreen(
     val barPathQuota by viewModel.barPathQuota.collectAsStateWithLifecycle()
     val styles by viewModel.styles.collectAsStateWithLifecycle()
     val styleFilter by viewModel.styleFilter.collectAsStateWithLifecycle()
+    // Nothing moves: the big picture isn't even read.
+    val motionScene = if (panelsMove()) motionViewModel.scene.collectAsStateWithLifecycle().value else null
+    val motionSeconds = rememberSaveable { mutableFloatStateOf(0f) }
     var romSheet by rememberSaveable { mutableStateOf<RomSheet?>(null) }
     var tab by rememberSaveable { mutableStateOf(ExerciseTab.ABOUT) }
     var range by rememberSaveable { mutableStateOf(ChartRange.ALL) }
@@ -97,6 +104,7 @@ fun ExerciseDetailScreen(
             when (tab) {
                 ExerciseTab.ABOUT -> aboutItems(
                     uiState, media,
+                    movingPicture = { MovingPanel(it, motionScene, motionSeconds) },
                     maxCard = { max?.let { ExerciseMaxCard(it, viewModel::onSetFixedMax) } },
                     romCard = {
                         rom?.let {
