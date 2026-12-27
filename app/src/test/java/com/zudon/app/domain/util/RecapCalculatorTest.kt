@@ -3,13 +3,10 @@ package com.zudon.app.domain.util
 import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseCategory
 import com.zudon.app.domain.model.ExerciseLog
-import com.zudon.app.domain.model.ExerciseMechanics
 import com.zudon.app.domain.model.MilestoneDef
 import com.zudon.app.domain.model.RecapAnalysis
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.model.RomResult
-import com.zudon.app.domain.model.RomSource
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.SetType
@@ -100,18 +97,5 @@ class RecapCalculatorTest {
         assertEquals(day(2026, 12, 15), hits["total2"])
         val statuses = RecapCalculator.milestoneStatuses(defs + MilestoneDef("x", "Locked", "TOTAL_SESSIONS", count = 99), sessions, analyses)
         assertTrue(statuses.last().firstReachedMs == null)
-    }
-
-    @Test
-    fun `the work of a period is that of its own workouts`() {
-        val period = RecapPeriod(RecapKind.WEEK, day(2026, 12, 14), day(2026, 12, 21))
-        val inside = session(day(2026, 12, 15), 0, set(190.0, 3))
-        val sessions = listOf(session(day(2026, 12, 7), 0, set(180.0, 1)), inside)
-        val context = WorkContext(
-            mapOf(2 to ExerciseMechanics(2, "Deadlift (Barbell)")), mapOf(2 to RomResult(50.0, RomSource.TAPE, false)), emptyList()
-        )
-        val recap = RecapCalculator.build(period, sessions, emptyList(), emptyList(), context)
-        assertEquals(WorkSummary.of(inside.exerciseLogs, context), recap.work)
-        assertNull(RecapCalculator.build(period, sessions, emptyList(), emptyList()).work)
     }
 }

@@ -29,11 +29,8 @@ import com.zudon.app.domain.model.MilestoneHit
 import com.zudon.app.domain.model.Recap
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
-import com.zudon.app.domain.util.LiftedAnimal
 import com.zudon.app.domain.util.RecapCalculator
-import com.zudon.app.domain.util.WorkSummary
 import com.zudon.app.domain.util.powerText
-import com.zudon.app.presentation.components.AnimalCard
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HiddenShareCard
 import com.zudon.app.presentation.components.LiftScene
@@ -101,8 +98,6 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPla
 private fun RecapBody(r: Recap, onShare: () -> Unit) {
     val colors = LocalManga.current
     TotalsPanel(r)
-    val lifted = remember(r) { LiftedAnimal.of(r.work?.kilojoules, r.work?.estimated == true, LiftedAnimal.turnOf(r.period)) }
-    lifted?.let { AnimalCard(it) }
     MangaPanel("recap power") {
         PanelTitle("Power")
         ValueRow("Earned", "+${powerText(r.power.earned)}", hint = "${powerText(r.power.totalAtEnd)} total", valueStyle = ZudonType.Number)
@@ -174,8 +169,7 @@ private fun previewRecap(prCount: Int) = Recap(
     liftBests = emptyList(), avgSpeedLoss = if (prCount == 0) null else 0.18, speedLossSets = 4,
     fastestReps = listOf(FastestRep("Close-grip bench press with a pause", listOf(100.0 to 0.41, 112.5 to 0.33))),
     power = RecapCalculator.powerProgress(14_290, 18_600),
-    milestones = listOf(MilestoneHit("a", "250 kg deadlift", 1_700_000_000_000)),
-    work = WorkSummary(312.0, true, 0, 212, 180, 86_400.0, emptyList(), emptyMap())
+    milestones = listOf(MilestoneHit("a", "250 kg deadlift", 1_700_000_000_000))
 )
 
 @ScreenPreviews

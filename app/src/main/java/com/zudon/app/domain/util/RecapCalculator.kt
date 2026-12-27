@@ -45,8 +45,6 @@ object RecapCalculator {
         sessions: List<WorkoutSession>,
         analyses: List<RecapAnalysis>,
         milestones: List<MilestoneDef>,
-        /** What kJ is calculated from; null = a recap without work. */
-        workContext: WorkContext? = null,
     ): Recap {
         val inPeriod = sessions.filter { it.dateMs >= period.startMs && it.dateMs < period.endMs }
         val periodSets = inPeriod.flatMap { s -> s.exerciseLogs.flatMap { log -> log.sets.map { log.exercise to it } } }
@@ -97,7 +95,6 @@ object RecapCalculator {
             fastestReps = fastest,
             power = powerProgress(powerStart, powerEnd),
             milestones = milestoneHits(milestones, sessions, analyses).filter { it.atMs >= period.startMs && it.atMs < period.endMs },
-            work = workContext?.let { context -> WorkSummary.of(inPeriod.flatMap { it.exerciseLogs }, context) },
         )
     }
 

@@ -1,6 +1,5 @@
 package com.zudon.app.domain.model
 
-import com.zudon.app.domain.util.WorkSummary
 import kotlinx.serialization.Serializable
 
 enum class RecapKind { WEEK, MONTH }
@@ -52,8 +51,6 @@ data class Recap(
     val fastestReps: List<FastestRep>,
     val power: PowerProgress,
     val milestones: List<MilestoneHit>,
-    /** Null = not worked out. */
-    val work: WorkSummary? = null,
 )
 
 /**
