@@ -2,6 +2,7 @@ package com.zudon.app.domain.util
 
 import androidx.compose.ui.graphics.vector.PathParser
 import com.zudon.app.data.local.seed.ExerciseSeeder
+import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseDrawings
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -20,7 +21,31 @@ class ExerciseDrawingsTest {
     private val layers = drawings.drawings.values.flatMap { it.start + it.finish + it.tile }
 
     @Test
-    fun `every seeded exercise has a drawing`() = ExerciseSeeder.DATA.forEach { assertNotNull(it.name, drawings.of(it.id)) }
+    fun `every seeded exercise has a start, a finish and a tile`() = ExerciseSeeder.DATA.forEach { exercise ->
+        val drawing = drawings.of(exercise.id)
+        assertNotNull(exercise.name, drawing)
+        listOf(drawing!!.start, drawing.finish, drawing.tile).forEach { side ->
+            assertTrue(exercise.name, side.any { it.tone == DrawingTone.BODY })
+        }
+    }
+
+    @Test
+    fun `the muscle lies on the body`() = drawings.drawings.forEach { (name, drawing) ->
+        listOf(drawing.start, drawing.finish, drawing.tile).map { side -> side.map { it.tone } }.filter { DrawingTone.MUSCLE in it }.forEach { tones ->
+            assertTrue(name, tones.indexOf(DrawingTone.MUSCLE) > tones.lastIndexOf(DrawingTone.BODY))
+        }
+    }
+
+    @Test
+    fun `there are only three tones`() = assertEquals(
+        setOf("body", "machine", "muscle"),
+        Regex("\"tone\":\"([^\"]*)\"").findAll(File("src/main/assets/exercise_drawings.json").readText()).map { it.groupValues[1] }.toSet()
+    )
+
+    @Test
+    fun `the pictures without an exercise take a drawing, only the plate has none`() = HeroPose.entries.forEach { pose ->
+        assertEquals(pose.name, pose != HeroPose.PLATE, pose.exerciseId?.let(drawings::of) != null)
+    }
 
     @Test
     fun `every name exists`() = assertEquals(emptySet<String>(), drawings.exercises.values.toSet() - drawings.drawings.keys)
