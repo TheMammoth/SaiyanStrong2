@@ -52,7 +52,7 @@ internal class BarPathPlatePicker(
             val frame = reader.tapped(videoPath, atMs, state.trimStartMs)
             val tap = PlateTap(frame.timestampMs, videoX.toDouble(), videoY.toDouble())
             val outline = finder.clearestAt(listOf(frame to tap))?.outlines?.first()
-            if (outline == null) say(NOTHING_THERE)
+            if (outline == null) say("$NOTHING_THERE\n$TOO_FAR_OFF")
             else follow(FollowedPlate(listOf(PlateChecker.tappedPlate(frame, tap, outline)), foundAtEveryTap = true))
         }
     }
