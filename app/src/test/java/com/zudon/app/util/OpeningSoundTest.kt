@@ -1,5 +1,8 @@
 package com.zudon.app.util
 
+import com.zudon.app.domain.model.RecapKind
+import com.zudon.app.domain.util.OpeningTiming
+import com.zudon.app.domain.util.OpeningVideo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,4 +34,30 @@ class OpeningSoundTest {
         val mix = mixOpening(sound(10) { 30_000 }, null, sound(10) { 30_000 }, dropAtSec = 0f)
         assertEquals(Short.MAX_VALUE.toInt(), mix.at(5))
     }
+
+    @Test
+    fun `the hit is at the right sample in all four openings`() {
+        for (kind in RecapKind.entries) for (hasRecord in listOf(true, false)) {
+            val times = OpeningTiming.of(kind, hasRecord)
+            val hitInDrop = if (hasRecord) (PR_HIT_SEC * 1_000).toInt() else 0
+            val mix = mixOpening(kind, times, pages = sound(12_000) { 0 }, drop = sound(1_200) { if (it == hitInDrop) 900 else 0 })
+            val samples = OpeningVideo.samples(times, 1_000)
+            val inFile = wavSound(mix.toWavFile(samples))
+            val hit = (0 until inFile.size / 2).single { inFile.valueAt(it) == 900 }
+            assertEquals(times.hit * 1_000, hit.toFloat(), 1f)
+        }
+    }
+
+    @Test
+    fun `the wav file is as long as asked, with silence at the end`() {
+        val file = sound(100) { it + 1 }.toWavFile(250)
+        assertEquals(44 + 500, file.size)
+        val read = wavSound(file)
+        assertEquals(1_000, read.sampleRate)
+        assertEquals(500, read.size)
+        assertEquals(listOf(1, 100, 0, 0), listOf(0, 99, 100, 249).map { read.valueAt(it) })
+        assertEquals(60, wavSound(sound(100) { it }.toWavFile(60)).size / 2)
+    }
+
+    private fun WavSound.valueAt(index: Int) = (file[start + index * 2].toInt() and 0xFF) or (file[start + index * 2 + 1].toInt() shl 8)
 }
