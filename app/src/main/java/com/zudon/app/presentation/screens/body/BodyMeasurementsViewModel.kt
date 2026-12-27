@@ -2,9 +2,11 @@ package com.zudon.app.presentation.screens.body
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.BodyProfile
 import com.zudon.app.domain.repository.BodyProfileRepository
 import com.zudon.app.domain.repository.UserRepository
+import com.zudon.app.domain.util.ArmCheck
 import com.zudon.app.domain.util.BodyField
 import com.zudon.app.domain.util.BodyMeasurementValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,6 +52,17 @@ data class BodyMeasurementsUiState(
     val error: String? = null
 ) {
     val currentField: BodyField? get() = steps?.getOrNull(stepIndex)
+
+    /** Under the field, when the last of the four numbers of the arm is in. */
+    val armNote: String?
+        get() {
+            val field = currentField?.takeIf { it in ArmCheck.FIELDS } ?: return null
+            val others = texts.filterKeys { it != field }.mapNotNull { (key, text) -> BodyMeasurementValidator.parse(text)?.let { key to it } }.toMap()
+            // Not while a number is only half typed.
+            if (BodyMeasurementValidator.validate(field, texts[field].orEmpty(), others) != null) return null
+            val number = BodyMeasurementValidator.parse(texts[field].orEmpty()) ?: return null
+            return ArmCheck.noteFor(others + (field to number))
+        }
 }
 
 @HiltViewModel
@@ -183,7 +196,10 @@ class BodyMeasurementsViewModel @Inject constructor(
         )
         viewModelScope.launch {
             values[BodyField.BODYWEIGHT]?.let { userRepository.logBodyWeight(it) }
+            val isFirst = _uiState.value.profile == null
             bodyProfileRepository.save(profile)
+            // From now on he can be drawn himself. A type picked later stays.
+            if (isFirst) userRepository.setSelectedArchetype(Archetype.ME)
             _uiState.update { it.copy(profile = profile, steps = null, texts = emptyMap(), error = null) }
         }
     }

@@ -29,6 +29,8 @@ internal sealed interface TapeMark {
 internal data class TapePlace(val mark: TapeMark, val view: TapeView)
 
 private val WholeBody = TapeView(14f, -96f, 214f)
+/** He stands before he squats, so his head needs its room too. */
+private val ManFromTheSide = TapeView(4f, -94f, 214f)
 private val Shoulder = Offset(39f, -145f)
 private val Elbow = Offset(49f, -107f)
 private val Wrist = Offset(50f, -79f)
@@ -39,8 +41,8 @@ internal fun tapePlaceOf(field: BodyField): TapePlace? = when (field) {
     BodyField.BODYWEIGHT -> null
     BodyField.KNEE_HEIGHT -> TapePlace(TapeMark.FromFloor(Offset(25f, -46f)), WholeBody)
     BodyField.HIP_HEIGHT -> TapePlace(TapeMark.FromFloor(Offset(23f, -88f)), WholeBody)
-    BodyField.SQUAT_HIP -> TapePlace(TapeMark.SquatDepth(tapeX = -58f), TapeView(2f, -76f, 176f))
-    BodyField.KNEE_TRAVEL -> TapePlace(TapeMark.KneeTravel(tapeY = -1f), TapeView(6f, -60f, 140f))
+    BodyField.SQUAT_HIP -> TapePlace(TapeMark.SquatDepth(tapeX = -58f), ManFromTheSide)
+    BodyField.KNEE_TRAVEL -> TapePlace(TapeMark.KneeTravel(tapeY = -1f), ManFromTheSide)
     BodyField.KNUCKLE_HEIGHT -> TapePlace(TapeMark.FromFloor(Offset(45f, -68f)), WholeBody)
     BodyField.SHOULDER_HEIGHT -> TapePlace(TapeMark.FromFloor(Offset(37f, -146f)), WholeBody)
     BodyField.UPPER_ARM -> TapePlace(TapeMark.AlongArm(Shoulder, Elbow), TapeView(34f, -112f, 92f))

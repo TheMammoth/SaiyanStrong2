@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.BodyProfile
+import com.zudon.app.domain.util.ArmCheck
 import com.zudon.app.domain.util.BodyField
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaPanel
@@ -55,11 +56,15 @@ import java.util.Locale
 @Composable
 fun BodyMeasurementsScreen(
     onBack: () -> Unit,
+    /** True during the steps: they need the place of the bottom bar. */
+    onMeasuring: (Boolean) -> Unit = {},
     viewModel: BodyMeasurementsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val goBack = { if (viewModel.backLeavesScreen()) onBack() else viewModel.onBack() }
     BackHandler { goBack() }
+    val isMeasuring = state.currentField != null
+    LaunchedEffect(isMeasuring) { onMeasuring(isMeasuring) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalManga.current.paper).imePadding()) {
         // On its side the keyboard leaves too little height for the title.
@@ -147,6 +152,7 @@ private fun StepFields(
             textStyle = ZudonType.MovingNumber
         )
         state.error?.let { Text("! $it", style = ZudonType.Small, color = colors.redText) }
+        state.armNote?.let { Text(it, style = ZudonType.Body, color = colors.ink) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (state.stepIndex > 0) {
                 SecondaryButton(text = "Back", onClick = onBack, modifier = Modifier.weight(1f))
@@ -187,6 +193,7 @@ private fun Summary(profile: BodyProfile, bodyweightKg: Double?, onMeasureAgain:
             MeasurementRow("Curl range", profile.curlRangeCm)
             ValueRow("Bodyweight (latest log)", bodyweightKg?.let { WeightFormatter.format(it) } ?: "—", valueStyle = ZudonType.Number)
         }
+        ArmCheck.noteFor(profile)?.let { Text(it, style = ZudonType.Body, color = LocalManga.current.ink) }
         Text(
             "These set the lift distance for your work numbers. Anything you skip uses an estimate from your height.",
             style = ZudonType.Small, color = LocalManga.current.muted

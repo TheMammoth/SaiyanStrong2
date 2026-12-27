@@ -10,6 +10,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -86,7 +89,10 @@ fun NavGraph() {
         { RunningWorkoutCard(draft, workout.onContinue, workout.onThrowAway) }
     }
 
-    val showBottomBar = currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
+    // Measuring the body, step by step: the bar would cover the buttons.
+    var isMeasuringBody by rememberSaveable { mutableStateOf(false) }
+    val showBottomBar = !(currentRoute == Screen.BodyMeasurements.route && isMeasuringBody) &&
+            currentRoute != Screen.ActiveWorkout.route && currentRoute != Screen.TemplateEditor.route &&
             currentRoute != Screen.ProgramEditor.route && currentRoute != Screen.BuiltInProgram.route &&
             currentRoute != Screen.Onboarding.route &&
             !currentRoute.startsWith("session_complete") && currentRoute != Screen.NewStage.route &&
@@ -362,7 +368,9 @@ fun NavGraph() {
             }
 
             composable(Screen.BodyMeasurements.route) {
-                com.zudon.app.presentation.screens.body.BodyMeasurementsScreen(onBack = { navController.popBackStack() })
+                com.zudon.app.presentation.screens.body.BodyMeasurementsScreen(
+                    onBack = { navController.popBackStack() }, onMeasuring = { isMeasuringBody = it }
+                )
             }
 
             composable(Screen.RomList.route) {
