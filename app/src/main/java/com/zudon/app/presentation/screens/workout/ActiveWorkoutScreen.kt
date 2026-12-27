@@ -138,7 +138,7 @@ fun ActiveWorkoutScreen(
     var chartOf by rememberSaveable { mutableStateOf<Int?>(null) }
     uiState.exerciseLogs.firstOrNull { it.exercise.id == chartOf }?.exercise?.let { exercise ->
         ProgressSheet(
-            exercise.id, exercise.name, onOpenPage = { chartOf = null; onOpenExercisePage(exercise.id) }, onDismiss = { chartOf = null }
+            exercise.id, exercise.name, maxes[exercise.id], onOpenPage = { chartOf = null; onOpenExercisePage(exercise.id) }, onDismiss = { chartOf = null }
         )
     }
     /** Filming a set again whose video isn't analysed yet: the set, and what opens the camera. */

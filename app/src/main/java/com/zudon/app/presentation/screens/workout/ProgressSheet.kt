@@ -22,6 +22,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zudon.app.domain.usecase.ExerciseMax
+import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.SmallButton
@@ -41,22 +43,24 @@ import com.zudon.app.util.WeightFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProgressSheet(
-    exerciseId: Int, exerciseName: String, onOpenPage: () -> Unit, onDismiss: () -> Unit, viewModel: ProgressViewModel = hiltViewModel()
+    exerciseId: Int, exerciseName: String, max: LiftMax?, onOpenPage: () -> Unit, onDismiss: () -> Unit,
+    viewModel: ProgressViewModel = hiltViewModel()
 ) {
     LaunchedEffect(exerciseId) { viewModel.onShow(exerciseId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     MangaSheet("progress sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        ProgressContent(exerciseName, uiState?.takeIf { it.exerciseId == exerciseId }, onOpenPage)
+        ProgressContent(exerciseName, max, uiState?.takeIf { it.exerciseId == exerciseId }, onOpenPage)
     }
 }
 
 @Composable
-private fun ProgressContent(exerciseName: String, uiState: ProgressUiState?, onOpenPage: () -> Unit) = Column(
+private fun ProgressContent(exerciseName: String, max: LiftMax?, uiState: ProgressUiState?, onOpenPage: () -> Unit) = Column(
     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp)
 ) {
     val colors = LocalManga.current
     FitText(exerciseName, ZudonType.Title, colors.ink, maxLines = 2)
+    max?.sourceText()?.let { Text(it, style = ZudonType.Body, color = colors.ink) }
     if (uiState != null) {
         val progress = uiState.progress
         if (progress.e1RmChart.isEmpty()) Text("No earlier workouts with this lift.", style = ZudonType.Body, color = colors.ink)
@@ -100,7 +104,7 @@ private fun ProgressPreview() = ZudonTheme {
     val now = System.currentTimeMillis()
     val week = 7 * 86_400_000L
     ProgressContent(
-        "Deadlift",
+        "Deadlift", LiftMax(ExerciseMax(autoKg = 258.3, fixedKg = null)),
         ProgressUiState(
             1, ExerciseProgress(258.3, 250.0, listOf(235.0, 241.0, 239.0, 258.3).mapIndexed { index, kg -> ChartPoint(now - (4 - index) * week, kg) }),
             listOf(
