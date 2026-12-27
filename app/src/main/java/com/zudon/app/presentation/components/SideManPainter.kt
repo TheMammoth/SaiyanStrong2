@@ -19,7 +19,6 @@ import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.Limb
 import com.zudon.app.domain.util.ManPart
 import com.zudon.app.domain.util.ManPose
-import com.zudon.app.domain.util.MovingModel
 import com.zudon.app.domain.util.SideMan
 import com.zudon.app.domain.util.SideManSizes
 import com.zudon.app.domain.util.SidePoint
@@ -57,25 +56,7 @@ fun SideManPicture(
         val painter = SideManPainter(colors)
         onDrawBehind {
             val pose = manAt(clock.progress)
-            painter.draw(this, SideMan.partsOf(pose), viewCm, pose.takeIf { hasLevers }, hasFloor = true)
-        }
-    })
-}
-
-/** An exercise that moves on its page: the man on speed lines, without red. */
-@Composable
-internal fun MovingLift(model: MovingModel, modifier: Modifier = Modifier) {
-    val manAt = model.motion.manAt ?: return
-    val clock = rememberRepClock(model.stillProgress)
-    val colors = LocalManga.current
-    Spacer(modifier.clipDrawing().drawWithCache {
-        val painter = SideManPainter(colors)
-        val lines = speedLinesPath(size)
-        val viewCm = SideMan.viewHeightCm(model.motion, SideManSizes.VIEW_ON_EXERCISE_PAGE)
-        onDrawBehind {
-            drawRect(colors.panel)
-            drawPath(lines, colors.ink)
-            painter.draw(this, SideMan.partsOf(manAt(clock.progress), model.boxUnder), viewCm)
+            painter.draw(this, SideMan.partsOf(pose), viewCm, pose.takeIf { hasLevers })
         }
     })
 }
@@ -84,7 +65,7 @@ internal fun MovingLift(model: MovingModel, modifier: Modifier = Modifier) {
 internal class SideManPainter(private val colors: MangaColors) {
     private val path = Path()
 
-    fun draw(scope: DrawScope, parts: List<ManPart>, viewCm: Double, levers: ManPose? = null, hasFloor: Boolean = false) = with(scope) {
+    fun draw(scope: DrawScope, parts: List<ManPart>, viewCm: Double, levers: ManPose? = null) = with(scope) {
         val view = viewCm.toFloat()
         val scale = minOf(size.height / view, size.width / (view * LEAST_WIDTH))
         if (scale <= 0f) return@with
@@ -94,14 +75,13 @@ internal class SideManPainter(private val colors: MangaColors) {
             scale(scale, -scale, pivot = Offset.Zero)
         }) {
             val half = size.width / 2 / scale + 5
-            if (hasFloor) drawRect(colors.ink, Offset(MIDDLE_X - half, -2.6f), Size(2 * half, 2.6f))
+            drawRect(colors.ink, Offset(MIDDLE_X - half, -2.6f), Size(2 * half, 2.6f))
             parts.forEach { part(it) }
             levers?.let { levers(it) }
         }
     }
 
     private fun DrawScope.part(part: ManPart) = when (part) {
-        is ManPart.Box -> drawRect(colors.machine, Offset(part.left.toFloat(), 0f), Size((part.right - part.left).toFloat(), part.top.toFloat()))
         is ManPart.Body -> {
             body(part, SideManSizes.GAP.toFloat(), colors.panel)
             body(part, 0f, colors.ink)

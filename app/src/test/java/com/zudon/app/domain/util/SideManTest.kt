@@ -71,11 +71,6 @@ class SideManTest {
         assertEquals(Archetype.PROPORTIONAL, shownBuild(picked = Archetype.ME, hasBodyProfile = false))
     }
 
-    @Test fun `only four exercises have a moving model`() {
-        assertEquals(listOf(1, 19, 116, 117), (1..150).filter { movingModelOf(it) != null })
-        assertNotNull(movingModelOf(116)!!.boxUnder)
-    }
-
     @Test fun `the arm has to fit together`() {
         fun note(shoulder: Double?, knuckle: Double?, upperArm: Double?, forearm: Double?) = ArmCheck.noteFor(
             listOf(

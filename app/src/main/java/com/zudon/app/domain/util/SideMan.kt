@@ -66,13 +66,9 @@ object SideManSizes {
     const val BAR_END_DEADLIFT = 3.4
     /** Height of a picture next to his body height, and the least room over his head with the floor's strip (cm). */
     const val VIEW = 1.158
-    const val VIEW_ON_EXERCISE_PAGE = 1.137
     const val VIEW_ROOM = 20.0
     /** The gap between two parts. */
     const val GAP = 1.5
-    /** The box of a box squat: from this far behind the hip, and how long. */
-    const val BOX_BEHIND = 24.0
-    const val BOX_LENGTH = 42.0
 }
 
 /** A part with round ends of different size. */
@@ -86,18 +82,13 @@ sealed interface ManPart {
     data class Body(val limbs: List<Limb>, val head: ManHead? = null) : ManPart
     data class Plate(val middle: SidePoint) : ManPart
     data class BarEnd(val middle: SidePoint, val radius: Double) : ManPart
-    data class Box(val left: Double, val right: Double, val top: Double) : ManPart
 }
 
-/** The man for a pose. The only place that knows his shape: the app and scripts/make_squat_drawings.py both use it. */
+/** The man for a pose. The only place that knows his shape. */
 object SideMan {
 
-    /** From back to front. [boxUnder] = where the hip is when he sits on a box. */
-    fun partsOf(pose: ManPose, boxUnder: SidePoint? = null): List<ManPart> = buildList {
-        boxUnder?.let {
-            val left = it.x - SideManSizes.BOX_BEHIND
-            add(ManPart.Box(left, left + SideManSizes.BOX_LENGTH, it.y - SideManSizes.HIP))
-        }
+    /** From back to front. */
+    fun partsOf(pose: ManPose): List<ManPart> = buildList {
         add(ManPart.Body(leg(pose, -SideManSizes.FAR_LEG_BACK)))
         if (pose.isBarOnBack) add(ManPart.Plate(pose.bar))
         add(body(pose))
@@ -137,12 +128,12 @@ object SideMan {
         return SidePoint(pose.bar.x - SideManSizes.FOREARM_LENGTH * sin(angle), pose.bar.y - SideManSizes.FOREARM_LENGTH * cos(angle))
     }
 
-    /** How many cm have to fit into the height of a picture, so he is seen whole when he stands. [share] = of his body height. */
-    fun viewHeightCm(motion: BodyMotion, share: Double = SideManSizes.VIEW): Double {
+    /** How many cm have to fit into the height of a picture, so he is seen whole when he stands. */
+    fun viewHeightCm(motion: BodyMotion): Double {
         val manAt = motion.manAt ?: return 0.0
         return listOf(0f, 0.5f).maxOf { progress ->
             val pose = manAt(progress)
-            maxOf(share * pose.heightCm, headOf(pose).middle.y + SideManSizes.HEAD_HIGH + SideManSizes.VIEW_ROOM)
+            maxOf(SideManSizes.VIEW * pose.heightCm, headOf(pose).middle.y + SideManSizes.HEAD_HIGH + SideManSizes.VIEW_ROOM)
         }
     }
 
