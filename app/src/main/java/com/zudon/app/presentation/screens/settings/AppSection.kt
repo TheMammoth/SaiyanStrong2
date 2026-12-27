@@ -2,6 +2,7 @@ package com.zudon.app.presentation.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.zudon.app.BuildConfig
 import com.zudon.app.domain.model.AppUpdate
+import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.presentation.components.ProgressBar
 import com.zudon.app.presentation.components.RowLine
 import com.zudon.app.presentation.components.SmallButton
@@ -23,7 +25,7 @@ internal const val PRIVACY_URL = "https://themammoth.github.io/ZUDON/privacy.htm
 /** The export, the intro, the privacy policy, the version and its updates. [export] = the first line. */
 @Composable
 internal fun AppSection(
-    onReplayIntro: () -> Unit, onOpenPrivacy: () -> Unit,
+    onReplayIntro: () -> Unit, onShowOpening: (RecapKind) -> Unit, onOpenPrivacy: () -> Unit,
     checkState: UpdateCheckState, downloadState: DownloadState, onCheckForUpdate: () -> Unit, onDownload: (AppUpdate) -> Unit,
     export: @Composable () -> Unit = { DataExportSection() },
 ) {
@@ -34,6 +36,8 @@ internal fun AppSection(
         export()
         RowLine()
         ActionRow("Replay intro", onReplayIntro)
+        RowLine()
+        OpeningExampleRow(onShowOpening)
         RowLine()
         ActionRow("Privacy policy", onOpenPrivacy, hint = "Opens in your browser")
         RowLine()
@@ -46,6 +50,17 @@ internal fun AppSection(
         TechnicalDetails(hasUpdates)
     }
 }
+
+@Composable
+private fun OpeningExampleRow(onShow: (RecapKind) -> Unit) =
+    Column(Modifier.padding(horizontal = SettingsPadding, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Show me an example", style = ZudonType.Body, color = LocalManga.current.ink)
+        Text("The opening before a recap, with example numbers.", style = ZudonType.Small, color = LocalManga.current.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("Week", { onShow(RecapKind.WEEK) }, Modifier.weight(1f))
+            SmallButton("Month", { onShow(RecapKind.MONTH) }, Modifier.weight(1f))
+        }
+    }
 
 @Composable
 private fun UpdateLines(checkState: UpdateCheckState, downloadState: DownloadState, onCheck: () -> Unit, onDownload: (AppUpdate) -> Unit) {

@@ -2,7 +2,7 @@ package com.zudon.app.presentation.navigation
 
 import android.net.Uri
 import com.zudon.app.domain.model.PendingClip
-
+import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.util.StageStep
 
 sealed class Screen(val route: String) {
@@ -89,6 +89,11 @@ sealed class Screen(val route: String) {
     data object Recaps : Screen("recaps")
     data object Recap : Screen("recap/{kind}/{startMs}") {
         fun createRoute(kind: String, startMs: Long) = "recap/$kind/$startMs"
+    }
+
+    /** From Settings: the opening of a recap with example numbers. */
+    data object OpeningExample : Screen("recap_example/{kind}") {
+        fun createRoute(kind: RecapKind) = "recap_example/${kind.name}"
     }
 
     data object BiomechanicsSelection : Screen("biomechanics")

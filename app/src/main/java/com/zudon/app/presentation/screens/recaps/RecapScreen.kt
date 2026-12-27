@@ -43,10 +43,14 @@ import com.zudon.app.presentation.components.SHARE_CARD_WIDTH_PX
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.ShareCardCapture
+import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.SpeedLines
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
+import com.zudon.app.presentation.screens.recaps.opening.OpeningScreen
+import com.zudon.app.presentation.screens.recaps.opening.OpeningUiState
+import com.zudon.app.presentation.screens.recaps.opening.OpeningViewModel
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -57,7 +61,9 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
-fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel()) {
+fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel(), openingViewModel: OpeningViewModel = hiltViewModel()) {
+    val opening by openingViewModel.uiState.collectAsStateWithLifecycle()
+    if (opening != OpeningUiState.Over) return OpeningScreen(opening, openingViewModel)
     val recap by viewModel.recap.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -65,12 +71,12 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel())
 
     recap?.let { r -> HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) { RecapShareCard(r) } }
 
-    RecapPage(recap, missing, onBack) { scope.launch { shareCard.capture()?.let(viewModel::onShare) } }
+    RecapPage(recap, missing, onBack, openingViewModel::onPlayAgain) { scope.launch { shareCard.capture()?.let(viewModel::onShare) } }
 }
 
 /** [recap] = null: still loading, or [missing]. */
 @Composable
-private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onShare: () -> Unit) {
+private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPlayOpening: () -> Unit, onShare: () -> Unit) {
     val colors = LocalManga.current
     Column(
         Modifier.fillMaxSize().background(colors.paper).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -78,7 +84,10 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onSha
     ) {
         ScreenHeader(title = recap?.let { periodLabel(it.period) } ?: "Recap", onBack = onBack, horizontalPadding = 0.dp)
         when {
-            recap != null -> RecapBody(recap, onShare)
+            recap != null -> {
+                if (recap.sets > 0) SmallButton("Play the opening", onPlayOpening, Modifier.fillMaxWidth())
+                RecapBody(recap, onShare)
+            }
             missing -> Text("This recap isn't available.", style = ZudonType.Body, color = colors.ink)
             else -> Text("Loading…", style = ZudonType.Body, color = colors.ink)
         }
@@ -165,8 +174,8 @@ private fun previewRecap(prCount: Int) = Recap(
 
 @ScreenPreviews
 @Composable
-private fun RecapPreview() = ZudonTheme { RecapPage(previewRecap(3), missing = false, {}, {}) }
+private fun RecapPreview() = ZudonTheme { RecapPage(previewRecap(3), missing = false, {}, {}, {}) }
 
 @ScreenPreviews
 @Composable
-private fun RecapWithoutPrPreview() = ZudonTheme { RecapPage(previewRecap(0), missing = false, {}, {}) }
+private fun RecapWithoutPrPreview() = ZudonTheme { RecapPage(previewRecap(0), missing = false, {}, {}, {}) }

@@ -42,6 +42,7 @@ import com.zudon.app.presentation.screens.history.HistoryScreen
 import com.zudon.app.presentation.screens.home.HomeScreen
 import com.zudon.app.presentation.screens.home.PendingClipsLine
 import com.zudon.app.presentation.screens.onboarding.OnboardingScreen
+import com.zudon.app.presentation.screens.recaps.opening.OpeningExampleScreen
 import com.zudon.app.presentation.screens.session_complete.SessionCompleteScreen
 import com.zudon.app.presentation.screens.settings.RestoreOffer
 import com.zudon.app.presentation.screens.settings.SettingsScreen
@@ -176,6 +177,10 @@ fun NavGraph() {
                 )
             ) {
                 RecapScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(route = Screen.OpeningExample.route, arguments = listOf(navArgument("kind") { type = NavType.StringType })) {
+                OpeningExampleScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.WorkoutLanding.route) {
@@ -340,6 +345,7 @@ fun NavGraph() {
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onReplayIntro = { navController.navigate(Screen.Onboarding.createRoute(replay = true)) },
+                    onShowOpening = { kind -> navController.navigate(Screen.OpeningExample.createRoute(kind)) },
                     onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
                     onOpenRomList = { navController.navigate(Screen.RomList.route) }

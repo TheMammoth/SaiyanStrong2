@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.AppUpdate
 import com.zudon.app.domain.model.AuthUser
 import com.zudon.app.domain.model.CloudBackup
+import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.util.toAnalyseText
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.RowLine
@@ -41,6 +42,7 @@ import com.zudon.app.presentation.theme.ZudonTheme
 @Composable
 fun SettingsScreen(
     onReplayIntro: () -> Unit = {},
+    onShowOpening: (RecapKind) -> Unit = {},
     onManageCoachMode: () -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
     onOpenRomList: () -> Unit = {},
@@ -152,7 +154,7 @@ fun SettingsScreen(
                 }
                 SettingsGroup(5) {
                     AppSection(
-                        onReplayIntro,
+                        onReplayIntro, onShowOpening,
                         // A phone without a browser: nothing happens instead of a crash.
                         { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } },
                         checkState, downloadState, viewModel::checkForUpdate,
@@ -200,7 +202,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = ZudonTheme {
         }
         SettingsGroup(5) {
             AppSection(
-                {}, {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
+                {}, {}, {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
                 export = { DataExportContent(DataExportState.FAILED) {} }
             )
         }
