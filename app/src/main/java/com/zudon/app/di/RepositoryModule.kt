@@ -6,6 +6,7 @@ import com.zudon.app.data.repository.BiomechanicsRepositoryImpl
 import com.zudon.app.data.repository.CoachRepositoryImpl
 import com.zudon.app.data.repository.CoachSummaryRepositoryImpl
 import com.zudon.app.data.repository.ExerciseDrawingRepositoryImpl
+import com.zudon.app.data.repository.LicenceRepositoryImpl
 import com.zudon.app.data.repository.ExerciseMediaRepositoryImpl
 import com.zudon.app.data.repository.ExerciseRepositoryImpl
 import com.zudon.app.data.repository.ProgramRepositoryImpl
@@ -20,6 +21,7 @@ import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.repository.CoachRepository
 import com.zudon.app.domain.repository.CoachSummaryRepository
 import com.zudon.app.domain.repository.ExerciseDrawingRepository
+import com.zudon.app.domain.repository.LicenceRepository
 import com.zudon.app.domain.repository.ExerciseMediaRepository
 import com.zudon.app.domain.repository.ExerciseRepository
 import com.zudon.app.domain.repository.ProgramRepository
@@ -67,6 +69,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindExerciseDrawingRepository(impl: ExerciseDrawingRepositoryImpl): ExerciseDrawingRepository
+
+    @Binds
+    abstract fun bindLicenceRepository(impl: LicenceRepositoryImpl): LicenceRepository
 
     @Binds
     abstract fun bindExerciseMediaRepository(impl: ExerciseMediaRepositoryImpl): ExerciseMediaRepository

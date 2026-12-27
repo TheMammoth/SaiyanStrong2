@@ -22,10 +22,10 @@ import com.zudon.app.presentation.theme.ZudonType
 /** The same text as PRIVACY_POLICY.md; GitHub Pages serves docs/ of the branch `main`. */
 internal const val PRIVACY_URL = "https://themammoth.github.io/ZUDON/privacy.html"
 
-/** The export, the intro, the privacy policy, the version and its updates. [export] = the first line. */
+/** The export, the intro, the privacy policy, the licences, the version and its updates. [export] = the first line. */
 @Composable
 internal fun AppSection(
-    onReplayIntro: () -> Unit, onShowOpening: (RecapKind) -> Unit, onOpenPrivacy: () -> Unit,
+    onReplayIntro: () -> Unit, onShowOpening: (RecapKind) -> Unit, onOpenPrivacy: () -> Unit, onOpenLicences: () -> Unit,
     checkState: UpdateCheckState, downloadState: DownloadState, onCheckForUpdate: () -> Unit, onDownload: (AppUpdate) -> Unit,
     export: @Composable () -> Unit = { DataExportSection() },
 ) {
@@ -40,6 +40,8 @@ internal fun AppSection(
         OpeningExampleRow(onShowOpening)
         RowLine()
         ActionRow("Privacy policy", onOpenPrivacy, hint = "Opens in your browser")
+        RowLine()
+        ActionRow("Licences", onOpenLicences, hint = "Drawings, fonts and sounds made by other people")
         RowLine()
         ValueRow("ZUDON", "v${BuildConfig.VERSION_NAME}", hint = "Build ${BuildConfig.VERSION_CODE}", sidePadding = SettingsPadding)
         if (hasUpdates) {

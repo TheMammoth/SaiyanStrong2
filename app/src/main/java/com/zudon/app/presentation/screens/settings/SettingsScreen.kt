@@ -46,6 +46,7 @@ fun SettingsScreen(
     onManageCoachMode: () -> Unit = {},
     onOpenBodyMeasurements: () -> Unit = {},
     onOpenRomList: () -> Unit = {},
+    onOpenLicences: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val checkState by viewModel.checkState.collectAsStateWithLifecycle()
@@ -157,6 +158,7 @@ fun SettingsScreen(
                         onReplayIntro, onShowOpening,
                         // A phone without a browser: nothing happens instead of a crash.
                         { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } },
+                        onOpenLicences,
                         checkState, downloadState, viewModel::checkForUpdate,
                         onDownload = { update ->
                             if (!viewModel.canInstallPackages()) {
@@ -202,7 +204,7 @@ private fun SettingsPreviewPage(isSignedIn: Boolean) = ZudonTheme {
         }
         SettingsGroup(5) {
             AppSection(
-                {}, {}, {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
+                {}, {}, {}, {}, UpdateCheckState.UpdateAvailable(AppUpdate("v0.145.0", "")), DownloadState.InProgress(40), {}, {},
                 export = { DataExportContent(DataExportState.FAILED) {} }
             )
         }

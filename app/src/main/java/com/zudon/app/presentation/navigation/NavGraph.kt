@@ -363,8 +363,13 @@ fun NavGraph() {
                     onShowOpening = { kind -> navController.navigate(Screen.OpeningExample.createRoute(kind)) },
                     onManageCoachMode = { navController.navigate(Screen.CoachSettings.route) },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
-                    onOpenRomList = { navController.navigate(Screen.RomList.route) }
+                    onOpenRomList = { navController.navigate(Screen.RomList.route) },
+                    onOpenLicences = { navController.navigate(Screen.Licences.route) }
                 )
+            }
+
+            composable(Screen.Licences.route) {
+                com.zudon.app.presentation.screens.settings.LicencesScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Screen.BodyMeasurements.route) {
