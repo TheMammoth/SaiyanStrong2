@@ -43,6 +43,7 @@ import com.zudon.app.domain.model.DrawingSide
 import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseDrawings
 import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.domain.util.movingModelOf
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,9 @@ private val RING_STROKE = Stroke(2.4f)
 private const val ART_RATIO = ART_WIDTH / ART_HEIGHT
 /** Below this, start and finish stand one under the other. */
 private val MIN_PAIR_WIDTH = 280.dp
+/** The moving man: width to height, and never higher than this. */
+private const val MOVING_RATIO = 1.1f
+private val MaxMovingHeight = 320.dp
 
 /** The drawings of the exercises; null = still loading, or the file is broken. */
 val LocalExerciseArt = compositionLocalOf<ExerciseArtBook?> { null }
@@ -227,12 +231,22 @@ private fun DrawScope.drawCardPicture(art: LiftArt, isPr: Boolean, background: C
     }
 }
 
-/** Start and finish next to each other, or one under the other on a narrow screen. One picture if there is no own drawing. */
+/**
+ * The big drawing on the page of an exercise: a man who moves if it has a model (`movingModelOf`), else start and finish next to
+ * each other, or one under the other on a narrow screen. One picture if there is no own drawing.
+ */
 @Composable
 fun StartAndFinish(art: LiftArt, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     val book = LocalExerciseArt.current
     val seed = "exercise ${art.exerciseId} picture"
+    movingModelOf(art.exerciseId)?.let { model ->
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            val height = minOf(maxWidth / MOVING_RATIO, MaxMovingHeight)
+            MovingLift(model, Modifier.fillMaxWidth().height(height).cutBox(seed, colors.panel, colors.ink, clip = true))
+        }
+        return
+    }
     val hasOwnDrawing = art.exerciseId != null && (book == null || book.layersOf(art.exerciseId, null) != null)
     if (!hasOwnDrawing) {
         ExercisePicture(art, modifier.fillMaxWidth().height(190.dp).cutBox(seed, colors.panel, colors.ink, clip = true))

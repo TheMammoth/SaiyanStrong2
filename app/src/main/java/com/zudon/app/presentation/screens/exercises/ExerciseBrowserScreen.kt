@@ -122,7 +122,7 @@ private fun BodyMechanicsCard(onClick: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen).padding(top = 4.dp)
             .cutBox("body mechanics", colors.panel, colors.ink, clip = true).clickable(role = Role.Button, onClick = onClick)
     ) {
-        LiftPicture(LiftArt(null, HeroPose.SQUAT), "body mechanics title") {
+        LiftPicture(LiftArt(exerciseId = 1, HeroPose.SQUAT), "body mechanics title") {
             Text("Body mechanics", style = ZudonType.Title, color = colors.ink)
             Text("See how your proportions change the squat, deadlift, press and bench.", style = ZudonType.Small, color = colors.ink)
         }
