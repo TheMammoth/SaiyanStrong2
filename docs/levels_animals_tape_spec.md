@@ -12,6 +12,8 @@ No new database version. How power, kJ and range of motion are calculated doesn'
 
 ## 2. What did I lift?
 
+**Removed on 2026-12-27: confusing, because the work includes the lifter's own body.** (Built in v0.157.0, gone since v0.157.1. The preview still shows it.)
+
 **Where:** at the end of a workout (session summary, under the numbers Work, Power, Hard sets) and on the recap page of a week or month. Not in the opening, not on the share card, not in the workout.
 
 **What:** the lifter holds the animal above his head, speed lines, and "You lifted a giraffe 1.2 m into the air." Small above it "Your work: 14.5 kJ" (with ≈ if estimated), small below "For a giraffe of 1 200 kg."

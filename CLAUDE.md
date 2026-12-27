@@ -19,7 +19,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
 - `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6), `docs/new_key_steps.md` (the key, steps for Orest). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
-- Specs (all built): `docs/levels_animals_tape_spec.md` (levels in colour, animals, tape drawings; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- Specs (all built): `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
   Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1 and the opening of a recap O2, built; the opening as a video O3; the model of O2 is `docs/opening/preview.html`).
@@ -107,7 +107,6 @@ other user table.
   always `SUM(sessions.power_earned)`, never a stored counter. In texts it's "Power", a step is a "level". The eight levels, Human to Cosmic (`ZudonStage`, not in the backup), have their limits only in `PowerLevel.kt`.
   Dates and pace: `LevelHistory`, from the workouts, never saved. Power is written with `powerText`. It stays on tonnage, not kJ.
 - **PR:** one rule, `PersonalRecord.prOf`, two kinds (`PrKind`): "1RM PR" = a single with more kg than any earlier set; "Rep PR" = 2+ reps: more kg than all sets with as many or more reps, more reps than ever with this kg, or never this many reps with a better estimated 1RM. A better estimate alone, warm-ups and the first time are none. `SessionPrs` works them out from the sets as they are now, at most one of each kind per exercise: red panels, PR page, count in History. Never store them. Recaps still count their own way.
-- **Animals ("You lifted a giraffe"):** `LiftedAnimal.of(kJ, isEstimated, turn)`: names and weights in the table `Animal` (`LiftedAnimal.kt`), drawings in `AnimalDrawings.kt`, shown by `AnimalCard`. Height = work / (weight × 9.81), 0.5 to 4 m fits; the turn is the number of the workout (`Chapter.number`), week or month, never random. The work is always that of `WorkSummary` (`Recap.work` in a recap). Heights only through `util/HeightFormatter.kt`.
 - **Tape drawings:** places in `TapePlaces.kt`, drawn by `TapePainter` for any second (`screens/body/`). A new `BodyField` with a length needs a place there.
 - **Share cards:** `HiddenShareCard` + `ShareCardPage` (360 × 450 dp, day edition). No `graphicsLayer`, `clip`, `clipToBounds` or `alpha` modifiers inside: they stay empty. Use `cutBox(clip = true)` or `clipDrawing()`.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
@@ -172,7 +171,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.157.0)
+## What's next (as of 2026-12-27, v0.157.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -180,7 +179,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2, of the eight levels (v0.156.0) and of v0.157.0 (he wants to change details of the animals and the tape later: the tables are ready), then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2, of the eight levels (v0.156.0) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -207,7 +206,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
-- Levels in colour, animals, tape drawings (v0.157.0, never seen running): plates and feet whole in the small pictures of the levels page, the introduction and the new-level page, Day and Night; the lock; the animal after a workout (another one next time, the same one again, follows a changed set, none with little work) and in the recap of a week and a month;
+- Animal card removed (v0.157.1): a finished workout goes from "Why kJ?" straight to Power, a recap from the totals to Power, no gap; kJ and kWh as before.
+- Levels in colour, tape drawings (v0.157.0, never seen running): plates and feet whole in the small pictures of the levels page, the introduction and the new-level page, Day and Night; the lock;
   all 12 tape drawings like the preview; the keyboard opens only with a tap, the drawing stays in sight above it, also at 150% and on its side; "Moving panels" off = one still picture.
 - Eight levels (v0.156.0, never seen running): all eight on the page like the preview, Day and Night, 150%, on its side; Home scrolls as before and opens as fast; drawings of the exercises, Look, the blank workout and the opening unchanged; date reached, "to go", pace; no "new level" page right after the update; a new level; share card with the small body; introduction; recap.
 - Opening of a recap (v0.155.0, never seen running, not even on an emulator): Settings → "Show me an example", Week and Month, like the preview; does it start at all (over 1 s to get ready = it's skipped without a word); smooth; hit, sound and vibration together, also with Bluetooth; Day, Night, on its side (that layout is new, the preview is only upright);
