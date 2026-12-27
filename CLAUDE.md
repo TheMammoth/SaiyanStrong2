@@ -175,7 +175,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.159.1)
+## What's next (as of 2026-12-27, v0.159.2)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -183,7 +183,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready), then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -210,6 +210,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Sideways drift of a turned camera (v0.159.2, never seen running): one lift filmed from the side and turned about 30° at the same time shows about the same drift; height, ROM and speed of an old video as before; the note over 30° on the plate check, Analyse still works, the result doesn't say "wasn't sure about the plate"; the new filming tips. Known: a deviation saved before stays old in the finished workout (until "Fix plate size") and where the video is gone; the first tap on the plate doesn't have the 45° line.
 - Minimise and the bar above the tabs (v0.159.1, never seen running): Minimise goes to Home, a double tap too; workout time, rest and "GO!" in the bar; back to the workout from every tab and from an exercise page, never a second one; typed numbers kept; after closing the app; gone after Finish and "Throw away"; the raised button covers nothing; 150%, on its side.
 - The new man for all exercises (v0.159.0, never seen running): panel like the preview for a floor, drive, press, calm and cycle exercise; smooth, also on an older phone; word only in the first rep; "Moving panels" and "Sound words" off; feet whole in the list, scrolling smooth; PR page and red cards without the muscle; share card, recap and opening;
   Look and the blank workout; the eight levels as before; memory after opening many exercises; Settings, Licences.
