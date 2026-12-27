@@ -17,8 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -66,17 +69,34 @@ fun RecapScreen(onBack: () -> Unit, viewModel: RecapViewModel = hiltViewModel(),
     if (opening != OpeningUiState.Over) return OpeningScreen(opening, openingViewModel)
     val recap by viewModel.recap.collectAsStateWithLifecycle()
     val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val video by viewModel.video.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val shareCard = remember { ShareCardCapture() }
+    var shareStep by rememberSaveable { mutableStateOf<ShareStep?>(null) }
+    val sharePicture: () -> Unit = { scope.launch { shareCard.capture()?.let(viewModel::onShare) } }
+    val openSheet: (ShareStep) -> Unit = { step -> viewModel.onOpenShare(); shareStep = step }
 
     recap?.let { r -> HiddenShareCard(shareCard, SHARE_CARD_WIDTH_PX, SHARE_CARD_HEIGHT_PX) { RecapShareCard(r) } }
 
-    RecapPage(recap, missing, onBack, openingViewModel::onPlayAgain) { scope.launch { shareCard.capture()?.let(viewModel::onShare) } }
+    RecapPage(recap, missing, video, onBack, openingViewModel::onPlayAgain, onShowVideo = { openSheet(ShareStep.VIDEO) }) {
+        if (video == null) sharePicture() else openSheet(ShareStep.CHOICE)
+    }
+
+    val step = shareStep
+    val shown = video
+    if (step != null && shown != null) RecapShareSheet(
+        step, shown,
+        onPicture = { shareStep = null; sharePicture() }, onVideo = { shareStep = ShareStep.VIDEO },
+        onMake = { if (shareCard.request == null) scope.launch { viewModel.onMakeVideo(shareCard.capture()) } }, onCancel = viewModel::onCancelVideo,
+        onShare = viewModel::onShareVideo, onSave = viewModel::onSaveVideo, onDismiss = { shareStep = null }
+    )
 }
 
 /** [recap] = null: still loading, or [missing]. */
 @Composable
-private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPlayOpening: () -> Unit, onShare: () -> Unit) {
+private fun RecapPage(
+    recap: Recap?, missing: Boolean, video: RecapVideo?, onBack: () -> Unit, onPlayOpening: () -> Unit, onShowVideo: () -> Unit, onShare: () -> Unit
+) {
     val colors = LocalManga.current
     Column(
         Modifier.fillMaxSize().background(colors.paper).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -86,7 +106,9 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPla
         when {
             recap != null -> {
                 if (recap.sets > 0) SmallButton("Play the opening", onPlayOpening, Modifier.fillMaxWidth())
-                RecapBody(recap, onShare)
+                RecapBody(recap)
+                video?.let { VideoNotice(it, onShowVideo) }
+                MangaButton("Share recap", onShare, Modifier.fillMaxWidth())
             }
             missing -> Text("This recap isn't available.", style = ZudonType.Body, color = colors.ink)
             else -> Text("Loading…", style = ZudonType.Body, color = colors.ink)
@@ -95,7 +117,7 @@ private fun RecapPage(recap: Recap?, missing: Boolean, onBack: () -> Unit, onPla
 }
 
 @Composable
-private fun RecapBody(r: Recap, onShare: () -> Unit) {
+private fun RecapBody(r: Recap) {
     val colors = LocalManga.current
     TotalsPanel(r)
     MangaPanel("recap power") {
@@ -136,7 +158,6 @@ private fun RecapBody(r: Recap, onShare: () -> Unit) {
             ValueRow("★ ${it.title}", shortDate(it.atMs))
         }
     }
-    MangaButton("Share recap", onShare, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -174,8 +195,8 @@ private fun previewRecap(prCount: Int) = Recap(
 
 @ScreenPreviews
 @Composable
-private fun RecapPreview() = ZudonTheme { RecapPage(previewRecap(3), missing = false, {}, {}, {}) }
+private fun RecapPreview() = ZudonTheme { RecapPage(previewRecap(3), missing = false, RecapVideo.Making(40), {}, {}, {}, {}) }
 
 @ScreenPreviews
 @Composable
-private fun RecapWithoutPrPreview() = ZudonTheme { RecapPage(previewRecap(0), missing = false, {}, {}, {}) }
+private fun RecapWithoutPrPreview() = ZudonTheme { RecapPage(previewRecap(0), missing = false, null, {}, {}, {}, {}) }
