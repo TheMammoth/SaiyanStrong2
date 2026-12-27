@@ -16,6 +16,8 @@ data class OpeningPlan(
     val sets: Int,
     /** "Week 51" or "December". */
     val label: String,
+    /** The big word at the hit; null = switched off in Settings → Look. */
+    val hitWord: String?,
 )
 
 /** One manga panel. [seed]: its lines and its crooked frame, always the same. */

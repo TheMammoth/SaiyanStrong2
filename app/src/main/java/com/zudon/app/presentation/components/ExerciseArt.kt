@@ -63,11 +63,12 @@ private val MIN_PAIR_WIDTH = 280.dp
 /** The drawings of the exercises; null = still loading, or the file is broken. */
 val LocalExerciseArt = compositionLocalOf<ExerciseArtBook?> { null }
 
-/** Turns a drawing into paths the first time it's shown and keeps them. Only used on the main thread. */
+/** Turns a drawing into paths the first time it's shown and keeps them. */
 class ExerciseArtBook(private val drawings: ExerciseDrawings) {
     private val drawn = HashMap<Pair<String, DrawingSide>, List<DrawnLayer>>()
 
     /** [side] null = the main picture. Returns null for an exercise without its own drawing. */
+    @Synchronized // the opening of a recap gets its drawings ready in the background
     internal fun layersOf(exerciseId: Int, side: DrawingSide?): List<DrawnLayer>? {
         val drawing = drawings.of(exerciseId) ?: return null
         val shownSide = side ?: drawing.main
@@ -84,7 +85,7 @@ class ExerciseArtBook(private val drawings: ExerciseDrawings) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PictureKey, ImageBitmap>) = size > MAX_PICTURES
     }
 
-    /** The finished picture for a card in a long list, drawn once: scrolling only copies it. */
+    /** The finished picture for a card in a long list, drawn once: scrolling only copies it. Only on the main thread. */
     internal fun pictureOf(key: PictureKey, density: Density, draw: DrawScope.() -> Unit): ImageBitmap = pictures.getOrPut(key) {
         // Solid colours only, so half the memory is enough.
         ImageBitmap(key.widthPx, key.heightPx, ImageBitmapConfig.Rgb565, hasAlpha = false).also { picture ->

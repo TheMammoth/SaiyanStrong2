@@ -44,7 +44,8 @@ object OpeningPlanner {
             wallOnly = (lifts - flying.toSet()).mapIndexed { index, lift ->
                 OpeningPanel(WALL_ONLY_SEED + index, PanelContent.Lift(lift.art, DrawingSide.FINISH, OpeningCrop.WHOLE))
             },
-            totalKg = input.totalKg, sets = input.sets, label = input.label
+            totalKg = input.totalKg, sets = input.sets, label = input.label,
+            hitWord = if (soundWords) "ズドン" else null
         )
     }
 
