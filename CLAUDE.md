@@ -5,8 +5,8 @@ The old name (SaiyanStrong) is left only where it must be: tests that read a bac
 `SaiyanStrong2`: apps up to v0.150.0 look for updates at the old address, and GitHub leads them on only as long as that name is free. Pictures and sounds of the brand: `docs/brand`.
 The versionCode of the old app must stay below that of the new one (199 and up), so that a backup of the old app never counts as "newer".
 
-Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn Power Level and
-reach new stages. Main features: workout logger (templates, RPE, set types, lift styles, rest
+Native Android powerlifting tracker with a black-and-white manga look. Users log sets, earn power and
+reach eight levels. Main features: workout logger (templates, RPE, set types, lift styles, rest
 timer), history and exercise charts, bar-speed video analysis (VBT), work in kJ from measured range of
 motion, body measurements, biomechanics stickman with joint demand and weak points, recaps, cloud backup
 and a paid Coach tier.
@@ -19,7 +19,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
 - `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6), `docs/new_key_steps.md` (the key, steps for Orest). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
-- Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- Specs (all built): `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
   Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1 and the opening of a recap O2, built; the opening as a video O3; the model of O2 is `docs/opening/preview.html`).
@@ -103,9 +103,9 @@ other user table.
 
 - **1RM:** Epley `weight × (1 + reps / 30)`; 1 rep = the weight.
 - **1RM in the workout:** the number is always `GetExerciseMaxUseCase`; "today" and the set behind it are `OneRmSets`. Never read the history for a tick.
-- **Power Level:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
-  always `SUM(sessions.power_earned)`, never a stored counter. Stages (`ZudonStage`, not in the backup): Sketch 0, Ink 20,000, Tone 50,000,
-  Impact 120,000, Red print 300,000, Full colour 750,000. Power Level stays on tonnage, not kJ.
+- **Power:** per set `volumeKg × intensity` (≤3 reps 1.5, ≤5 1.25, ≤8 1.0, else 0.85). The total is
+  always `SUM(sessions.power_earned)`, never a stored counter. In texts it's "Power", a step is a "level". The eight levels, Human to Cosmic (`ZudonStage`, not in the backup), have their limits only in `PowerLevel.kt`.
+  Dates and pace: `LevelHistory`, from the workouts, never saved. Power is written with `powerText`. It stays on tonnage, not kJ.
 - **PR:** one rule, `PersonalRecord.prOf`, two kinds (`PrKind`): "1RM PR" = a single with more kg than any earlier set; "Rep PR" = 2+ reps: more kg than all sets with as many or more reps, more reps than ever with this kg, or never this many reps with a better estimated 1RM. A better estimate alone, warm-ups and the first time are none. `SessionPrs` works them out from the sets as they are now, at most one of each kind per exercise: red panels, PR page, count in History. Never store them. Recaps still count their own way.
 - **Share cards:** `HiddenShareCard` + `ShareCardPage` (360 × 450 dp, day edition). No `graphicsLayer`, `clip`, `clipToBounds` or `alpha` modifiers inside: they stay empty. Use `cutBox(clip = true)` or `clipDrawing()`.
 - **Running workout:** kept in `files/workout_draft.json` (`WorkoutDraft`, `WorkoutDraftRepository`), written on every change. Every row not ticked yet is an `OpenRow` with its own key. `startedMs` is its identity and never changes; show and calculate with `startMs`. Sessions are found by `date_ms`, so no two may be equal (`freeTime`). It's deleted only after the
@@ -153,7 +153,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
 - Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `ZudonKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero` (and
-  `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only the hero's drawing changes with the stage.
+  `DarkDrawing` for small drawings), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only `LevelHero` changes with the user's level (`LevelBrush`, `LevelPainter`, `LevelWorlds`, colours in `LevelColors`; one picture per size, kept). `Hero` with a `HeroStyle` is for everything else and never gets a body of a level.
 - An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `StartAndFinish`. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing.
 
 ---
@@ -170,7 +170,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.155.0)
+## What's next (as of 2026-12-27, v0.156.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -178,7 +178,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2, then O3 (the opening as a video).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2 and of the eight levels (v0.156.0), then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -205,6 +205,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Eight levels (v0.156.0, never seen running): all eight on the page like the preview, Day and Night, 150%, on its side; Home scrolls as before and opens as fast; drawings of the exercises, Look, the blank workout and the opening unchanged; date reached, "to go", pace; no "new level" page right after the update; a new level; share card with the small body; introduction; recap.
 - Opening of a recap (v0.155.0, never seen running, not even on an emulator): Settings → "Show me an example", Week and Month, like the preview; does it start at all (over 1 s to get ready = it's skipped without a word); smooth; hit, sound and vibration together, also with Bluetooth; Day, Night, on its side (that layout is new, the preview is only upright);
   Skip, tap, Back; turning, leaving, a call; switch "Sound in the opening"; moving panels off; TalkBack; a real week: once, then "Play the opening"; with and without a PR; one exercise with one set.
 - 1RM in the workout (v0.154.0): the update installs over v0.153.0, the first update of the new app; the number is the same as "Max for %"; "today" follows a tick, an untick and a changed set; nothing for a plank or a carry; 150%, on its side; a long workout as fast as before.

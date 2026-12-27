@@ -1,6 +1,6 @@
 # Spec: eight power levels
 
-Accepted by Orest on 2026-12-27 ("for now they are ok"). Written against v0.155.0. The model for the look is `docs/levels/preview.html` (open it in a browser; picture: `docs/levels/all_levels.png`). It wins over this text for how things look.
+Built in v0.156.0. Accepted by Orest on 2026-12-27 ("for now they are ok"). Written against v0.155.0. The model for the look is `docs/levels/preview.html` (open it in a browser; picture: `docs/levels/all_levels.png`). It wins over this text for how things look.
 No new database version. How power is earned doesn't change. Nothing goes over the internet.
 
 ## 1. The levels
