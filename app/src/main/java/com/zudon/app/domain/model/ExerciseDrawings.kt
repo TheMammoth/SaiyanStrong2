@@ -19,7 +19,9 @@ data class ExerciseDrawing(
     /** The picture for places with room for only one. */
     val main: DrawingSide,
     val start: List<DrawingLayer>,
-    val finish: List<DrawingLayer>
+    val finish: List<DrawingLayer>,
+    /** For small dark tiles: the angle where you know the exercise best, with thicker lines. */
+    val tile: List<DrawingLayer>
 )
 
 @Serializable
@@ -45,5 +47,7 @@ enum class DrawingTone {
     /** The lifter and the weights. */
     @SerialName("body") BODY,
     /** Benches, machines, cables. */
-    @SerialName("machine") MACHINE
+    @SerialName("machine") MACHINE,
+    /** The working muscle. It lies on the body and has no line around it. */
+    @SerialName("muscle") MUSCLE
 }

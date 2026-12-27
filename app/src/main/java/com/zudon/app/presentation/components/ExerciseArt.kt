@@ -138,31 +138,34 @@ fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSi
     })
 }
 
-/** [fill] of a part and the [line] around it. */
-private class ToneColors(val fill: Color, val line: Color)
+/** [fill] of a part and the [line] around it; null = no line. */
+private class ToneColors(val fill: Color, val line: Color?)
 
 private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colors: MangaColors) = drawLayers(layers) { tone ->
     when (tone) {
         DrawingTone.BODY -> ToneColors(colors.ink, colors.panel)
         DrawingTone.MACHINE -> ToneColors(colors.machine, colors.panel)
+        DrawingTone.MUSCLE -> ToneColors(colors.redText, line = null)
     }
 }
 
 private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colorsOf: (DrawingTone) -> ToneColors) = onArt {
     layers.forEach { layer ->
         val tone = colorsOf(layer.tone)
-        drawPath(layer.path, tone.line, style = OUTLINE_STROKE)
+        tone.line?.let { drawPath(layer.path, it, style = OUTLINE_STROKE) }
         drawPath(layer.path, tone.fill)
-        layer.rings.forEach { drawCircle(tone.line, it.radius, it.center, style = RING_STROKE) }
-        layer.dots.forEach { drawCircle(tone.line, it.radius, it.center) }
+        layer.rings.forEach { drawCircle(tone.line ?: tone.fill, it.radius, it.center, style = RING_STROKE) }
+        layer.dots.forEach { drawCircle(tone.line ?: tone.fill, it.radius, it.center) }
     }
 }
 
-private fun DrawScope.drawRedLayers(layers: List<DrawnLayer>) {
+/** Without the muscle: red on red can't be seen. */
+private fun DrawScope.drawRedLayers(allLayers: List<DrawnLayer>) {
+    val layers = allLayers.filter { it.tone != DrawingTone.MUSCLE }
     onArt { layers.forEach { drawPath(it.path, FullColour.White, style = RED_EDGE_STROKE) } }
     drawLayers(layers) { tone ->
         when (tone) {
-            DrawingTone.BODY -> ToneColors(FullColour.Line, FullColour.White)
+            DrawingTone.BODY, DrawingTone.MUSCLE -> ToneColors(FullColour.Line, FullColour.White)
             DrawingTone.MACHINE -> ToneColors(FullColour.White, FullColour.Line)
         }
     }

@@ -2,6 +2,7 @@ package com.zudon.app.data.repository
 
 import android.content.Context
 import com.zudon.app.domain.model.ExerciseDrawings
+import com.zudon.app.domain.model.ExerciseMotions
 import com.zudon.app.domain.repository.ExerciseDrawingRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -12,9 +13,11 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val ASSET = "exercise_drawings.json"
+private const val DRAWINGS = "exercise_drawings.json"
+private const val MOTIONS = "exercise_motion.json"
+private const val MOTION_PICTURES = "exercise_motion"
 
-/** Reads assets/exercise_drawings.json once and keeps it in memory. */
+/** Reads the two JSON files of the assets once and keeps them in memory; the pictures are read each time. */
 @Singleton
 class ExerciseDrawingRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context
@@ -22,13 +25,22 @@ class ExerciseDrawingRepositoryImpl @Inject constructor(
 
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
-    private var cache: ExerciseDrawings? = null
+    private var drawings: ExerciseDrawings? = null
+    private var motions: ExerciseMotions? = null
 
     override suspend fun get(): ExerciseDrawings? = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            cache ?: runCatching {
-                json.decodeFromString<ExerciseDrawings>(context.assets.open(ASSET).bufferedReader().use { it.readText() })
-            }.getOrNull().also { cache = it }
-        }
+        mutex.withLock { drawings ?: read<ExerciseDrawings>(DRAWINGS).also { drawings = it } }
     }
+
+    override suspend fun getMotions(): ExerciseMotions? = withContext(Dispatchers.IO) {
+        mutex.withLock { motions ?: read<ExerciseMotions>(MOTIONS).also { motions = it } }
+    }
+
+    override suspend fun getMotionPicture(name: String): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching { context.assets.open("$MOTION_PICTURES/$name.webp").use { it.readBytes() } }.getOrNull()
+    }
+
+    private inline fun <reified T> read(asset: String): T? = runCatching {
+        json.decodeFromString<T>(context.assets.open(asset).bufferedReader().use { it.readText() })
+    }.getOrNull()
 }

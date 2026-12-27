@@ -104,7 +104,7 @@ internal class OpeningPanelPainter(
     }
 
     private fun Canvas.drawLift(lift: PanelContent.Lift) {
-        val normal = LiftColors(body = colors.ink, machine = colors.machine, line = colors.panel)
+        val normal = LiftColors(body = colors.ink, machine = colors.machine, line = colors.panel, muscle = colors.redText)
         val zoom = when (lift.crop) {
             OpeningCrop.WHOLE -> if (lift.isFirst) 1.12f else 1f
             OpeningCrop.MIDDLE -> 1.75f
@@ -125,7 +125,7 @@ internal class OpeningPanelPainter(
     }
 
     private fun Canvas.drawRecord(record: PanelContent.Record) {
-        val onRed = LiftColors(body = FullColour.Line, machine = MangaDay.muted, line = FullColour.White)
+        val onRed = LiftColors(body = FullColour.Line, machine = MangaDay.muted, line = FullColour.White, muscle = null)
         drawFigure(record.art, DrawingSide.FINISH, panelWidth / 2, panelHeight * FLOOR - 60 * part, LIFT_SCALE * part * 0.86f, onRed)
         save()
         translate(panelWidth / 2, 0f)
@@ -160,7 +160,8 @@ internal class OpeningPanelPainter(
         return size * min(1f, maxWidth / lines.maxOf(text::measureText))
     }
 
-    private class LiftColors(val body: Color, val machine: Color, val line: Color)
+    /** [muscle] null = not drawn: on red it can't be seen. */
+    private class LiftColors(val body: Color, val machine: Color, val line: Color, val muscle: Color?)
 
     /** An exercise stands with the middle of its floor at [x], [floor]. */
     private fun Canvas.drawFigure(art: LiftArt, side: DrawingSide, x: Float, floor: Float, scale: Float, with: LiftColors) {
@@ -169,9 +170,15 @@ internal class OpeningPanelPainter(
         scale(scale, scale)
         val layers = layersOf(art, side)
         if (layers == null) drawPose(art, with) else layers.forEach { layer ->
+            val color = when (layer.tone) {
+                DrawingTone.BODY -> with.body
+                DrawingTone.MACHINE -> with.machine
+                DrawingTone.MUSCLE -> with.muscle ?: return@forEach
+            }
             val path = layer.path.asAndroidPath()
-            drawPath(path, line.colored(with.line, 6f))
-            drawPath(path, fill.colored(when (layer.tone) { DrawingTone.BODY -> with.body; DrawingTone.MACHINE -> with.machine }))
+            // The muscle lies on the body, without a line around it.
+            if (layer.tone != DrawingTone.MUSCLE) drawPath(path, line.colored(with.line, 6f))
+            drawPath(path, fill.colored(color))
             layer.rings.forEach { drawCircle(it.center.x, it.center.y, it.radius, line.colored(with.line, 2.4f)) }
             layer.dots.forEach { drawCircle(it.center.x, it.center.y, it.radius, fill.colored(with.line)) }
         }

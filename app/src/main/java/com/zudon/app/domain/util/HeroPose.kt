@@ -4,8 +4,8 @@ import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseCategory
 import com.zudon.app.domain.model.MuscleGroup
 
-/** The drawings the app has. PRESS (bar locked out) is for Home and general use. */
-enum class HeroPose { SQUAT, BENCH, DEADLIFT, OVERHEAD_PRESS, PRESS, PLATE }
+/** The pictures without an exercise. [exerciseId] = whose drawing it takes; null = the plate. PRESS is for general use. */
+enum class HeroPose(val exerciseId: Int?) { SQUAT(1), BENCH(3), DEADLIFT(2), OVERHEAD_PRESS(4), PRESS(4), PLATE(null) }
 
 /** The picture of an exercise: its own drawing, or [pose] if it has none. [exerciseId] null = always the pose. */
 data class LiftArt(val exerciseId: Int?, val pose: HeroPose)
