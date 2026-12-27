@@ -41,6 +41,7 @@ import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.model.WarmupSettings
 import com.zudon.app.domain.model.WarmupStart
 import com.zudon.app.domain.model.weightStepKg
+import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.domain.util.Supersets
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.artFor
@@ -67,6 +68,7 @@ internal data class ExerciseView(
     val log: ExerciseLog,
     val options: Supersets.Options,
     val previousSets: List<SetLog> = emptyList(),
+    val oneRm: OneRmLine? = null,
     /** Not ticked yet. */
     val rows: List<OpenRow> = emptyList(),
     /** "3 × 5 at RPE 8" */
@@ -105,12 +107,12 @@ internal data class ExerciseView(
     val canWarmUp: Boolean get() = warmupStart != null && rows.workRow() != null
 }
 
-internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int): ExerciseView {
+internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyle>, defaultRestSeconds: Int, max: LiftMax?): ExerciseView {
     val id = log.exercise.id
     val round = workoutSupersets.membersOf(exerciseLogs, exerciseLogs.indexOf(log)).map { it.exercise.id }
     return ExerciseView(
         log = log, options = workoutSupersets.optionsAt(exerciseLogs, exerciseLogs.indexOf(log)),
-        previousSets = previousPerformance[id].orEmpty(), rows = rowsOf(id),
+        previousSets = previousPerformance[id].orEmpty(), oneRm = oneRmLine(max, log.sets), rows = rowsOf(id),
         target = targets[id]?.targetLine(), templateNote = templateNotes[id], note = exerciseNotes[id], styles = styles,
         pickedStyle = if (id in pickedStyles) PickedStyle(pickedStyles[id]) else null, repeatOf = repeats[id],
         warmupStart = warmupStarts[id], warmupSettings = warmupSettings[id] ?: WarmupSettings(),
@@ -125,7 +127,8 @@ internal fun ActiveWorkoutUiState.viewOf(log: ExerciseLog, styles: List<LiftStyl
 internal fun ClosedExercise(exercise: ExerciseView, onOpen: () -> Unit, modifier: Modifier = Modifier) = LiftRow(
     seed = "exercise ${exercise.id}", title = exercise.log.exercise.name,
     detail = closedLine(exercise.log.sets.size, exercise.rows.size, exercise.target, exercise.lastLine),
-    onClick = onOpen, modifier = modifier, arrow = Icons.Default.KeyboardArrowDown, onClickLabel = "Open"
+    onClick = onOpen, modifier = modifier, arrow = Icons.Default.KeyboardArrowDown, onClickLabel = "Open",
+    under = exercise.oneRm?.let { line -> { OneRmText(line) } }
 ) { ExercisePicture(artFor(exercise.log.exercise), it, dark = true) }
 
 /** The open exercise: its drawing with name, target and last time, its notes, its sets. */
@@ -184,6 +187,7 @@ internal fun ExercisePanel(
         ) {
             FitText(lift.name, ZudonType.Title, colors.ink, maxLines = 4)
             exercise.target?.let { Text("Target $it", style = ZudonType.Small, color = colors.ink) }
+            exercise.oneRm?.let { OneRmText(it, Modifier.clickable(onClickLabel = "Your progress", onClick = onShowChart)) }
             exercise.lastLine?.let {
                 Text(it, style = ZudonType.Small, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }

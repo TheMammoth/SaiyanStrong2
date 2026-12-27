@@ -74,6 +74,8 @@ fun LiftRow(
     /** A small line above the title. */
     over: String? = null,
     detailLines: Int = 2,
+    /** A line under the detail that is never cut off. */
+    under: (@Composable () -> Unit)? = null,
     /** A few short words at the right edge. */
     end: (@Composable () -> Unit)? = null,
     tile: @Composable (Modifier) -> Unit
@@ -89,6 +91,7 @@ fun LiftRow(
             over?.let { Text(it, style = ZudonType.Small, color = colors.ink) }
             Text(title, style = ZudonType.Heading, color = colors.ink)
             detail?.let { Text(it, style = ZudonType.Small, color = colors.muted, maxLines = detailLines, overflow = TextOverflow.Ellipsis) }
+            under?.invoke()
         }
         end?.invoke()
         arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 12.dp)) }

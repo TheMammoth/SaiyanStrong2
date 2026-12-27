@@ -51,6 +51,7 @@ import com.zudon.app.domain.model.LoadSuggestion
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.VideoAnalysisSummary
+import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.WorkSummary
@@ -102,7 +103,8 @@ fun ActiveWorkoutScreen(
     barPathReps: String? = null,
     onBarPathLinkConsumed: () -> Unit = {},
     onBarPathRepsConsumed: () -> Unit = {},
-    workoutViewModel: ActiveWorkoutViewModel = hiltViewModel()
+    workoutViewModel: ActiveWorkoutViewModel = hiltViewModel(),
+    maxViewModel: WorkoutMaxViewModel = hiltViewModel()
 ) {
     LaunchedEffect(barPathLink) { barPathLink?.let { workoutViewModel.videoLinks.onLinked(it); onBarPathLinkConsumed() } }
     LaunchedEffect(barPathReps) { barPathReps?.let { workoutViewModel.videoLinks.onRepsUpdate(it); onBarPathRepsConsumed() } }
@@ -127,6 +129,12 @@ fun ActiveWorkoutScreen(
     if (showNotificationQuestion) RestNotificationQuestion(
         onAsked = { showNotificationQuestion = false; workoutViewModel.onNotificationAsked() }, onAllowed = workoutViewModel::onNotificationsAllowed
     )
+    val maxes by maxViewModel.maxes.collectAsStateWithLifecycle()
+    // Once the whole workout is there, not for each of its exercises.
+    val exerciseIds = remember(uiState.isLoaded, uiState.exerciseLogs) {
+        if (uiState.isLoaded) uiState.exerciseLogs.map { it.exercise.id }.toSet() else emptySet()
+    }
+    LaunchedEffect(exerciseIds) { maxViewModel.onShow(exerciseIds) }
     var chartOf by rememberSaveable { mutableStateOf<Int?>(null) }
     uiState.exerciseLogs.firstOrNull { it.exercise.id == chartOf }?.exercise?.let { exercise ->
         ProgressSheet(
@@ -146,7 +154,7 @@ fun ActiveWorkoutScreen(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
         start = start, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
-        workContext = workContext, liftStyles = liftStyles, analysisSummaries = analysisSummaries,
+        workContext = workContext, liftStyles = liftStyles, maxes = maxes, analysisSummaries = analysisSummaries,
         onMinimise = onMinimise, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
         onOpenAnalysis = onOpenAnalysis,
         onOpenClip = { id, setIndex, _ ->
@@ -172,6 +180,7 @@ internal fun ActiveWorkoutContent(
     defaultRestSeconds: Int = REST_DURATION_SECONDS,
     workContext: WorkContext? = null,
     liftStyles: Map<Int, List<LiftStyle>> = emptyMap(),
+    maxes: Map<Int, LiftMax> = emptyMap(),
     analysisSummaries: Map<Long, VideoAnalysisSummary> = emptyMap(),
     onMinimise: () -> Unit = {},
     onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
@@ -243,7 +252,7 @@ internal fun ActiveWorkoutContent(
                             // The ones further down come in by scrolling, so they are simply there.
                             SupersetFrame(block.size, if (index < 4) move.panelEnter(index) else move) {
                                 block.forEach { log ->
-                                    val exercise = uiState.viewOf(log, liftStyles[log.exercise.id].orEmpty(), defaultRestSeconds)
+                                    val exercise = uiState.viewOf(log, liftStyles[log.exercise.id].orEmpty(), defaultRestSeconds, maxes[log.exercise.id])
                                     if (isOpen) ExercisePanel(
                                         exercise, inputs, actions, restSeconds = restSeconds, defaultRestSeconds = defaultRestSeconds, workContext = workContext,
                                         analysisSummaries = analysisSummaries, onRecordBarPath = onRecordBarPath, onOpenAnalysis = onOpenAnalysis,

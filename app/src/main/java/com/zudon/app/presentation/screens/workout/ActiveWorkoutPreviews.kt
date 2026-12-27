@@ -15,6 +15,8 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.TemplateSet
 import com.zudon.app.domain.model.WarmupStart
+import com.zudon.app.domain.usecase.ExerciseMax
+import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.presentation.theme.ZudonTheme
 
 private fun exercise(id: Int, name: String, category: ExerciseCategory, muscle: MuscleGroup) =
@@ -55,7 +57,8 @@ internal val barPreviewState = ActiveWorkoutUiState(
 
 @Composable
 private fun WorkoutPreviewOf(uiState: ActiveWorkoutUiState) = ZudonTheme {
-    ActiveWorkoutContent(uiState, RowInputs(), NoActions, WorkoutStart(START_MS, note = "Slept badly"), elapsedSeconds = { 1_471 }, restSeconds = { 84 })
+    ActiveWorkoutContent(uiState, RowInputs(), NoActions, WorkoutStart(START_MS, note = "Slept badly"), elapsedSeconds = { 1_471 }, restSeconds = { 84 },
+        maxes = (1..3).associateWith { LiftMax(ExerciseMax(autoKg = 230.0, fixedKg = null)) })
 }
 
 @PreviewLightDark
