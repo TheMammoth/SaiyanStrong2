@@ -3,7 +3,9 @@
 ZUDON ships on two channels from one codebase: sideloaded APKs via GitHub
 Releases (`github` flavor) and the Play Store (`play` flavor). They share the same
 `applicationId` (`com.zudon.app`) and the same versionCode/versionName stream —
-this is the same app, not two separate products.
+this is the same app, not two separate products. The first version with this ID is v0.153.0 (GitHub only).
+The two channels have different keys, so a phone with the GitHub version can't update to the Play version:
+back up, uninstall, install from Play, sign in, restore.
 
 **What differs between flavors:**
 - `BuildConfig.DISTRIBUTION` — `"github"` or `"play"`, gates all self-update UI/logic

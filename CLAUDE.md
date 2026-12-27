@@ -1,6 +1,6 @@
 # CLAUDE.md — ZUDON (Android)
 
-The app is called **ZUDON**, always in capitals. On branch `zudon` it's a new app with its own ID, `com.zudon.app`; the old app (`com.saiyanstrong`, up to v0.152.0) lives on branch `manga`. Both can be on one phone.
+The app is called **ZUDON**, always in capitals. Since v0.153.0 it's a new app with its own ID, `com.zudon.app`, and its own key. **Work goes on in branch `main`** (since 2026-12-27; `manga` and `zudon` stay where they are, don't delete them). The old app (`com.saiyanstrong`, up to v0.152.0) is at the tag `v0.152.0`. Both can be on one phone.
 The old name (SaiyanStrong) is left only where it must be: tests that read a backup of the old app, Supabase, Paddle ids, old specs and old entries in `docs/PROGRESS.md`, the folder of the APKs. The GitHub repo is `TheMammoth/ZUDON`. Never make a new repo called
 `SaiyanStrong2`: apps up to v0.150.0 look for updates at the old address, and GitHub leads them on only as long as that name is free. Pictures and sounds of the brand: `docs/brand`.
 The versionCode of the old app must stay below that of the new one (199 and up), so that a backup of the old app never counts as "newer".
@@ -167,18 +167,19 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-26, v0.152.0)
+## What's next (as of 2026-12-27, v0.153.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
 
 **Next, in this order** (`docs/new_app_spec.md`; it takes the place of the key rotation R6 in `docs/release_spec.md`):
-1. **Waiting for "key is made".** N1 (v0.152.0, old app) is released. N2 (the new app `com.zudon.app`) and N3 (its key) are built on branch `zudon`, v0.153.0, versionCode 199, not released, never seen on a phone.
-   Orest makes the key himself with `docs/new_key_steps.md`. Meanwhile he tests v0.152.0 (`docs/phone_test.md`). What he finds in the old app is fixed on `manga`, then taken over into `zudon`; if that needs a release of the old app, `zudon` gets a higher versionCode than it.
-2. N5: build, check and release v0.153.0 by the release rules below. Only then `manga` and `main` move to `zudon`. N6: he backs up in the old app, signs in and restores in the new one, compares the numbers. **He must not uninstall the old app** before everything is there.
-   Then: `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
-3. R7: his list of small visual fixes, in one release. He gives the list.
-4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
+1. **N6, the move, on Orest's phone** (`docs/phone_test.md`). v0.153.0, the first version of the new app, is released (N5), but nobody has run it on a phone yet. He backs up in the old app, installs the new one next to it, signs in, restores, compares the numbers.
+   **He must not uninstall the old app** before everything is there. His phone has 2 bodyweight entries and no workouts (he deleted his test workouts himself), so 0 workouts after the restore is right, and it doesn't prove yet that workouts arrive.
+   The old app offers v0.153.0 for ever, because it isn't replaced by it: that's normal. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
+2. `docs/opening_and_1rm_spec.md` (accepted), only when the move is done: O1, O2 (first a moving preview for his OK), O3.
+3. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
+4. R7: his list of small visual fixes, in one release. He gives the list.
+5. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
 
 Orest on 2026-12-26, about the app up to v0.149.0: everything works fine. He named no points, so the list below stays open.
 
@@ -201,7 +202,8 @@ results for M3, M4 and the lean correction are still owed (list below). If hand-
 leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–11). A new feature needs a new spec or
 short plan and the user's OK first.
 
-**Check first (built, not confirmed on a phone)**
+**Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now, except the updates of the old one.
+- The new app (v0.153.0): the old app finds it and installs it as a second app; Google sign-in works with the new key; "We found your backup"; same numbers and settings after "Restore"; "Back up now" doesn't ask; Check for updates says "Up to date"; `BackupFormatTest` was never run.
 - Backup (v0.152.0): the update installs by itself; Settings shows the date of the cloud backup; "Back up now" doesn't ask; Restore gives the same numbers in Technical details and brings the settings; flight mode never says
   "There is no backup yet"; "Become a coach" is gone. With a second install: "We found your backup", and "Replace the backup?" before it's overwritten. An analysis whose video isn't there.
 - Safety fix and new addresses (v0.151.0): v0.150.0 finds this update by itself; in flight mode "Back up now", "Restore", "Check for updates" and the coach screens say "No internet connection", and signing out works;
