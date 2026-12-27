@@ -22,7 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
-  Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, built; the opening of a recap O2, as a video O3).
+  Accepted: `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1 and the opening of a recap O2, built; the opening as a video O3; the model of O2 is `docs/opening/preview.html`).
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
 - Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
 
@@ -121,6 +121,8 @@ other user table.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
 - **Drop sound:** one per finished workout (`OneDrop`, remembered in the saved state), only through `DropPlayer`: `drop_pr` with the PR page, else `drop_workout`. The vibration is timed by what the
   speaker really plays (`WavPlayer`, shared with the rest bell). Never at the same time as the bell. Continue or leaving fades it out, turning the phone doesn't.
+- **Opening of a recap:** `OpeningInputs` → `OpeningPlanner` (panels, wall) and `OpeningTiming` (times of `docs/opening/times.json`; the page sounds fit only these) → `OpeningPainter.draw(canvas, seconds)` (`screens/recaps/opening/`), for any canvas and size, also for the video of O3.
+  All pictures are made in `prepare`, nothing while it plays; more than 1 s = no opening. `OpeningSound` mixes pages and drop into one sound, and the picture waits for the speaker. Its PR follows the rule of the recap, not `SessionPrs`. Seen once per kind (`setOpeningSeen`), not in the backup.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
   by `RomBook`: style's video → tape → body measurement → default × height.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
@@ -168,7 +170,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.154.0)
+## What's next (as of 2026-12-27, v0.155.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -176,7 +178,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 is built, v0.154.0): O2 (first a moving preview for his OK), O3.
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, both built): his phone check of O2, then O3 (the opening as a video).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -203,6 +205,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Opening of a recap (v0.155.0, never seen running, not even on an emulator): Settings → "Show me an example", Week and Month, like the preview; does it start at all (over 1 s to get ready = it's skipped without a word); smooth; hit, sound and vibration together, also with Bluetooth; Day, Night, on its side (that layout is new, the preview is only upright);
+  Skip, tap, Back; turning, leaving, a call; switch "Sound in the opening"; moving panels off; TalkBack; a real week: once, then "Play the opening"; with and without a PR; one exercise with one set.
 - 1RM in the workout (v0.154.0): the update installs over v0.153.0, the first update of the new app; the number is the same as "Max for %"; "today" follows a tick, an untick and a changed set; nothing for a plank or a carry; 150%, on its side; a long workout as fast as before.
 - The new app (v0.153.0; the move is confirmed, he didn't name the points): same numbers and settings after "Restore"; "Back up now" doesn't ask; Check for updates says "Up to date"; `BackupFormatTest` was never run.
 - Backup (v0.152.0): the update installs by itself; Settings shows the date of the cloud backup; "Back up now" doesn't ask; Restore gives the same numbers in Technical details and brings the settings; flight mode never says
