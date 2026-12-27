@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.zudon.app.data.local.entity.SessionEntity
 import com.zudon.app.domain.model.PhoneContent
+import com.zudon.app.domain.model.WorkoutPower
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -44,6 +45,9 @@ interface SessionDao {
 
     @Query("SELECT COALESCE(SUM(power_earned), 0) FROM sessions")
     fun getTotalPowerEarned(): Flow<Int>
+
+    @Query("SELECT date_ms AS dateMs, power_earned AS power FROM sessions ORDER BY date_ms")
+    fun getWorkoutPowers(): Flow<List<WorkoutPower>>
 
     @Query(
         """

@@ -20,6 +20,7 @@ import com.zudon.app.domain.model.ExerciseLog
 import com.zudon.app.domain.model.ExerciseSetHistory
 import com.zudon.app.domain.model.PhoneContent
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.domain.model.WorkoutPower
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.repository.SessionRepository
 import com.zudon.app.domain.usecase.CalculatePowerLevelUseCase
@@ -53,6 +54,8 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun getSessionIdByDate(dateMs: Long): Long? = sessionDao.getIdByDate(dateMs)
 
     override fun getTotalPowerEarned(): Flow<Int> = sessionDao.getTotalPowerEarned()
+
+    override fun getWorkoutPowers(): Flow<List<WorkoutPower>> = sessionDao.getWorkoutPowers()
 
     override fun getPhoneContent(): Flow<PhoneContent> = sessionDao.getPhoneContent()
 

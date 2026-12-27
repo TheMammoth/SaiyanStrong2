@@ -5,6 +5,7 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.ExerciseSetHistory
 import com.zudon.app.domain.model.PhoneContent
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.domain.model.WorkoutPower
 import com.zudon.app.domain.model.WorkoutSession
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +15,8 @@ interface SessionRepository {
     /** The workout that started exactly at [dateMs], or null. */
     suspend fun getSessionIdByDate(dateMs: Long): Long?
     fun getTotalPowerEarned(): Flow<Int>
+    /** Date and power of every workout, the oldest first. */
+    fun getWorkoutPowers(): Flow<List<WorkoutPower>>
     fun getPhoneContent(): Flow<PhoneContent>
     suspend fun saveSession(session: WorkoutSession): Long
     suspend fun deleteSession(sessionId: Long)
