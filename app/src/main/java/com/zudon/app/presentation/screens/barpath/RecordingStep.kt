@@ -56,6 +56,9 @@ import com.zudon.app.util.barpath.CameraProblem
 import com.zudon.app.util.barpath.StabilityMonitor
 import com.zudon.app.util.rest.RestAlert
 
+/** The camera angle, in both lists of filming tips. */
+internal const val SIDE_TIP = "Exactly from the side is best, up to 30° is fine. From the front or the back doesn't work."
+
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
 internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view, nothing in front of it · no bright window behind"
 
@@ -249,8 +252,8 @@ private fun BarPathTipsCard(onDismiss: () -> Unit) {
             SmallButton("Got it", onDismiss)
         }
         listOf(
-            "Film from the side, with the phone level with the bar.",
-            "Keep the phone still: a tripod, or leaned against something.",
+            SIDE_TIP,
+            "Keep the phone still and level with the bar: a tripod, or leaned against something.",
             "Keep one whole plate in view for the full lift. It sets the scale.",
             "Use good light, and keep people and racks out of the way of the plate."
         ).forEach { tip ->

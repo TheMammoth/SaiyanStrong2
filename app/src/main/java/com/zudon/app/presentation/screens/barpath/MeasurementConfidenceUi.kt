@@ -115,7 +115,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
             SheetHeading("Film better next time")
             listOf(
                 "Fix the phone — a tripod, or leaned against something. Don't hold it.",
-                "Film side-on, at right angles to the bar.",
+                SIDE_TIP,
                 "Phone at hip height.",
                 "Keep the whole plate in the picture for the whole set, with nothing in front of it.",
                 "Record at 60 fps if your phone offers it.",

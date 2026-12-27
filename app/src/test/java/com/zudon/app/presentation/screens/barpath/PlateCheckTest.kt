@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.barpath
 
+import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.util.barpath.PlateOutline
 import com.zudon.app.util.barpath.PlateWarning
 import org.junit.Assert.assertEquals
@@ -36,6 +37,13 @@ class PlateCheckTest {
         val question = SizeQuestion("clip.mp4")
         assertNull(question.next(PlateWarning.OUT_OF_PICTURE, scores))
         assertEquals(2_000L, question.next(PlateWarning.UNSURE, scores))
+    }
+
+    @Test
+    fun `the note about the camera angle comes above 30 degrees`() {
+        assertNull(cameraAngleNote(null))
+        assertNull(cameraAngleNote(PlateTilt(30.0, 1.0)))
+        assertTrue(cameraAngleNote(PlateTilt(31.0, 1.0))!!.startsWith("The camera is about 31° off the side."))
     }
 
     @Test

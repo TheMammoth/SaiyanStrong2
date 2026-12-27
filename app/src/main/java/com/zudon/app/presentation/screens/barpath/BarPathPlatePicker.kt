@@ -184,7 +184,7 @@ internal class BarPathPlatePicker(
             // A result keeps its track, only the plate changes.
             when (val change = newCheck(from, check, state.step == CaptureStep.SCALE)) {
                 is PlateChecker.Change.Checked -> show(change.check, state.step)
-                PlateChecker.Change.NothingThere -> say(NOTHING_THERE)
+                PlateChecker.Change.NothingThere -> say("$NOTHING_THERE\n$TOO_FAR_OFF")
                 is PlateChecker.Change.FollowedElsewhere -> follow(change.plate)
             }
         }
@@ -245,6 +245,7 @@ internal class BarPathPlatePicker(
 
     private companion object {
         const val NOTHING_THERE = "I can't find a plate there. Tap on the plate."
+        const val TOO_FAR_OFF = "Is the camera more than 45° off the side? Then film more from the side."
         const val NO_PICTURE = "Couldn't read a picture from this video."
         /** How far from the tap the centre of a lost plate can be, as a share of its radius. */
         const val TAP_REACH = 0.9

@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.domain.model.SetType
+import com.zudon.app.domain.util.PlateTiltCalculator
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.cutBox
@@ -38,6 +40,7 @@ import com.zudon.app.util.barpath.BiggestPlate
 import com.zudon.app.util.barpath.PlateLine
 import com.zudon.app.util.barpath.PlateOutline
 import com.zudon.app.util.barpath.PlateWarning
+import kotlin.math.roundToInt
 
 /**
  * "Is the line on the biggest plate?": the plate on pictures from the clip, its real size, the weight and the set.
@@ -87,6 +90,7 @@ internal fun PlateCheckStep(
             // Once answered the app doesn't come back to it; a plate that is cut off is always said.
             check.warning?.takeIf { it == PlateWarning.OUT_OF_PICTURE || check.askAtMs != null }
                 ?.let { WarningBox(warningText(it), "plate warning") }
+            cameraAngleNote(check.selection.tilt)?.let { WarningBox(it, "camera angle") }
             if (check.askAtMs != null) SecondaryButton("The line is right", onLineIsRight, Modifier.fillMaxWidth(), enabled = !uiState.isCheckingPlate)
         }
         if (check == null && uiState.errorMessage == null || uiState.isCheckingPlate) {
@@ -169,6 +173,11 @@ private fun warningText(warning: PlateWarning): String = when (warning) {
     PlateWarning.HIDDEN -> "Something is in front of the plate. $DRAG_THE_LINE"
     PlateWarning.UNSURE -> "Not sure about the size. $DRAG_THE_LINE"
 } + " You can go on, but the numbers are then marked \"est.\"."
+
+/** The camera was too far off the side; null = fine, or the angle isn't known. Only a note: the plate itself is not unsure. */
+internal fun cameraAngleNote(tilt: PlateTilt?): String? = tilt?.angleDeg?.takeIf { it > PlateTiltCalculator.TOO_FAR_OFF_ABOVE_DEG }?.let {
+    "The camera is about ${it.roundToInt()}° off the side. Move the phone more to the side next time. The numbers are only estimates."
+}
 
 internal const val DRAG_THE_LINE = "Drag the line to the edge of the biggest plate."
 

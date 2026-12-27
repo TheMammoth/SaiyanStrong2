@@ -4,6 +4,7 @@ import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.PlateTilt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.cos
 
@@ -23,6 +24,27 @@ class PlateTiltCalculatorTest {
         val tilt = PlateTiltCalculator.compute(width = 300.0, height = 300 * cosDeg(20.0))!!
         assertEquals(20.0, tilt.angleDeg, 1e-6)
         assertEquals(cosDeg(20.0), tilt.verticalFactor, 1e-9)
+    }
+
+    @Test
+    fun `turned camera - only sideways travel looks shorter`() {
+        val tilt = PlateTiltCalculator.compute(width = 300 * cosDeg(30.0), height = 300.0)!!
+        assertEquals(0.866, tilt.horizontalFactor, 0.001)
+        assertEquals(1.0, tilt.verticalFactor, 1e-9)
+    }
+
+    @Test
+    fun `camera tilted up or down - sideways travel keeps its length`() {
+        val tilt = PlateTiltCalculator.compute(width = 300.0, height = 300 * cosDeg(30.0))!!
+        assertEquals(1.0, tilt.horizontalFactor, 1e-9)
+    }
+
+    @Test
+    fun `turned and tilted - both factors together are the whole angle`() {
+        // An outline whose longest axis lies slanted in the picture.
+        val tilt = PlateTiltCalculator.compute(width = 300.0, height = 300 * cosDeg(30.0), rotationDeg = 40.0)!!
+        assertTrue(tilt.verticalFactor < 0.99 && tilt.horizontalFactor < 0.99)
+        assertEquals(cosDeg(tilt.angleDeg), tilt.verticalFactor * tilt.horizontalFactor, 1e-9)
     }
 
     @Test

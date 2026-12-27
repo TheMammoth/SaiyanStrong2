@@ -17,6 +17,9 @@ object PlateTiltCalculator {
     /** Above this a result is "estimated". */
     const val ESTIMATED_ABOVE_DEG = 15.0
 
+    /** Above this the plate check says that the camera was too far off the side. Never tested beyond it. */
+    const val TOO_FAR_OFF_ABOVE_DEG = 30.0
+
     private const val MIN_VERTICAL_FACTOR = 0.7
 
     /**
