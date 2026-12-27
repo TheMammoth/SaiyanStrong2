@@ -110,6 +110,19 @@ internal class WavSound(val file: ByteArray, val start: Int, val size: Int, val 
 
 internal fun Context.wavSound(@RawRes file: Int): WavSound = wavSound(resources.openRawResource(file).use { it.readBytes() })
 
+/** A wav file with [samples] samples: silence at the end when the sound is shorter. */
+internal fun WavSound.toWavFile(samples: Int): ByteArray {
+    val bytes = samples * 2
+    val header = 44
+    return ByteBuffer.allocate(header + bytes).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(header - 8 + bytes).put("WAVEfmt ".toByteArray(Charsets.US_ASCII))
+        // 16 more bytes about it: not packed, one channel, 16 bit.
+        putInt(16).putShort(1).putShort(1).putInt(sampleRate).putInt(sampleRate * 2).putShort(2).putShort(16)
+        put("data".toByteArray(Charsets.US_ASCII)).putInt(bytes)
+        put(file, start, minOf(size, bytes))
+    }.array()
+}
+
 /** Finds the sound in a wav file; there can be other parts before and after it. */
 internal fun wavSound(file: ByteArray): WavSound {
     val numbers = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)

@@ -91,8 +91,11 @@ class OpeningPainter private constructor(
         drawOnTop(canvas, after)
     }
 
+    /** Only the paper, for the picture after the opening in a video. */
+    fun drawPaper(canvas: Canvas) = canvas.drawBitmap(background, 0f, 0f, null)
+
     private inline fun onPage(canvas: Canvas, draw: () -> Unit) {
-        canvas.drawBitmap(background, 0f, 0f, null)
+        drawPaper(canvas)
         canvas.save()
         canvas.scale(layout.scale, layout.scale)
         draw()

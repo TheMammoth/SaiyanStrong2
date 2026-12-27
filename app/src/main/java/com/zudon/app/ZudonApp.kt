@@ -46,6 +46,7 @@ class ZudonApp : Application(), Configuration.Provider {
             runCatching { UpdateInstaller.clearDownloadedUpdates(this@ZudonApp) }
             runCatching { com.zudon.app.util.DataExportWriter.clearExports(this@ZudonApp) }
             runCatching { com.zudon.app.util.barpath.PathVideoExporter.clearExports(this@ZudonApp) }
+            runCatching { com.zudon.app.presentation.screens.recaps.opening.OpeningVideoMaker.clearExports(this@ZudonApp) }
             runCatching { com.zudon.app.util.barpath.RecordingCache.clear(this@ZudonApp, beforeMs = startedMs) }
             // Videos nobody knows go into the list on Home.
             runCatching { pendingClipRepository.tidyUp(beforeMs = startedMs) }

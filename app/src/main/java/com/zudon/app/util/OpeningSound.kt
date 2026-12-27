@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.os.VibrationEffect
 import com.zudon.app.R
 import com.zudon.app.domain.model.OpeningPlan
+import com.zudon.app.domain.model.OpeningTimes
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.OpeningTiming
@@ -38,15 +39,14 @@ class OpeningSound @Inject constructor(
         return withContext(Dispatchers.IO) { runCatching { mixed(plan) }.getOrNull() }
     }
 
-    private fun mixed(plan: OpeningPlan): WavSound {
-        val pages = context.wavSound(if (plan.kind == RecapKind.WEEK) R.raw.flips_week else R.raw.flips_month)
-        val hasRecord = plan.record != null
-        val full = OpeningTiming.of(plan.kind, hasRecord = true)
-        // Without a PR the page sound of the red page starts the wall, and the pause after it is left out.
-        val cut = full.record?.takeIf { !hasRecord }?.let { it + RED_PAGE_SOUND_SEC to full.wall + RED_PAGE_SOUND_SEC }
-        val drop = context.wavSound(if (hasRecord) R.raw.drop_pr else R.raw.drop_workout)
-        return mixOpening(pages, cut, drop, dropAtSec = plan.times.hit - if (hasRecord) PR_HIT_SEC else 0f)
-    }
+    /** The same sound for a video. The switch and a call are only about the speaker of this phone, so they don't count. */
+    internal suspend fun forVideo(plan: OpeningPlan): WavSound = withContext(Dispatchers.IO) { mixed(plan) }
+
+    private fun mixed(plan: OpeningPlan): WavSound = mixOpening(
+        plan.kind, plan.times,
+        pages = context.wavSound(if (plan.kind == RecapKind.WEEK) R.raw.flips_week else R.raw.flips_month),
+        drop = context.wavSound(if (plan.times.record != null) R.raw.drop_pr else R.raw.drop_workout)
+    )
 
     /** Returns when it's silent again; cancelled, it fades out. [onHeard]: this second of it comes out of the speaker now. */
     internal suspend fun play(sound: WavSound, hitSec: Float, onHeard: (Float) -> Unit) = coroutineScope {
@@ -66,10 +66,6 @@ class OpeningSound @Inject constructor(
     }
 
     private companion object {
-        /** In drop_pr the bar falls first. */
-        const val PR_HIT_SEC = 0.9f
-        /** From the time of the red page until its sound is over. */
-        const val RED_PAGE_SOUND_SEC = 0.145f
         /** Before the first page turns, and late enough for [WavPlayer] to know what is in the speaker. */
         const val SYNC_MS = 450L
         const val FADE_OUT_MS = 200L
@@ -77,6 +73,20 @@ class OpeningSound @Inject constructor(
         const val STRONGEST = 255
         const val CALL_POLL_MS = 200L
     }
+}
+
+/** In drop_pr the bar falls first. */
+internal const val PR_HIT_SEC = 0.9f
+/** From the time of the red page until its sound is over. */
+private const val RED_PAGE_SOUND_SEC = 0.145f
+
+/** The whole sound of an opening, with the hit of [drop] exactly at [OpeningTimes.hit]. */
+internal fun mixOpening(kind: RecapKind, times: OpeningTimes, pages: WavSound, drop: WavSound): WavSound {
+    val hasRecord = times.record != null
+    val full = OpeningTiming.of(kind, hasRecord = true)
+    // Without a PR the page sound of the red page starts the wall, and the pause after it is left out.
+    val cut = full.record?.takeIf { !hasRecord }?.let { it + RED_PAGE_SOUND_SEC to full.wall + RED_PAGE_SOUND_SEC }
+    return mixOpening(pages, cut, drop, dropAtSec = times.hit - if (hasRecord) PR_HIT_SEC else 0f)
 }
 
 /** [pages] without the part [cutSec] (from, to), and [drop] on top of it from [dropAtSec] on. Both have the same sample rate. */
