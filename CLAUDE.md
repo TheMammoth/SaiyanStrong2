@@ -19,7 +19,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - **History of every change: `docs/PROGRESS.md`.** It is long: never read it whole. `grep` it for the
   feature you're touching and read only those entries.
 - `docs/release_spec.md` (ready for other people: R1 to R5 built, R7 open), `docs/new_app_spec.md` (the new app, in place of R6), `docs/new_key_steps.md` (the key, steps for Orest). Web pages: `docs/*.html`, served from `main` by GitHub Pages; `docs/privacy.html` = `PRIVACY_POLICY.md`, change both.
-- Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
+- Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels: names and limits), `docs/new_levels_spec.md` (their bodies and the hit of a new level; the look: `docs/new_levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
   `docs/muscles_spec.md` (ink lines between the muscles, main and helping muscles, the muscle map; the look: `docs/muscles/preview.html`),
@@ -130,6 +130,7 @@ other user table.
   "GO!" over the whole app is `GoFlash` in `NavGraph`: never more than three black-and-white changes (seizures).
 - **Drop sound:** one per finished workout (`OneDrop`, remembered in the saved state), only through `DropPlayer`: `drop_pr` with the PR page, else `drop_workout`. The vibration is timed by what the
   speaker really plays (`WavPlayer`, shared with the rest bell). Never at the same time as the bell. Continue or leaving fades it out, turning the phone doesn't.
+- **Hit of a new level:** all numbers and times in `LevelHit.kt` (pure), drawn by `HitDrawings`, once per page (`NewStageViewModel`). White only once (seizures). Sound and vibration only through `DropPlayer.playLevel`, with the switch "Drop sound".
 - **Opening of a recap:** `OpeningInputs` → `OpeningPlanner` (panels, wall) and `OpeningTiming` (times of `docs/opening/times.json`; the page sounds fit only these) → `OpeningPainter.draw(canvas, seconds)` (`screens/recaps/opening/`), for any canvas and size, also for the video.
   All pictures are made in `prepare`, nothing while it plays; more than 1 s = no opening. `OpeningSound` mixes pages and drop into one sound, and the picture waits for the speaker. Its PR follows the rule of the recap, not `SessionPrs`. Seen once per kind (`setOpeningSeen`), not in the backup.
 - **Video of a recap:** `OpeningVideoRunner` (app scope, one at a time, the same content isn't made twice) → `OpeningVideoMaker` (blank image + `OpeningPainter` as overlay + WAV); length, bitrate and last picture only in `OpeningVideo`. `OverlayVideoMaker` runs media3 for it and for `PathVideoExporter`: a change there changes both. Its files have a prefix of their own.
@@ -166,7 +167,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - On a solid ink box (a logged set) wrap the content in `OnInk { }`; sheets, menus and dialogs switch back by themselves (`OnPage`).
 - Parts in `components/`: `SmallButton`, `MangaSlider` (a list or a range; `SliderLine` = only the line), `MangaMenu`, `MangaDialog`, `LiftParts` (`LiftPicture`, `LiftRow`), `ZudonKit` (`ScreenHeader`, `ArmorCard`, `StatRow`, `ValueRow` = a name and a value on one line, `RowLine` between them, …), `MangaParts` (`MangaPanel`, buttons, `SegmentedChoice`,
   `SwitchRow`), `FitText`, `MangaArt` (`Burst`, `SpeechBubble`, `Halftone`, `SpeedLines`), `MangaMotion` (`panelEnter`, `SoundWord`), `Hero.kt` (`DarkPlate`
-  = the plate as a small drawing), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only `LevelHero` changes with the user's level (`LevelBrush`, `LevelPainter`, `LevelWorlds`, colours in `LevelColors`; one picture per size, kept). `PressFigure` (`HeroStrokes.kt`) is only for the levels.
+  = the plate as a small drawing), `PowerPanel` (`StageLine`, `ProgressBar`), `StageDrawings`, `ProgramWeeks` (`WeekLine`, `PictureLine`, in `screens/program/`), `StickmanLayout` (every page with stickmen, also on its side, in `screens/biomechanics/`), `ScreenPreviews`, `TextSize` (`isBigText`, `isVeryBigText`). Only `LevelHero` changes with the user's level: background from `LevelPainter`, `LevelWorlds`, `LevelBrush` (colours in `LevelColors`), the man from `assets/levels` (made by `scripts/exercise_art/levels.py`), placed by `LevelView` (WHOLE, or CLOSE on Home, "You are here" and the new level); one finished picture per size, kept.
 - An exercise's picture is always `ExercisePicture(artFor(exercise))` (`ExerciseArt.kt`, `dark = true` for a small tile); its page uses `MovingPanel`. A dark tile is drawn once (`ExerciseArtBook.tileOf`) and then copied. Main muscles are `muscle`, helping ones `helper` (`DrawingTone.isOnBody`): only for pictures, without a line, never on red. The paths have many points: a big picture is drawn once too (`ExerciseArtBook.manOf`), never again while a list scrolls. On red (a PR) use `LiftScene(isPr = true)` or `RedLifter`: black lifter, white machine. Never draw one any other way. `poseFor` is only for exercises without their own drawing: a `HeroPose` takes the drawing of exercise 1, 2, 3 or 4, or the plate. `SketchPicture` = the pale one on the blank workout.
 
 ---
@@ -183,7 +184,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-28, v0.163.0)
+## What's next (as of 2026-12-28, v0.164.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -191,7 +192,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -218,6 +219,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- New bodies and the hit (v0.164.0, never seen running): like `docs/new_levels/preview.html`, Day and Night; Home (face free, words 16 dp lower), levels page, introduction, share card with the man in it; the first open of Home isn't slower; the hit: picture, sound and vibration together, white only once, word not over the name, once only (turning, "All levels" and back), "Moving panels", "Sound words" and "Drop sound" off, 150%, on its side; plate and exercise drawings unchanged.
 - Clearer muscles and the muscle map (v0.162.0, never seen running): like `docs/muscles/preview.html`, Day and Night; ink lines, main and helping muscles in the moving picture, the still one, tiles, the opening; none of the two reds on a PR and on the blank page; the panel "Muscles" with the right names, no "Helps" without helpers, 150%, TalkBack;
   lists, the open exercise of a workout, Home and the finished workout scroll smoothly; app start as fast as before; big pictures sharp, also on share cards.
 - Calm boxes (v0.163.0, never seen running): not dizzy any more; like `docs/calm_boxes/preview.html`, Day and Night; no text or digit touches a line, also "182.5", a focused cell and 150%; the tick against the frame of its set row; hairs never over a neighbour's text, number or button; menus, dialogs, sheets and panels while they slide in not cut off;
@@ -305,7 +307,7 @@ short plan and the user's OK first.
 - Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,
   More, numbers box on the free side; turning the phone keeps the place.
 - Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?
-- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). Since 2026-12-28 GitHub runs them after every push to `main` (Actions → Tests). The first result isn't looked at yet; tests that fail are repaired only when Orest asks.
+- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). Since 2026-12-28 GitHub runs them after every push to `main` (Actions → Tests). First result: 915 tests, 6 failed, listed in `docs/test_results.md`; repaired only when Orest asks.
 
 **Owed outside the app**
 - Paddle: if the default payment link in the dashboard is still `.../SaiyanStrong2/checkout.html`, change it to `https://themammoth.github.io/ZUDON/checkout.html` (the old page is gone since 2026-12-26).
