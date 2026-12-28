@@ -106,9 +106,11 @@ class FilmingTest {
     }
 
     @Test
-    fun `back after STOP asks on every step until the result is saved`() {
+    fun `back after STOP keeps a video that was just filmed, and asks on every other step until the result is saved`() {
         assertEquals(BackAnswer.ASK_THROW_AWAY, back(CaptureStep.RECORDING) { copy(isPreparingVideo = true) })
-        (CaptureStep.entries - CaptureStep.RECORDING - CaptureStep.ERROR).forEach { assertEquals(BackAnswer.ASK_THROW_AWAY, back(it)) }
+        assertEquals(BackAnswer.LATER, back(CaptureStep.FILMED))
+        (CaptureStep.entries - CaptureStep.RECORDING - CaptureStep.ERROR - CaptureStep.FILMED)
+            .forEach { assertEquals("$it", BackAnswer.ASK_THROW_AWAY, back(it)) }
         assertEquals(BackAnswer.WAIT, back(CaptureStep.RESULTS) { copy(isSaved = true) })
         assertEquals(BackAnswer.LEAVE, back(CaptureStep.RESULTS) { copy(isSaved = true, saveFinished = true) })
     }

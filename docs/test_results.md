@@ -1,14 +1,26 @@
 # Unit tests on GitHub
 
-Run 52381583714 of 2026-12-28, commit `9792daf` (v0.163.0): **915 tests, 6 failed.** Nothing was repaired.
+Newest finished run before v0.164.1: 52385032385 of 2026-12-28, commit `dff06bc` (v0.164.0): **933 tests, 6 failed**, the same six as in the first run (v0.163.0, 915 tests). Nothing new failed in v0.164.0.
 
-| Class | Test | Message |
-|---|---|---|
-| `RepeatTest` | same as last time fills the rows and keeps what was done in them | expected [row 0, row 1, row 2, row 3] but was [row 0, row 2, row 3, row 4] |
-| `InkShapeTest` | hairs go past the box only as far as their kind may | box 188, 60.0 x 34.0, WET: 11.105542 |
-| `PlateFinderTest` | one side behind a post is fine, both sides are not | expected HIDDEN but was UNSURE |
-| `PlateFinderTest` | a tap on the small plate in front leads to the biggest one behind it | x expected 320.0 but was 326.095 |
-| `FilmingTest` | back after STOP asks on every step until the result is saved | expected ASK_THROW_AWAY but was LATER |
-| `VideoRepPipelineTest` | debug CSV has a header and one row per frame | expected 13 but was 17 |
+## Repaired in v0.164.1 (only the tests, the app was right)
 
-All six are `java.lang.AssertionError`.
+| Test | Cause |
+|---|---|
+| `FilmingTest`, back after STOP | A video that was just filmed is kept for later (LATER) since v0.147.0. The test still wanted the question. |
+| `VideoRepPipelineTest`, debug CSV | The file got four more columns. The test now takes the number from the first line. |
+| `RepeatTest`, same as last time | New rows get numbers above every number in use, so there can be gaps (row 0, 2, 3, 4). Checked in the code: rows, ticked sets and what Undo can bring back are all counted, so two keys can't be the same. The test now checks that. |
+| `InkShapeTest`, hairs | Not rounding: a side isn't level, so the outermost hair ends a little further out. Worked out again for all 4,200 boxes of the test: 0.14 dp too far at most, which nobody can see. The test allows 0.2 instead of 0.1. |
+
+## Not repaired: two tests of `PlateFinderTest`
+
+Both have failed since GitHub ran them for the first time. The cause was found with a copy of the calculation in Python, which gives the same kind of result. Nothing was changed in the app or in the tests.
+
+**"a tap on the small plate in front leads to the biggest one behind it"** (centre 6 px to the side; allowed are 3). **The app is wrong, the test is right.**
+- Cause: the edge score counts at most 8 per point (`EDGE_CAP`). Around a very clear edge a band of several px gets the full score, so many places are equally "best" and the finder keeps the first one. In the copy the centre was up to 8 px off and the half axes up to 5 px (radius 120), also with a background that has edges of its own. The pictures of the test are smoothed more and their edges made stronger, like a dark clip, which makes the band wider.
+- What it means: the size of the plate, and with it every length and speed, can be some per cent off when the edge is very clear. Following the plate is not touched: `EdgeFollower` already looks for the sharpest edge (`fineScore`).
+- Suggestion: a last step in `biggestAround` that moves the found outline to the sharpest edge with `fineScore`. Tried in the copy, one plate behind a much smaller one: centre within 0.2 px and size within 0.7 px in 6 of 6 pictures. But with a second plate edge close to the biggest one it sometimes jumped to the smaller plate (up to 10 px too small). So it isn't safe yet: it needs a limit, and a check with real clips (the 250 kg deadlift, the tripod bench) before and after.
+
+**"one side behind a post is fine, both sides are not"** (HIDDEN expected, UNSURE came). **The app gives the wrong reason, the test is right.** It does warn, and the numbers are "est." either way.
+- Cause: with a post over each side, the finder picks a wider outline (117 × 97 px instead of 100 × 100) whose sides lie on the edges of the posts. So both sides seem to be there, and only "seen all round" (0.53) is too low. For the true outline both sides are missing (0.08, the limit is 0.15) and the answer would be HIDDEN. Four other distances between the posts gave UNSURE too.
+- What it means: the user reads "Not sure about the size" instead of "Something is in front of the plate". Both ask to drag the line.
+- Suggestion: when no outline is good enough, also check the outline of the followed plate, and say HIDDEN if both of its sides, its top or its bottom are missing. Check with real clips that a clear plate never gets this warning.

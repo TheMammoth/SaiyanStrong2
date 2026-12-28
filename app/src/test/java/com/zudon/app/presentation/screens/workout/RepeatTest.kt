@@ -79,7 +79,9 @@ class RepeatTest {
     fun `same as last time fills the rows and keeps what was done in them`() {
         val before = added().withRow(1, "row 0") { it.copy(restSec = 300, style = PickedStyle(7), analysisId = 44) }
         val state = before.withLastTime(1)
-        assertEquals(listOf("row 0", "row 1", "row 2", "row 3"), state.rowsOf(1).map { it.key })
+        // The row that was there keeps its key, and no two are the same. The numbers may have gaps.
+        assertEquals("row 0", state.rowsOf(1).first().key)
+        assertEquals(4, state.rowsOf(1).map { it.key }.toSet().size)
         assertEquals(listOf(60.0, 250.0, 201.25, 200.0), state.rowsOf(1).map { it.weightKg })
         val first = state.rowsOf(1).first()
         assertEquals(listOf(300, PickedStyle(7), 44L, SetType.WARMUP), listOf(first.restSec, first.style, first.analysisId, first.setType))

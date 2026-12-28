@@ -296,7 +296,7 @@ class VideoRepPipelineTest {
         assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters,edgeScore,method,xOther,yOther", csv.first())
         assertEquals(samples.size + 1, csv.size)
         val last = csv.last().split(',')
-        assertEquals(13, last.size)
+        assertEquals(csv.first().split(',').size, last.size)
         assertEquals(50.0, last[8].toDouble(), 1.0)
     }
 
