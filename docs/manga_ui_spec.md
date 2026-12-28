@@ -52,7 +52,7 @@ with the same components and different data: `data_*.png`.
 | Slanted edge | A fixed 10 dp drop on the top edge, whatever the height. The content starts below the slant. Sides, inputs and text stay straight. |
 | Long names | Wrap between words, up to 5 lines on the exercise you're doing and 2 lines in lists, then "…". Never break a word: shrink the title until its longest word fits. |
 | Big numbers | One line, never "…". Shrink in 1 sp steps until it fits, minimum 14 sp. Unit in a smaller size next to it. |
-| Numbers that change while you look | Timers, inputs, live percent: Dela Gothic One with `fontFeatureSettings = "tnum"`, so they don't jump. All other numbers without tnum: it leaves gaps around the 1 ("1 2,480"). |
+| Numbers that change while you look | Timers, inputs, live percent: Potta One with `fontFeatureSettings = "tnum"`, so they don't jump. All other numbers without tnum: it leaves gaps around the 1 ("1 2,480"). |
 | Several tiles in a row | Same height (`IntrinsicSize.Min` + `fillMaxHeight`), as tall as the tallest. |
 | Chips | `FlowRow`, they wrap to a new line. |
 | Many items | `LazyColumn`, with stable keys. 1 set or 30 sets, 1 exercise or 15. |
@@ -111,11 +111,11 @@ The speed colours of the bar path (red slow → green fast, `SpeedRamp`) stay as
 
 ### 5.2 Type
 
-Dela Gothic One (`dela_gothic_one.ttf`) for titles and numbers. Zen Kaku Gothic New 500 / 700 / 900 for text.
+Potta One (`potta_one.ttf`, since v0.161.0) for titles, numbers and sound words; Dela Gothic One only for the letters ZUDON in the opening of a recap. Zen Kaku Gothic New 500 / 700 / 900 for text.
 The files are already cut down to Latin + katakana (about 50–60 KB each) and cover ë and ç. Android falls back to its own
 font for other letters. Copy both licences to `docs/`.
 
-Big number 56, Screen title 30, Panel title 20, Number 20 (Dela). Label 16 (900), Text 15 (700), Small 14 (700). Nothing under 14 sp.
+Big number 56, Screen title 30, Panel title 20, Number 20 (Potta). Label 16 (900), Text 15 (700), Small 14 (700). Nothing under 14 sp.
 Titles of screens and main buttons in capitals, everything else in sentence case.
 
 ### 5.3 Pieces (in `presentation/components/`)
@@ -124,14 +124,18 @@ Titles of screens and main buttons in capitals, everything else in sentence case
 closes when pressed), second button, dashed "add" button, delete button, icon button (48 dp), chip, segmented choice, switch, input,
 stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLines`, `Hero`.
 
-- **Hand-cut boxes.** No panel, button, chip or input is a perfect rectangle: every corner sits a little off and the ink line is thicker on one side than on the other,
-  as if drawn with a pen. Straight lines only, no wobble, no rounded corners. Look at any board. Rules:
-  - Corner offset, always inwards: up to 4 dp for boxes wider than 200 dp, 3 dp from 90 to 200 dp, 2 dp below that. Offsets are in dp, not a share of the size, so a panel that
-    grows with its text keeps its corners.
-  - Line: each side between 0.75 and 1.45 times the normal line, slightly tapered. Draw the outer shape in ink and an inner shape in the fill colour; `Modifier.border` can't do this.
-  - The shape comes from a fixed seed (the box's key or text), so it's the same every time you open the screen and never jumps while you type, scroll or tick a set. Boxes next to each other differ.
-  - The hard shadow has the same shape as its button. Dashed boxes are cut the same way.
-  - Text and icons stay straight. Content is inset enough that it never touches a corner. The tap area stays the full rectangle.
+- **Hand-painted boxes** (since v0.161.0, `docs/wet_ink_spec.md`; the look: `docs/wet_ink/preview.html`). No panel, button, chip or input is a perfect rectangle: every corner sits a little off,
+  every side is a little bent, and the ink line gets thicker and thinner, as if painted with a brush. No rounded corners. All numbers are in `InkSizes`. Rules:
+  - Corner offset, always inwards: up to 6.4 dp for boxes wider than 200 dp, 4.8 dp from 90 to 200 dp, 3.2 dp below that, never more than 1/7 of the short side. Offsets are in dp, not a share
+    of the size, so a panel that grows with its text keeps its corners.
+  - Sides bend up to 3.4 dp with long waves on top, less for short sides and low boxes, never at the corners.
+  - Line: each side between 0.75 and 1.45 times the normal line, and up to 40% thicker or thinner along the way. Never more than 2 dp outside the bounds and 12 dp inside (small boxes: 1/5 of the short side).
+  - Ink: WET (wider than 140 and higher than 38 dp) has one thick end, streaks past the corners, dry lines, a drip and a few splashes; LITTLE (smaller) one thicker end with a few streaks;
+    CLEAN has none: everything somebody reads or types in during a set, everything over a video, dashed boxes, boxes lower than 34 dp or in the colour of their own line; SPILLED only for the poster of a new PR and the page of a new level.
+  - Ink goes at most 12 dp to the side and 10 dp up or down (SPILLED 20 and 16), and never further than the gap to the next text, number or button (`InkRoom`).
+  - The shape comes from a fixed seed (the box's key or text), so it's the same every time you open the screen and never jumps while you type, scroll or tick a set. Boxes next to each other differ. The ink never moves.
+  - The hard shadow has the same shape as its button. Dashed boxes follow the same bent line.
+  - Text and icons stay straight. Content is inset enough that it never touches the line. The tap area stays the full rectangle.
   - Not cut: the video and the numbers box in it, bottom bar, rest bar, progress bars, charts, inside lines between rows, the 12 week boxes.
 - **Selected** is always solid ink (tab, chip, segment, row). **Focus** is a red outline (the cell you type in). Red fill is only for the main button,
   a logged tick, today's day, a PR and a switch that is on.

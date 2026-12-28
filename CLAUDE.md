@@ -22,6 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels; the look: `docs/levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
+  `docs/wet_ink_spec.md` (bent boxes with wet ink, Potta One; the look: `docs/wet_ink/preview.html`),
   `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, the opening as a video O3; all built; the model of O2 is `docs/opening/preview.html`).
 - Play Store steps: `docs/PLAY_STORE.md`. Privacy: `PRIVACY_POLICY.md`, `docs/privacy_audit.md`.
 - Supabase: `supabase/` (migrations; edge functions `paddle-webhook`, `reconcile-entitlements`, `vbt-summary`, `delete-account`; the last two aren't deployed).
@@ -149,10 +150,12 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 - One red button per screen (`ZudonButton` / `MangaButton`). Red is also a switch that is on (`SwitchRow`: red with a ✓; off = thin grey frame, small grey block). Everything else that is selected = solid ink with `onInk`. Delete is never red (`DeleteButton`, asks first).
 - Anything drawn over a video uses the fixed `VideoColors`; saved videos must never change with the theme. Bangers and Chakra Petch are only for the numbers on a video (`OverlayPainter`, `NumbersStrip`): don't use them anywhere else, don't remove them. `AlwaysNight { }` = video screens,
   bottom bar, rest bar, share cards.
-- Type (`Type.kt`): Dela Gothic One for titles and numbers, Zen Kaku Gothic New for the rest; `ZudonType.BigNumber/Display/Title/Heading/Body/
+- Type (`Type.kt`): Potta One for titles, numbers and sound words, Zen Kaku Gothic New for the rest, Dela Gothic One only for the letters ZUDON in the opening (`OpeningFonts`); `ZudonType.BigNumber/Display/Title/Heading/Body/
   Small` (56/30/20/16/15/14 sp), `Number`, `MovingNumber` (timers, inputs). Nothing below 14 sp. Labels in sentence case.
-- Boxes are hand-cut: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. The seed is a fixed label or key, never a value
-  that changes and never a random or navigation id. A picture inside `cutBox(clip = true)`: the frame covers up to 10 dp of each side, so what has to be seen whole stays `FrameRoom` from the edge (`LevelHero(isFramed = true)`). Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes, crash screen
+- Boxes are hand-painted: `Modifier.cutBox(seed, fill, line)`, never `border` or `RoundedCornerShape`. Shape = `CutShape.kt`, ink = `InkShape.kt`, all numbers = `InkSizes` (`docs/wet_ink_spec.md`).
+  Ink (`BoxInk`): WET or LITTLE by size; `ink = BoxInk.CLEAN`, or `CleanBoxes { }` around a part, for everything somebody reads or types in during a set and over a video (not sure = CLEAN); SPILLED only for a new PR and a new level.
+  Closer than 12 dp to a text, number or button, or in a parent that cuts off: give the gap as `inkRoom`. Dashed, see-through, lower than 34 dp or filled with the line's colour = never ink. The seed is a fixed label or key, never a value
+  that changes and never a random or navigation id. A picture inside `cutBox(clip = true)`: the frame covers up to 12 dp of each side, so what has to be seen whole stays `FrameRoom` from the edge (`LevelHero(isFramed = true)`). Not cut: video, bottom bar, rest bar, progress bars, charts, week boxes, crash screen
   (straight boxes and no shared parts, so it always opens).
 - kg and reps of a set: only `NumberCell` inside a `NumberPadLayout` (`NumberPad.kt`, `PadCell.kt`; what a key does is `PadNumber`). `LocalNumberPad` null = the phone's keyboard.
 - Text fields: `MangaTextField` / `ArmorTextField`; sheets: `MangaSheet`; `AlertDialog`: `Modifier.dialogBox(seed)` + see-through container.
@@ -176,7 +179,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-27, v0.160.0)
+## What's next (as of 2026-12-28, v0.161.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -184,7 +187,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.161.0, of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -211,6 +214,9 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Wet ink and Potta One (v0.161.0, never seen running): like the preview, Day and Night; ink never over a neighbour's text, number or button (Home tiles, tool tiles, dialogs, two buttons in a row); nothing cut off (dialogs, menus, sheets, panels while they slide in);
+  text free of the thicker line; sets, number pad, RPE and the video screens without ink; a long workout as smooth as before; PR poster and new level with more ink; share cards, PR card and the last picture of the recap video complete; the opening: ZUDON as before, words and numbers in Potta;
+  timer, kg and reps, big numbers; 150%, small phone, on its side; Licences page.
 - Video of a recap (v0.160.0, never made one): Picture as before; week and month, with and without a PR; hit and sound together in the finished file, also in WhatsApp and the gallery; the change to the last picture; size below 15 MB and how long it takes; leave the page and come back, Cancel, another recap, twice the same; a phone with little memory; a lift video saved and shared as before; the 45° line at the first tap.
 - Sideways drift of a turned camera (v0.159.2, never seen running): one lift filmed from the side and turned about 30° at the same time shows about the same drift; height, ROM and speed of an old video as before; the note over 30° on the plate check, Analyse still works, the result doesn't say "wasn't sure about the plate"; the new filming tips. Known: a deviation saved before stays old in the finished workout (until "Fix plate size") and where the video is gone; the first tap on the plate doesn't have the 45° line.
 - Minimise and the bar above the tabs (v0.159.1, never seen running): Minimise goes to Home, a double tap too; workout time, rest and "GO!" in the bar; back to the workout from every tab and from an exercise page, never a second one; typed numbers kept; after closing the app; gone after Finish and "Throw away"; the raised button covers nothing; 150%, on its side.
