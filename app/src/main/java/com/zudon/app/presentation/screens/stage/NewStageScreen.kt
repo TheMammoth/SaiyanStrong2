@@ -25,6 +25,7 @@ import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HeroSoundWord
 import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.LevelHero
+import com.zudon.app.presentation.components.LevelView
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.speaks
@@ -78,7 +79,7 @@ private fun BeforePanel(stage: ZudonStage, modifier: Modifier) {
 private fun NewPanel(stage: ZudonStage, modifier: Modifier) {
     val colors = LocalManga.current
     Box(modifier.panelEnter(4).cutBox("new stage", colors.panel, colors.ink, clip = true, ink = BoxInk.SPILLED, inkRoom = InkRoom.Spilled)) {
-        LevelHero(stage, Modifier.fillMaxSize(), isFramed = true)
+        LevelHero(stage, Modifier.fillMaxSize(), LevelView.CLOSE, isFramed = true)
         HeroSoundWord("バ\nン", stage, big = !isBigText(), Modifier.align(Alignment.TopEnd).padding(16.dp))
         Column(
             Modifier.align(Alignment.BottomStart).padding(14.dp).cutBox("new stage name", colors.panel, colors.ink)

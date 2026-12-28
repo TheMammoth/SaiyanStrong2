@@ -51,6 +51,7 @@ import com.zudon.app.domain.util.powerText
 import com.zudon.app.domain.util.spokenPower
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LevelHero
+import com.zudon.app.presentation.components.LevelView
 import com.zudon.app.presentation.components.ProgressBar
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.ScreenPreviews
@@ -183,11 +184,11 @@ private fun CurrentLevel(progress: LevelProgress, isWide: Boolean) {
         }
     }
     if (isWide) Row(box.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        LevelHero(power.stage, Modifier.weight(1f).heightIn(min = CurrentPictureHeight).fillMaxHeight(), isFramed = true)
+        LevelHero(power.stage, Modifier.weight(1f).heightIn(min = CurrentPictureHeight).fillMaxHeight(), LevelView.CLOSE, isFramed = true)
         Box(Modifier.width(3.dp).fillMaxHeight().background(colors.ink))
         words(Modifier.weight(1f))
     } else Column(box) {
-        LevelHero(power.stage, Modifier.fillMaxWidth().height(CurrentPictureHeight), isFramed = true)
+        LevelHero(power.stage, Modifier.fillMaxWidth().height(CurrentPictureHeight), LevelView.CLOSE, isFramed = true)
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         words(Modifier)
     }

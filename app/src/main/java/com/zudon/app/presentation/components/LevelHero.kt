@@ -1,21 +1,26 @@
 package com.zudon.app.presentation.components
 
+import android.content.res.AssetManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.util.LruCache
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
 import kotlin.math.roundToInt
 
-/** Only the first levels follow the edition; [isNight] is false for all others. */
+/** [isNight] is false for all levels that look the same in both editions. */
 private data class LevelPictureKey(
-    val stage: ZudonStage, val isNight: Boolean, val widthPx: Int, val heightPx: Int, val density: Float, val roomPx: Float
+    val stage: ZudonStage, val view: LevelView, val isNight: Boolean, val widthPx: Int, val heightPx: Int, val density: Float, val roomPx: Float
 )
 
 /** The finished pictures, each drawn once per size: scrolling only copies them. */
@@ -26,31 +31,50 @@ private object LevelPictures {
         override fun sizeOf(key: LevelPictureKey, value: Bitmap) = value.allocationByteCount
     }
 
-    fun of(key: LevelPictureKey, colors: MangaColors): Bitmap = pictures.get(key) ?: draw(key, colors).also { pictures.put(key, it) }
+    fun of(key: LevelPictureKey, colors: MangaColors, assets: AssetManager): Bitmap =
+        pictures.get(key) ?: draw(key, colors, assets).also { pictures.put(key, it) }
 
-    private fun draw(key: LevelPictureKey, colors: MangaColors): Bitmap {
+    private fun draw(key: LevelPictureKey, colors: MangaColors, assets: AssetManager): Bitmap {
         val bitmap = Bitmap.createBitmap(key.widthPx, key.heightPx, Bitmap.Config.ARGB_8888)
-        drawLevel(Canvas(bitmap), key.widthPx.toFloat(), key.heightPx.toFloat(), key.density, key.stage, colors, key.roomPx)
+        val canvas = Canvas(bitmap)
+        val width = key.widthPx.toFloat()
+        val height = key.heightPx.toFloat()
+        drawLevelBackground(canvas, width, height, key.density, key.stage, colors)
+        val place = key.view.place(width, height, key.roomPx)
+        // Not kept: only the finished picture is.
+        assets.lifter(levelFile(key.stage, key.isNight), place.size)?.let { lifter ->
+            val target = RectF(place.left, place.top, place.left + place.size, place.top + place.size)
+            canvas.drawBitmap(lifter, null, target, Paint(Paint.FILTER_BITMAP_FLAG))
+            lifter.recycle()
+        }
         bitmap.prepareToDraw()
         return bitmap
     }
+
+    /** Null = the file can't be read: then there's only the background. */
+    private fun AssetManager.lifter(file: String, drawnPx: Float): Bitmap? = runCatching {
+        val options = BitmapFactory.Options().apply { inSampleSize = levelSampleSize(drawnPx) }
+        open(file).use { BitmapFactory.decodeStream(it, null, options) }
+    }.getOrNull()
 }
 
 /**
- * The lifter with the body of [stage]: only for the level of the user, never for an exercise (that is [Hero] or
- * [ExercisePicture]). [isFramed] = the picture reaches the edge of a `cutBox(clip = true)`: he keeps [FrameRoom] from it, or the
- * frame covers the plates and the feet. Decoration: no content description. No graphics layer, so it also comes out in a share card.
+ * The lifter with the body of [stage]: only for the level of the user, never for an exercise (that is [ExercisePicture]).
+ * [view] = all of him, or close. [isFramed] = the picture reaches the edge of a `cutBox(clip = true)`: what [view] shows keeps
+ * [FrameRoom] from it. Decoration: no content description. No graphics layer, and he's there in the first frame, so he also
+ * comes out in a share card.
  */
 @Composable
-fun LevelHero(stage: ZudonStage, modifier: Modifier = Modifier, isFramed: Boolean = false) {
+fun LevelHero(stage: ZudonStage, modifier: Modifier = Modifier, view: LevelView = LevelView.WHOLE, isFramed: Boolean = false) {
     val colors = LocalManga.current
+    val assets = LocalContext.current.assets
     Spacer(modifier.clipDrawing().drawWithCache {
         val widthPx = size.width.roundToInt()
         val heightPx = size.height.roundToInt()
-        val isNight = colors.isNight && stage <= ZudonStage.ENHANCED_HUMAN
+        val isNight = colors.isNight && stage.hasTwoEditions
         val roomPx = if (isFramed) minOf(FrameRoom.toPx(), size.minDimension / 6) else 0f
         val picture = if (widthPx <= 0 || heightPx <= 0) null else {
-            LevelPictures.of(LevelPictureKey(stage, isNight, widthPx, heightPx, density, roomPx), colors).asImageBitmap()
+            LevelPictures.of(LevelPictureKey(stage, view, isNight, widthPx, heightPx, density, roomPx), colors, assets).asImageBitmap()
         }
         onDrawBehind { picture?.let { drawImage(it) } }
     })

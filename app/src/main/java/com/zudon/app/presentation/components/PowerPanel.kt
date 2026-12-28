@@ -38,8 +38,8 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
-/** The bar of the drawing is above this; the sound word and the bubble start below it. */
-private val UnderTheBar = 104.dp
+/** The bar and his face are free down to here; the sound word and the bubble start below it. */
+private val UnderTheBar = 120.dp
 
 /**
  * The hero with his power in a burst. The words stand in rows, so with big text the panel grows and nothing covers
@@ -61,13 +61,13 @@ fun PowerPanel(
             .cutBox("power panel", colors.panel, colors.ink, clip = true)
             .then(if (onInfo != null) Modifier.clickable(onClickLabel = INFO_LABEL, onClick = onInfo) else Modifier)
     ) {
-        if (power != null) LevelHero(power.stage, Modifier.matchParentSize())
+        if (power != null) LevelHero(power.stage, Modifier.matchParentSize(), LevelView.CLOSE)
         Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth().padding(top = UnderTheBar), horizontalArrangement = Arrangement.SpaceBetween) {
                 Box { if (power != null && !isFirstDay) HeroSoundWord("ド\nン", power.stage, big = !bigText) }
                 if (power != null) {
                     val words = if (isFirstDay) "I'm only a sketch. Draw me!" else powerBubble(power.current)
-                    SpeechBubble(words, Modifier.widthIn(max = if (bigText) 200.dp else 150.dp).speaks(words))
+                    SpeechBubble(words, Modifier.widthIn(max = if (bigText) 200.dp else 128.dp).speaks(words))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
