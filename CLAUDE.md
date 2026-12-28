@@ -56,6 +56,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - **Every plan goes into `docs/plan_now.md` first** (choices for him at the end), **every phone checklist into `docs/phone_test.md`**. Replace the old content, but keep what he hasn't tested yet. Then show it in the chat. Never commit these two files.
 - **Don't run tests or the regression video unless he asks** — it costs too many tokens. He tests every
   change on his phone. Still write unit tests for pure logic (`domain/util`), just don't run them.
+- GitHub runs the unit tests after every push to main (`.github/workflows/tests.yml`). Claude Code still doesn't run tests itself and doesn't wait for the result.
 - After a task: compile check only, commit, push, then give him a short checklist of what to test on the phone.
 - Keep UI text and messages to him in plain, short English.
 
@@ -304,7 +305,7 @@ short plan and the user's OK first.
 - Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,
   More, numbers box on the free side; turning the phone keeps the place.
 - Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?
-- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). The user decides when to run them again: `.\gradlew testGithubDebugUnitTest`.
+- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). Since 2026-12-28 GitHub runs them after every push to `main` (Actions → Tests). The first result isn't looked at yet; tests that fail are repaired only when Orest asks.
 
 **Owed outside the app**
 - Paddle: if the default payment link in the dashboard is still `.../SaiyanStrong2/checkout.html`, change it to `https://themammoth.github.io/ZUDON/checkout.html` (the old page is gone since 2026-12-26).
