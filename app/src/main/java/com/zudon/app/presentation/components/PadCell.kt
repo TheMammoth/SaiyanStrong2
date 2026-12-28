@@ -180,9 +180,9 @@ private fun PadCell(
                 if (isFocused) liveRegion = LiveRegionMode.Polite
                 onClick("change") { onTap(); true }
             }
-            .cutBox(seed, if (isSelected) colors.ink else colors.panel, if (isFocused) colors.redText else colors.ink, if (isFocused) 3.dp else 2.dp)
+            .cutBox(seed, if (isSelected) colors.ink else colors.panel, if (isFocused) colors.redText else colors.ink, if (isFocused) 3.dp else 2.dp, ink = BoxInk.CLEAN)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 6.dp, vertical = 8.dp)
+            .padding(horizontal = 7.dp, vertical = 8.dp)
             .onSizeChanged { widthPx = it.width }
             .clipToBounds(),
         contentAlignment = Alignment.Center

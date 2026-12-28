@@ -112,7 +112,7 @@ internal fun ShadowButton(
             .offset(shift, shift)
             .cutBox(
                 seed, if (enabled) fill else Color.Transparent, if (enabled) colors.ink else colors.muted, ButtonLine,
-                shadow = if (enabled) ButtonShadow - shift else 0.dp, shadowColor = colors.ink
+                shadow = if (enabled) ButtonShadow - shift else 0.dp, shadowColor = colors.ink, inkRoom = InkRoom.Tight
             )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
@@ -149,7 +149,7 @@ fun SmallButton(
     val colors = LocalManga.current
     val fill = if (!enabled) Color.Transparent else if (solid) colors.ink else colors.panel
     Box(
-        modifier.heightIn(min = TouchSize).cutBox(seed, fill, if (enabled) colors.ink else colors.muted, PanelLine)
+        modifier.heightIn(min = TouchSize).cutBox(seed, fill, if (enabled) colors.ink else colors.muted, PanelLine, inkRoom = InkRoom.Tight)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -193,7 +193,9 @@ fun MangaIconButton(
     val colors = LocalManga.current
     Box(
         modifier.size(TouchSize)
-            .cutBox(seed, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, PanelLine)
+            .cutBox(
+                seed, if (enabled) colors.panel else Color.Transparent, if (enabled) colors.ink else colors.muted, PanelLine, inkRoom = InkRoom.Tight
+            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = description, tint = if (enabled) colors.ink else colors.muted) }
@@ -203,14 +205,17 @@ fun MangaIconButton(
 @Composable
 fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(options.joinToString { it.second }, colors.panel, colors.ink, PanelLine, clip = true)) {
+    Row(
+        modifier.fillMaxWidth().height(IntrinsicSize.Min)
+            .cutBox(options.joinToString { it.second }, colors.panel, colors.ink, PanelLine, clip = true, ink = BoxInk.CLEAN)
+    ) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = TouchSize)
                     .background(if (on) colors.ink else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onSelect(value) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                    .padding(horizontal = 7.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) { Text(label, style = ZudonType.Body, color = if (on) colors.onInk else colors.ink, textAlign = TextAlign.Center) }
         }
@@ -248,7 +253,8 @@ private fun MangaSwitch(on: Boolean, seed: String, enabled: Boolean) {
     val grey = lerp(colors.muted, colors.panel, 0.25f)
     Canvas(
         Modifier.width(60.dp).height(34.dp).alpha(if (enabled) 1f else 0.45f).cutBox(
-            "$seed switch", colors.red.copy(alpha = progress), lerp(grey, colors.ink, progress), lerp(1.5.dp, PanelLine, progress)
+            "$seed switch", colors.red.copy(alpha = progress), lerp(grey, colors.ink, progress), lerp(1.5.dp, PanelLine, progress),
+            ink = BoxInk.CLEAN
         )
     ) {
         val block = lerp(12.dp, 22.dp, progress).toPx()

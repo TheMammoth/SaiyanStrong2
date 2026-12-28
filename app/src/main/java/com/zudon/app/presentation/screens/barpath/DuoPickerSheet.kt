@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.DuoCandidate
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.ZudonChip
@@ -94,7 +95,7 @@ private fun DuoPicker(
             candidates.isEmpty() -> item { Text("No other saved analyses of this lift yet.", style = ZudonType.Body, color = colors.ink) }
             else -> items(candidates, key = { it.id }) { candidate ->
                 Row(
-                    Modifier.fillMaxWidth().cutBox("analysis ${candidate.id}", colors.panel, colors.ink, 2.dp)
+                    Modifier.fillMaxWidth().cutBox("analysis ${candidate.id}", colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
                         .clickable(role = Role.Button) { onCompareAnalysis(candidate.id, repA) }
                         .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically

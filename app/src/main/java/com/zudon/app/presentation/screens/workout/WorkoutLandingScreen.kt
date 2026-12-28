@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.workout
 
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.screens.program.WeeksTile
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -244,7 +245,7 @@ private fun TemplateCard(
         )
     }
     Column(
-        modifier.cutBox("template ${template.id}", colors.panel, colors.ink, clip = true).combinedClickable(
+        modifier.cutBox("template ${template.id}", colors.panel, colors.ink, clip = true, inkRoom = InkRoom(10.dp, 10.dp)).combinedClickable(
             onClickLabel = "Start", onLongClickLabel = "Delete", role = Role.Button, onLongClick = { showConfirm = true }, onClick = onStart
         )
     ) {

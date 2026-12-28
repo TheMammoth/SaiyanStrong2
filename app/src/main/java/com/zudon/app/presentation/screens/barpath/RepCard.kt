@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.model.TrackedFrame
 import com.zudon.app.domain.util.ConfidenceLevel
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.ShareCardPage
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
@@ -131,7 +133,7 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
 @Composable
 private fun NumberBox(name: String, value: String, unit: String, modifier: Modifier) {
     val colors = LocalManga.current
-    Column(modifier.cutBox(name, colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.cutBox(name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 10.dp), verticalArrangement = Arrangement.Center) {
         Text(name, style = ZudonType.Small, color = colors.muted, maxLines = 1)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(value, style = ZudonType.Title, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
@@ -145,7 +147,7 @@ private fun NumberBox(name: String, value: String, unit: String, modifier: Modif
 private fun PathPanel(data: RepCardData, modifier: Modifier) {
     val colors = LocalManga.current
     val stickingIndex = stickingFrameIndex(data.frames, data.metrics)
-    Column(modifier.cutBox("card path", colors.paper, colors.ink).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.cutBox("card path", colors.paper, colors.ink, ink = BoxInk.CLEAN).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Canvas(Modifier.fillMaxSize()) {
                 val frames = data.frames

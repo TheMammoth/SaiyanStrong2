@@ -82,7 +82,7 @@ fun LiftRow(
 ) {
     val colors = LocalManga.current
     Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(seed, colors.panel, colors.ink, clip = true)
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox(seed, colors.panel, colors.ink, clip = true, inkRoom = InkRoom.InList)
             .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {

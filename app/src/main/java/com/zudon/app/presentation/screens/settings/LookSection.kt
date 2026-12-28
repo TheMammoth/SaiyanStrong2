@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.settings
 
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.cutBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +64,7 @@ internal fun LookSection(appearance: Appearance, onChange: (Appearance) -> Unit)
 private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     Column(
-        modifier.fillMaxHeight().cutBox("look ${look.name}", if (selected) LocalManga.current.ink else LocalManga.current.panel, LocalManga.current.ink, clip = true)
+        modifier.fillMaxHeight().cutBox("look ${look.name}", if (selected) colors.ink else colors.panel, colors.ink, clip = true, ink = BoxInk.CLEAN)
             .selectable(selected, role = Role.RadioButton, onClick = onSelect)
             .padding(3.dp)
     ) {

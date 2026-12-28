@@ -46,6 +46,7 @@ import com.zudon.app.domain.util.Supersets
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.AddButton
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.FitText
@@ -205,7 +206,9 @@ internal fun ExercisePanel(
 private fun AddSets(exercise: ExerciseView, actions: WorkoutActions, onWarmup: () -> Unit) {
     val add = @Composable { modifier: Modifier -> AddButton("Add set", { actions.onAddSetClicked(exercise.id) }, modifier) }
     val same = @Composable { modifier: Modifier ->
-        SmallButton("Same as last time (${exercise.fillCount} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
+        CleanBoxes {
+            SmallButton("Same as last time (${exercise.fillCount} sets)", { actions.onSameAsLastTime(exercise.id) }, modifier, seed = "same as last time")
+        }
     }
     val warmup = @Composable { modifier: Modifier -> AddButton("Warm-up", onWarmup, modifier) }
     // After the first work set it's only in the menu.

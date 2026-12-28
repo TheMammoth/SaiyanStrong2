@@ -15,6 +15,7 @@ import com.zudon.app.domain.util.MetricDisplay
 import com.zudon.app.domain.util.MetricKind
 import com.zudon.app.domain.util.metricDisplay
 import com.zudon.app.presentation.components.FitText
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
@@ -26,7 +27,7 @@ internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWe
     val colors = LocalManga.current
     val display = metricDisplay(MetricKind.POWER, level, hasWeight)
     Column(
-        modifier.fillMaxWidth().cutBox("horsepower", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp)
+        modifier.fillMaxWidth().cutBox("horsepower", colors.panel, colors.ink, inkRoom = InkRoom.InList).padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         if (repTitle != null) Text(repTitle, style = ZudonType.Heading, color = colors.ink)
         when (display) {

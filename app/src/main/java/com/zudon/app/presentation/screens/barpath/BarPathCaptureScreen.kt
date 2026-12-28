@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.util.ConfidenceLevel
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.HiddenShareCard
 import com.zudon.app.presentation.components.ShareCardCapture
 import com.zudon.app.presentation.components.MangaButton
@@ -182,7 +183,8 @@ private fun CaptureSteps(
     }
 
     val resultsContent: @Composable (ResultPlayback?, ((LongRange) -> Unit)?) -> Unit = { playback, onPlayRep ->
-        ResultDetails(
+        // Not over the video, but in a sheet or on a page of their own.
+        CleanBoxes(false) { ResultDetails(
             uiState, selectedRep, positionMs = playback?.let { { it.positionMs } },
             ResultDetailsActions(
                 onSelectRep = { selectedRep = it }, onPlayRep = onPlayRep,
@@ -192,7 +194,7 @@ private fun CaptureSteps(
                 onShareRepCard = { viewModel.onShareRep(selectedRep) }, onSave = viewModel::onSave,
                 onChangeLift = { showLiftPicker = true }, onDelete = viewModel::onDeleteAnalysis, onDismissNotice = viewModel::onDismissLiftNotice
             )
-        )
+        ) }
     }
 
     // Results, video first — full-screen when there's a video to show.

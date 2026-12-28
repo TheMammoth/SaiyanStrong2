@@ -44,6 +44,7 @@ import com.zudon.app.domain.model.MilestoneStatus
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.RecapPeriod
 import com.zudon.app.domain.usecase.RecapSummary
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
@@ -118,7 +119,7 @@ private fun RecapsContent(state: RecapsUiState, onBack: () -> Unit, onOpenRecap:
 private fun SummaryRow(summary: RecapSummary, onClick: () -> Unit) {
     val colors = LocalManga.current
     Row(
-        Modifier.fillMaxWidth().cutBox(periodLabel(summary.period), colors.panel, colors.ink, clip = true)
+        Modifier.fillMaxWidth().cutBox(periodLabel(summary.period), colors.panel, colors.ink, clip = true, inkRoom = InkRoom.InList)
             .clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -143,7 +144,7 @@ private fun MilestoneList(state: RecapsUiState) {
             val done = m.firstReachedMs != null
             val color = if (done) colors.ink else colors.muted
             Row(
-                Modifier.fillMaxWidth().cutBox(m.def.id, colors.panel, colors.ink, 2.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().cutBox(m.def.id, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom(vertical = 6.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (done) "★" else "☆", style = ZudonType.Heading, color = color, modifier = Modifier.padding(end = 10.dp))

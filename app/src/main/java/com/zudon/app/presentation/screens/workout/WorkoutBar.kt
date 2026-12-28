@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.zudon.app.domain.model.RunningRest
 import com.zudon.app.domain.model.SkippedRest
 import com.zudon.app.presentation.components.Burst
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SmallButton
@@ -85,7 +86,7 @@ internal fun WorkoutBar(
     fun ifNotTooSoon(action: () -> Unit) {
         if (!isTooSoon(lastSetMs, System.currentTimeMillis())) action()
     }
-    AlwaysNight {
+    AlwaysNight { CleanBoxes {
         val colors = LocalManga.current
         Column(modifier.fillMaxWidth().background(colors.paper)) {
             BarLine()
@@ -111,7 +112,7 @@ internal fun WorkoutBar(
                 null -> Unit
             }
         }
-    }
+    } }
 }
 
 @Composable

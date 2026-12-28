@@ -19,6 +19,7 @@ import com.zudon.app.domain.usecase.WeakPoint
 import com.zudon.app.domain.util.StickingPattern
 import com.zudon.app.domain.util.WeakPointFinder
 import com.zudon.app.presentation.components.ArmorCard
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
@@ -60,7 +61,7 @@ private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenEx
     Text("Worth trying", style = ZudonType.Small, color = LocalManga.current.muted)
     data.accessories.forEach { accessory ->
         Column(
-            Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
+            Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp, inkRoom = InkRoom.InList)
                 .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Text(accessory.name, style = ZudonType.Body, color = LocalManga.current.ink)

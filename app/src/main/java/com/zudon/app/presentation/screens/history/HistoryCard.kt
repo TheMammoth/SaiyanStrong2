@@ -39,6 +39,7 @@ import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.util.videosText
 import com.zudon.app.domain.util.automaticName
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.CardPicture
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.cutBox
@@ -159,7 +160,7 @@ private fun HistoryWords(item: HistoryItem.SessionCard, modifier: Modifier) {
         if (item.prCount > 0) {
             Text(
                 if (item.prCount == 1) "1 PR" else "${item.prCount} PRs", style = ZudonType.Small, color = colors.onRed,
-                modifier = Modifier.padding(top = 6.dp).cutBox("pr ${session.id}", colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
+                modifier = Modifier.padding(top = 6.dp).cutBox("pr ${session.id}", colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 3.dp)
             )
         }
     }

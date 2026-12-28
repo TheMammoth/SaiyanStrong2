@@ -25,6 +25,7 @@ import com.zudon.app.domain.util.SideMan
 import com.zudon.app.domain.util.buildMotion
 import com.zudon.app.domain.util.numbers
 import com.zudon.app.presentation.components.FitText
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.NumberWithUnit
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
@@ -44,7 +45,7 @@ internal fun OneMan(motion: BodyMotion, clock: RepClock) {
     val colors = LocalManga.current
     SideManPicture(
         motion, clock,
-        Modifier.fillMaxSize().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp).cutBox("man", colors.panel, colors.ink, 4.dp, clip = true),
+        Modifier.fillMaxSize().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp).cutBox("man", colors.panel, colors.ink, 4.dp, clip = true, inkRoom = InkRoom(vertical = 4.dp)),
         hasLevers = true
     )
 }
@@ -64,7 +65,7 @@ internal fun TwoMen(motions: List<BodyMotion>, names: List<String>, clock: RepCl
                     modifier = Modifier.fillMaxWidth()
                 )
                 SideManPicture(
-                    motion, clock, Modifier.fillMaxWidth().weight(1f).cutBox("man $index", colors.panel, colors.ink, clip = true),
+                    motion, clock, Modifier.fillMaxWidth().weight(1f).cutBox("man $index", colors.panel, colors.ink, clip = true, inkRoom = InkRoom(10.dp, 0.dp)),
                     hasLevers = true, viewCm = viewCm
                 )
                 ManCaption(motion, clock, Modifier.fillMaxWidth().padding(top = 4.dp))

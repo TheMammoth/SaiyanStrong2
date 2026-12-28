@@ -43,6 +43,7 @@ import com.zudon.app.domain.model.RomSource
 import com.zudon.app.domain.util.ExerciseRanker
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.ExercisePicture
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
@@ -103,7 +104,7 @@ private fun RomRow(row: RomListRow, onClick: () -> Unit) {
     val colors = LocalManga.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp).height(IntrinsicSize.Min)
-            .cutBox("range ${row.exercise.id}", colors.panel, colors.ink, clip = true).clickable(role = Role.Button, onClick = onClick)
+            .cutBox("range ${row.exercise.id}", colors.panel, colors.ink, clip = true, inkRoom = InkRoom.InList).clickable(role = Role.Button, onClick = onClick)
     ) {
         ExercisePicture(artFor(row.exercise), Modifier.width(64.dp).fillMaxHeight(), dark = true)
         Column(

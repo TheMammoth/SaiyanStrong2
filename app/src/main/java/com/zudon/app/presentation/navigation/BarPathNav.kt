@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.screens.barpath.BarPathCaptureScreen
 import com.zudon.app.presentation.screens.workout.ActiveWorkoutViewModel
 import com.zudon.app.presentation.screens.workout.RowId
@@ -56,7 +57,7 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
     val workout: ActiveWorkoutViewModel? = if (setIndex < 0 || workoutEntry == null) null else hiltViewModel(workoutEntry)
     val row = RowId(entry.arguments?.getInt("exerciseId") ?: -1, rowKey)
     val clipSet = remember(workout) { workout?.videoLinks?.clipSet(row.exerciseId, setIndex) }
-    AlwaysNight {
+    AlwaysNight { CleanBoxes {
         BarPathCaptureScreen(
             onDone = { navController.popBackStack() },
             onOpenDuo = { analysisB, repA, repB -> navController.navigate(Screen.DuoCompare.createRoute(analysisB, repA, repB)) },
@@ -77,5 +78,5 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
                 workoutEntry?.savedStateHandle?.set(BAR_PATH_REPS_KEY, "${update.exerciseId}:${update.setIndex}:${update.reps}")
             }
         )
-    }
+    } }
 }

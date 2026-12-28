@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.LocalManga
@@ -62,7 +63,7 @@ private fun Book(month: HistoryItem.MonthHeader, isShown: Boolean, onClick: () -
     val onBook = if (isShown) colors.onRed else colors.onInk
     Column(
         Modifier.widthIn(min = 56.dp).heightIn(min = if (isShown) 92.dp else 82.dp)
-            .cutBox("volume ${month.month}", if (isShown) colors.red else colors.ink, colors.ink)
+            .cutBox("volume ${month.month}", if (isShown) colors.red else colors.ink, colors.ink, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = "Volume ${month.volume}, ${monthName(month.month)} ${month.month.year}, ${chapters(month.count)}"

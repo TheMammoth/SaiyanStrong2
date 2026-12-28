@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.SmallButton
@@ -94,7 +95,7 @@ internal fun RestSheet(
     onAllSets: (Int) -> Unit,
     onStart: (Int) -> Unit,
     onDismiss: () -> Unit
-) = MangaSheet("rest sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+) = MangaSheet("rest sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), isClean = true) {
     var seconds by remember { mutableIntStateOf(currentSeconds) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
@@ -142,7 +143,7 @@ internal fun restChoices(currentSeconds: Int): List<Int> =
 private fun TimeBox(seconds: Int, isChosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalManga.current
     Box(
-        modifier.heightIn(min = 48.dp).cutBox("rest $seconds", if (isChosen) colors.ink else colors.panel, colors.ink)
+        modifier.heightIn(min = 48.dp).cutBox("rest $seconds", if (isChosen) colors.ink else colors.panel, colors.ink, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = isChosen }.padding(horizontal = 4.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) { FitText(formatRestLabel(seconds), ZudonType.Heading, if (isChosen) colors.onInk else colors.ink, centered = true) }

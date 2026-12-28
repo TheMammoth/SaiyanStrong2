@@ -37,6 +37,7 @@ import com.zudon.app.domain.model.RomSource
 import com.zudon.app.domain.usecase.BarPathQuota
 import com.zudon.app.domain.util.TapeRomCalculator
 import com.zudon.app.presentation.components.ArmorCard
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.QuotaDialog
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.MangaButton
@@ -163,7 +164,7 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
         if (rom.fromNormal) "Normal" else source.label,
         style = ZudonType.Small,
         color = if (measured) LocalManga.current.ink else LocalManga.current.muted,
-        modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 6.dp)
+        modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
 

@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.workout
 
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.MangaTextField
 import com.zudon.app.domain.model.ExerciseUsage
 import com.zudon.app.presentation.components.rankedExerciseItems
@@ -104,12 +105,12 @@ fun ExercisePickerSheet(
                 )
 
                 // ── Exercise list ─────────────────────────────────────
-                LazyColumn(
+                CleanBoxes { LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     rankedExerciseItems(ranked, usage, nowMs, showSections) { exercise -> onExerciseSelected(exercise) }
-                }
+                } }
             }
         }
     }

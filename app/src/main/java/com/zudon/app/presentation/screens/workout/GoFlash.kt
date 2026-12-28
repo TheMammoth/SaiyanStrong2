@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.SpeedLines
 import com.zudon.app.presentation.components.burstPath
 import com.zudon.app.presentation.components.cutBox
@@ -110,7 +111,7 @@ private fun GoPicture(frame: GoFrame, onTap: () -> Unit) {
         Box(
             Modifier.size(maxWidth * frame.share, maxHeight * frame.share)
                 // The whole screen has no edge.
-                .then(if (isFull) Modifier.drawWithCache { onDrawBehind { drawRect(page) } } else Modifier.cutBox("go", page, ink, 6.dp, clip = true))
+                .then(if (isFull) Modifier.drawWithCache { onDrawBehind { drawRect(page) } } else Modifier.cutBox("go", page, ink, 6.dp, clip = true, ink = BoxInk.CLEAN))
         ) {
             SpeedLines(Modifier.fillMaxSize(), ink)
             // Above the keyboard.

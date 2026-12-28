@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.zudon.app.presentation.components.cutBox
+import com.zudon.app.presentation.components.dialogBox
 import com.zudon.app.presentation.theme.LocalManga
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -148,7 +149,7 @@ internal fun WorkingDialog(text: String) {
     if (isVisible) Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         val colors = LocalManga.current
         Row(
-            Modifier.fillMaxWidth().cutBox("working", colors.panel, colors.ink, 4.dp).padding(20.dp),
+            Modifier.fillMaxWidth().dialogBox("working").padding(20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             CircularProgressIndicator(color = colors.redText)

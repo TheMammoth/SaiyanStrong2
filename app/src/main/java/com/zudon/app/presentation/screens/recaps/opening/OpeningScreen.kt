@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.R
 import com.zudon.app.domain.model.OpeningPlan
 import com.zudon.app.domain.model.RecapKind
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.LocalExerciseArt
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.theme.LocalAppearance
@@ -127,7 +128,7 @@ private fun Opening(plan: OpeningPlan, awaitSound: suspend () -> Unit, onStarted
             val ready = painter ?: return@Canvas
             drawIntoCanvas { if (isMoving) ready.draw(it.nativeCanvas, seconds) else ready.drawStill(it.nativeCanvas) }
         }
-        SmallButton("Skip", onOver, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+        Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) { CleanBoxes { SmallButton("Skip", onOver) } }
     }
 }
 

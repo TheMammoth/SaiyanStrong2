@@ -25,6 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.zudon.app.domain.model.Appearance
 import com.zudon.app.domain.util.BodyField
 import com.zudon.app.presentation.components.FrameRoom
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.clipDrawing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.shapePaths
@@ -52,7 +53,7 @@ internal fun TapeDrawing(field: BodyField, modifier: Modifier = Modifier) {
         }
     }
     Spacer(
-        modifier.cutBox("tape drawing", colors.panel, colors.ink, 4.dp, clip = true).clipDrawing().drawWithCache {
+        modifier.cutBox("tape drawing", colors.panel, colors.ink, 4.dp, clip = true, inkRoom = InkRoom(vertical = 4.dp)).clipDrawing().drawWithCache {
             val painter = TapePainter(place, colors, shapePaths(FrontFigure), room = minOf(FrameRoom.toPx(), size.minDimension / 6))
             onDrawBehind { painter.draw(this, seconds) }
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.util.PlateTiltCalculator
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.cutBox
@@ -150,7 +151,8 @@ private fun PlatePictureCard(
     Column(modifier.clickable(role = Role.Button, onClickLabel = "Open the picture", onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1f).cutBox(
-                "plate ${picture.atMs}", VideoColors.Dark, if (isAsked) colors.redText else colors.ink, if (isAsked) 5.dp else 3.dp, clip = true
+                "plate ${picture.atMs}", VideoColors.Dark, if (isAsked) colors.redText else colors.ink, if (isAsked) 5.dp else 3.dp, clip = true,
+                ink = BoxInk.CLEAN
             )
         ) {
             if (videoWidthPx > 0) {

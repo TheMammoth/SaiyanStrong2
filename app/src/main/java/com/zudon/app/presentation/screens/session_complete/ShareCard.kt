@@ -22,6 +22,7 @@ import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.util.SetPower
 import com.zudon.app.domain.util.powerOf
 import com.zudon.app.domain.util.strongest
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.util.PowerFormatter
 import com.zudon.app.util.WeightFormatter
 import java.text.DateFormat
@@ -87,7 +88,7 @@ internal fun ShareCardContent(
         }
         powerLevel?.let {
             Row(
-                Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp, clip = true).padding(end = 12.dp),
+                Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp, clip = true, inkRoom = InkRoom.InList).padding(end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 LevelHero(it.stage, Modifier.size(width = 68.dp, height = 56.dp))
@@ -123,7 +124,7 @@ private fun CardTitle(session: WorkoutSession, prs: List<SetPr>, topLift: TopLif
     val record = prs.firstOrNull()
     val isPr = record != null
     val art = (record?.exercise ?: topLift?.exercise)?.let(::artFor) ?: LiftArt(null, HeroPose.PLATE)
-    Row(modifier.cutBox("card title panel", if (isPr) colors.red else colors.panel, colors.ink, clip = true)) {
+    Row(modifier.cutBox("card title panel", if (isPr) colors.red else colors.panel, colors.ink, clip = true, inkRoom = InkRoom.InList)) {
         Box(Modifier.weight(1.4f).fillMaxHeight()) {
             SpeedLines(Modifier.matchParentSize(), colors.ink)
             Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -131,7 +132,7 @@ private fun CardTitle(session: WorkoutSession, prs: List<SetPr>, topLift: TopLif
                     session.title.ifBlank { automaticName(session.dateMs) }.uppercase(), ZudonType.Title, colors.onInk, maxLines = 3,
                     modifier = Modifier.cutBox("card title", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)
                 )
-                if (record != null) Column(Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                if (record != null) Column(Modifier.cutBox("card pr", colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 12.dp, vertical = 6.dp)) {
                     prs.filter { it.exercise.id == record.exercise.id }.forEach {
                         FitText("${it.pr.kind.label}: ${WeightFormatter.format(it.set.weightKg)} × ${it.set.reps}", ZudonType.Heading, colors.ink)
                     }

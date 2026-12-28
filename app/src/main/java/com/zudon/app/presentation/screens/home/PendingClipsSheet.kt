@@ -35,6 +35,7 @@ import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.util.ClipRules
 import com.zudon.app.domain.util.oldClipsQuestion
 import com.zudon.app.domain.util.toAnalyseText
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.MangaPanel
@@ -130,7 +131,7 @@ private fun ClipBox(row: ClipRow, onOpen: () -> Unit, onDelete: () -> Unit) {
     val colors = LocalManga.current
     val date = remember(row.clip.clip.filmedMs) { relativeSessionDate(row.clip.clip.filmedMs, System.currentTimeMillis()) }
     Column(
-        Modifier.fillMaxWidth().cutBox("clip ${row.clip.id}", colors.panel, colors.ink, clip = true)
+        Modifier.fillMaxWidth().cutBox("clip ${row.clip.id}", colors.panel, colors.ink, clip = true, ink = BoxInk.CLEAN)
             .clickable(onClickLabel = "Analyse", onClick = onOpen).padding(14.dp)
     ) {
         Text(row.exerciseName ?: "Exercise not known", style = ZudonType.Heading, color = colors.ink)

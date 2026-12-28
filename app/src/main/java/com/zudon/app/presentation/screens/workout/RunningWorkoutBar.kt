@@ -46,6 +46,7 @@ import com.zudon.app.domain.model.DraftExercise
 import com.zudon.app.domain.model.RunningRest
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.WorkoutDraft
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
@@ -116,7 +117,7 @@ private fun BarRow(textWidth: Modifier, text: @Composable () -> Unit) {
         Box(Modifier.weight(1f).padding(end = 12.dp)) {
             Box(textWidth.heightIn(min = textHeight), contentAlignment = Alignment.Center) { text() }
         }
-        Box(Modifier.size(48.dp).cutBox("open workout", colors.panel, colors.ink, 3.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).cutBox("open workout", colors.panel, colors.ink, 3.dp, ink = BoxInk.CLEAN), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, tint = colors.ink, modifier = Modifier.size(28.dp))
         }
     }

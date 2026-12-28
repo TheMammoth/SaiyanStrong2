@@ -65,7 +65,7 @@ internal fun WarmupSheet(
     /** The settings are null when they shouldn't be saved. */
     onAdd: (sets: List<WarmupSet>, restSec: Int, settings: WarmupSettings?) -> Unit,
     onDismiss: () -> Unit
-) = MangaSheet("warm-up sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+) = MangaSheet("warm-up sheet", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), isClean = true) {
     if (goal != null) WarmupContent(exerciseName, goal, saved, openCount) { sets, restSec, settings ->
         onAdd(sets, restSec, settings)
         onDismiss()

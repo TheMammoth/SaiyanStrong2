@@ -38,6 +38,7 @@ import com.zudon.app.domain.util.TargetWeightCalculator
 import com.zudon.app.domain.util.artFor
 import com.zudon.app.presentation.components.AddButton
 import com.zudon.app.presentation.components.ArmorTextField
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.ExercisePicture
 import com.zudon.app.presentation.components.FitText
@@ -190,7 +191,7 @@ private fun SetRow(seed: String, number: Int, target: TemplateSet, weightKg: Dou
     }
     val details = listOfNotNull(target.setType.label.takeIf { isBig }, kg, target.restSec?.let { "rest ${formatRestLabel(it)}" })
     Row(
-        Modifier.fillMaxWidth().cutBox(seed, colors.panel, if (isEdited) colors.redText else colors.ink, 2.dp)
+        Modifier.fillMaxWidth().cutBox(seed, colors.panel, if (isEdited) colors.redText else colors.ink, 2.dp, ink = BoxInk.CLEAN)
             .clickable(onClickLabel = "Edit", role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {

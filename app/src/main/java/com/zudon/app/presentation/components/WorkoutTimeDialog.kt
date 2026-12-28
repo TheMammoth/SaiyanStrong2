@@ -91,7 +91,9 @@ fun WorkoutTimeDialog(
         val steps = listOf(-15, -5, 5, 15)
         steps.chunked(if (isBigText()) 2 else 4).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { SmallButton(if (it < 0) "−${-it}" else "+$it", { focus.clearFocus(); step(it) }, Modifier.weight(1f), enabled = pickedMs != null) }
+                CleanBoxes {
+                    row.forEach { SmallButton(if (it < 0) "−${-it}" else "+$it", { focus.clearFocus(); step(it) }, Modifier.weight(1f), enabled = pickedMs != null) }
+                }
             }
         }
         Text(

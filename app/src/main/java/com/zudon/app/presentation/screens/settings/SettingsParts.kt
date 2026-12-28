@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.cutBox
@@ -66,13 +67,14 @@ internal fun StepRow(label: String, value: String, onStep: (Int) -> Unit, hint: 
         }
     }
     val buttons = @Composable {
+        // The value stands close to the buttons.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MangaIconButton(Icons.Filled.Remove, "$label, less", { onStep(-1) })
+            CleanBoxes { MangaIconButton(Icons.Filled.Remove, "$label, less", { onStep(-1) }) }
             Text(
                 value, style = ZudonType.MovingNumber.copy(fontSize = ZudonType.Heading.fontSize), color = colors.ink, maxLines = 1,
                 textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 56.dp)
             )
-            MangaIconButton(Icons.Filled.Add, "$label, more", { onStep(1) })
+            CleanBoxes { MangaIconButton(Icons.Filled.Add, "$label, more", { onStep(1) }) }
         }
     }
     val padding = Modifier.fillMaxWidth().padding(horizontal = SettingsPadding, vertical = 8.dp)

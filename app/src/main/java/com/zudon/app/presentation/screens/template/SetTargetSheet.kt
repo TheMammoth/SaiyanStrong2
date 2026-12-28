@@ -3,6 +3,7 @@ package com.zudon.app.presentation.screens.template
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextAlign
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SmallButton
@@ -94,7 +95,7 @@ internal fun SetTargetSheet(
     var input by rememberSaveable(stateSaver = SetTargetInputSaver) { mutableStateOf(SetTargetInput.of(initial)) }
     val isBig = isBigText()
     val target = input.toTarget()
-    MangaSheet("set target", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    MangaSheet("set target", onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), isClean = true) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -132,7 +133,7 @@ internal fun SetTargetSheet(
             target?.let(meaningOf)?.let {
                 Text(
                     it, style = ZudonType.Body, color = LocalManga.current.ink,
-                    modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                    modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
 

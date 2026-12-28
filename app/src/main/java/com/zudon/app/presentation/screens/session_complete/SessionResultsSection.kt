@@ -49,6 +49,7 @@ import com.zudon.app.domain.util.MetricKind
 import com.zudon.app.domain.util.metricDisplay
 import com.zudon.app.domain.util.powerDisplay
 import com.zudon.app.domain.util.powerOf
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.SetChip
 import com.zudon.app.presentation.components.AnalysisThumbnail
 import com.zudon.app.presentation.components.ConfirmDialog
@@ -119,7 +120,7 @@ internal fun ExerciseResultCard(
 
         if (isOpen) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
-                Text("Set",  style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.width(NumberWidth + 6.dp), textAlign = TextAlign.Center)
+                Text("Set",  style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.width(NumberWidth + 8.dp), textAlign = TextAlign.Center)
                 Text("kg",   style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 Text("Reps", style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
@@ -241,9 +242,9 @@ private fun EditableResultSetRow(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().keepInView(pad, isTyping = focusedCell != null)
-                .cutBox("set ${set.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp)
+                .cutBox("set ${set.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
-                .padding(vertical = 6.dp, horizontal = 6.dp),
+                .padding(vertical = 6.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -330,8 +331,8 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
         Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = ZudonType.Body.copy(fontWeight = FontWeight.SemiBold), color = LocalManga.current.ink)
         BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs), speed)

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.util.PadCellKind
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LocalNumberPad
 import com.zudon.app.presentation.components.MangaMenu
@@ -137,12 +138,12 @@ internal fun SetRowBox(
         before != fields.kg.text to fields.reps.text
     })
     Column(
-        Modifier.fillMaxWidth().cutBox(seed, if (isLogged) page.ink else page.panel, page.ink)
+        Modifier.fillMaxWidth().cutBox(seed, if (isLogged) page.ink else page.panel, page.ink, ink = BoxInk.CLEAN)
             .then(
                 if (rowChips.onTap == null) Modifier
                 else Modifier.clickable(null, null, onClickLabel = if (rowChips.isOpen) "Show less" else "Show more", onClick = rowChips.onTap)
             )
-            .padding(horizontal = 8.dp).padding(top = 7.dp, bottom = if (showsChips) 4.dp else 7.dp)
+            .padding(horizontal = 10.dp).padding(top = 7.dp, bottom = if (showsChips) 4.dp else 7.dp)
     ) {
         val content = @Composable {
             Row(
@@ -184,7 +185,7 @@ internal fun SetRowBox(
 private fun Tick(seed: String, isLogged: Boolean, onClick: () -> Unit) {
     val colors = LocalManga.current
     Box(
-        Modifier.size(TickWidth).cutBox(seed, if (isLogged) colors.red else colors.panel, colors.ink)
+        Modifier.size(TickWidth).cutBox(seed, if (isLogged) colors.red else colors.panel, colors.ink, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

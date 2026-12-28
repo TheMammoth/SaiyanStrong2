@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.util.ConfidenceLevel
 import com.zudon.app.domain.util.REASON_PHONE_MOVED
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.SectionTitle
 import com.zudon.app.presentation.components.SmallButton
@@ -71,7 +72,7 @@ internal fun RepRows(reps: List<RepResult>, shownIndex: Int, level: ConfidenceLe
         reps.forEach { rep ->
             val isShown = rep.index == shownIndex
             Box(
-                Modifier.fillMaxWidth().cutBox("rep ${rep.index}", if (isShown) colors.ink else colors.panel, colors.ink)
+                Modifier.fillMaxWidth().cutBox("rep ${rep.index}", if (isShown) colors.ink else colors.panel, colors.ink, ink = BoxInk.CLEAN)
                     .selectable(isShown, role = Role.RadioButton) { onSelect(rep) }
             ) {
                 val share = if (hidden) null else (rep.analysis.meanConcentricVelocityMs / fastest).toFloat()

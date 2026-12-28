@@ -92,6 +92,8 @@ fun ShareCardPage(content: @Composable BoxScope.() -> Unit) {
     val phone = LocalConfiguration.current
     val page = remember(phone) { Configuration(phone).apply { fontScale = 1f; screenWidthDp = (SHARE_CARD_WIDTH_PX / CARD_DENSITY).toInt() } }
     CompositionLocalProvider(LocalDensity provides Density(CARD_DENSITY), LocalConfiguration provides page) {
-        AlwaysDay { Box(Modifier.fillMaxSize().background(LocalManga.current.paper), content = content) }
+        AlwaysDay {
+            CleanBoxes(false) { Box(Modifier.fillMaxSize().background(LocalManga.current.paper), content = content) }
+        }
     }
 }

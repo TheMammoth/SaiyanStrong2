@@ -62,7 +62,7 @@ fun PowerPanel(
             .then(if (onInfo != null) Modifier.clickable(onClickLabel = INFO_LABEL, onClick = onInfo) else Modifier)
     ) {
         if (power != null) LevelHero(power.stage, Modifier.matchParentSize())
-        Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth().padding(top = UnderTheBar), horizontalArrangement = Arrangement.SpaceBetween) {
                 Box { if (power != null && !isFirstDay) HeroSoundWord("ド\nン", power.stage, big = !bigText) }
                 if (power != null) {

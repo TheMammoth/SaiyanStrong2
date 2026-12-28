@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.util.RomWarning
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.theme.AlwaysNight
@@ -109,7 +110,7 @@ internal fun PlaybackRow(
         if (onCycleSpeed != null) ButtonTextSize {
             val colors = LocalManga.current
             Box(
-                Modifier.size(48.dp).cutBox("speed", colors.panel, colors.ink)
+                Modifier.size(48.dp).cutBox("speed", colors.panel, colors.ink, ink = BoxInk.CLEAN)
                     .clickable(role = Role.Button, onClick = onCycleSpeed)
                     .semantics { contentDescription = "Playback speed ${speedLabel(speed)}" },
                 contentAlignment = Alignment.Center
@@ -162,7 +163,7 @@ private fun RowScope.ActionButton(action: ResultAction, isMain: Boolean) {
     val color = if (!action.enabled) colors.muted else if (isMain) colors.onRed else colors.ink
     Column(
         Modifier.weight(1f).height(60.dp)
-            .cutBox(action.seed, if (isMain) colors.red else colors.panel, if (action.enabled) colors.ink else colors.muted, 2.dp)
+            .cutBox(action.seed, if (isMain) colors.red else colors.panel, if (action.enabled) colors.ink else colors.muted, 2.dp, ink = BoxInk.CLEAN)
             .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
@@ -224,7 +225,7 @@ private fun FrameStepButton(icon: ImageVector, description: String, onStep: () -
     val step by rememberUpdatedState(onStep)
     Box(
         Modifier.size(48.dp)
-            .cutBox(description, colors.panel, colors.ink)
+            .cutBox(description, colors.panel, colors.ink, ink = BoxInk.CLEAN)
             .semantics {
                 contentDescription = description
                 role = Role.Button

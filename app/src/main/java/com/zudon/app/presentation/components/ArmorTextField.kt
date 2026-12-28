@@ -62,7 +62,7 @@ fun MangaTextField(
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, interactionSource = source,
         modifier = modifier
             .defaultMinSize(TextFieldDefaults.MinWidth, TextFieldDefaults.MinHeight)
-            .cutBox(label ?: placeholder.orEmpty(), colors.panel, if (marked) colors.redText else colors.ink, if (marked) 3.dp else 2.dp),
+            .cutBox(label ?: placeholder.orEmpty(), colors.panel, if (marked) colors.redText else colors.ink, if (marked) 3.dp else 2.dp, ink = BoxInk.CLEAN),
         decorationBox = { inner ->
             TextFieldDefaults.DecorationBox(
                 value = value, innerTextField = inner, enabled = true, singleLine = singleLine,

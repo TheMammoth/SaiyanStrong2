@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.StageStep
 import com.zudon.app.domain.util.powerText
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HeroSoundWord
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.LevelHero
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.SecondaryButton
@@ -75,7 +77,7 @@ private fun BeforePanel(stage: ZudonStage, modifier: Modifier) {
 @Composable
 private fun NewPanel(stage: ZudonStage, modifier: Modifier) {
     val colors = LocalManga.current
-    Box(modifier.panelEnter(4).cutBox("new stage", colors.panel, colors.ink, clip = true)) {
+    Box(modifier.panelEnter(4).cutBox("new stage", colors.panel, colors.ink, clip = true, ink = BoxInk.SPILLED, inkRoom = InkRoom.Spilled)) {
         LevelHero(stage, Modifier.fillMaxSize(), isFramed = true)
         HeroSoundWord("バ\nン", stage, big = !isBigText(), Modifier.align(Alignment.TopEnd).padding(16.dp))
         Column(

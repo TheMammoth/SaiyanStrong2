@@ -282,7 +282,7 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) =
 
 /** The box of a key. A real keyboard can't get into the pad: then the cell would lose the cursor and the pad would close. */
 @Composable
-private fun keyBox(seed: String, fill: Color, line: Color) = Modifier.focusProperties { canFocus = false }.cutBox(seed, fill, line)
+private fun keyBox(seed: String, fill: Color, line: Color) = Modifier.focusProperties { canFocus = false }.cutBox(seed, fill, line, ink = BoxInk.CLEAN)
 
 @Composable
 private fun TextKey(

@@ -25,6 +25,7 @@ import com.zudon.app.domain.util.MetricDisplay
 import com.zudon.app.domain.util.MetricKind
 import com.zudon.app.domain.util.PlateTiltCalculator
 import com.zudon.app.domain.util.metricDisplay
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
@@ -55,7 +56,7 @@ internal fun confidenceValue(display: MetricDisplay, value: String): String = wh
 internal fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     Row(
-        modifier.heightIn(min = 48.dp).cutBox("confidence", colors.panel, colors.ink)
+        modifier.heightIn(min = 48.dp).cutBox("confidence", colors.panel, colors.ink, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClickLabel = "Why", onClick = onClick).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {

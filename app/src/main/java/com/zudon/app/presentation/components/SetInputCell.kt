@@ -81,9 +81,9 @@ fun SetCell(
         onValueChange = onValueChange,
         modifier = modifier
             .focusRequester(focusRequester)
-            .cutBox(seed, colors.panel, if (focused) colors.redText else colors.ink, if (focused) 3.dp else 2.dp)
+            .cutBox(seed, colors.panel, if (focused) colors.redText else colors.ink, if (focused) 3.dp else 2.dp, ink = BoxInk.CLEAN)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 6.dp, vertical = 8.dp)
+            .padding(horizontal = 7.dp, vertical = 8.dp)
             .onSizeChanged { widthPx = it.width },
         textStyle = style.copy(color = colors.ink),
         singleLine = true,
@@ -118,7 +118,7 @@ fun StepperRow(stepLabel: String, onStep: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(-1 to "−$stepLabel", 1 to "+$stepLabel").forEach { (direction, label) ->
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).cutBox("step $direction", colors.panel, colors.ink, 2.dp)
+                Modifier.weight(1f).heightIn(min = 48.dp).cutBox("step $direction", colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
                     .clickable(role = Role.Button) { onStep(direction) },
                 contentAlignment = Alignment.Center
             ) { Text(label, style = ZudonType.Number.copy(fontSize = 17.sp), color = colors.ink) }

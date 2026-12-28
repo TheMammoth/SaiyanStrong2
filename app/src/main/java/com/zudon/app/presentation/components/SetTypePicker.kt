@@ -51,7 +51,7 @@ fun SetTypeChips(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modif
                 maxLines = 1,
                 modifier = Modifier
                     .weight(1f)
-                    .cutBox(type.label, if (on) colors.ink else colors.panel, colors.ink, 2.dp)
+                    .cutBox(type.label, if (on) colors.ink else colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
                     .clickable { onSelect(type) }
                     .padding(vertical = 10.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -83,7 +83,7 @@ fun PrBadge(label: String, modifier: Modifier = Modifier) {
 fun AnalysisThumbnail(path: String?, isPr: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     Box(
         modifier.size(width = 48.dp, height = 34.dp)
-            .cutBox("video $path", LocalManga.current.panel, LocalManga.current.ink, 2.dp, clip = true)
+            .cutBox("video $path", LocalManga.current.panel, LocalManga.current.ink, 2.dp, clip = true, ink = BoxInk.CLEAN)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center
     ) {

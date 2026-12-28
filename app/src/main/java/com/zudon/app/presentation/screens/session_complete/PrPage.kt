@@ -31,9 +31,11 @@ import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.PrKind
 import com.zudon.app.domain.util.SetPr
 import com.zudon.app.domain.util.artFor
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.Burst
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.HiddenShareCard
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.RedLifter
 import com.zudon.app.presentation.components.SHARE_CARD_HEIGHT_PX
@@ -85,18 +87,18 @@ private fun topLift(prs: List<SetPr>): List<SetPr> = prs.filter { it.exercise.id
  * [pictureHeight] null = what the text leaves of a fixed height.
  */
 @Composable
-private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp?) {
+private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp?, inkRoom: InkRoom = InkRoom.Spilled) {
     val colors = LocalManga.current
     val exercise = records.first().exercise
     val art = artFor(exercise)
-    Box(modifier.cutBox("pr poster", colors.red, colors.ink, 4.dp, clip = true)) {
+    Box(modifier.cutBox("pr poster", colors.red, colors.ink, 4.dp, clip = true, ink = BoxInk.SPILLED, inkRoom = inkRoom)) {
         SpeedLines(Modifier.matchParentSize(), FullColour.Line)
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 records.forEach {
                     Text(
                         "${it.pr.kind.label}!", style = ZudonType.Title, color = colors.ink,
-                        modifier = Modifier.cutBox("new pr ${it.pr.kind}", colors.panel, colors.ink).padding(horizontal = 14.dp, vertical = 6.dp)
+                        modifier = Modifier.cutBox("new pr ${it.pr.kind}", colors.panel, colors.ink, inkRoom = InkRoom.Tight).padding(horizontal = 14.dp, vertical = 6.dp)
                     )
                 }
             }
@@ -147,7 +149,7 @@ private fun PrShareCard(prs: List<SetPr>) = ShareCardPage {
     val more = prs.size - top.size
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().padding(14.dp)) {
-        PrPoster(top, Modifier.fillMaxWidth().weight(1f), pictureHeight = null)
+        PrPoster(top, Modifier.fillMaxWidth().weight(1f), pictureHeight = null, inkRoom = InkRoom(14.dp, 10.dp))
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("ZUDON", style = ZudonType.Heading, color = colors.ink)

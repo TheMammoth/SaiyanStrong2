@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.ExercisePicture
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.theme.AlwaysNight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +56,7 @@ internal fun WeekLine(week: Int, days: List<DayBox>, isCurrent: Boolean, isOpen:
     val page = LocalManga.current
     val spoken = weekDescription(week, days)
     Box(
-        modifier.fillMaxWidth().cutBox("week $week", if (isCurrent) page.ink else page.panel, page.ink, clip = true)
+        modifier.fillMaxWidth().cutBox("week $week", if (isCurrent) page.ink else page.panel, page.ink, clip = true, inkRoom = InkRoom.InList)
             .clickable(onClickLabel = if (isOpen) "Close" else "Open", role = Role.Button, onClick = onTap)
             .semantics { contentDescription = spoken; stateDescription = if (isOpen) "Open" else "Closed" }
     ) {
@@ -90,7 +92,8 @@ private fun DayBoxView(week: Int, box: DayBox, modifier: Modifier) {
         ProgramDayState.SKIPPED, ProgramDayState.OPEN -> colors.panel
     }
     Box(
-        modifier.heightIn(min = 36.dp).cutBox("week $week day ${box.day}", fill, colors.ink, 2.dp, dashed = box.isEmpty && box.state == ProgramDayState.OPEN)
+        modifier.heightIn(min = 36.dp)
+            .cutBox("week $week day ${box.day}", fill, colors.ink, 2.dp, dashed = box.isEmpty && box.state == ProgramDayState.OPEN, ink = BoxInk.CLEAN)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -119,7 +122,8 @@ internal fun PictureLine(exerciseId: Int, seed: String, modifier: Modifier = Mod
 ) {
     val colors = LocalManga.current
     ExercisePicture(
-        LiftArt(exerciseId, HeroPose.PLATE), Modifier.size(56.dp, 50.dp).cutBox("$seed picture", colors.panel, colors.ink, 2.dp, clip = true), dark = true
+        LiftArt(exerciseId, HeroPose.PLATE),
+        Modifier.size(56.dp, 50.dp).cutBox("$seed picture", colors.panel, colors.ink, 2.dp, clip = true, ink = BoxInk.CLEAN), dark = true
     )
     Column(Modifier.weight(1f), content = text)
 }

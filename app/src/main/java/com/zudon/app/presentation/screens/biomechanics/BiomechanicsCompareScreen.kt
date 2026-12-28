@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.Archetype
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
@@ -133,7 +134,7 @@ private fun CompareCell(
     entry: BiomechanicsCompareViewModel.CompareEntry, modifier: Modifier, stickman: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalManga.current
-    Column(modifier.padding(4.dp).cutBox(entry.archetype.name, colors.panel, colors.ink, 2.dp).padding(8.dp)) {
+    Column(modifier.padding(4.dp).cutBox(entry.archetype.name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(10.dp)) {
         Text(entry.archetype.displayName(), style = ZudonType.Body, color = colors.ink)
         stickman()
     }

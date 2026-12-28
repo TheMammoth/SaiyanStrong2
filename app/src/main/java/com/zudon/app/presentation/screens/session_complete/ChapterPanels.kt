@@ -29,7 +29,9 @@ import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.domain.util.Pr
 import com.zudon.app.domain.util.PrKind
 import com.zudon.app.domain.util.SetPr
+import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.LiftScene
 import com.zudon.app.presentation.components.SpeechBubble
 import com.zudon.app.presentation.components.SpeedLines
@@ -93,7 +95,7 @@ private fun TitlePanel(title: String, row: ExerciseRow?, prs: List<SetPr>, modif
 @Composable
 private fun LiftPanel(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
-    Column(modifier.cutBox("lift panel ${row.logId}", colors.panel, colors.ink, clip = true)) {
+    Column(modifier.cutBox("lift panel ${row.logId}", colors.panel, colors.ink, clip = true, inkRoom = InkRoom(10.dp, 10.dp))) {
         LiftScene(row.art, prs.isNotEmpty(), Modifier.fillMaxWidth().height(140.dp))
         Spacer(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
         LiftWords(row, prs, Modifier.fillMaxWidth())
@@ -122,7 +124,7 @@ internal fun PrLabel(record: SetPr, seed: String, modifier: Modifier = Modifier)
     val colors = LocalManga.current
     Text(
         record.pr.kind.label, style = ZudonType.Small, color = colors.onRed,
-        modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp).padding(horizontal = 10.dp, vertical = 3.dp)
+        modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }
 

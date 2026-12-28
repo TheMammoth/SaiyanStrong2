@@ -35,6 +35,7 @@ import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.RepTiming
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
@@ -156,9 +157,9 @@ private fun ArchetypeCard(
     val colors = LocalManga.current
     val box = Modifier
         .fillMaxWidth()
-        .cutBox(info.name, colors.panel, if (selected) colors.redText else colors.ink, if (selected) 4.dp else 2.dp)
+        .cutBox(info.name, colors.panel, if (selected) colors.redText else colors.ink, if (selected) 4.dp else 2.dp, inkRoom = InkRoom(10.dp, 10.dp))
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(10.dp)
+        .padding(12.dp)
     if (sideBySide) {
         Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CardMan(motion, clock, viewCm, Modifier.width(104.dp))

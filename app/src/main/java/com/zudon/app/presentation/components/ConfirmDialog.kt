@@ -3,6 +3,7 @@ package com.zudon.app.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,9 +51,9 @@ fun MangaDialog(title: String, onDismiss: () -> Unit, buttons: @Composable RowSc
     val colors = LocalManga.current
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            // Room for the hard shadow inside the window.
-            Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)
-                .cutBox(title, colors.panel, colors.ink, 4.dp, shadow = 5.dp).padding(18.dp)
+            // Room for the ink and the hard shadow inside the window.
+            Modifier.fillMaxWidth().padding(DialogRoom)
+                .cutBox(title, colors.panel, colors.ink, 4.dp, shadow = 5.dp, inkRoom = DialogInk).padding(18.dp)
         ) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 Text(title, style = ZudonType.Title, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
@@ -68,6 +69,11 @@ fun MangaDialog(title: String, onDismiss: () -> Unit, buttons: @Composable RowSc
 
 private fun String.sentenceCase() = lowercase().replaceFirstChar { it.uppercase() }
 
+/** A window cuts off what is outside it, so the ink needs a little room in it. */
+private val DialogRoom = PaddingValues(horizontal = 5.dp, vertical = 10.dp)
+private val DialogInk = InkRoom(5.dp, 10.dp)
+
 /** The box of an `AlertDialog`. Use it as the dialog's modifier, with a see-through `containerColor`. */
 @Composable
-fun Modifier.dialogBox(seed: String): Modifier = cutBox(seed, LocalManga.current.panel, LocalManga.current.ink, 4.dp)
+fun Modifier.dialogBox(seed: String): Modifier =
+    padding(DialogRoom).cutBox(seed, LocalManga.current.panel, LocalManga.current.ink, 4.dp, inkRoom = DialogInk)

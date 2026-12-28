@@ -123,7 +123,7 @@ fun StatTile(
     Column(
         modifier
             .fillMaxHeight()
-            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp)
+            .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp, inkRoom = InkRoom.Tight)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -163,7 +163,7 @@ fun ZudonChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
         style = ZudonType.Small,
         color = if (selected) colors.onInk else colors.ink,
         modifier = modifier
-            .cutBox(text, if (selected) colors.ink else colors.panel, colors.ink, 2.dp)
+            .cutBox(text, if (selected) colors.ink else colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp)
     )
@@ -177,7 +177,7 @@ fun SetChip(text: String, isSet: Boolean, seed: String, onClick: () -> Unit, mod
         text, style = ZudonType.Small, color = if (isSet) colors.ink else colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .cutBox(seed, colors.panel, colors.ink, 2.dp)
+            .cutBox(seed, colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp)
     )

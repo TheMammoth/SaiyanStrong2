@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.SmallButton
@@ -43,12 +44,12 @@ internal fun RestTimerDialog(
             Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
         ) {
-            SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(10) })
+            CleanBoxes { SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(10) }) }
             FitText(
                 formatRestLabel(seconds), ZudonType.MovingNumber.copy(fontSize = 30.sp, lineHeight = 36.sp), colors.ink,
                 Modifier.weight(1f), centered = true
             )
-            SmallButton("+15 s", { seconds = (seconds + 15).coerceAtMost(600) })
+            CleanBoxes { SmallButton("+15 s", { seconds = (seconds + 15).coerceAtMost(600) }) }
         }
         Text("Default ${formatRestLabel(defaultSeconds)}, set in Settings", style = ZudonType.Small, color = colors.muted)
     }

@@ -32,6 +32,8 @@ fun MangaSheet(
     seed: String,
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(),
+    /** For a sheet that is used during a set, see [CleanBoxes]. */
+    isClean: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) = OnPage {
     val colors = LocalManga.current
@@ -47,7 +49,7 @@ fun MangaSheet(
                 contentAlignment = Alignment.Center
             ) { Box(Modifier.size(width = 54.dp, height = 5.dp).background(colors.ink)) }
         },
-        content = content
+        content = { if (isClean) CleanBoxes { content() } else content() }
     )
 }
 

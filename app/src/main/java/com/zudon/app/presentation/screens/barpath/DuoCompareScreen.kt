@@ -3,6 +3,7 @@ package com.zudon.app.presentation.screens.barpath
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.graphicsLayer
+import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.SwitchRow
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
@@ -157,7 +158,7 @@ private fun rememberDuoPlayback(a: DuoClip, repA: RepMetrics, b: DuoClip, repB: 
 }
 
 @Composable
-fun DuoCompareScreen(onBack: () -> Unit, viewModel: DuoCompareViewModel = hiltViewModel()) {
+fun DuoCompareScreen(onBack: () -> Unit, viewModel: DuoCompareViewModel = hiltViewModel()) = CleanBoxes {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val a = state.a
     val b = state.b

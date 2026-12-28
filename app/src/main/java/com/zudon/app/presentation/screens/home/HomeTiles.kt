@@ -34,6 +34,7 @@ import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.presentation.components.DarkPlate
 import com.zudon.app.presentation.components.ExercisePicture
+import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.NumberWithUnit
 import com.zudon.app.presentation.components.SecondaryButton
 import com.zudon.app.presentation.components.SectionTitle
@@ -118,7 +119,7 @@ internal fun ToolTiles(bodyWeight: String, recaps: String, onBodyWeight: () -> U
 private fun ToolTile(icon: ImageVector, title: String, caption: String, onClick: () -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     Row(
-        modifier.fillMaxHeight().heightIn(min = 64.dp).cutBox(title, colors.panel, colors.ink, clip = true).clickable(onClick = onClick)
+        modifier.fillMaxHeight().heightIn(min = 64.dp).cutBox(title, colors.panel, colors.ink, clip = true, inkRoom = InkRoom.Tight).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
     ) {
@@ -152,9 +153,9 @@ private fun LiftTile(lift: LiftStat, modifier: Modifier) {
         else -> "Deadlift" to LiftArt(exerciseId = 2, HeroPose.DEADLIFT)
     }
     val (value, unit) = if (lift.bestE1RmKg > 0.0) splitUnit(WeightFormatter.formatOneRm(lift.bestE1RmKg)) else NOTHING to null
-    Column(modifier.fillMaxHeight().cutBox(lift.label, colors.panel, colors.ink, clip = true)) {
+    Column(modifier.fillMaxHeight().cutBox(lift.label, colors.panel, colors.ink, clip = true, inkRoom = InkRoom.Tight)) {
         ExercisePicture(art, Modifier.fillMaxWidth().height(84.dp), dark = true)
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             NumberWithUnit(value, unit, colors.ink)
             Text(name, style = ZudonType.Small, color = colors.ink)
             SparkLine(lift.spark, colors.ink, Modifier.fillMaxWidth().padding(top = 4.dp).height(16.dp))

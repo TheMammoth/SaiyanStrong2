@@ -57,7 +57,7 @@ private fun RpeOption(value: Float?, isSelected: Boolean, modifier: Modifier, on
     val colors = LocalManga.current
     Box(
         modifier.heightIn(min = 52.dp)
-            .cutBox("RPE $value", if (isSelected) colors.ink else colors.panel, colors.ink, dashed = value == null)
+            .cutBox("RPE $value", if (isSelected) colors.ink else colors.panel, colors.ink, dashed = value == null, ink = BoxInk.CLEAN)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {

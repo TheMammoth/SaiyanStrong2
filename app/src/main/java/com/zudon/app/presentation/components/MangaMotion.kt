@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,8 +23,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.theme.LocalAppearance
 import com.zudon.app.presentation.theme.LocalManga
@@ -51,10 +54,17 @@ fun Modifier.panelEnter(index: Int): Modifier {
             progress.animateTo(1f, tween(ENTER_TOTAL_MS - wait, delayMillis = wait, easing = FastOutSlowInEasing))
         }
     }
-    return graphicsLayer {
+    return inkInside().graphicsLayer {
         translationX = 24.dp.toPx() * (1f - progress.value)
         alpha = progress.value
-    }
+    }.padding(InkSizes.STREAK_SPILLED.dp)
+}
+
+/** While it fades in, a panel is cut off at its layer, so the layer is bigger than the panel by the room of its ink. */
+private fun Modifier.inkInside() = layout { measurable, constraints ->
+    val room = InkSizes.STREAK_SPILLED.dp.roundToPx()
+    val panel = measurable.measure(constraints.offset(2 * room, 2 * room))
+    layout(panel.width - 2 * room, panel.height - 2 * room) { panel.place(-room, -room) }
 }
 
 /** A Japanese sound word, decoration only: red with an outline, a little crooked. One sign per line = from top to bottom. */
