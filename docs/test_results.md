@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest finished run before v0.164.1: 52385032385 of 2026-12-28, commit `dff06bc` (v0.164.0): **933 tests, 6 failed**, the same six as in the first run (v0.163.0, 915 tests). Nothing new failed in v0.164.0.
+Newest run: 52407248239 of 2026-12-28 (UTC), commit `47cb4d4` (v0.164.1): **935 tests, 2 failed**, the two of `PlateFinderTest` below. The four repaired tests and the two new ones (`NewStageUseCaseTest`) pass.
+
+The run before it: 52385032385 of 2026-12-28, commit `dff06bc` (v0.164.0): **933 tests, 6 failed**, the same six as in the first run (v0.163.0, 915 tests). Nothing new failed in v0.164.0.
 
 ## Repaired in v0.164.1 (only the tests, the app was right)
 
