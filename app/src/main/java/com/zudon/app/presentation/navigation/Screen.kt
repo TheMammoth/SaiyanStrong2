@@ -38,6 +38,10 @@ sealed class Screen(val route: String) {
     data object NewStage : Screen("new_stage/{from}/{to}") {
         fun createRoute(step: StageStep) = "new_stage/${step.from.name}/${step.to.name}"
     }
+    /** The same page once more, from the page with all levels. Nothing is saved. */
+    data object LevelReplay : Screen("level_replay/{from}/{to}") {
+        fun createRoute(step: StageStep) = "level_replay/${step.from.name}/${step.to.name}"
+    }
     /** All levels, and how far it is to the next one. */
     data object Levels : Screen("levels")
     data object History        : Screen("history")

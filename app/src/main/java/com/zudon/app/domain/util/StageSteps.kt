@@ -10,6 +10,10 @@ data class StageStep(val from: ZudonStage, val to: ZudonStage)
 fun stageStep(lastShown: ZudonStage?, current: ZudonStage): StageStep? =
     lastShown?.takeIf { current > it }?.let { StageStep(it, current) }
 
+/** From the level before [stage] to it, also when it isn't reached yet; null for the first level. */
+fun replayStep(stage: ZudonStage): StageStep? =
+    ZudonStage.entries.getOrNull(stage.ordinal - 1)?.let { StageStep(it, stage) }
+
 /** A saved name; null when nothing was saved, or a name from before v0.156.0. */
 fun stageNamed(name: String?): ZudonStage? = ZudonStage.entries.firstOrNull { it.name == name }
 

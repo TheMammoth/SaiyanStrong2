@@ -63,9 +63,12 @@ private val NameRoom = 14.dp
 /** Can't be seen, but a screen reader still reads it. At 0 it wouldn't. */
 private const val HIDDEN = 0.002f
 
-/** One page after the workout that reached a new level: the body until now, and the new one lands on it. See [LevelHit]. */
+/**
+ * One page after the workout that reached a new level: the body until now, and the new one lands on it. See [LevelHit].
+ * [onAllLevels] null = a replay, opened from the page with all levels: the only button goes back there.
+ */
 @Composable
-fun NewStageScreen(step: StageStep, onContinue: () -> Unit, onAllLevels: () -> Unit, viewModel: NewStageViewModel = hiltViewModel()) {
+fun NewStageScreen(step: StageStep, onContinue: () -> Unit, onAllLevels: (() -> Unit)?, viewModel: NewStageViewModel = hiltViewModel()) {
     val isMoving = panelsMove()
     val endS = hitOf(step.to).endS
     val seconds = remember { mutableFloatStateOf(if (isMoving && !viewModel.isHitDone) 0f else endS) }
@@ -90,7 +93,7 @@ fun NewStageScreen(step: StageStep, onContinue: () -> Unit, onAllLevels: () -> U
 
 /** [seconds] since the page opened; read only while drawing. */
 @Composable
-private fun NewStagePage(step: StageStep, seconds: () -> Float, onContinue: () -> Unit, onAllLevels: () -> Unit) {
+private fun NewStagePage(step: StageStep, seconds: () -> Float, onContinue: () -> Unit, onAllLevels: (() -> Unit)?) {
     val hit = hitOf(step.to)
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalManga.current.paper).padding(ZudonSpacing.Screen)) {
         val isWide = maxWidth > maxHeight
@@ -100,8 +103,9 @@ private fun NewStagePage(step: StageStep, seconds: () -> Float, onContinue: () -
         }
         // The buttons come after the panels, so nothing that flies covers them.
         Column(shaking, verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)) {
-            Panels(step, isWide, seconds, Modifier.weight(1f).fillMaxWidth())
-            if (isWide) Row(horizontalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap), verticalAlignment = Alignment.CenterVertically) {
+            Panels(step, isWide, isReplay = onAllLevels == null, seconds, Modifier.weight(1f).fillMaxWidth())
+            if (onAllLevels == null) MangaButton("Back", onContinue, Modifier.fillMaxWidth())
+            else if (isWide) Row(horizontalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap), verticalAlignment = Alignment.CenterVertically) {
                 SecondaryButton("All levels", onAllLevels, Modifier.weight(3f))
                 MangaButton("Continue", onContinue, Modifier.weight(4f))
             } else {
@@ -113,15 +117,15 @@ private fun NewStagePage(step: StageStep, seconds: () -> Float, onContinue: () -
 }
 
 @Composable
-private fun Panels(step: StageStep, isWide: Boolean, seconds: () -> Float, modifier: Modifier) {
+private fun Panels(step: StageStep, isWide: Boolean, isReplay: Boolean, seconds: () -> Float, modifier: Modifier) {
     var nameBox by remember { mutableStateOf(IntSize.Zero) }
     Box(modifier) {
         if (isWide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)) {
             BeforePanel(step, isWide, seconds, Modifier.weight(OLD_SHARE).fillMaxHeight())
-            NewPanel(step.to, seconds, { nameBox = it }, Modifier.weight(NEW_SHARE).fillMaxHeight())
+            NewPanel(step.to, isReplay, seconds, { nameBox = it }, Modifier.weight(NEW_SHARE).fillMaxHeight())
         } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)) {
             BeforePanel(step, isWide, seconds, Modifier.weight(OLD_SHARE).fillMaxWidth())
-            NewPanel(step.to, seconds, { nameBox = it }, Modifier.weight(NEW_SHARE).fillMaxWidth())
+            NewPanel(step.to, isReplay, seconds, { nameBox = it }, Modifier.weight(NEW_SHARE).fillMaxWidth())
         }
         HitOverlay(
             step.to, isWide,
@@ -150,7 +154,7 @@ private fun BeforePanel(step: StageStep, isWide: Boolean, seconds: () -> Float, 
 
 /** [onNameBox] gets the size of the box with the name, with its distance from the corner. */
 @Composable
-private fun NewPanel(stage: ZudonStage, seconds: () -> Float, onNameBox: (IntSize) -> Unit, modifier: Modifier) {
+private fun NewPanel(stage: ZudonStage, isReplay: Boolean, seconds: () -> Float, onNameBox: (IntSize) -> Unit, modifier: Modifier) {
     val colors = LocalManga.current
     val hit = hitOf(stage)
     val coming = modifier.graphicsLayer {
@@ -169,7 +173,7 @@ private fun NewPanel(stage: ZudonStage, seconds: () -> Float, onNameBox: (IntSiz
                 .graphicsLayer { alpha = hit.nameAlpha(seconds()).coerceAtLeast(HIDDEN) }
                 .cutBox("new stage name", colors.panel, colors.ink).padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text("New level", style = ZudonType.Body, color = colors.ink)
+            Text(if (isReplay) "Level" else "New level", style = ZudonType.Body, color = colors.ink)
             FitText(stage.label.uppercase(), ZudonType.Display, colors.ink, maxLines = 2)
             val limit = "From ${powerText(stage.threshold)} power"
             Text(limit, style = ZudonType.Small, color = colors.ink, modifier = Modifier.speaks(limit))
@@ -178,8 +182,8 @@ private fun NewPanel(stage: ZudonStage, seconds: () -> Float, onNameBox: (IntSiz
 }
 
 @Composable
-private fun StagePreview(from: ZudonStage, to: ZudonStage, seconds: Float = hitOf(to).endS) =
-    ZudonTheme { NewStagePage(StageStep(from, to), { seconds }, {}, {}) }
+private fun StagePreview(from: ZudonStage, to: ZudonStage, seconds: Float = hitOf(to).endS, isReplay: Boolean = false) =
+    ZudonTheme { NewStagePage(StageStep(from, to), { seconds }, {}, if (isReplay) null else ({})) }
 
 @PreviewLightDark
 @Preview(name = "Big text", fontScale = 1.5f)
@@ -193,6 +197,10 @@ private fun CosmicPreview() = StagePreview(ZudonStage.PLANETARY, ZudonStage.COSM
 @Preview(name = "Just after the hit")
 @Composable
 private fun JustLandedPreview() = StagePreview(ZudonStage.PLANETARY, ZudonStage.COSMIC, seconds = LAND_S + 0.2f)
+
+@Preview(name = "Replay")
+@Composable
+private fun ReplayPreview() = StagePreview(ZudonStage.TITAN, ZudonStage.MYTHIC, isReplay = true)
 
 @Preview(name = "On its side", widthDp = 720, heightDp = 340)
 @Composable

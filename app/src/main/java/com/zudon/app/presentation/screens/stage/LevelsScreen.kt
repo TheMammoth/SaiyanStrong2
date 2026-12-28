@@ -2,6 +2,7 @@ package com.zudon.app.presentation.screens.stage
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -46,8 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LevelProgress
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.LevelHistory
+import com.zudon.app.domain.util.StageStep
 import com.zudon.app.domain.util.nextStage
 import com.zudon.app.domain.util.powerText
+import com.zudon.app.domain.util.replayStep
 import com.zudon.app.domain.util.spokenPower
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LevelHero
@@ -75,14 +79,14 @@ private val LockSize = 24.sp
 
 /** All eight levels under each other: the ones reached, the current one and the ones to come. */
 @Composable
-fun LevelsScreen(onBack: () -> Unit, viewModel: LevelsViewModel = hiltViewModel()) {
+fun LevelsScreen(onBack: () -> Unit, onReplay: (StageStep) -> Unit, viewModel: LevelsViewModel = hiltViewModel()) {
     val progress by viewModel.uiState.collectAsStateWithLifecycle()
-    LevelsPage(progress, onBack)
+    LevelsPage(progress, onBack, viewModel::replayOf, onReplay)
 }
 
 /** [progress] null = still loading. */
 @Composable
-private fun LevelsPage(progress: LevelProgress?, onBack: () -> Unit) {
+private fun LevelsPage(progress: LevelProgress?, onBack: () -> Unit, replayOf: (ZudonStage) -> StageStep?, onReplay: (StageStep) -> Unit) {
     val colors = LocalManga.current
     Column(Modifier.fillMaxSize().background(colors.paper)) {
         ScreenHeader("Power", onBack = onBack)
@@ -106,20 +110,21 @@ private fun LevelsPage(progress: LevelProgress?, onBack: () -> Unit) {
                 )
             }
             items(ZudonStage.entries, key = { it.name }) { stage ->
-                if (stage == current) CurrentLevel(progress, isWide)
-                else LevelRow(stage, progress.reachedMs[stage].takeIf { stage < current }, isComing = stage > current)
+                val tap = replayOf(stage)?.let { step -> Modifier.clickable(onClickLabel = "Show this level", role = Role.Button) { onReplay(step) } } ?: Modifier
+                if (stage == current) CurrentLevel(progress, isWide, tap)
+                else LevelRow(stage, progress.reachedMs[stage].takeIf { stage < current }, isComing = stage > current, tap)
             }
         }
     }
 }
 
-/** A level that was reached at [reachedMs], or that [isComing]. */
+/** A level that was reached at [reachedMs], or that [isComing]. [tap] = what a tap on the box does. */
 @Composable
-private fun LevelRow(stage: ZudonStage, reachedMs: Long?, isComing: Boolean) {
+private fun LevelRow(stage: ZudonStage, reachedMs: Long?, isComing: Boolean, tap: Modifier) {
     val colors = LocalManga.current
     val detail = if (isComing) "From ${powerText(stage.threshold)} power" else reachedMs?.let { "Reached ${reachedDay(it)}" } ?: "Reached"
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox("level ${stage.name}", colors.panel, colors.ink, clip = true)
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).cutBox("level ${stage.name}", colors.panel, colors.ink, clip = true).then(tap)
             .clearAndSetSemantics { contentDescription = spokenPower("${stage.label}. $detail." + if (isComing) " Not reached yet." else "") },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -153,7 +158,7 @@ private fun Lock() = Canvas(Modifier.size(with(LocalDensity.current) { LockSize.
 }
 
 @Composable
-private fun CurrentLevel(progress: LevelProgress, isWide: Boolean) {
+private fun CurrentLevel(progress: LevelProgress, isWide: Boolean, tap: Modifier) {
     val colors = LocalManga.current
     val power = progress.power
     val next = nextStage(power.current)
@@ -162,7 +167,7 @@ private fun CurrentLevel(progress: LevelProgress, isWide: Boolean) {
         " to ${it.label}" + LevelHistory.timeLeft(it.threshold - power.current, progress.powerPerWeek)?.let { time -> ", $time" }.orEmpty()
     }
     val whole = if (next == null) "You are at the top." else "$left$rest"
-    val box = Modifier.fillMaxWidth().cutBox("current level", colors.panel, colors.ink, clip = true)
+    val box = Modifier.fillMaxWidth().cutBox("current level", colors.panel, colors.ink, clip = true).then(tap)
         .clearAndSetSemantics { contentDescription = spokenPower("${power.stage.label}. You are here. $whole") }
     val words = @Composable { modifier: Modifier ->
         Column(modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,7 +210,7 @@ private fun reachedDay(dateMs: Long): String {
 private fun LevelsPreview(power: Int, powerPerWeek: Double?) = ZudonTheme {
     val level = previewPower(power)
     val reached = if (power == 0) emptyMap() else ZudonStage.entries.filter { it <= level.stage }.associateWith { 1_789_000_000_000 + it.ordinal * 1_000_000_000L }
-    LevelsPage(LevelProgress(level, reached, powerPerWeek), onBack = {})
+    LevelsPage(LevelProgress(level, reached, powerPerWeek), onBack = {}, replayOf = ::replayStep, onReplay = {})
 }
 
 @ScreenPreviews

@@ -3,6 +3,7 @@ package com.zudon.app.domain.usecase
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.StageStep
+import com.zudon.app.domain.util.replayStep
 import com.zudon.app.domain.util.stageStep
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -20,6 +21,9 @@ class NewStageUseCase @Inject constructor(
         if (lastShown == null || step != null) userRepository.setLastShownStage(current)
         return step
     }
+
+    /** The step into [stage] once more, to look at; null for the first one. Nothing counts as shown. */
+    fun replayOf(stage: ZudonStage): StageStep? = replayStep(stage)
 
     /** The first start of a version that remembers stages: the current one counts as shown. */
     suspend fun startRemembering() {

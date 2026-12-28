@@ -26,7 +26,6 @@ import com.zudon.app.presentation.screens.recaps.RecapScreen
 import com.zudon.app.PendingRecapNavigation
 import com.zudon.app.PendingWorkoutNavigation
 import kotlinx.coroutines.flow.first
-import androidx.compose.animation.EnterTransition
 import androidx.compose.runtime.LaunchedEffect
 import com.zudon.app.presentation.screens.recaps.RecapsScreen
 import com.zudon.app.presentation.screens.biomechanics.ArchetypeSelectionScreen
@@ -36,8 +35,6 @@ import com.zudon.app.presentation.screens.biomechanics.CustomProportionsScreen
 import com.zudon.app.presentation.screens.biomechanics.LiftSelectorScreen
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.util.StageStep
-import com.zudon.app.domain.util.stageNamed
 import com.zudon.app.presentation.screens.coach.AthleteDetailScreen
 import com.zudon.app.presentation.screens.coach.CoachDashboardScreen
 import com.zudon.app.presentation.screens.coach.CoachSettingsScreen
@@ -51,8 +48,6 @@ import com.zudon.app.presentation.screens.recaps.opening.OpeningExampleScreen
 import com.zudon.app.presentation.screens.session_complete.SessionCompleteScreen
 import com.zudon.app.presentation.screens.settings.RestoreOffer
 import com.zudon.app.presentation.screens.settings.SettingsScreen
-import com.zudon.app.presentation.screens.stage.LevelsScreen
-import com.zudon.app.presentation.screens.stage.NewStageScreen
 import com.zudon.app.presentation.screens.workout.ActiveWorkoutScreen
 import com.zudon.app.presentation.screens.program.BuiltInProgramScreen
 import com.zudon.app.presentation.screens.program.ProgramEditorScreen
@@ -99,7 +94,7 @@ fun NavGraph() {
             !(currentRoute == Screen.DuoCompare.route && isWorkoutRunning) &&
             currentRoute != Screen.ProgramEditor.route && currentRoute != Screen.BuiltInProgram.route &&
             currentRoute != Screen.Onboarding.route &&
-            !currentRoute.startsWith("session_complete") && currentRoute != Screen.NewStage.route &&
+            !currentRoute.startsWith("session_complete") && currentRoute != Screen.NewStage.route && currentRoute != Screen.LevelReplay.route &&
             !currentRoute.startsWith("bar_path_capture") &&
             !currentRoute.startsWith("biomechanics_lift") &&
             !currentRoute.startsWith("biomechanics_visualizer") &&
@@ -177,7 +172,7 @@ fun NavGraph() {
                 com.zudon.app.presentation.screens.week.WeekScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Screen.Levels.route) { LevelsScreen(onBack = { navController.popBackStack() }) }
+            levelPages(navController)
 
             composable(Screen.Recaps.route) {
                 RecapsScreen(
@@ -306,17 +301,6 @@ fun NavGraph() {
                     },
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
                     onOpenClip = { clip -> navController.openClip(clip) }
-                )
-            }
-
-            // At once: the hit starts with the page.
-            composable(Screen.NewStage.route, enterTransition = { EnterTransition.None }) { entry ->
-                val from = stageNamed(entry.arguments?.getString("from"))
-                val to = stageNamed(entry.arguments?.getString("to"))
-                // Null only when Android brings back this page of a version that had other levels.
-                if (from == null || to == null) LaunchedEffect(Unit) { navController.popBackStack() }
-                else NewStageScreen(
-                    StageStep(from, to), onContinue = { navController.popBackStack() }, onAllLevels = { navController.navigate(Screen.Levels.route) }
                 )
             }
 
