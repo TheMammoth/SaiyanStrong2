@@ -26,6 +26,7 @@ import com.zudon.app.presentation.screens.recaps.RecapScreen
 import com.zudon.app.PendingRecapNavigation
 import com.zudon.app.PendingWorkoutNavigation
 import kotlinx.coroutines.flow.first
+import androidx.compose.animation.EnterTransition
 import androidx.compose.runtime.LaunchedEffect
 import com.zudon.app.presentation.screens.recaps.RecapsScreen
 import com.zudon.app.presentation.screens.biomechanics.ArchetypeSelectionScreen
@@ -308,7 +309,8 @@ fun NavGraph() {
                 )
             }
 
-            composable(Screen.NewStage.route) { entry ->
+            // At once: the hit starts with the page.
+            composable(Screen.NewStage.route, enterTransition = { EnterTransition.None }) { entry ->
                 val from = stageNamed(entry.arguments?.getString("from"))
                 val to = stageNamed(entry.arguments?.getString("to"))
                 // Null only when Android brings back this page of a version that had other levels.

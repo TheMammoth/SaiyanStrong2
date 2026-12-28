@@ -2,9 +2,12 @@ package com.zudon.app.util
 
 import android.content.Context
 import android.os.VibrationEffect
+import androidx.annotation.RawRes
 import com.zudon.app.R
+import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.Drop
+import com.zudon.app.domain.util.hitOf
 import com.zudon.app.util.rest.RestAlert
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -14,11 +17,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * A heavy bar hits the floor when a workout is finished, with one short vibration at the hit. It has its own switch in Settings. It
+ * A heavy bar hits the floor when a workout is finished, and the new body when a level is reached, with one short vibration at the hit. It has its own switch in Settings. It
  * doesn't belong to a screen, so turning the phone doesn't stop it, and it never makes the screen wait. Fails silently.
  */
 @Singleton
@@ -50,6 +54,25 @@ class DropPlayer @Inject constructor(
         }
     }
 
+    /**
+     * The new body of [stage] lands, with the same switch. It gets ready at once and starts when [awaitLanding] returns; a drop that
+     * still plays fades out first.
+     */
+    fun playLevel(stage: ZudonStage, awaitLanding: suspend () -> Unit) {
+        val before = playing
+        playing = scope.launch {
+            before?.cancelAndJoin()
+            if (!userRepository.getDropSoundEnabled().first()) return@launch
+            restAlert.stop()
+            val sound = context.wavSound(levelSound(stage))
+            val hit = hitOf(stage)
+            awaitLanding()
+            wavPlayer.play(sound, fadeOutMs = FADE_OUT_MS) {
+                context.vibrateLikeAlarm(VibrationEffect.createOneShot(hit.vibrationMs, hit.vibrationStrength))
+            }
+        }
+    }
+
     /** Also takes away a vibration that hasn't come yet. */
     fun fadeOut() {
         playing?.cancel()
@@ -62,4 +85,16 @@ class DropPlayer @Inject constructor(
         const val HIT_VIBRATION_MS = 120L
         const val STRONGEST = 255
     }
+}
+
+/** Each one is lower, louder and longer than the one before. Nobody gets to Human. */
+@RawRes
+internal fun levelSound(stage: ZudonStage): Int = when (stage) {
+    ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN -> R.raw.level_hit_2
+    ZudonStage.ENHANCED_HUMAN -> R.raw.level_hit_3
+    ZudonStage.SUPERHUMAN -> R.raw.level_hit_4
+    ZudonStage.TITAN -> R.raw.level_hit_5
+    ZudonStage.MYTHIC -> R.raw.level_hit_6
+    ZudonStage.PLANETARY -> R.raw.level_hit_7
+    ZudonStage.COSMIC -> R.raw.level_hit_8
 }

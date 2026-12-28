@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -106,16 +107,20 @@ fun PowerNumber(power: Int?, modifier: Modifier = Modifier, centered: Boolean = 
 /** For a text with a [powerText] in it, see [spokenPower]. */
 fun Modifier.speaks(text: String): Modifier = semantics { contentDescription = spokenPower(text) }
 
-/** A sound word on the hero's drawing, unless sound words are off. Its colours stand out on every background. */
+/** A sound word on the hero's drawing, unless sound words are off. */
 @Composable
 fun HeroSoundWord(word: String, stage: ZudonStage, big: Boolean, modifier: Modifier = Modifier) {
     if (!LocalAppearance.current.soundWords) return
-    when (stage) {
-        ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN, ZudonStage.ENHANCED_HUMAN -> SoundWord(word, big, modifier)
-        ZudonStage.TITAN -> SoundWord(word, big, modifier, LevelColors.White, LevelColors.Line)
-        ZudonStage.SUPERHUMAN, ZudonStage.MYTHIC, ZudonStage.PLANETARY, ZudonStage.COSMIC ->
-            SoundWord(word, big, modifier, LevelColors.Cape, LevelColors.White)
-    }
+    val (color, outline) = heroWordColors(stage)
+    SoundWord(word, big, modifier, color, outline)
+}
+
+/** The colour and the outline of a sound word: they stand out on the background of [stage]. */
+@Composable
+fun heroWordColors(stage: ZudonStage): Pair<Color, Color> = when (stage) {
+    ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN, ZudonStage.ENHANCED_HUMAN -> LocalManga.current.redText to LocalManga.current.panel
+    ZudonStage.TITAN -> LevelColors.White to LevelColors.Line
+    ZudonStage.SUPERHUMAN, ZudonStage.MYTHIC, ZudonStage.PLANETARY, ZudonStage.COSMIC -> LevelColors.Cape to LevelColors.White
 }
 
 /** The level's name, a bar and "62% to Peak human". [power] null = still loading. */

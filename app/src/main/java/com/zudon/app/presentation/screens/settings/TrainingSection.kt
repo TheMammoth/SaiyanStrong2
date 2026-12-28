@@ -48,7 +48,7 @@ internal fun TrainingSection(
         RowLine()
         SwitchRow("Vibrate when the rest is over", restVibration, onRestVibration, hint = "Also with the phone locked or on silent.")
         RowLine()
-        SwitchRow("Drop sound", dropSound, onDropSound, hint = "A heavy bar hits the floor when you finish a workout. Bigger with a PR.")
+        SwitchRow("Drop sound", dropSound, onDropSound, hint = "A heavy bar hits the floor when you finish a workout. Bigger with a PR, and with a new level.")
         RowLine()
         SwitchRow("Sound in the opening", openingSound, onOpeningSound, hint = "Pages turn and a heavy bar falls before the recap of a week or month.")
         RowLine()
