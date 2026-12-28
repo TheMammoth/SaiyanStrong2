@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZUDON muscles</title><style>
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 system-ui,sans-serif;--paper:#0b0a09;--panel:#1a1816;--ink:#f6f2e9;--mut:#c9c2b4;--main:#ff2c44;--help:#ff93a3;color-scheme:dark}
+body.day{--paper:#f6f2e9;--panel:#fff;--ink:#111;--mut:#55514a;--main:#f01030;--help:#ff8ca0;color-scheme:light}
+main{max-width:600px;margin:auto;padding:20px 16px 48px}h1{font-size:25px;margin:0 0 10px;line-height:1.2}select,button{font:inherit;min-height:48px;padding:4px 12px;background:var(--panel);color:var(--ink);border:2px solid var(--ink);max-width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.panel{background:var(--panel);border:3px solid var(--ink);margin-bottom:14px}canvas{display:block;width:100%}
+.map{display:flex;gap:14px;align-items:center;padding:12px}.map svg{width:54%;flex:none}dl{margin:0}dt{color:var(--mut);font-size:15px;display:flex;gap:7px;align-items:center}dt i{width:15px;height:15px}dd{margin:0 0 12px;font-weight:700;font-size:18px;line-height:1.3}
+.tile{width:110px;background:#0b0a09}.tile svg{display:block;width:100%}button:focus-visible,select:focus-visible{outline:3px solid var(--help);outline-offset:2px}</style></head><body><main>
+<h1 id="h">Muscles</h1><div class="bar"><select id="s" aria-label="Exercise"></select><button id="d">Day / night</button></div>
+<div class="panel"><canvas id="c" width="480" height="480"></canvas></div><div class="panel map"><svg id="m" viewBox="0 0 206 200" aria-hidden="true"></svg><dl><dt><i style="background:var(--main)"></i>Main</dt><dd id="a"></dd><dt id="ht"><i style="background:var(--help)"></i>Helps</dt><dd id="b"></dd></dl></div><div class="tile" id="t"></div>
+</main><script>
+/* Reads the files of the app: serve the repo root and open /docs/muscles/preview.html. */
+const A='../../app/src/main/assets/',$=q=>document.getElementById(q),LABEL={ABS:'Abs'},name=m=>LABEL[m]||m[0]+m.slice(1).toLowerCase().replace('_',' ');
+const load=window.FILES?async f=>FILES[f]:f=>fetch(A+f).then(r=>r.json()),src=k=>window.FILES?FILES[k]:A+'exercise_motion/'+k+'.webp';
+let D,M,U,B,cur,frames=[],day=false,key;
+const css=v=>{const x=getComputedStyle(document.body).getPropertyValue(v).trim();return x.length==4?[1,2,3].map(i=>parseInt(x[i]+x[i],16)):[1,3,5].map(i=>parseInt(x.slice(i,i+2),16))};
+/* red = body and helping muscles, green = all muscles, blue = machine, 0 to 224 */
+function paint(d){const ink=css('--ink'),main=css('--main'),help=css('--help'),mach=day?[155,148,138]:[143,135,123],bg=css('--panel'),o=new ImageData(480,480);
+ for(let i=0;i<d.length;i+=4){const R=d[i]/224,G=d[i+1]/224,Bl=d[i+2]/224;for(let c=0;c<3;c++){let v=bg[c];const on=(k,a)=>{a=Math.max(0,Math.min(1,a));v+=(k[c]-v)*a};on(mach,Bl);on(ink,R+G);on(help,G);on(main,G-R);o.data[i+c]=v}o.data[i+3]=255}return o}
+let sheet;function repaint(){if(!sheet)return;const c=document.createElement('canvas');c.width=c.height=480;const x=c.getContext('2d',{willReadFrequently:true}),n=M.motions[key].frames;frames=[];for(let k=0;k<n;k++){x.clearRect(0,0,480,480);x.drawImage(sheet,k%5*480,(k/5|0)*480,480,480,0,0,480,480);frames.push(paint(x.getImageData(0,0,480,480).data))}}
+function show(){const e=cur;key=D.exercises[e.id];$('h').textContent=e.name;document.body.className=day?'day':'';const u=Object.entries(e.muscles),a=u.filter(x=>x[1]>=1).map(x=>x[0]),b=u.filter(x=>x[1]<1).map(x=>x[0]);$('a').textContent=a.map(name).join(', ');$('b').textContent=b.map(name).join(', ');$('ht').style.display=b.length?'':'none';
+ $('m').innerHTML=['front','back'].map((s,i)=>`<g transform="translate(${i*106},0)"><path d="${B[s].body}" fill="var(--ink)"/>`+[[b,'help'],[a,'main']].map(([l,c])=>l.filter(m=>B[s].muscles[m]).map(m=>`<path d="${B[s].muscles[m]}" fill="var(--${c})"/>`).join('')).join('')+'</g>').join('');
+ $('t').innerHTML='<svg viewBox="-122 -250 244 252">'+D.drawings[key].tile.map(l=>`<path d="${l.path}" fill="${{body:'#f6f2e9',machine:'#8f877b',helper:'#ff93a3',muscle:'#ff2c44'}[l.tone]}"${l.tone=='body'||l.tone=='machine'?' stroke="#0b0a09" stroke-width="5" paint-order="stroke" stroke-linejoin="round"':''}/>`).join('')+'</svg>';
+ frames=[];const i=new Image();i.onload=()=>{sheet=i;repaint()};i.src=src(key)}
+function tick(t){if(frames.length){const m=M.motions[key],n=frames.length;let k;if(m.kind=='cycle')k=Math.floor(t/1000/m.seconds*n)%n;else{const p=t%3400/3400,e=x=>x*x*(3-2*x);k=Math.round((p<.1?0:p<.45?e((p-.1)/.35):p<.6?1:p<.95?1-e((p-.6)/.35):0)*(n-1))}$('c').getContext('2d').putImageData(frames[k],0,0)}requestAnimationFrame(tick)}
+(async()=>{[D,M,U,B]=await Promise.all(['exercise_drawings.json','exercise_motion.json','exercise_mechanics.json','muscle_map.json'].map(load));U.forEach(e=>$('s').add(new Option(e.name,e.id)));cur=U[0];$('s').onchange=()=>{cur=U.find(e=>e.id==$('s').value);show()};$('d').onclick=()=>{day=!day;show()};show();requestAnimationFrame(tick)})();
+</script></body></html>

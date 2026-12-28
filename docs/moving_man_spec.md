@@ -1,5 +1,7 @@
 # Spec: the new man for all 150 exercises (v0.159.0)
 
+**Since v0.162.0 `docs/muscles_spec.md` replaces the colours and the channels of the pictures described here (main muscle, helping muscle, 142 pictures).**
+
 Accepted by Orest on 2026-12-27: the look, the impact ("perfect"), only the right form, the squat pages too, the lists too, the sound word only on the first rep. Written against v0.158.0. The model is `docs/moving_man/preview.html`; it wins over this text for how things look and move. It reads the files of the app, so serve the repo root (`python -m http.server`) and open `/docs/moving_man/preview.html`.
 No new database version. Nothing is calculated differently. Nothing goes over the internet.
 

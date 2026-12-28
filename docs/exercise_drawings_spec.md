@@ -10,6 +10,7 @@ Data: `docs/manga/exercise_drawings.json` → goes to `app/src/main/assets/exerc
 - `drawings.<name>`: `main` ("start" or "finish" = the picture for small places), `start` and `finish` = a list of layers, from back to front.
 - A layer: `tone` ("body" = lifter and weights, "machine" = benches, machines, cables), `path` (SVG path data for `PathParser`, filled), and sometimes
   `rings` and `dots` = `[x, y, radius]`, the lines on a plate.
+- Since v0.162.0 there are four tones (`docs/muscles_spec.md`): "machine", "body", "helper" (a helping muscle, light red) and "muscle" (a main muscle, bright red), in this order. The last two lie on the body, without a line around them.
 
 ## 2. How a picture is drawn
 
