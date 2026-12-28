@@ -57,12 +57,12 @@ fun Modifier.panelEnter(index: Int): Modifier {
     return inkInside().graphicsLayer {
         translationX = 24.dp.toPx() * (1f - progress.value)
         alpha = progress.value
-    }.padding(InkSizes.STREAK_SPILLED.dp)
+    }.padding(InkRoom.Spilled.horizontal)
 }
 
 /** While it fades in, a panel is cut off at its layer, so the layer is bigger than the panel by the room of its ink. */
 private fun Modifier.inkInside() = layout { measurable, constraints ->
-    val room = InkSizes.STREAK_SPILLED.dp.roundToPx()
+    val room = InkRoom.Spilled.horizontal.roundToPx()
     val panel = measurable.measure(constraints.offset(2 * room, 2 * room))
     layout(panel.width - 2 * room, panel.height - 2 * room) { panel.place(-room, -room) }
 }

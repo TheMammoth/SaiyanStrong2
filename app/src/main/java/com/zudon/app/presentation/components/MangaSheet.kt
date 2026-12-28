@@ -43,7 +43,7 @@ fun MangaSheet(
             Box(
                 Modifier.fillMaxWidth().height(32.dp).drawWithCache {
                     val (edge, fill) = cutTop(size.width, density, seed, SHEET_LINE_DP * density)
-                    val line = (edge.toEdges(size.width) + fill.toEdges(size.width).reversed()).toPath()
+                    val line = (edge + fill.reversed()).toPath()
                     onDrawBehind { drawPath(line, colors.ink) }
                 },
                 contentAlignment = Alignment.Center
@@ -53,13 +53,10 @@ fun MangaSheet(
     )
 }
 
-/** The line goes to both edges of the screen. */
-private fun List<Corner>.toEdges(width: Float) = listOf(Corner(0f, first().y)) + this + Corner(width, last().y)
-
 private data class SheetShape(val seed: String) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         if (size.width <= 0f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
         val (edge, _) = cutTop(size.width, density.density, seed, SHEET_LINE_DP * density.density)
-        return Outline.Generic((edge.toEdges(size.width) + Corner(size.width, size.height) + Corner(0f, size.height)).toPath())
+        return Outline.Generic((edge + Corner(size.width, size.height) + Corner(0f, size.height)).toPath())
     }
 }

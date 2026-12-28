@@ -34,7 +34,7 @@ private val LocalCleanBoxes = staticCompositionLocalOf { false }
 fun CleanBoxes(isClean: Boolean = true, content: @Composable () -> Unit) = CompositionLocalProvider(LocalCleanBoxes provides isClean, content = content)
 
 /**
- * Draws a hand-painted box behind the content: hard shadow, ink line, fill (see [cutBox]) and wet ink ([inkShape]). It never
+ * Draws a hand-cut box behind the content: hard shadow, ink line, fill (see [cutBox]) and the brush ([inkShape]). It never
  * changes the size or the tap area.
  *
  * [seed] decides the shape. Use something that stays the same while the box is on the screen and the next time it
@@ -100,7 +100,7 @@ private fun CacheDrawScope.build(box: CutBoxElement, isClean: Boolean, page: Col
     val outer = shape.outer.toPath()
     val inner = shape.inner.toPath()
     val frame = Path().apply { addPath(outer); addPath(inner); fillType = PathFillType.EvenOdd }
-    // A dashed line runs in the middle of where the solid one would be.
+    // A dashed line is the same everywhere and runs in the middle of where the solid one would be.
     val middle = shape.middle.toPath()
     val dash = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
     val shadow = box.shadow.toPx()
@@ -108,7 +108,7 @@ private fun CacheDrawScope.build(box: CutBoxElement, isClean: Boolean, page: Col
         size.width / density, size.height / density, box.ink ?: BoxInk.CLEAN.takeIf { isClean },
         isPlain = box.dashed || box.fill.alpha < 1f || box.fill == box.line
     )
-    val ink = inkShape(shape, size.width, size.height, density, box.seed, line, kind, box.inkRoom.horizontal.toPx(), box.inkRoom.vertical.toPx())
+    val ink = inkShape(shape, size.width, size.height, density, box.seed, kind, box.inkRoom.horizontal.toPx(), box.inkRoom.vertical.toPx())
     val spots = if (ink.spots.isEmpty()) null else Path().apply { ink.spots.forEach { addCorners(it) } }
     val dryLines = if (ink.dryLines.isEmpty()) null else Path().apply {
         ink.dryLines.forEach { (from, to) ->

@@ -39,8 +39,8 @@ fun MangaMenu(seed: String, isOpen: Boolean, onDismiss: () -> Unit, entries: () 
     val colors = LocalManga.current
     DropdownMenu(
         expanded = isOpen, onDismissRequest = onDismiss, containerColor = Color.Transparent, shadowElevation = 0.dp,
-        // Its window cuts off what is outside: no ink, and room for a side that bends out.
-        modifier = Modifier.padding(InkSizes.MAX_OUT.dp).cutBox(seed, colors.panel, colors.ink, ink = BoxInk.CLEAN)
+        // Its window cuts off what is outside: no ink.
+        modifier = Modifier.cutBox(seed, colors.panel, colors.ink, ink = BoxInk.CLEAN)
     ) {
         entries().forEachIndexed { index, entry ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 4.dp), thickness = 2.dp, color = colors.ink)
