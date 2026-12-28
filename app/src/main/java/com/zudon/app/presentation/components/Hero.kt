@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -68,9 +67,6 @@ internal fun DrawScope.drawStroke(stroke: HeroStroke, shapes: Map<HeroStroke.Sha
     when (stroke) {
         is HeroStroke.Line -> drawLine(
             color, Offset(stroke.x1, stroke.y1), Offset(stroke.x2, stroke.y2), stroke.width + 2 * grow, StrokeCap.Round
-        )
-        is HeroStroke.Box -> drawRoundRect(
-            color, Offset(stroke.x - grow, stroke.y - grow), Size(stroke.width + 2 * grow, stroke.height + 2 * grow), CornerRadius(2f)
         )
         is HeroStroke.Oval -> if (!stroke.detail) drawOval(stroke, color, grow)
         is HeroStroke.Shape -> shapes[stroke]?.let {
