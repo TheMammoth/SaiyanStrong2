@@ -23,17 +23,23 @@ data class MangaColors(
     val muted: Color,
     /** Benches, machines and cables in the drawings of the exercises. */
     val machine: Color,
+    /** The main muscles in the drawings of the exercises. Only for pictures, never for text or buttons. */
+    val muscle: Color,
+    /** The helping muscles, only for pictures too. */
+    val helper: Color,
     val isNight: Boolean,
 )
 
 val MangaDay = MangaColors(
     paper = Color(0xFFF6F2E9), panel = Color(0xFFFFFFFF), ink = Color(0xFF111111), onInk = Color(0xFFFFFFFF),
-    red = Color(0xFFD8001F), redText = Color(0xFFD8001F), onRed = Color(0xFFFFFFFF), muted = Color(0xFF55514A), machine = Color(0xFF9B948A), isNight = false,
+    red = Color(0xFFD8001F), redText = Color(0xFFD8001F), onRed = Color(0xFFFFFFFF), muted = Color(0xFF55514A), machine = Color(0xFF9B948A),
+    muscle = Color(0xFFF01030), helper = Color(0xFFFF8CA0), isNight = false,
 )
 
 val MangaNight = MangaColors(
     paper = Color(0xFF0B0A09), panel = Color(0xFF1A1816), ink = Color(0xFFF6F2E9), onInk = Color(0xFF1A1816),
-    red = Color(0xFFE8142F), redText = Color(0xFFFF2C44), onRed = Color(0xFFFFFFFF), muted = Color(0xFFC9C2B4), machine = Color(0xFF8F877B), isNight = true,
+    red = Color(0xFFE8142F), redText = Color(0xFFFF2C44), onRed = Color(0xFFFFFFFF), muted = Color(0xFFC9C2B4), machine = Color(0xFF8F877B),
+    muscle = Color(0xFFFF2C44), helper = Color(0xFFFF93A3), isNight = true,
 )
 
 /** Fixed colours for drawings on red, the same in day and night. */

@@ -37,7 +37,10 @@ import kotlin.math.sin
 
 private const val FULL_CIRCLE = 2 * PI.toFloat()
 
-/** A motion with its picture: [columns] frames of [MotionSizes.VIEW] in a row. Red = the man, green = his working muscle, blue = the machine. */
+/**
+ * A motion with its picture: [columns] frames of [MotionSizes.VIEW] in a row. Red = the man, green = his main
+ * muscles, red and green together = his helping muscles, blue = the machine.
+ */
 class MotionScene(val motion: ExerciseMotion, val columns: Int, val picture: ImageBitmap)
 
 /** Draws a moving panel into a square, as `frame()` in docs/moving_man/preview.html. The numbers are in [MotionSizes]. */
@@ -49,7 +52,8 @@ internal class MotionPainter(private val colors: MangaColors, typeface: Typeface
     private val wedges = Path()
     private val inkFilter = toneFilter(colors.ink, red = 1f, green = 1f, blue = 0f)
     private val edgeFilter = toneFilter(colors.panel, red = 1f, green = 1f, blue = 0f)
-    private val muscleFilter = toneFilter(colors.redText, red = 0f, green = 1f, blue = 0f)
+    private val helperFilter = toneFilter(colors.helper, red = 0f, green = 1f, blue = 0f)
+    private val muscleFilter = toneFilter(colors.muscle, red = -1f, green = 1f, blue = 0f)
     private val machineFilter = toneFilter(colors.machine, red = 0f, green = 0f, blue = 1f)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.typeface = typeface
@@ -99,6 +103,7 @@ internal class MotionPainter(private val colors: MangaColors, typeface: Typeface
         clipPath(panel) { shaken(moment) { frame(scene, moment.frame, machineFilter) } }
         shaken(moment) {
             frame(scene, moment.frame, inkFilter)
+            frame(scene, moment.frame, helperFilter)
             frame(scene, moment.frame, muscleFilter)
         }
     }
@@ -217,7 +222,7 @@ private fun Path.addWedge(tip: Offset, end: Offset, half: Float) {
     close()
 }
 
-/** Paints everything in [color]; how much of it comes from the three channels of the picture. */
+/** Paints everything in [color]; how much of it comes from the three channels of the picture, minus = takes away. */
 private fun toneFilter(color: Color, red: Float, green: Float, blue: Float): ColorFilter {
     val full = 255 / MotionSizes.FULL_TONE
     return ColorFilter.colorMatrix(

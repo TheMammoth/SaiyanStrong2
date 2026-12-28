@@ -71,12 +71,14 @@ fun MovingPanel(art: LiftArt, scene: MotionScene?, seconds: MutableFloatState, m
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Spacer(Modifier.widthIn(max = MaxPanel).fillMaxWidth().aspectRatio(1f).clipDrawing().drawWithCache {
             val painter = MotionPainter(colors, typeface)
-            val still = if (scene == null) book?.layersOf(art, null).orEmpty() else emptyList()
-            val man = if (scene == null) book?.manBounds(art) else null
+            // Drawn once and then copied: the page scrolls.
+            val still = if (scene != null || size.isEmpty()) null else pictureOf(size.width.toInt(), size.height.toInt(), isSolid = false, this) {
+                painter.drawStill(this, book?.layersOf(art, null).orEmpty(), book?.manBounds(art))
+            }
             onDrawBehind {
                 val now = moment.value
-                if (scene == null || now == null) painter.drawStill(this, still, man)
-                else painter.draw(this, scene, now, MotionTiming.showsWord(scene.motion, now, hasWords))
+                if (still != null) drawImage(still)
+                else if (scene != null && now != null) painter.draw(this, scene, now, MotionTiming.showsWord(scene.motion, now, hasWords))
             }
         })
     }

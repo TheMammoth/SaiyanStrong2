@@ -1,11 +1,13 @@
 # The man of the exercises
 
-`build.py` makes `exercise_drawings.json`, `exercise_motion.json` and the folder `exercise_motion` for `app/src/main/assets`.
+`build.py` makes `exercise_drawings.json`, `exercise_motion.json`, `muscle_map.json` and the folder `exercise_motion` for `app/src/main/assets`.
 
 1. Get https://github.com/cihataykas/talktofit-3d-exercises at commit f28f0b3 (MIT) and set `TALKTOFIT` to its folder.
 2. Copy `z_zudon.py` to its folder `motions/sets` and run `GOOD=1 python3 motions/build.py set:z_zudon` there: the 13 movements made for ZUDON.
-3. `gcc -O3 -shared -fPIC raster.c -o raster.so -lm`
-4. `python3 build.py out` (needs numpy and opencv; about 7 minutes on two cores).
+3. `gcc -O3 -march=native -shared -fPIC raster.c -o raster.so -lm`
+4. `python3 build.py out` (needs numpy, scipy, scikit-image and opencv; about 20 minutes on two cores).
 
-`table.py` says for every exercise: movement, kind (`floor`, `drive`, `press`, `cycle`, `calm`), sound word and camera.
+`table.py` says for every exercise: movement, kind (`floor`, `drive`, `press`, `cycle`, `calm`), sound word and camera. `own=...` gives an exercise its own picture.
+`body.py` finds the muscles on the skin. Which ones an exercise uses comes from `app/src/main/assets/exercise_mechanics.json`: 1.0 = main (red), less = helping (light red). After a change there, make the pictures again.
+`man.py` draws him; `SLIM` = how thin the ink lines are.
 `sheet.py 1 39 out.png` draws a page to check them.

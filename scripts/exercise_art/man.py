@@ -1,6 +1,7 @@
-"""Draws the man of an exercise as a map of colours: 0 empty, 1 man and weights, 2 working muscle, 3 machine."""
+"""Draws the man of an exercise as a map of colours: 0 empty or an ink line, 1 man and weights, 2 main muscle, 3 machine, 4 helping muscle."""
 import ctypes, json, os, struct
 import cv2, numpy as np
+from skimage.morphology import skeletonize
 DATA = os.environ['TALKTOFIT'] + '/data/'
 RAS = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raster.so'))
 CAT = {e['id']: e for e in json.load(open(DATA + 'catalog.json'))}
@@ -65,18 +66,37 @@ class Camera:
         P = np.vstack(P); s.c = (P.min(0) + P.max(0)) / 2; x, y, _, _ = s.flat(P); s.mid = np.array([(x.min()+x.max())/2, (y.min()+y.max())/2]); s.size = np.ptp(x), np.ptp(y); s.span = max(s.size) * pad; return s
     def px(s, V, S): x, y, z, w = s.flat(V); k = S / s.span; return S/2 + (x - s.mid[0])*k, S/2 - (y - s.mid[1])*k, z, w * k
 
-def draw(sc, cam, size, s=3, gap=.03):
-    S = size * s; pts, tris, cls, part = [], [], [], []; o = 0
-    for i, (v, t, c) in enumerate(sc): x, y, z, _ = cam.px(v, S); pts.append(np.stack([x, y, z], 1)); tris.append(t + o); cls.append(c); part.append(np.full(len(t), i)); o += len(v)
-    P = np.ascontiguousarray(np.vstack(pts).astype(np.float32)); T = np.ascontiguousarray(np.vstack(tris).astype(np.int32)); C = np.concatenate(cls).astype(np.uint8); part = np.concatenate(part)
-    D = np.full(S*S, -9., np.float32); I = np.zeros(S*S, np.uint8); J = np.full(S*S, -1, np.int32); RAS.ras(ptr(P), ptr(T), ptr(C), len(T), S, ptr(D), ptr(I), ptr(J)); D = D.reshape(S, S); I = I.reshape(S, S); body = (J.reshape(S, S) >= 0) & (part[np.maximum(J, 0)].reshape(S, S) == 0)
-    K = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)); m = ((I == 2) & body).astype(np.uint8) * 255; m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, K(max(3, int(size*s*.021)) | 1)); edge = cv2.dilate((~body).astype(np.uint8), K(5)) > 0
-    n, lb, st, _ = cv2.connectedComponentsWithStats(((m == 0) & body).astype(np.uint8)); hole = st[:, 4] < (S*.055)**2; hole[0] = False; hole &= np.bincount(lb.ravel(), (edge & (lb > 0)).ravel(), minlength=n) < st[:, 4] * .12; m[hole[lb]] = 255
-    n, lb, st, _ = cv2.connectedComponentsWithStats((m > 0).astype(np.uint8)); dot = st[:, 4] < (S*.02)**2; dot[0] = False; m[dot[lb]] = 0; m = cv2.GaussianBlur(m, (0, 0), S*.005) > 120; I[body] = np.where(m[body], 2, 1)
-    j = ((cv2.dilate(D, K(2*s + 1)) - D) > gap) & (I > 0); n, lb, st, _ = cv2.connectedComponentsWithStats(j.astype(np.uint8), connectivity=8); keep = st[:, 4] > S*.09; keep[0] = False; I[j & keep[lb]] = 0
+SLIM, GROOVE = .7, (21, 11)   # how much thinner the lines get than the grooves are; a line starts where the skin bends this much (1/m) and goes on until that much
+ell = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(n) | 1, int(n) | 1))
+def big(m, area): n, lb, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8); ok = st[:, 4] > area; ok[0] = False; return ok[lb]
+def patch(m, body, S):
+    """A muscle without holes and crumbs."""
+    m = cv2.morphologyEx((m & body).astype(np.uint8) * 255, cv2.MORPH_CLOSE, ell(S * .021)); edge = cv2.dilate((~body).astype(np.uint8), ell(5)) > 0; n, lb, st, _ = cv2.connectedComponentsWithStats(((m == 0) & body).astype(np.uint8))
+    hole = st[:, 4] < (S * .055)**2; hole[0] = False; hole &= np.bincount(lb.ravel(), (edge & (lb > 0)).ravel(), minlength=n) < st[:, 4] * .12; m[hole[lb]] = 255
+    return (cv2.GaussianBlur(big(m > 0, (S * .02)**2).astype(np.uint8) * 255, (0, 0), S * .005) > 120) & body
+
+def draw(sc, cam, size, paint, s=3, gap=.03, slim=SLIM):
+    """paint: class per triangle of the man, see body.py."""
+    S = size * s; pts, face, tris, cls, part = [], [], [], [], []; o = 0
+    for i, (v, t, c) in enumerate(sc):
+        x, y, z, _ = cam.px(v, S); a = np.zeros((len(v), 3))
+        if i == 0:
+            f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); n = np.zeros_like(v); [np.add.at(n, t[:, k], f) for k in range(3)]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; a = np.stack([n @ cam.r, n @ cam.u, n @ cam.f], 1); c = paint
+        pts.append(np.stack([x, y, z], 1)); face.append(a); tris.append(t + o); cls.append(c); part.append(np.full(len(t), i)); o += len(v)
+    P, A = (np.ascontiguousarray(np.vstack(q).astype(np.float32)) for q in (pts, face)); T = np.ascontiguousarray(np.vstack(tris).astype(np.int32)); C = np.concatenate(cls).astype(np.uint8); part = np.concatenate(part)
+    D = np.full(S*S, -9., np.float32); I = np.zeros(S*S, np.uint8); J = np.full(S*S, -1, np.int32); O = np.zeros((S*S, 3), np.float32); RAS.ras(ptr(P), ptr(A), ptr(T), ptr(C), len(T), S, ptr(D), ptr(I), ptr(J), ptr(O)); D = D.reshape(S, S); I = I.reshape(S, S); O = O.reshape(S, S, 3); body = (J.reshape(S, S) >= 0) & (part[np.maximum(J, 0)].reshape(S, S) == 0)
+    main = patch(I == 2, body, S); helps = patch(I == 4, body, S) & ~main; I[body] = 1; I[helps] = 4; I[main] = 2
+    # Ink in the grooves between the muscles. One size for the man, however big he is in the picture: m = pixels of a metre.
+    m = S / cam.span; W = body.astype(np.float32); g = max(1.2, .0055 * m); near = np.maximum(cv2.GaussianBlur(W, (0, 0), g), 1e-3); nx, ny = (cv2.GaussianBlur(O[..., k] * W, (0, 0), g) / near for k in (0, 1))
+    bend = -(cv2.Sobel(nx, cv2.CV_32F, 1, 0, ksize=3) - cv2.Sobel(ny, cv2.CV_32F, 0, 1, ksize=3)) / 8 * m; bend[cv2.erode(body.astype(np.uint8), ell(max(3, .006 * m))) == 0] = 0
+    n, lb = cv2.connectedComponents((bend > GROOVE[1]).astype(np.uint8), connectivity=8); keep = np.zeros(n, bool); keep[np.unique(lb[bend > GROOVE[0]])] = True; keep[0] = False
+    ink = cv2.GaussianBlur(big(keep[lb], .02 * m * max(1.5, .004 * m)).astype(np.float32), (0, 0), max(.8, .0022 * m)) > .42
+    if slim: ink &= (cv2.distanceTransform(ink.astype(np.uint8), cv2.DIST_L2, 5) > slim * .0042 * m) | (cv2.dilate(skeletonize(ink).astype(np.uint8), ell(max(3, .0036 * m))) > 0)
+    I[ink & body] = 0
+    j = ((cv2.dilate(D, ell(2*s + 1)) - D) > gap) & (I > 0); I[big(j, S * .09) & j] = 0
     return I
 def color(I, size, day=False):
-    pal = np.array([(255, 255, 255), (17, 17, 17), (31, 0, 216), (139, 148, 155)] if day else [(22, 24, 26), (233, 241, 246), (68, 44, 255), (123, 135, 143)], np.uint8); return cv2.resize(pal[I], (size, size), interpolation=cv2.INTER_AREA)
+    pal = np.array([(255, 255, 255), (17, 17, 17), (48, 16, 240), (138, 148, 155), (160, 140, 255)] if day else [(22, 24, 26), (233, 242, 246), (68, 44, 255), (123, 135, 143), (163, 147, 255)], np.uint8); return cv2.resize(pal[I], (size, size), interpolation=cv2.INTER_AREA)
 def auto(n):
     """The angle the makers chose for the exercise."""
     x, y, z = clip(n)[0]['camera']['from']; return np.degrees(np.arctan2(x, z)), np.degrees(np.arcsin(np.clip(y, -1, 1)))

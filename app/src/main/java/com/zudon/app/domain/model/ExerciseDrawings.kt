@@ -48,6 +48,11 @@ enum class DrawingTone {
     @SerialName("body") BODY,
     /** Benches, machines, cables. */
     @SerialName("machine") MACHINE,
-    /** The working muscle. It lies on the body and has no line around it. */
-    @SerialName("muscle") MUSCLE
+    /** A helping muscle. Like [MUSCLE] it lies on the body and has no line around it. */
+    @SerialName("helper") HELPER,
+    /** The main muscle of the exercise. */
+    @SerialName("muscle") MUSCLE;
+
+    /** Red or light red on the body. It isn't drawn on red and not in a sketch. */
+    val isOnBody: Boolean get() = this == HELPER || this == MUSCLE
 }

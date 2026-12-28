@@ -19,6 +19,8 @@ import com.zudon.app.domain.model.DrawingSide
 import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseDrawings
 import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.presentation.theme.MangaColors
+import kotlin.math.ceil
 
 /** The drawings of the exercises; null = still loading, or the file is broken. */
 val LocalExerciseArt = compositionLocalOf<ExerciseArtBook?> { null }
@@ -62,6 +64,7 @@ class ExerciseArtBook(private val drawings: ExerciseDrawings) {
         .reduceOrNull { all, one -> Rect(minOf(all.left, one.left), minOf(all.top, one.top), maxOf(all.right, one.right), maxOf(all.bottom, one.bottom)) }
 
     private val pictures = PictureShelf<PictureKey>(MAX_PICTURES)
+    private val men = PictureShelf<ManKey>(MAX_MEN)
     private val tiles = PictureShelf<TileKey>(MAX_TILES)
 
     /** The finished picture for a card in a long list, drawn once: scrolling only copies it. Only on the main thread. */
@@ -78,7 +81,20 @@ class ExerciseArtBook(private val drawings: ExerciseDrawings) {
         }
     }
 
+    /**
+     * The lifter of a big picture on nothing, drawn once: his paths have too many points for every frame of a list.
+     * [colors] null = on red. Null = the plate. Only on the main thread.
+     */
+    internal fun manOf(
+        art: LiftArt, side: DrawingSide?, colors: MangaColors?, size: Size, density: Density, draw: DrawScope.(List<DrawnLayer>) -> Unit
+    ): ImageBitmap? {
+        val layers = layersOf(art, side) ?: return null
+        val key = ManKey(art, side, colors, ceil(size.width).toInt().coerceAtLeast(1), ceil(size.height).toInt().coerceAtLeast(1))
+        return men.getOrPut(key) { pictureOf(key.widthPx, key.heightPx, isSolid = false, density) { draw(layers) } }
+    }
+
     private companion object {
+        const val MAX_MEN = 12
         const val MAX_PICTURES = 32
         const val MAX_TILES = 60
     }
@@ -89,13 +105,15 @@ private class PictureShelf<Key>(private val max: Int) : LinkedHashMap<Key, Image
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, ImageBitmap>) = size > max
 }
 
-private fun pictureOf(widthPx: Int, heightPx: Int, isSolid: Boolean, density: Density, draw: DrawScope.() -> Unit): ImageBitmap {
+internal fun pictureOf(widthPx: Int, heightPx: Int, isSolid: Boolean, density: Density, draw: DrawScope.() -> Unit): ImageBitmap {
     val picture = ImageBitmap(widthPx, heightPx, if (isSolid) ImageBitmapConfig.Rgb565 else ImageBitmapConfig.Argb8888, hasAlpha = !isSolid)
     CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(picture), Size(widthPx.toFloat(), heightPx.toFloat()), draw)
     return picture
 }
 
 internal data class PictureKey(val art: LiftArt, val isPr: Boolean, val background: Color, val widthPx: Int, val heightPx: Int)
+
+private data class ManKey(val art: LiftArt, val side: DrawingSide?, val colors: MangaColors?, val widthPx: Int, val heightPx: Int)
 
 private data class TileKey(val name: String, val widthPx: Int, val heightPx: Int)
 

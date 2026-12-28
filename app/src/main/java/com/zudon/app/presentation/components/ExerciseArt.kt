@@ -50,15 +50,15 @@ private val LiftArt.hasLifter: Boolean get() = exerciseId != null || pose.exerci
 fun ExercisePicture(art: LiftArt, modifier: Modifier = Modifier, side: DrawingSide? = null, dark: Boolean = false) {
     if (dark) return DarkTile(art, modifier)
     val book = LocalExerciseArt.current
-    val layers = book?.layersOf(art, side)
     val isLoading = book == null && art.hasLifter
     val colors = LocalManga.current
     Spacer(modifier.clipDrawing().drawWithCache {
         val lines = speedLinesPath(size)
+        val man = book?.manOf(art, side, colors, size, this) { drawLayers(it, colors) }
         onDrawBehind {
             drawRect(colors.panel)
             drawPath(lines, colors.ink)
-            if (layers != null) drawLayers(layers, colors) else if (!isLoading) drawPlate(fill = colors.ink, outline = colors.panel)
+            if (man != null) drawImage(man) else if (!isLoading) drawPlate(fill = colors.ink, outline = colors.panel)
         }
     })
 }
@@ -96,7 +96,8 @@ private class ToneColors(val fill: Color, val line: Color?)
 private fun DrawingTone.colorsOn(colors: MangaColors, line: Color = colors.panel) = when (this) {
     DrawingTone.BODY -> ToneColors(colors.ink, line)
     DrawingTone.MACHINE -> ToneColors(colors.machine, line)
-    DrawingTone.MUSCLE -> ToneColors(colors.redText, line = null)
+    DrawingTone.HELPER -> ToneColors(colors.helper, line = null)
+    DrawingTone.MUSCLE -> ToneColors(colors.muscle, line = null)
 }
 
 private fun DrawScope.drawLayers(layers: List<DrawnLayer>, colors: MangaColors) = onArt { paintLayers(layers, OUTLINE_STROKE) { it.colorsOn(colors) } }
@@ -112,13 +113,13 @@ private fun DrawScope.paintLayers(layers: List<DrawnLayer>, outline: Stroke, col
     layer.dots.forEach { drawCircle(tone.line ?: tone.fill, it.radius, it.center) }
 }
 
-/** Without the muscle: red on red can't be seen. */
+/** Without the muscles: red on red can't be seen. */
 private fun DrawScope.drawRedLayers(allLayers: List<DrawnLayer>) = onArt {
-    val layers = allLayers.filter { it.tone != DrawingTone.MUSCLE }
+    val layers = allLayers.filter { !it.tone.isOnBody }
     layers.forEach { drawPath(it.path, FullColour.White, style = RED_EDGE_STROKE) }
     paintLayers(layers, OUTLINE_STROKE) { tone ->
         when (tone) {
-            DrawingTone.BODY, DrawingTone.MUSCLE -> ToneColors(FullColour.Line, FullColour.White)
+            DrawingTone.BODY, DrawingTone.HELPER, DrawingTone.MUSCLE -> ToneColors(FullColour.Line, FullColour.White)
             DrawingTone.MACHINE -> ToneColors(FullColour.White, FullColour.Line)
         }
     }
@@ -128,7 +129,7 @@ private fun DrawScope.drawRedLayers(allLayers: List<DrawnLayer>) = onArt {
 @Composable
 fun SketchPicture(art: LiftArt, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    val layers = LocalExerciseArt.current?.layersOf(art, null).orEmpty().filter { it.tone != DrawingTone.MUSCLE }
+    val layers = LocalExerciseArt.current?.layersOf(art, null).orEmpty().filter { !it.tone.isOnBody }
     Spacer(modifier.clipDrawing().drawWithCache {
         val line = 1.dp.toPx()
         val middle = Offset(size.width / 2f, size.height / 2f)
@@ -149,10 +150,10 @@ fun SketchPicture(art: LiftArt, modifier: Modifier = Modifier) {
 @Composable
 fun RedLifter(art: LiftArt, modifier: Modifier = Modifier) {
     val book = LocalExerciseArt.current
-    val layers = book?.layersOf(art, null)
     val isLoading = book == null && art.hasLifter
     Spacer(modifier.clipDrawing().drawWithCache {
-        onDrawBehind { if (layers != null) drawRedLayers(layers) else if (!isLoading) drawPlate(fill = FullColour.Line, outline = FullColour.White) }
+        val man = book?.manOf(art, side = null, colors = null, size, this) { drawRedLayers(it) }
+        onDrawBehind { if (man != null) drawImage(man) else if (!isLoading) drawPlate(fill = FullColour.Line, outline = FullColour.White) }
     })
 }
 
