@@ -124,17 +124,17 @@ Titles of screens and main buttons in capitals, everything else in sentence case
 closes when pressed), second button, dashed "add" button, delete button, icon button (48 dp), chip, segmented choice, switch, input,
 stat tile, `FitText`, `Burst`, `SpeechBubble`, `SoundWord`, `Halftone`, `SpeedLines`, `Hero`.
 
-- **Hand-painted boxes** (since v0.161.0, `docs/wet_ink_spec.md`; the look: `docs/wet_ink/preview.html`). No panel, button, chip or input is a perfect rectangle: every corner sits a little off,
-  every side is a little bent, and the ink line gets thicker and thinner, as if painted with a brush. No rounded corners. All numbers are in `InkSizes`. Rules:
-  - Corner offset, always inwards: up to 6.4 dp for boxes wider than 200 dp, 4.8 dp from 90 to 200 dp, 3.2 dp below that, never more than 1/7 of the short side. Offsets are in dp, not a share
-    of the size, so a panel that grows with its text keeps its corners.
-  - Sides bend up to 3.4 dp with long waves on top, less for short sides and low boxes, never at the corners.
-  - Line: each side between 0.75 and 1.45 times the normal line, and up to 40% thicker or thinner along the way. Never more than 2 dp outside the bounds and 12 dp inside (small boxes: 1/5 of the short side).
-  - Ink: WET (wider than 140 and higher than 38 dp) has one thick end, streaks past the corners, dry lines, a drip and a few splashes; LITTLE (smaller) one thicker end with a few streaks;
-    CLEAN has none: everything somebody reads or types in during a set, everything over a video, dashed boxes, boxes lower than 34 dp or in the colour of their own line; SPILLED only for the poster of a new PR and the page of a new level.
-  - Ink goes at most 12 dp to the side and 10 dp up or down (SPILLED 20 and 16), and never further than the gap to the next text, number or button (`InkRoom`).
+- **Hand-cut boxes** (since v0.163.0, `docs/calm_boxes_spec.md`; the look: `docs/calm_boxes/preview.html`). No panel, button, chip or input is a perfect rectangle: it's cut with a ruler, so it has
+  four straight sides, but it's crooked, and every line gets thicker or thinner from its start to its end. No bends, no waves, no rounded corners. All numbers are in `InkSizes`. Rules:
+  - Corner offset, always inwards: up to 7 dp for boxes wider than 200 dp, 5 dp from 90 to 200 dp, 3.5 dp below that, never more than 1/6 of the short side. One corner has 80 to 100% of it, the one across
+    from it 30 to 65%, the other two 5 to 30%. Offsets are in dp, not a share of the size, so a panel that grows with its text keeps its corners.
+  - Line: the thin end 0.55 to 0.8 times the normal line, the thick end 1.35 to 1.7 times. Top and bottom go one way, left and right the other. The inner corners are sharp.
+  - Nothing outside the bounds except the brush. Corner and line together at most 12 dp inside (small boxes: 30% of the short side); the corners give way, not the line.
+  - Brush: WET (wider than 140 and higher than 38 dp) has at one corner five hairs, three dry lines and two dots; LITTLE (smaller) three short hairs;
+    CLEAN has none: everything somebody reads or types in during a set, everything over a video, dashed boxes, boxes lower than 34 dp or in the colour of their own line; SPILLED only for the poster of a new PR and the page of a new level, with three hairs at a second corner. No drips, no splashes.
+  - Hairs go at most 11 dp past the corner (LITTLE 4.5, the second corner 6), and never further than the gap to the next text, number or button (`InkRoom`).
   - The shape comes from a fixed seed (the box's key or text), so it's the same every time you open the screen and never jumps while you type, scroll or tick a set. Boxes next to each other differ. The ink never moves.
-  - The hard shadow has the same shape as its button. Dashed boxes follow the same bent line.
+  - The hard shadow has the same shape as its button. Dashed boxes have the same four corners and one even line.
   - Text and icons stay straight. Content is inset enough that it never touches the line. The tap area stays the full rectangle.
   - Not cut: the video and the numbers box in it, bottom bar, rest bar, progress bars, charts, inside lines between rows, the 12 week boxes.
 - **Selected** is always solid ink (tab, chip, segment, row). **Focus** is a red outline (the cell you type in). Red fill is only for the main button,

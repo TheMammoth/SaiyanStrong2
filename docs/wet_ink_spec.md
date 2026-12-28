@@ -1,5 +1,7 @@
 # Wet ink: boxes that look painted, and a painted title font
 
+**Sections 1 and 2 are replaced since v0.163.0 by `docs/calm_boxes_spec.md`** (straight sides, much less ink). Sections 3 (the font) and 4 still count.
+
 Accepted by Orest on 2026-12-28. Model: `docs/wet_ink/preview.html` ("Wet ink", Potta). Open it in a browser: 360 units = 360 dp, the sizes in it are dp.
 It replaces "Straight lines only, no wobble" in section 5.3 of `manga_ui_spec.md`. All other rules there stay.
 
