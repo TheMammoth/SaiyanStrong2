@@ -30,15 +30,31 @@ class ExerciseDrawingsTest {
     }
 
     @Test
-    fun `the muscle lies on the body`() = drawings.drawings.forEach { (name, drawing) ->
-        listOf(drawing.start, drawing.finish, drawing.tile).map { side -> side.map { it.tone } }.filter { DrawingTone.MUSCLE in it }.forEach { tones ->
-            assertTrue(name, tones.indexOf(DrawingTone.MUSCLE) > tones.lastIndexOf(DrawingTone.BODY))
+    fun `the muscles lie on the body`() = drawings.drawings.forEach { (name, drawing) ->
+        listOf(drawing.start, drawing.finish, drawing.tile).map { side -> side.map { it.tone } }.forEach { tones ->
+            assertTrue(name, tones.drop(tones.lastIndexOf(DrawingTone.BODY) + 1).all { it.isOnBody })
+            assertTrue(name, tones.take(tones.lastIndexOf(DrawingTone.BODY)).none { it.isOnBody })
+        }
+    }
+
+    /** The muscle of 136, Smith Machine Shoulder Press, is hidden. */
+    @Test
+    fun `every seeded exercise shows its main muscle`() = ExerciseSeeder.DATA.filter { it.id != 136 }.forEach { exercise ->
+        val drawing = drawings.of(exercise.id)!!
+        assertTrue(exercise.name, (drawing.start + drawing.finish + drawing.tile).any { it.tone == DrawingTone.MUSCLE })
+    }
+
+    @Test
+    fun `helping muscles are painted before the main ones`() = drawings.drawings.forEach { (name, drawing) ->
+        listOf(drawing.start, drawing.finish, drawing.tile).map { side -> side.map { it.tone } }.forEach { tones ->
+            val main = tones.indexOf(DrawingTone.MUSCLE)
+            assertTrue(name, main < 0 || tones.lastIndexOf(DrawingTone.HELPER) < main)
         }
     }
 
     @Test
-    fun `there are only three tones`() = assertEquals(
-        setOf("body", "machine", "muscle"),
+    fun `there are only four tones`() = assertEquals(
+        setOf("body", "machine", "helper", "muscle"),
         Regex("\"tone\":\"([^\"]*)\"").findAll(File("src/main/assets/exercise_drawings.json").readText()).map { it.groupValues[1] }.toSet()
     )
 
