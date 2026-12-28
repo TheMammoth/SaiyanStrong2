@@ -131,6 +131,7 @@ other user table.
 - **Drop sound:** one per finished workout (`OneDrop`, remembered in the saved state), only through `DropPlayer`: `drop_pr` with the PR page, else `drop_workout`. The vibration is timed by what the
   speaker really plays (`WavPlayer`, shared with the rest bell). Never at the same time as the bell. Continue or leaving fades it out, turning the phone doesn't.
 - **Hit of a new level:** all numbers and times in `LevelHit.kt` (pure), drawn by `HitDrawings`, once per page (`NewStageViewModel`). White only once (seizures). Sound and vibration only through `DropPlayer.playLevel`, with the switch "Drop sound".
+  A tap on a level replays it (`Screen.LevelReplay`, `NewStageUseCase.replayOf`, routes in `LevelsNav.kt`): the same page, `onAllLevels` null; it saves nothing.
 - **Opening of a recap:** `OpeningInputs` → `OpeningPlanner` (panels, wall) and `OpeningTiming` (times of `docs/opening/times.json`; the page sounds fit only these) → `OpeningPainter.draw(canvas, seconds)` (`screens/recaps/opening/`), for any canvas and size, also for the video.
   All pictures are made in `prepare`, nothing while it plays; more than 1 s = no opening. `OpeningSound` mixes pages and drop into one sound, and the picture waits for the speaker. Its PR follows the rule of the recap, not `SessionPrs`. Seen once per kind (`setOpeningSeen`), not in the backup.
 - **Video of a recap:** `OpeningVideoRunner` (app scope, one at a time, the same content isn't made twice) → `OpeningVideoMaker` (blank image + `OpeningPainter` as overlay + WAV); length, bitrate and last picture only in `OpeningVideo`. `OverlayVideoMaker` runs media3 for it and for `PathVideoExporter`: a change there changes both. Its files have a prefix of their own.
@@ -184,7 +185,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-28, v0.164.0)
+## What's next (as of 2026-12-29, v0.164.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -192,7 +193,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -219,6 +220,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Replay of the hit (v0.164.1, never seen running): a tap on a level of the page with all levels, also one to come; Human nothing; "Level", only "Back", the same place in the list; turning; the real new level after a workout still comes.
 - New bodies and the hit (v0.164.0, never seen running): like `docs/new_levels/preview.html`, Day and Night; Home (face free, words 16 dp lower), levels page, introduction, share card with the man in it; the first open of Home isn't slower; the hit: picture, sound and vibration together, white only once, word not over the name, once only (turning, "All levels" and back), "Moving panels", "Sound words" and "Drop sound" off, 150%, on its side; plate and exercise drawings unchanged.
 - Clearer muscles and the muscle map (v0.162.0, never seen running): like `docs/muscles/preview.html`, Day and Night; ink lines, main and helping muscles in the moving picture, the still one, tiles, the opening; none of the two reds on a PR and on the blank page; the panel "Muscles" with the right names, no "Helps" without helpers, 150%, TalkBack;
   lists, the open exercise of a workout, Home and the finished workout scroll smoothly; app start as fast as before; big pictures sharp, also on share cards.
@@ -307,7 +309,7 @@ short plan and the user's OK first.
 - Video result (v0.118.0): path stays on the plate at the new video size and with the phone on its side; feet and floor visible; scrub bar,
   More, numbers box on the free side; turning the phone keeps the place.
 - Camera fix (v0.117.3): the 250 kg clip and a hand-held clip give about the same numbers as before; no new "Path only"?
-- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). Since 2026-12-28 GitHub runs them after every push to `main` (Actions → Tests). First result: 915 tests, 6 failed, listed in `docs/test_results.md`; repaired only when Orest asks.
+- Unit tests: all 391 passed on 2026-12-24 (v0.117.3). Since 2026-12-28 GitHub runs them after every push to `main` (Actions → Tests). Results: `docs/test_results.md`. Two of `PlateFinderTest` still fail: weak spots of the app, cause and suggestion are there. A repair needs a check with real clips.
 
 **Owed outside the app**
 - Paddle: if the default payment link in the dashboard is still `.../SaiyanStrong2/checkout.html`, change it to `https://themammoth.github.io/ZUDON/checkout.html` (the old page is gone since 2026-12-26).
