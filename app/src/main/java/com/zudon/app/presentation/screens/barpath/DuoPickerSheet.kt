@@ -97,7 +97,7 @@ private fun DuoPicker(
                 Row(
                     Modifier.fillMaxWidth().cutBox("analysis ${candidate.id}", colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
                         .clickable(role = Role.Button) { onCompareAnalysis(candidate.id, repA) }
-                        .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                        .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {

@@ -62,7 +62,7 @@ internal fun WeekLine(week: Int, days: List<DayBox>, isCurrent: Boolean, isOpen:
     ) {
         val content = @Composable {
             Column(
-                Modifier.fillMaxWidth().clearAndSetSemantics {}.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().clearAndSetSemantics {}.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
             ) {
                 val isBeside = days.size <= MAX_DAYS_BESIDE && !isBigText()

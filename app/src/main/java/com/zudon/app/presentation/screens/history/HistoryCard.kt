@@ -160,7 +160,7 @@ private fun HistoryWords(item: HistoryItem.SessionCard, modifier: Modifier) {
         if (item.prCount > 0) {
             Text(
                 if (item.prCount == 1) "1 PR" else "${item.prCount} PRs", style = ZudonType.Small, color = colors.onRed,
-                modifier = Modifier.padding(top = 6.dp).cutBox("pr ${session.id}", colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 3.dp)
+                modifier = Modifier.padding(top = 6.dp).cutBox("pr ${session.id}", colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 5.dp)
             )
         }
     }
@@ -173,7 +173,7 @@ private fun ExerciseLines(session: WorkoutSession) {
     if (lines.isEmpty()) return
     val colors = LocalManga.current
     Spacer(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.take(MAX_EXERCISE_LINES).forEach { (sets, name, best) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("$sets × $name", style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))

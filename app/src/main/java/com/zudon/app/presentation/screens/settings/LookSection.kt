@@ -47,7 +47,7 @@ internal fun LookSection(appearance: Appearance, onChange: (Appearance) -> Unit)
             LookTile(look, selected = look == appearance.look, onSelect = { onChange(appearance.copy(look = look)) }, Modifier.weight(1f))
         }
     }
-    Column(Modifier.fillMaxWidth().cutBox("look switches", LocalManga.current.panel, LocalManga.current.ink)) {
+    Column(Modifier.fillMaxWidth().cutBox("look switches", LocalManga.current.panel, LocalManga.current.ink).padding(vertical = 2.dp)) {
         SwitchRow(
             "Moving panels", appearance.movingPanels, { onChange(appearance.copy(movingPanels = it)) },
             hint = "Off when your phone reduces motion"
@@ -78,7 +78,7 @@ private fun LookTile(look: AppLook, selected: Boolean, onSelect: () -> Unit, mod
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
             Text(
                 when (look) {
                     AppLook.DAY -> "Day"

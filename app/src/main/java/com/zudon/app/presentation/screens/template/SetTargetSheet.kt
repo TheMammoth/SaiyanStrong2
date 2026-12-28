@@ -133,7 +133,7 @@ internal fun SetTargetSheet(
             target?.let(meaningOf)?.let {
                 Text(
                     it, style = ZudonType.Body, color = LocalManga.current.ink,
-                    modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 12.dp, vertical = 8.dp)
+                    modifier = Modifier.cutBox("set meaning", LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 14.dp, vertical = 12.dp)
                 )
             }
 

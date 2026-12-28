@@ -115,7 +115,7 @@ internal fun WarningBox(text: String, seed: String, modifier: Modifier = Modifie
 internal fun NoticeBox(text: String, seed: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val colors = LocalManga.current
     Row(
-        modifier.fillMaxWidth().cutBox(seed, colors.panel, colors.ink, inkRoom = InkRoom.InList).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().cutBox(seed, colors.panel, colors.ink, inkRoom = InkRoom.InList).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text, style = ZudonType.Body, color = colors.ink, modifier = Modifier.weight(1f))

@@ -95,9 +95,9 @@ private fun RepRow(rep: RepResult, hidden: Boolean, share: Float?, onPlay: (() -
     val rom = if (hidden) "—" else "%.0f cm".format(rep.analysis.rangeOfMotionCm)
     val peak = if (hidden) "—" else "about ${formatSpeed(rep.analysis.peakVelocityMs)} m/s"
     val down = rep.analysis.metrics?.takeIf { !hidden }?.eccentricDurationMs?.let(::loweringTime) ?: "—"
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(
-            Modifier.weight(1f).padding(vertical = 8.dp).padding(end = if (onPlay == null) 12.dp else 0.dp),
+            Modifier.weight(1f).padding(vertical = 12.dp).padding(end = if (onPlay == null) 14.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             if (isBigText()) {

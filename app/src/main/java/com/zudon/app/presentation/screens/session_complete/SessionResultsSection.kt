@@ -244,7 +244,7 @@ private fun EditableResultSetRow(
             modifier = Modifier.fillMaxWidth().keepInView(pad, isTyping = focusedCell != null)
                 .cutBox("set ${set.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { showDeleteConfirm = true }) }
-                .padding(vertical = 6.dp, horizontal = 8.dp),
+                .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -332,7 +332,7 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
             .fillMaxWidth()
             .padding(top = 4.dp)
             .cutBox("bar speed", LocalManga.current.paper, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         if (speed is MetricDisplay.Shown) Text(analysis.velocityZone.label + if (speed.estimated) " est." else "", style = ZudonType.Body.copy(fontWeight = FontWeight.SemiBold), color = LocalManga.current.ink)
         BarPathStatLine("Peak velocity (approx.)", "%.2f m/s".format(analysis.peakVelocityMs), speed)

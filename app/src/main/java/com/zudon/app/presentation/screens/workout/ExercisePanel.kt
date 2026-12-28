@@ -194,7 +194,7 @@ internal fun ExercisePanel(
             }
         }
         Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
-        Column(Modifier.padding(horizontal = 9.dp).padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp).padding(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Notes(exercise, onEdit = { showNoteDialog = true })
             Sets(exercise, inputs, actions, restSeconds, workContext, analysisSummaries, onOpenAnalysis, onOpenClip, askKgIn, onAskedForKg)
             AddSets(exercise, actions, onWarmup = { showWarmup = true })

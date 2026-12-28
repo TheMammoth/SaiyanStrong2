@@ -99,7 +99,7 @@ internal fun EditorExercisePanel(
     val weights = TargetWeightCalculator.weightsKg(row.sets.map { it.target }, row.maxKg, row.exercise.weightStepKg)
     Column(Modifier.fillMaxWidth().supersetBar(options.isLinked).cutBox("exercise $id", colors.panel, colors.ink, clip = true)) {
         TitleBar(number, row, isProgramDay, options, actions)
-        Column(Modifier.padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (options.isLinked) SupersetLabel()
             if (row.sets.isEmpty()) {
                 Text("No planned sets: it starts with one empty row.", style = ZudonType.Small, color = colors.muted)
@@ -192,7 +192,7 @@ private fun SetRow(seed: String, number: Int, target: TemplateSet, weightKg: Dou
     val details = listOfNotNull(target.setType.label.takeIf { isBig }, kg, target.restSec?.let { "rest ${formatRestLabel(it)}" })
     Row(
         Modifier.fillMaxWidth().cutBox(seed, colors.panel, if (isEdited) colors.redText else colors.ink, 2.dp, ink = BoxInk.CLEAN)
-            .clickable(onClickLabel = "Edit", role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(onClickLabel = "Edit", role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         FitText(setTypeLetter(target.setType) ?: "$number", ZudonType.Number, colors.ink, Modifier.width(30.dp))

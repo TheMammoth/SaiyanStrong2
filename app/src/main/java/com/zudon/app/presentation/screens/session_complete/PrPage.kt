@@ -98,7 +98,7 @@ private fun PrPoster(records: List<SetPr>, modifier: Modifier, pictureHeight: Dp
                 records.forEach {
                     Text(
                         "${it.pr.kind.label}!", style = ZudonType.Title, color = colors.ink,
-                        modifier = Modifier.cutBox("new pr ${it.pr.kind}", colors.panel, colors.ink, inkRoom = InkRoom.Tight).padding(horizontal = 14.dp, vertical = 6.dp)
+                        modifier = Modifier.cutBox("new pr ${it.pr.kind}", colors.panel, colors.ink, inkRoom = InkRoom.Tight).padding(horizontal = 14.dp, vertical = 8.dp)
                     )
                 }
             }

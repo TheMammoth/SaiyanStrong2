@@ -134,7 +134,7 @@ private fun CompareCell(
     entry: BiomechanicsCompareViewModel.CompareEntry, modifier: Modifier, stickman: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalManga.current
-    Column(modifier.padding(4.dp).cutBox(entry.archetype.name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(10.dp)) {
+    Column(modifier.padding(4.dp).cutBox(entry.archetype.name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(entry.archetype.displayName(), style = ZudonType.Body, color = colors.ink)
         stickman()
     }

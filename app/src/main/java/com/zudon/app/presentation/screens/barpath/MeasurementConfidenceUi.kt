@@ -57,7 +57,7 @@ internal fun ConfidenceChip(level: ConfidenceLevel, onClick: () -> Unit, modifie
     val colors = LocalManga.current
     Row(
         modifier.heightIn(min = 48.dp).cutBox("confidence", colors.panel, colors.ink, ink = BoxInk.CLEAN)
-            .clickable(role = Role.Button, onClickLabel = "Why", onClick = onClick).padding(horizontal = 12.dp),
+            .clickable(role = Role.Button, onClickLabel = "Why", onClick = onClick).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Text(level.symbol(), style = ZudonType.Heading, color = colors.ink)

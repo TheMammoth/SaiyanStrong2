@@ -125,7 +125,7 @@ fun StatTile(
             .fillMaxHeight()
             .cutBox(label, LocalManga.current.panel, LocalManga.current.ink, 2.dp, inkRoom = InkRoom.Tight)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         NumberWithUnit(value, unit, valueColor)
         Text(label, style = ZudonType.Small, color = LocalManga.current.muted, maxLines = 1)

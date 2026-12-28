@@ -43,7 +43,7 @@ fun LiftPicture(
     art: LiftArt?, seed: String, modifier: Modifier = Modifier, corner: (@Composable () -> Unit)? = null, text: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalManga.current
-    val box = Modifier.padding(12.dp).cutBox(seed, colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)
+    val box = Modifier.padding(12.dp).cutBox(seed, colors.panel, colors.ink).padding(horizontal = 14.dp, vertical = 12.dp)
     if (isBigText()) {
         Row(modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).then(box), content = text)
@@ -87,14 +87,14 @@ fun LiftRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         tile(Modifier.width(64.dp).fillMaxHeight())
-        Column(Modifier.weight(1f).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.Center) {
+        Column(Modifier.weight(1f).heightIn(min = 64.dp).padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.Center) {
             over?.let { Text(it, style = ZudonType.Small, color = colors.ink) }
             Text(title, style = ZudonType.Heading, color = colors.ink)
             detail?.let { Text(it, style = ZudonType.Small, color = colors.muted, maxLines = detailLines, overflow = TextOverflow.Ellipsis) }
             under?.invoke()
         }
         end?.invoke()
-        arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 12.dp)) }
+        arrow?.let { Icon(it, contentDescription = null, tint = colors.ink, modifier = Modifier.padding(end = 14.dp)) }
     }
 }
 

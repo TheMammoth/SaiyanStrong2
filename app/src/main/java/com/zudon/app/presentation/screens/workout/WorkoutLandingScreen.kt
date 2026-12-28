@@ -254,7 +254,7 @@ private fun TemplateCard(
                 ExercisePicture(it, Modifier.weight(1f).fillMaxHeight(), dark = true)
             }
         }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 4.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp).padding(top = 10.dp, bottom = 4.dp)) {
             Text(template.name, style = ZudonType.Heading, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (template.isFromCoach) Text("From coach", style = ZudonType.Small, color = colors.ink)
             Text(

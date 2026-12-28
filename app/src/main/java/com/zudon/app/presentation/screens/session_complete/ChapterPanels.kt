@@ -106,7 +106,7 @@ private fun LiftPanel(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
 @Composable
 private fun LiftWords(row: ExerciseRow, prs: List<SetPr>, modifier: Modifier) {
     val colors = LocalManga.current
-    Column(modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(row.name, style = ZudonType.Body, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
         if (prs.isEmpty()) FitText("${WeightFormatter.format(row.bestWeightKg)} × ${row.bestReps}", ZudonType.Number, colors.ink)
         prs.forEach { record ->
@@ -124,7 +124,7 @@ internal fun PrLabel(record: SetPr, seed: String, modifier: Modifier = Modifier)
     val colors = LocalManga.current
     Text(
         record.pr.kind.label, style = ZudonType.Small, color = colors.onRed,
-        modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 3.dp)
+        modifier = modifier.cutBox(seed, colors.red, colors.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 10.dp, vertical = 5.dp)
     )
 }
 

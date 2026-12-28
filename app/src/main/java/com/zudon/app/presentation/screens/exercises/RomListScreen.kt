@@ -108,7 +108,7 @@ private fun RomRow(row: RomListRow, onClick: () -> Unit) {
     ) {
         ExercisePicture(artFor(row.exercise), Modifier.width(64.dp).fillMaxHeight(), dark = true)
         Column(
-            Modifier.weight(1f).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 9.dp),
+            Modifier.weight(1f).heightIn(min = 64.dp).padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
             RomLine(row.exercise.name, row.rom, isStyle = false)

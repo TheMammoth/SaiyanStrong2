@@ -114,7 +114,7 @@ internal fun ShadowButton(
                 seed, if (enabled) fill else Color.Transparent, if (enabled) colors.ink else colors.muted, ButtonLine,
                 shadow = if (enabled) ButtonShadow - shift else 0.dp, shadowColor = colors.ink, inkRoom = InkRoom.Tight
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -150,7 +150,7 @@ fun SmallButton(
     val fill = if (!enabled) Color.Transparent else if (solid) colors.ink else colors.panel
     Box(
         modifier.heightIn(min = TouchSize).cutBox(seed, fill, if (enabled) colors.ink else colors.muted, PanelLine, inkRoom = InkRoom.Tight)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -175,7 +175,7 @@ private fun DashedButton(text: String, icon: ImageVector?, onClick: () -> Unit, 
     val ink = if (enabled) colors.ink else colors.muted
     Row(
         modifier.heightIn(min = TouchSize).cutBox(seed, Color.Transparent, ink, 2.5.dp, dashed = true).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -209,13 +209,15 @@ fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (
         modifier.fillMaxWidth().height(IntrinsicSize.Min)
             .cutBox(options.joinToString { it.second }, colors.panel, colors.ink, PanelLine, clip = true, ink = BoxInk.CLEAN)
     ) {
-        options.forEach { (value, label) ->
+        options.forEachIndexed { index, (value, label) ->
             val on = value == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = TouchSize)
                     .background(if (on) colors.ink else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onSelect(value) }
-                    .padding(horizontal = 7.dp, vertical = 8.dp),
+                    // The first and the last one stand at the line.
+                    .padding(start = if (index == 0) 14.dp else 7.dp, end = if (index == options.lastIndex) 14.dp else 7.dp)
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) { Text(label, style = ZudonType.Body, color = if (on) colors.onInk else colors.ink, textAlign = TextAlign.Center) }
         }
@@ -257,8 +259,8 @@ private fun MangaSwitch(on: Boolean, seed: String, enabled: Boolean) {
             ink = BoxInk.CLEAN
         )
     ) {
-        val block = lerp(12.dp, 22.dp, progress).toPx()
-        val inset = lerp(8.dp, 6.dp, progress).toPx()
+        val block = lerp(12.dp, 18.dp, progress).toPx()
+        val inset = 8.dp.toPx()
         val left = inset + (size.width - 2 * inset - block) * progress
         val top = (size.height - block) / 2f
         drawRect(lerp(grey, colors.onRed, progress), Offset(left, top), Size(block, block))

@@ -120,7 +120,7 @@ private fun ToolTile(icon: ImageVector, title: String, caption: String, onClick:
     val colors = LocalManga.current
     Row(
         modifier.fillMaxHeight().heightIn(min = 64.dp).cutBox(title, colors.panel, colors.ink, clip = true, inkRoom = InkRoom.Tight).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(24.dp))
@@ -155,7 +155,7 @@ private fun LiftTile(lift: LiftStat, modifier: Modifier) {
     val (value, unit) = if (lift.bestE1RmKg > 0.0) splitUnit(WeightFormatter.formatOneRm(lift.bestE1RmKg)) else NOTHING to null
     Column(modifier.fillMaxHeight().cutBox(lift.label, colors.panel, colors.ink, clip = true, inkRoom = InkRoom.Tight)) {
         ExercisePicture(art, Modifier.fillMaxWidth().height(84.dp), dark = true)
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp)) {
             NumberWithUnit(value, unit, colors.ink)
             Text(name, style = ZudonType.Small, color = colors.ink)
             SparkLine(lift.spark, colors.ink, Modifier.fillMaxWidth().padding(top = 4.dp).height(16.dp))
@@ -222,7 +222,7 @@ internal fun StarterPrograms(programs: List<BuiltInProgram>, onOpen: (key: Strin
         programs.forEach { program ->
             Column(
                 Modifier.fillMaxWidth().cutBox(program.key, colors.panel, colors.ink, clip = true).clickable { onOpen(program.key) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Text(program.name, style = ZudonType.Title, color = colors.ink)
                 Text("${program.level} · ${sizeLabel(program.weeks, program.daysPerWeek)}", style = ZudonType.Small, color = colors.muted)

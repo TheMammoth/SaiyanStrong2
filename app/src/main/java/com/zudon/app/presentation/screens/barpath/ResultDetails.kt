@@ -195,7 +195,7 @@ private fun NumberTiles(analysis: BarPathAnalysis, level: ConfidenceLevel) {
     )
     val tile: @Composable (Triple<String, String, String>, Modifier) -> Unit = { (label, value, unit), modifier ->
         val colors = LocalManga.current
-        Column(modifier.cutBox(label, colors.panel, colors.ink, inkRoom = InkRoom.Tight).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier.cutBox(label, colors.panel, colors.ink, inkRoom = InkRoom.Tight).padding(horizontal = 14.dp, vertical = 12.dp)) {
             NumberWithUnit(if (hidden) "—" else value, unit.takeIf { !hidden }, colors.ink)
             Text(if (level == ConfidenceLevel.AMBER) "$label, est." else label, style = ZudonType.Small, color = colors.muted)
         }

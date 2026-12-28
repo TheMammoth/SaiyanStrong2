@@ -133,7 +133,7 @@ internal fun RepShareCard(data: RepCardData) = ShareCardPage {
 @Composable
 private fun NumberBox(name: String, value: String, unit: String, modifier: Modifier) {
     val colors = LocalManga.current
-    Column(modifier.cutBox(name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 10.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.cutBox(name, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(start = 12.dp, end = 10.dp), verticalArrangement = Arrangement.Center) {
         Text(name, style = ZudonType.Small, color = colors.muted, maxLines = 1)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(value, style = ZudonType.Title, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())

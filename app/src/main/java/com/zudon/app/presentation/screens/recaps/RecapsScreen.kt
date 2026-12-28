@@ -144,7 +144,7 @@ private fun MilestoneList(state: RecapsUiState) {
             val done = m.firstReachedMs != null
             val color = if (done) colors.ink else colors.muted
             Row(
-                Modifier.fillMaxWidth().cutBox(m.def.id, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom(vertical = 6.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().cutBox(m.def.id, colors.panel, colors.ink, 2.dp, inkRoom = InkRoom(vertical = 6.dp)).padding(horizontal = 14.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (done) "★" else "☆", style = ZudonType.Heading, color = color, modifier = Modifier.padding(end = 10.dp))

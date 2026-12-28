@@ -143,7 +143,7 @@ internal fun SetRowBox(
                 if (rowChips.onTap == null) Modifier
                 else Modifier.clickable(null, null, onClickLabel = if (rowChips.isOpen) "Show less" else "Show more", onClick = rowChips.onTap)
             )
-            .padding(horizontal = 10.dp).padding(top = 7.dp, bottom = if (showsChips) 4.dp else 7.dp)
+            .padding(horizontal = 9.dp).padding(top = 9.dp, bottom = if (showsChips) 4.dp else 9.dp)
     ) {
         val content = @Composable {
             Row(

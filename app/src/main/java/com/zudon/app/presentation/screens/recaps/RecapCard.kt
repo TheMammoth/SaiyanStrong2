@@ -51,7 +51,7 @@ internal fun RecapShareCard(recap: Recap) = ShareCardPage {
         }
         // The picture takes the height that the numbers leave.
         TotalsPanel(recap, Modifier.fillMaxWidth().weight(1f))
-        Column(Modifier.fillMaxWidth().cutBox("recap power", colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.InList).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().cutBox("recap power", colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.InList).padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text("Power +${powerText(recap.power.earned)}", style = ZudonType.Heading, color = colors.ink)
             Text(powerProgressLabel(recap.power), style = ZudonType.Small, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             ProgressBar(recap.power.progress, Modifier.fillMaxWidth().padding(top = 4.dp))
@@ -97,12 +97,12 @@ private fun TotalsPanel(recap: Recap, modifier: Modifier) {
     Row(modifier.cutBox("recap totals", if (isPr) colors.red else colors.panel, colors.ink, clip = true, inkRoom = InkRoom.InList)) {
         Box(Modifier.weight(1.4f).fillMaxHeight()) {
             SpeedLines(Modifier.matchParentSize(), colors.ink)
-            Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.cutBox("recap volume", colors.ink, colors.ink).padding(horizontal = 10.dp, vertical = 6.dp)) {
                     Text(kind, style = ZudonType.Small, color = colors.onInk)
                     FitText(WeightFormatter.formatVolume(recap.volumeKg), ZudonType.Display, colors.onInk)
                 }
-                Column(Modifier.cutBox("recap counts", colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Column(Modifier.cutBox("recap counts", colors.panel, colors.ink, 2.dp, inkRoom = InkRoom.Tight).padding(horizontal = 12.dp, vertical = 8.dp)) {
                     FitText("${count(recap.sessions, "workout")}, ${count(recap.sets, "set")}", ZudonType.Body, colors.ink)
                     FitText(count(recap.prCount, "PR"), ZudonType.Heading, colors.ink)
                 }

@@ -62,7 +62,7 @@ private fun FoundContent(found: StickingPattern.Found, data: WeakPoint, onOpenEx
     data.accessories.forEach { accessory ->
         Column(
             Modifier.fillMaxWidth().cutBox("accessory ${accessory.id}", LocalManga.current.panel, LocalManga.current.ink, 2.dp, inkRoom = InkRoom.InList)
-                .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                .clickable(role = Role.Button) { onOpenExercise(accessory.id) }.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Text(accessory.name, style = ZudonType.Body, color = LocalManga.current.ink)
             Text(accessory.reason, style = ZudonType.Small, color = LocalManga.current.muted)

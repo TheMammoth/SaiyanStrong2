@@ -107,7 +107,7 @@ internal fun UpdateBanner(
     val percent = (downloadState as? UpdateDownloadState.Downloading)?.percent
     Column(
         Modifier.fillMaxWidth().padding(bottom = ZudonSpacing.Gap).cutBox("update", colors.panel, colors.ink)
-            .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -71,7 +71,7 @@ private fun ClipsLine(rows: List<ClipRow>, onClick: () -> Unit) {
     val colors = LocalManga.current
     Row(
         Modifier.fillMaxWidth().padding(top = ZudonSpacing.Gap).heightIn(min = 48.dp).cutBox("videos to analyse", colors.panel, colors.ink, clip = true)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.Videocam, contentDescription = null, tint = colors.ink, modifier = Modifier.size(24.dp))

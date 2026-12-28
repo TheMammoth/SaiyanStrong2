@@ -159,7 +159,7 @@ private fun ArchetypeCard(
         .fillMaxWidth()
         .cutBox(info.name, colors.panel, if (selected) colors.redText else colors.ink, if (selected) 4.dp else 2.dp, inkRoom = InkRoom(10.dp, 10.dp))
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(12.dp)
+        .padding(horizontal = 14.dp, vertical = 12.dp)
     if (sideBySide) {
         Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CardMan(motion, clock, viewCm, Modifier.width(104.dp))

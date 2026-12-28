@@ -174,7 +174,7 @@ private fun TotalsPanel(r: Recap) {
     ) {
         Box(Modifier.weight(1.5f).fillMaxHeight().heightIn(min = 170.dp), contentAlignment = Alignment.CenterStart) {
             SpeedLines(Modifier.matchParentSize(), if (isPr) FullColour.Line else colors.ink)
-            Column(Modifier.padding(12.dp).cutBox("recap lifted", colors.panel, colors.ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(12.dp).cutBox("recap lifted", colors.panel, colors.ink).padding(horizontal = 14.dp, vertical = 12.dp)) {
                 Text("You lifted", style = ZudonType.Body, color = colors.ink)
                 FitText(WeightFormatter.formatVolume(r.volumeKg), ZudonType.Display, colors.ink)
                 Text("${count(r.sessions, "session")}, ${count(r.sets, "set")}", style = ZudonType.Body, color = colors.ink)

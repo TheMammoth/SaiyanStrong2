@@ -124,7 +124,7 @@ private fun LevelRow(stage: ZudonStage, reachedMs: Long?, isComing: Boolean) {
     ) {
         LevelHero(stage, Modifier.width(PictureWidth).heightIn(min = RowHeight).fillMaxHeight(), isFramed = true)
         Box(Modifier.width(3.dp).fillMaxHeight().background(colors.ink))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FitText(stage.label, ZudonType.Title, colors.ink, maxLines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (isComing) Lock()
