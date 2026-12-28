@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.recaps.opening
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -7,6 +8,8 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
+import com.zudon.app.R
 import com.zudon.app.domain.model.OpeningPlan
 import com.zudon.app.domain.model.OpeningWall
 import com.zudon.app.domain.model.RecapKind
@@ -21,6 +24,17 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** [words] = sound words and numbers. [logo] = only the letters ZUDON: the panels are fitted into those. */
+class OpeningFonts(val words: Typeface, val logo: Typeface) {
+    companion object {
+        fun load(context: Context): OpeningFonts? {
+            val words = ResourcesCompat.getFont(context, R.font.potta_one) ?: return null
+            val logo = ResourcesCompat.getFont(context, R.font.dela_gothic_one) ?: return null
+            return OpeningFonts(words, logo)
+        }
+    }
+}
+
 /** The place of a small panel in the letters, in units of the screen. [cell] = where it comes from in the wall. */
 internal class LetterTile(val x: Float, val y: Float, val cell: OpeningWall.Cell, val delay: Float, val turn: Float)
 
@@ -28,10 +42,11 @@ internal class LetterTile(val x: Float, val y: Float, val cell: OpeningWall.Cell
  * The letters ZUDON and what happens on them after the hit: cracks, bar, sound word, number. [after] is always the time since the hit in
  * seconds, below 0 before it. All drawing starts in the units of the screen ([OpeningLayout.width]).
  */
-internal class OpeningTitle(private val plan: OpeningPlan, private val layout: OpeningLayout, private val wall: OpeningWall, private val colors: MangaColors, private val typeface: Typeface) {
+internal class OpeningTitle(private val plan: OpeningPlan, private val layout: OpeningLayout, private val wall: OpeningWall, private val colors: MangaColors, private val fonts: OpeningFonts) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = this@OpeningTitle.typeface; textAlign = Paint.Align.CENTER; strokeJoin = Paint.Join.ROUND }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.words; textAlign = Paint.Align.CENTER; strokeJoin = Paint.Join.ROUND }
+    private val logo = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.logo }
     private val middle = layout.titleMiddle
 
     // From here in the units of the title, as in the preview.
@@ -44,13 +59,13 @@ internal class OpeningTitle(private val plan: OpeningPlan, private val layout: O
 
     init {
         if (layout.isWide) {
-            val size = fitted("ZUDON", 430f, 1_240f)
+            val size = fitted("ZUDON", 430f, 1_240f, logo)
             lettersTop = 243f
             ground = lettersTop + size * CAP_HEIGHT
             rows = listOf(letters("ZUDON", size, ground))
         } else {
-            val first = fitted("ZU", 430f, 640f)
-            val second = fitted("DON", 430f, 660f)
+            val first = fitted("ZU", 430f, 640f, logo)
+            val second = fitted("DON", 430f, 660f, logo)
             val firstY = 300 + first * 0.72f
             lettersTop = firstY - first * CAP_HEIGHT
             ground = firstY + second * 0.95f
@@ -78,16 +93,14 @@ internal class OpeningTitle(private val plan: OpeningPlan, private val layout: O
 
     private val cracks = cracksOf(SeededRandom(if (plan.kind == RecapKind.WEEK) 31 else 91))
 
-    private fun fitted(word: String, size: Float, maxWidth: Float): Float {
-        text.textSize = size
-        return size * min(1f, maxWidth / text.measureText(word))
+    private fun fitted(word: String, size: Float, maxWidth: Float, paint: Paint = text): Float {
+        paint.textSize = size
+        return size * min(1f, maxWidth / paint.measureText(word))
     }
 
     private fun letters(word: String, size: Float, baseline: Float) = Path().also {
-        text.textSize = size
-        // The path starts at the left side, whatever the alignment of the paint.
-        val left = Paint(text).apply { textAlign = Paint.Align.LEFT }
-        left.getTextPath(word, 0, word.length, middle - text.measureText(word) / 2, baseline, it)
+        logo.textSize = size
+        logo.getTextPath(word, 0, word.length, middle - logo.measureText(word) / 2, baseline, it)
     }
 
     /** A grid over the letters; only places with a piece of a letter in them get a panel. */

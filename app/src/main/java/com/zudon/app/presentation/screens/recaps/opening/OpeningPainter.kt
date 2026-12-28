@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import com.zudon.app.domain.model.OpeningPlan
 import com.zudon.app.domain.model.OpeningWall
 import com.zudon.app.domain.model.PanelContent
@@ -190,11 +189,11 @@ class OpeningPainter private constructor(
         private const val SHARP = 1.5f
 
         /** Makes all pictures, on all cores and never on the main thread. Can be cancelled between two pictures. */
-        suspend fun prepare(plan: OpeningPlan, layout: OpeningLayout, colors: MangaColors, typeface: Typeface, book: ExerciseArtBook): OpeningPainter =
+        suspend fun prepare(plan: OpeningPlan, layout: OpeningLayout, colors: MangaColors, fonts: OpeningFonts, book: ExerciseArtBook): OpeningPainter =
             withContext(Dispatchers.Default) {
                 val panels = OpeningPlanner.panelsOf(plan)
                 val wall = OpeningPlanner.wallOf(plan, layout.isWide)
-                fun painter() = OpeningPanelPainter(layout, colors, typeface, book)
+                fun painter() = OpeningPanelPainter(layout, colors, fonts.words, book)
                 // First every drawing once: each is turned into paths a single time.
                 panels.forEach { panel ->
                     ensureActive()
@@ -208,7 +207,7 @@ class OpeningPainter private constructor(
                 val smallResolution = layout.cellWidth(wall) * layout.scale / layout.panelWidth
                 val onWall = wall.cells.map { it.panel }.toSet()
                 val background = async { backgroundOf(layout, colors) }
-                val title = async { OpeningTitle(plan, layout, wall, colors, typeface) }
+                val title = async { OpeningTitle(plan, layout, wall, colors, fonts) }
                 val pictures = panels.mapIndexed { index, panel ->
                     async { if (isFlying(index)) painter().picture(panel, if (index == 0 || panel === plan.record) sharp else resolution) else null }
                 }

@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.core.content.res.ResourcesCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -15,7 +14,6 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import com.zudon.app.R
 import com.zudon.app.domain.model.OpeningPlan
 import com.zudon.app.domain.model.OpeningTimes
 import com.zudon.app.domain.repository.ExerciseDrawingRepository
@@ -66,8 +64,8 @@ class OpeningVideoMaker @Inject constructor(
 
     private suspend fun painterOf(plan: OpeningPlan): OpeningPainter {
         val drawings = checkNotNull(drawingRepository.get()) { "No drawings" }
-        val typeface = checkNotNull(ResourcesCompat.getFont(context, R.font.dela_gothic_one)) { "No font" }
-        return OpeningPainter.prepare(plan, OpeningLayout(OpeningVideo.WIDTH_PX, OpeningVideo.HEIGHT_PX), MangaDay, typeface, ExerciseArtBook(drawings))
+        val fonts = checkNotNull(OpeningFonts.load(context)) { "No font" }
+        return OpeningPainter.prepare(plan, OpeningLayout(OpeningVideo.WIDTH_PX, OpeningVideo.HEIGHT_PX), MangaDay, fonts, ExerciseArtBook(drawings))
     }
 
     /** A video needs a source: a small empty picture, and every frame is painted over it. */

@@ -33,12 +33,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.core.content.res.ResourcesCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zudon.app.R
 import com.zudon.app.domain.model.OpeningPlan
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.presentation.components.CleanBoxes
@@ -96,9 +94,9 @@ private fun Opening(plan: OpeningPlan, awaitSound: suspend () -> Unit, onStarted
             delay(DRAWINGS_MS)
             return@LaunchedEffect onOver()
         }
-        val typeface = ResourcesCompat.getFont(context, R.font.dela_gothic_one) ?: return@LaunchedEffect onOver()
+        val fonts = OpeningFonts.load(context) ?: return@LaunchedEffect onOver()
         painter = withTimeoutOrNull(PREPARE_MS) {
-            OpeningPainter.prepare(plan, OpeningLayout(size.width, size.height), colors, typeface, book).also { awaitSound() }
+            OpeningPainter.prepare(plan, OpeningLayout(size.width, size.height), colors, fonts, book).also { awaitSound() }
         }
         if (painter == null) onOver()
     }

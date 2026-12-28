@@ -53,7 +53,7 @@ fun MovingPanel(art: LiftArt, scene: MotionScene?, seconds: MutableFloatState, m
     }
     val hasWords = LocalAppearance.current.soundWords
     val context = LocalContext.current
-    val typeface = remember(context) { runCatching { ResourcesCompat.getFont(context, R.font.dela_gothic_one) }.getOrNull() }
+    val typeface = remember(context) { runCatching { ResourcesCompat.getFont(context, R.font.potta_one) }.getOrNull() }
     val moment = remember(scene) {
         mutableStateOf(scene?.let { MotionTiming.at(it.motion, Snapshot.withoutReadObservation { seconds.floatValue }) })
     }

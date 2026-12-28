@@ -16,7 +16,8 @@ internal enum class LicenceFile(val fileName: String, val title: String, val use
     EXERCISES("MIT-TalktoFit3DExercises.txt", "TalktoFit 3D Exercises", "The movements, the body and the weights in the pictures of the exercises"),
     MACHINES("MIT-gym3d.txt", "gym3d", "The machines and benches in the pictures of the exercises"),
     BELL("MIT-BoxingClock.txt", "BoxingClock", "The bell at the end of the rest"),
-    DELA("OFL-DelaGothicOne.txt", "Dela Gothic One", "The font of titles and numbers"),
+    POTTA("OFL-PottaOne.txt", "Potta One", "The font of titles and numbers"),
+    DELA("OFL-DelaGothicOne.txt", "Dela Gothic One", "The letters ZUDON in the opening of a recap"),
     ZEN("OFL-ZenKakuGothicNew.txt", "Zen Kaku Gothic New", "The font of all other text"),
     VIDEO_FONTS("OFL-Bangers-ChakraPetch.txt", "Bangers and Chakra Petch", "The fonts of the numbers on a video")
 }
