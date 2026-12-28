@@ -18,11 +18,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zudon.app.presentation.theme.Slant
 
-/**
- * How far a clipped [cutBox] can reach over its content: a corner that is 4 dp off plus a line of 4 dp at its thickest.
- * What has to be seen whole in a picture stays this far from the edge.
- */
-internal val FrameRoom = 10.dp
+/** How far a clipped [cutBox] can reach over its content. What has to be seen whole in a picture stays this far from the edge. */
+internal val FrameRoom = InkSizes.MAX_IN.dp
 
 /**
  * Draws a hand-cut box behind the content: hard shadow, ink line, fill (see [cutBox]). It never changes the size or
@@ -82,7 +79,7 @@ private fun CacheDrawScope.build(box: CutBoxElement): DrawResult {
     val inner = shape.inner.toPath()
     val frame = Path().apply { addPath(outer); addPath(inner); fillType = PathFillType.EvenOdd }
     // A dashed line runs in the middle of where the solid one would be.
-    val middle = shape.outer.zip(shape.inner) { a, b -> Corner((a.x + b.x) / 2f, (a.y + b.y) / 2f) }.toPath()
+    val middle = shape.middle.toPath()
     val dash = Stroke(box.lineWidth.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
     val shadow = box.shadow.toPx()
     return onDrawWithContent {
@@ -106,7 +103,7 @@ private fun CacheDrawScope.build(box: CutBoxElement): DrawResult {
     }
 }
 
-private fun List<Corner>.toPath() = Path().apply {
+internal fun List<Corner>.toPath() = Path().apply {
     forEachIndexed { i, corner -> if (i == 0) moveTo(corner.x, corner.y) else lineTo(corner.x, corner.y) }
     close()
 }

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,15 +40,8 @@ fun MangaSheet(
         dragHandle = {
             Box(
                 Modifier.fillMaxWidth().height(32.dp).drawWithCache {
-                    val line = topEdge(size.width, density, seed).let { (left, right, innerRight, innerLeft) ->
-                        Path().apply {
-                            moveTo(0f, left.y)
-                            lineTo(size.width, right.y)
-                            lineTo(size.width, innerRight.y)
-                            lineTo(0f, innerLeft.y)
-                            close()
-                        }
-                    }
+                    val (edge, fill) = cutTop(size.width, density, seed, SHEET_LINE_DP * density)
+                    val line = (edge.toEdges(size.width) + fill.toEdges(size.width).reversed()).toPath()
                     onDrawBehind { drawPath(line, colors.ink) }
                 },
                 contentAlignment = Alignment.Center
@@ -59,22 +51,13 @@ fun MangaSheet(
     )
 }
 
-/** Outer left, outer right, inner right, inner left. Only the heights are used. */
-private fun topEdge(width: Float, density: Float, seed: String): List<Corner> {
-    val box = cutBox(width, 400 * density, density, seed, SHEET_LINE_DP * density)
-    return listOf(box.outer[0], box.outer[1], box.inner[1], box.inner[0])
-}
+/** The line goes to both edges of the screen. */
+private fun List<Corner>.toEdges(width: Float) = listOf(Corner(0f, first().y)) + this + Corner(width, last().y)
 
 private data class SheetShape(val seed: String) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         if (size.width <= 0f) return Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-        val (left, right) = topEdge(size.width, density.density, seed)
-        return Outline.Generic(Path().apply {
-            moveTo(0f, left.y)
-            lineTo(size.width, right.y)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        })
+        val (edge, _) = cutTop(size.width, density.density, seed, SHEET_LINE_DP * density.density)
+        return Outline.Generic((edge.toEdges(size.width) + Corner(size.width, size.height) + Corner(0f, size.height)).toPath())
     }
 }
