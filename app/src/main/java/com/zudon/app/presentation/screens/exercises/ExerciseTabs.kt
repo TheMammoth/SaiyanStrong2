@@ -31,18 +31,22 @@ import java.util.Date
 // The About, Records and History tabs as items of the exercise page. Charts: ExerciseCharts.kt.
 
 internal fun LazyListScope.aboutItems(
-    uiState: ExerciseDetailUiState, media: ExerciseMedia?, movingPicture: @Composable (LiftArt) -> Unit,
+    uiState: ExerciseDetailUiState, media: ExerciseMedia?, muscles: ExerciseMuscles?, movingPicture: @Composable (LiftArt) -> Unit,
     maxCard: @Composable () -> Unit, romCard: @Composable () -> Unit, styleCard: (@Composable () -> Unit)?
 ) {
     val exercise = uiState.exercise ?: return
     item(key = "pictures") { movingPicture(artFor(exercise)) }
+    if (muscles != null && !muscles.isEmpty) item(key = "muscles") { MusclePanel(muscles) }
     item(key = "max") { maxCard() }
     item(key = "rom") { romCard() }
     if (styleCard != null) item(key = "styles") { styleCard() }
     item(key = "category") { TextPanel("Category", exercise.category.name.pretty()) }
-    item(key = "primary") { TextPanel("Primary muscles", exercise.primaryMuscles.joinToString(", ") { it.name.pretty() }) }
-    if (exercise.secondaryMuscles.isNotEmpty()) {
-        item(key = "secondary") { TextPanel("Secondary muscles", exercise.secondaryMuscles.joinToString(", ") { it.name.pretty() }) }
+    // Only an exercise without mechanics: the panel with the map has them from a better list.
+    if (muscles?.isEmpty == true) {
+        item(key = "primary") { TextPanel("Primary muscles", exercise.primaryMuscles.joinToString(", ") { it.name.pretty() }) }
+        if (exercise.secondaryMuscles.isNotEmpty()) {
+            item(key = "secondary") { TextPanel("Secondary muscles", exercise.secondaryMuscles.joinToString(", ") { it.name.pretty() }) }
+        }
     }
     val steps = media?.instructions.orEmpty()
     if (steps.isNotEmpty()) item(key = "instructions") {

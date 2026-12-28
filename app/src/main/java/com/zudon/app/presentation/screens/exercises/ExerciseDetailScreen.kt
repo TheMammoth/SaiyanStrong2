@@ -71,6 +71,7 @@ fun ExerciseDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val muscles by viewModel.muscles.collectAsStateWithLifecycle()
     val speedE1rm by viewModel.speedE1rm.collectAsStateWithLifecycle()
     val weakPoint by viewModel.weakPoint.collectAsStateWithLifecycle()
     val max by viewModel.max.collectAsStateWithLifecycle()
@@ -103,7 +104,7 @@ fun ExerciseDetailScreen(
 
             when (tab) {
                 ExerciseTab.ABOUT -> aboutItems(
-                    uiState, media,
+                    uiState, media, muscles,
                     movingPicture = { MovingPanel(it, motionScene, motionSeconds) },
                     maxCard = { max?.let { ExerciseMaxCard(it, viewModel::onSetFixedMax) } },
                     romCard = {

@@ -25,6 +25,7 @@ import com.zudon.app.domain.usecase.EstimateOneRepMaxUseCase
 import com.zudon.app.domain.usecase.GetBarPathQuotaUseCase
 import com.zudon.app.domain.usecase.ExerciseMax
 import com.zudon.app.domain.usecase.GetExerciseMaxUseCase
+import com.zudon.app.domain.usecase.GetExerciseMusclesUseCase
 import com.zudon.app.domain.usecase.GetExerciseRomUseCase
 import com.zudon.app.domain.usecase.GetWeakPointUseCase
 import com.zudon.app.domain.usecase.exerciseId
@@ -34,6 +35,7 @@ import com.zudon.app.domain.util.SetPower
 import com.zudon.app.domain.util.powerOf
 import com.zudon.app.domain.util.strongest
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -122,6 +125,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private val getSpeedBasedE1rmUseCase: GetSpeedBasedE1rmUseCase,
     private val exerciseRomRepository: ExerciseRomRepository,
     private val liftStyleRepository: LiftStyleRepository,
+    private val getExerciseMusclesUseCase: GetExerciseMusclesUseCase,
     getExerciseRomUseCase: GetExerciseRomUseCase,
     getWeakPointUseCase: GetWeakPointUseCase,
     getExerciseMaxUseCase: GetExerciseMaxUseCase,
@@ -132,6 +136,12 @@ class ExerciseDetailViewModel @Inject constructor(
 
     private val _media = MutableStateFlow<ExerciseMedia?>(null)
     val media: StateFlow<ExerciseMedia?> = _media.asStateFlow()
+
+    /** Which muscles work, with the figures of the map; null = still loading. */
+    val muscles: StateFlow<ExerciseMuscles?> = flow {
+        val used = getExerciseMusclesUseCase.execute(exerciseId)
+        emit(ExerciseMuscles(used.main, used.helpers, used.map?.let(MuscleFigures::of)))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** Speed-based e1RM card (CHARTS tab); null for lifts without an MVT. */
     private val _speedE1rm = MutableStateFlow<SpeedE1rmUi?>(null)
