@@ -226,20 +226,27 @@ internal class OutlineShape(a: Double, b: Double, rotation: Double, private val 
     }
 }
 
-/** Moves the centre in finer and finer steps while the score rises. The size stays. [fine] = by [OutlineShape.fineScore]. */
-internal fun refinePosition(edges: EdgeMap, start: PlateOutline, sideCovered: Boolean = false, fine: Boolean = false): ScoredOutline {
+/**
+ * Moves the centre in finer and finer steps, from [firstStep] px, while the score rises. The size stays. [fine] = by
+ * [OutlineShape.fineScore]. [within] keeps the centre that close to where it started.
+ */
+internal fun refinePosition(
+    edges: EdgeMap, start: PlateOutline, sideCovered: Boolean = false, fine: Boolean = false,
+    firstStep: Double = FIRST_STEP_PX, within: Double = Double.MAX_VALUE,
+): ScoredOutline {
     val shape = OutlineShape(start, sideCovered)
     fun scoreAt(x: Double, y: Double) = if (fine) shape.fineScore(edges, x, y) else shape.score(edges, x, y)
     var x = start.x
     var y = start.y
     var score = scoreAt(x, y)
-    var step = FIRST_STEP_PX
+    var step = firstStep
     var rounds = 0
     while (step > LAST_STEP_PX && rounds++ < MAX_ROUNDS) {
         var bestX = x
         var bestY = y
         var bestScore = score
         for ((mx, my) in POSITION_MOVES) {
+            if (hypot(x + mx * step - start.x, y + my * step - start.y) > within) continue
             val value = scoreAt(x + mx * step, y + my * step)
             if (value > bestScore) {
                 bestScore = value

@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 
 /** One tap on the plate: the frame's time in the clip and the spot (video px). It only says "this bar". */
 data class PlateTap(val timestampMs: Long, val xPx: Double, val yPx: Double)
@@ -45,7 +46,7 @@ data class BiggestPlate(
 /**
  * Finds the plate on the bar (docs/plate_tracking_spec.md section 3, tested in docs/plate_tracking/reference.py):
  * [clearestAt] = step 1, the clearest plate at each tap; [biggestAround] = step 3, the biggest plate that moves
- * with it. All numbers in [Companion] were tuned on three videos. Pictures in, video px out.
+ * with it, and [toSharpestEdge]. All numbers in [Companion] were tuned on three videos. Pictures in, video px out.
  */
 class PlateFinder @Inject constructor() {
 
@@ -113,7 +114,7 @@ class PlateFinder @Inject constructor() {
     ): BiggestPlate? = coroutineScope {
         val scale = frames.firstOrNull()?.scale ?: return@coroutineScope null
         val shorterSide = frames.first().shorterSide
-        val views = frames.indices.map { View(frames[it].edges, centres[it].first * scale, centres[it].second * scale) }
+        val views = frames.indices.map { PlateView(frames[it].edges, centres[it].first * scale, centres[it].second * scale) }
         val base = followed.scaled(scale).copy(x = 0.0, y = 0.0)
         val tapped = taps.mapNotNull { tap ->
             frames.indexOfFirst { it.timestampMs == tap.timestampMs }.takeIf { it >= 0 }
@@ -147,12 +148,25 @@ class PlateFinder @Inject constructor() {
         if (withTaps.isEmpty()) return@coroutineScope Ring(base, seen(views, base)).toPlate(scale)
 
         // With a side missing there's less to go by, so the rest must be clearer.
-        val plates = withTaps
+        val good = withTaps
             .filter { it.seen.shareInView >= (if (it.seen.sideCovered) SURE_SEEN else PLATE_SEEN) && it.seen.weakestPart > MIN_PART }
-            .ifEmpty { listOf(withTaps.maxBy { it.seen.share }) }
+        val plates = good.ifEmpty { listOf(withTaps.maxBy { it.seen.share }) }
         val biggest = plates.maxOf { it.outline.radius }
-        plates.filter { it.outline.radius > SAME_SIZE * biggest }.maxBy { it.score }.toPlate(scale)
+        val picked = plates.filter { it.outline.radius > SAME_SIZE * biggest }.maxBy { it.score }
+        val sharpest = withContext(Dispatchers.Default) { toSharpestEdge(views, picked.outline, picked.score, picked.seen.sideCovered) }
+        val plate = (if (sharpest == picked.outline) picked else Ring(sharpest, seen(views, sharpest), picked.score)).toPlate(scale)
+        // Not good enough: a wrong outline can lie on the edges of what covers the plate, the followed one shows what's missing.
+        if (good.isEmpty() && isHidden(views, base)) plate.copy(partHidden = true) else plate
     }
+
+    /** Both sides, the top or the bottom of [outline] are missing, exactly where it was followed: any play would find other edges. */
+    private fun isHidden(views: List<PlateView>, outline: PlateOutline): Boolean {
+        val shape = OutlineShape(outline)
+        return shape.quarters(usualEdge(views.map { shape.edgePerPoint(it.edges, it.x + outline.x, it.y + outline.y) })).hidden
+    }
+
+    /** Per point of an outline, how clear its edge is in at least half of the frames. */
+    private fun usualEdge(perFrame: List<FloatArray>) = FloatArray(OutlineShape.POINTS) { i -> median(perFrame.map { it[i] }) }
 
     /** Step 1 in one picture: a coarse grid of circles that hold the tap, the best ones refined to ellipses, then [secondLook]. */
     private fun platesAt(frame: PlateFrame, tapX: Double, tapY: Double): List<ScoredOutline> {
@@ -212,7 +226,7 @@ class PlateFinder @Inject constructor() {
     }
 
     /** The best outline of every size from 0.9 to 2.4 × [base] in one frame, as offsets from the followed centre. */
-    private fun biggerAround(view: View, base: PlateOutline, shorterSide: Int): List<PlateOutline> {
+    private fun biggerAround(view: PlateView, base: PlateOutline, shorterSide: Int): List<PlateOutline> {
         val r0 = base.radius
         val best = arrayOfNulls<ScoredOutline>(((BIGGEST_FACTOR - SMALLEST_FACTOR) / SIZE_CLASS).toInt() + 1)
         var radius = SMALLEST_FACTOR * r0
@@ -238,13 +252,12 @@ class PlateFinder @Inject constructor() {
     }
 
     /** How much of [outline] has an edge along it, in at least half of the frames. */
-    private fun seen(views: List<View>, outline: PlateOutline): Seen {
+    private fun seen(views: List<PlateView>, outline: PlateOutline): Seen {
         val shape = OutlineShape(outline)
-        val perFrame = views.map { view ->
+        val usual = usualEdge(views.map { view ->
             val at = bestOnGrid(view.edges, outline.movedBy(view), reach = 6.0, step = 3.0).outline
             shape.edgePerPoint(view.edges, at.x, at.y)
-        }
-        val usual = FloatArray(OutlineShape.POINTS) { i -> median(perFrame.map { it[i] }) }
+        })
         val quarters = shape.quarters(usual)
         fun inView(point: Int) =
             !quarters.oneSideCovered || !(if (quarters.isLeftCovered) shape.isLeft(point) else shape.isRight(point))
@@ -259,11 +272,11 @@ class PlateFinder @Inject constructor() {
     }
 
     /** The edge score over all frames, each with a few px of play. */
-    private fun scoreTogether(views: List<View>, outline: PlateOutline, sideCovered: Boolean): Double =
+    private fun scoreTogether(views: List<PlateView>, outline: PlateOutline, sideCovered: Boolean): Double =
         views.sumOf { bestOnGrid(it.edges, outline.movedBy(it), reach = 8.0, step = 2.0, sideCovered = sideCovered).score } / views.size
 
     /** Small steps on the size and centre while the score over all frames rises. */
-    private fun refineTogether(views: List<View>, start: PlateOutline, sideCovered: Boolean): ScoredOutline {
+    private fun refineTogether(views: List<PlateView>, start: PlateOutline, sideCovered: Boolean): ScoredOutline {
         var best = ScoredOutline(start, scoreTogether(views, start, sideCovered))
         for (step in listOf(4.0, 2.0, 1.0)) {
             for (round in 0 until 5) {
@@ -281,11 +294,6 @@ class PlateFinder @Inject constructor() {
         }
         return best
     }
-
-    /** A frame with the followed plate's centre in it (frame px). */
-    private class View(val edges: EdgeMap, val x: Double, val y: Double)
-
-    private fun PlateOutline.movedBy(view: View) = copy(x = x + view.x, y = y + view.y)
 
     /** [share] of the whole outline has an edge; [shareInView] and [weakestPart] leave out a covered side. */
     private class Seen(val share: Double, val shareInView: Double, val weakestPart: Double, val quarters: Quarters) {
