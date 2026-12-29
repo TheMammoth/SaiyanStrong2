@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52483692515 of 2026-12-29 (UTC), commit `1feebe2` (v0.167.0): **1019 tests, 2 failed**, the two of `PlateFinderTest` below. The 25 new tests pass: `BodyFilmTest` (arm as ruler, grip, power, reps, old track files, warm-up starts of all 150 exercises as before), `BodyTapsTest` and `BeltFollowTest`.
+Newest run: 52492849970 of 2026-12-29 (UTC), commit `c947d2a` (v0.167.1): **1027 tests, 2 failed**, the two of `PlateFinderTest` below. The 8 new tests pass (`BodyFilmTest`, `BodyTapsTest`): for a dip the arm is upper arm + forearm at any height, with and without a knuckle height; a missing part of it; a grip of 50 and 65 cm; pull-ups with the numbers of v0.167.0; a track saved by v0.167.0; the taps that start over between dips and pull-ups.
+
+Before that: 52483692515 of 2026-12-29 (UTC), commit `1feebe2` (v0.167.0): **1019 tests, 2 failed**, the two of `PlateFinderTest` below. The 25 new tests pass: `BodyFilmTest` (arm as ruler, grip, power, reps, old track files, warm-up starts of all 150 exercises as before), `BodyTapsTest` and `BeltFollowTest`.
 
 The run before it (52482375262, commit `b73e273`) had two more failures, both in new tests:
 - `BodyTapsTest`, arm typed by hand: the test was wrong. Shoulder to bar is upper arm + forearm + 5% of the height for the hand, so 69 cm, not 60.
