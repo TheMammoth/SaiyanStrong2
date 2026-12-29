@@ -173,7 +173,7 @@ class ExerciseDetailViewModel @Inject constructor(
     /** Where heavy sets slow (squat, deadlift, bench); worked out again each time the screen opens. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val weakPoint: StateFlow<WeakPointUi?> =
-        if (StyledLift.of(exerciseId) == null) MutableStateFlow(null)
+        if (StyledLift.of(exerciseId)?.isGripLift != false) MutableStateFlow(null)
         else combine(_styleFilter, liftStyleRepository.getAll()) { filter, all -> filter to all[exerciseId].orEmpty() }
             .flatMapLatest { (filter, styles) ->
                 flow<WeakPointUi?> {

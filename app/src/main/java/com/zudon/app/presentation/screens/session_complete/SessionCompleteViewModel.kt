@@ -144,7 +144,7 @@ class SessionCompleteViewModel @Inject constructor(
 
     val hasOwnPad: StateFlow<Boolean> = userRepository.getHasOwnNumberPad().stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Exercise id → its styles (squat, bench, deadlift). */
+    /** Exercise id → its styles; only the lifts of [com.zudon.app.domain.model.StyledLift] have some. */
     val liftStyles: StateFlow<Map<Int, List<com.zudon.app.domain.model.LiftStyle>>> = liftStyleRepository.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

@@ -58,6 +58,8 @@ import com.zudon.app.presentation.theme.ZudonType
 
 private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
+/** Pull-ups, chin-ups and dips. */
+private val WIDE_GRIP_RANGE = 20.0..120.0
 private val KNEE_RANGE = BodyField.KNEE_TRAVEL.min..BodyField.KNEE_TRAVEL.max
 
 /** The lift's styles on the About tab: tap one to edit, add your own, remove or bring back. */
@@ -130,7 +132,11 @@ private fun StyleEditorSheet(
     fun save() {
         val nameError = LiftStyle.nameError(draft.name, others)
         val value = BodyMeasurementValidator.parse(cmText)
-        val range = if (lift == StyledLift.SQUAT) DEPTH_RANGE else GRIP_RANGE
+        val range = when {
+            lift == StyledLift.SQUAT -> DEPTH_RANGE
+            lift.isGripLift -> WIDE_GRIP_RANGE
+            else -> GRIP_RANGE
+        }
         val knee = BodyMeasurementValidator.parse(kneeText)
         error = when {
             nameError != null -> nameError
@@ -144,8 +150,9 @@ private fun StyleEditorSheet(
         onSave(
             when (lift) {
                 StyledLift.SQUAT -> draft.copy(squatHipCm = value, kneeTravelCm = knee)
-                StyledLift.BENCH -> draft.copy(gripWidthCm = value)
                 StyledLift.DEADLIFT -> draft
+                StyledLift.BENCH, StyledLift.PULL_UP, StyledLift.CHIN_UP, StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS ->
+                    draft.copy(gripWidthCm = value)
             }
         )
     }
@@ -184,6 +191,14 @@ private fun StyleEditorSheet(
                     Choices("Stance", DeadliftStance.entries, draft.stance, { it.label }) { draft = draft.copy(stance = it) }
                     Choices("On the floor", RepStop.entries, draft.repStop, { it.label(lift) }) { draft = draft.copy(repStop = it) }
                 }
+                StyledLift.PULL_UP, StyledLift.CHIN_UP -> {
+                    StyleField("Grip width (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
+                    Text("From the middle of one hand to the middle of the other.", style = ZudonType.Small, color = LocalManga.current.muted)
+                }
+                StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS -> {
+                    StyleField("Width of the bars (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
+                    Text("From the middle of one bar to the middle of the other.", style = ZudonType.Small, color = LocalManga.current.muted)
+                }
             }
             Text(
                 "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
@@ -211,6 +226,7 @@ private fun exampleName(lift: StyledLift) = when (lift) {
     StyledLift.SQUAT -> "High bar"
     StyledLift.BENCH -> "Flat back"
     StyledLift.DEADLIFT -> "Touch and go"
+    StyledLift.PULL_UP, StyledLift.CHIN_UP, StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS -> "Extra wide"
 }
 
 /** One row of chips; tapping the selected one clears it. */

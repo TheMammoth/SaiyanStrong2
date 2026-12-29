@@ -3,7 +3,7 @@ package com.zudon.app.domain.repository
 import com.zudon.app.domain.model.LiftStyle
 import kotlinx.coroutines.flow.Flow
 
-/** Styles (modifiers) of the competition lifts. */
+/** Styles (modifiers) of the lifts in [com.zudon.app.domain.model.StyledLift]. */
 interface LiftStyleRepository {
     /** Exercise id → its styles, removed ones included (old sets may still use them). */
     fun getAll(): Flow<Map<Int, List<LiftStyle>>>

@@ -6,14 +6,16 @@ enum class StyledLift(
     /** Done with the body hanging from or standing on the hands: its styles only differ in the grip, and that changes the distance. */
     val isGripLift: Boolean = false
 ) {
-    SQUAT(1), DEADLIFT(2), BENCH(3);
+    SQUAT(1), DEADLIFT(2), BENCH(3),
+    PULL_UP(72, isGripLift = true), CHIN_UP(73, isGripLift = true),
+    DIPS_CHEST(52, isGripLift = true), DIPS_TRICEPS(68, isGripLift = true);
 
     companion object {
         fun of(exerciseId: Int): StyledLift? = entries.firstOrNull { it.exerciseId == exerciseId }
     }
 }
 
-/** COMPETITION is picked for singles, GYM for sets of 2+; CUSTOM only when the user picks it. */
+/** COMPETITION is picked for singles, GYM for sets of 2+ (a grip lift's "Normal": for all sets); CUSTOM only when the user picks it. */
 enum class StyleRole { COMPETITION, GYM, CUSTOM }
 
 enum class BarPosition(val label: String) { HIGH_BAR("High bar"), LOW_BAR("Low bar") }
@@ -36,7 +38,7 @@ data class LiftStyle(
     /** Floor to the hip point at the bottom of the squat. */
     val squatHipCm: Double? = null,
     val arch: BenchArch? = null,
-    /** Between the index fingers. */
+    /** Bench: between the index fingers. Pull-ups, chin-ups and dips: from the middle of one hand (or bar) to the middle of the other. */
     val gripWidthCm: Double? = null,
     val stance: DeadliftStance? = null,
     val repStop: RepStop? = null,
@@ -47,9 +49,13 @@ data class LiftStyle(
     companion object {
         const val MAX_NAME_LENGTH = 20
 
-        /** The style a new set gets: Competition for singles, Gym for 2+ reps. Null when that one was removed. */
+        /**
+         * The style a new set gets, of all [styles] of its lift: Competition for singles, Gym for 2+ reps; a grip lift gets
+         * Normal for any reps. Null when that one was removed. The only place that decides this.
+         */
         fun forReps(styles: List<LiftStyle>, reps: Int): LiftStyle? {
-            val role = if (reps == 1) StyleRole.COMPETITION else StyleRole.GYM
+            val isGripLift = styles.firstOrNull()?.let { StyledLift.of(it.exerciseId) }?.isGripLift == true
+            val role = if (reps == 1 && !isGripLift) StyleRole.COMPETITION else StyleRole.GYM
             return styles.firstOrNull { it.role == role && !it.archived }
         }
 
