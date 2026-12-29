@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52607182430 of 2026-12-29 (UTC), commit `3e2a5c4` (v0.169.0): **1008 tests, 0 failed**. There are fewer than before, because 47 tests of the stick figure went away with it. The 11 new ones: `TurnedManTest` (25 frames, points, frame of the slider, size of both pictures), `LiftTextsTest` (texts of the four lifts, Compare only for squat and deadlift) and one more in `WeakPointFinderTest`.
+Newest run: 52609985625 of 2026-12-29 (UTC), commit `f08b9bb` (v0.169.1): **1012 tests, 0 failed**. The 4 new ones are in `LiftTextsTest`: one text per press for all four body types, no "vertical" in any text of a press, where the bar goes is said only once, and the normal ° in a sentence.
+
+Before that: 52607182430 of 2026-12-29 (UTC), commit `3e2a5c4` (v0.169.0): **1008 tests, 0 failed**. There are fewer than before, because 47 tests of the stick figure went away with it. The 11 new ones: `TurnedManTest` (25 frames, points, frame of the slider, size of both pictures), `LiftTextsTest` (texts of the four lifts, Compare only for squat and deadlift) and one more in `WeakPointFinderTest`.
 
 Before that: 52599313279 of 2026-12-29 (UTC), commit `28ba3fb` (v0.168.1): **1044 tests, 0 failed**. For the first time all of them pass, also the two of `PlateFinderTest`, whose expected values weren't changed. The 5 new ones are in `PlateFinderRepairTest`.
 
