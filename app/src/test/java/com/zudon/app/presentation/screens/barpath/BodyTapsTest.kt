@@ -4,6 +4,7 @@ import com.zudon.app.domain.model.BodyPoint
 import com.zudon.app.domain.model.BodyProfile
 import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.model.LiftStyle
+import com.zudon.app.domain.util.BodyScale
 import com.zudon.app.domain.util.KnownArm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,47 @@ class BodyTapsTest {
             assertEquals("110", it.weightKgInput)
             assertEquals(8f, it.rpe)
         }
+    }
+
+    private val dipKnown = KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0), FilmKind.DIP)
+
+    @Test
+    fun `from pull-ups to dips and back the taps start over`() {
+        val asDip = pullUp.startedOver(FilmKind.DIP, straightArms = pullUp.bodyTaps)
+        assertEquals(CaptureStep.TAPS, asDip.step)
+        assertEquals(FilmKind.DIP, asDip.filmKind)
+        // The picture stays, its taps don't.
+        assertEquals(500L, asDip.bodyTaps!!.atMs)
+        assertTrue(asDip.bodyTaps!!.points.isEmpty())
+        assertEquals("clip.mp4", asDip.videoPath)
+        assertEquals(1_000L to 9_000L, asDip.trimStartMs to asDip.trimEndMs)
+        assertEquals("110", asDip.weightKgInput)
+        assertEquals(8f, asDip.rpe)
+        assertEquals("60", asDip.bodyCheck.with(dipKnown).armInput)
+
+        val again = asDip.copy(bodyTaps = taps, bodyCheck = asDip.bodyCheck.with(dipKnown)).startedOver(FilmKind.PULL_UP, straightArms = taps)
+        assertEquals(CaptureStep.TAPS, again.step)
+        assertTrue(again.bodyTaps!!.points.isEmpty())
+        assertEquals("69", again.bodyCheck.with(known).armInput)
+    }
+
+    @Test
+    fun `an arm typed to the wrist isn't used to the bar`() {
+        val typed = pullUp.copy(filmKind = FilmKind.DIP, bodyCheck = BodyCheckUi().with(dipKnown).copy(armInput = "61"))
+        assertEquals("69", typed.startedOver(FilmKind.PULL_UP, taps).bodyCheck.with(known).armInput)
+        // "Tap again" for the same exercise keeps it.
+        assertEquals("61", typed.startedOver(FilmKind.DIP).bodyCheck.with(dipKnown).armInput)
+    }
+
+    @Test
+    fun `dips say wrist, pull-ups say hand`() {
+        assertEquals("Tap your wrist", BodyWords.tapTitle(BodyScale.HAND, FilmKind.DIP))
+        assertEquals("Tap your hand", BodyWords.tapTitle(BodyScale.HAND, FilmKind.PULL_UP))
+        assertEquals("Arm, shoulder to wrist (cm)", BodyWords.armLabel(FilmKind.DIP))
+        assertEquals("Arm, shoulder to bar (cm)", BodyWords.armLabel(FilmKind.PULL_UP))
+        val dipTexts = (0 until 3).flatMap { listOf(BodyWords.pointName(it, FilmKind.DIP), BodyWords.tapText(it, FilmKind.DIP)) } +
+            filmingTips(FilmKind.DIP) + BodyWords.wereTapsRight(FilmKind.DIP) + BodyWords.noHeight(FilmKind.DIP)
+        assertTrue(dipTexts.none { "hand" in it.lowercase() })
     }
 
     @Test

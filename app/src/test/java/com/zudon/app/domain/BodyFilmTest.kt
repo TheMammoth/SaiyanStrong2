@@ -21,6 +21,7 @@ import com.zudon.app.domain.util.BarSignalBuilder
 import com.zudon.app.domain.util.BodyLengths
 import com.zudon.app.domain.util.BodyScale
 import com.zudon.app.domain.util.ConfidenceLevel
+import com.zudon.app.domain.util.GripRom
 import com.zudon.app.domain.util.KnownArm
 import com.zudon.app.domain.util.MeasurementConfidenceCalculator
 import com.zudon.app.domain.util.RepMetricsCalculator
@@ -122,6 +123,56 @@ class BodyFilmTest {
         assertFalse(KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0), FilmKind.PULL_UP).isMeasured)
     }
 
+    private fun dipArm(heightCm: Double, upperArmCm: Double? = 36.0, forearmCm: Double? = 29.0, knuckleHeightCm: Double? = null) =
+        KnownArm.of(BodyProfile(0, heightCm = heightCm, upperArmCm = upperArmCm, forearmCm = forearmCm, knuckleHeightCm = knuckleHeightCm), FilmKind.DIP)
+
+    @Test fun `on a dip the arm is upper arm and forearm, nothing for the hand`() {
+        listOf(155.0, 170.0, 180.0, 190.0, 205.0).forEach { heightCm ->
+            // A knuckle height goes to the hand, so it changes nothing here: a likely one, and an impossible one.
+            listOf(null, heightCm * 0.43, 50.0).forEach { knuckleHeightCm ->
+                val arm = dipArm(heightCm, knuckleHeightCm = knuckleHeightCm)
+                assertEquals("$heightCm, $knuckleHeightCm", 65.0, arm.rulerCm, 1e-9)
+                assertTrue(arm.isMeasured)
+            }
+        }
+    }
+
+    @Test fun `a missing or impossible part of the arm is estimated from the height`() {
+        // Forearm 14.6% and upper arm 18.6% of 180 cm.
+        listOf(
+            dipArm(180.0, forearmCm = null) to 62.28, dipArm(180.0, upperArmCm = null) to 62.48, dipArm(180.0, null, null) to 59.76,
+            dipArm(180.0, forearmCm = 12.0) to 62.28, dipArm(180.0, forearmCm = null, knuckleHeightCm = 78.0) to 62.28
+        ).forEach { (arm, expectedCm) ->
+            assertEquals(expectedCm, arm.rulerCm, 1e-9)
+            assertFalse(arm.isMeasured)
+        }
+    }
+
+    @Test fun `a dip with a grip of 50 and 65 cm loses the same share as before`() {
+        val arm = dipArm(180.0)
+        fun seenCm(gripCm: Double) = BodyScale.seenArmCm(arm.rulerCm, FilmKind.DIP, gripCm, arm.body)
+        assertEquals(64.779, seenCm(50.0), 0.001)
+        assertEquals(63.893, seenCm(65.0), 0.001)
+        listOf(50.0, 65.0).forEach { gripCm ->
+            // The arm to the bar is 74 cm; v0.167.0 took the scale from it.
+            val seenToBarCm = 74.0 - GripRom.lostCm(gripCm, arm.body)
+            assertEquals(seenToBarCm / 74.0, seenCm(gripCm) / 65.0, 1e-9)
+        }
+    }
+
+    @Test fun `pull-ups have the numbers of v0_167_0`() {
+        fun arm(knuckleHeightCm: Double?) = KnownArm.of(
+            BodyProfile(0, heightCm = 180.0, upperArmCm = 36.0, forearmCm = 29.0, knuckleHeightCm = knuckleHeightCm), FilmKind.PULL_UP
+        )
+        // With the hand: 5% of the height, or down to the knuckles.
+        assertEquals(74.0, arm(null).rulerCm, 1e-9)
+        assertEquals(180 * 0.818 - 78, arm(78.0).rulerCm, 1e-9)
+        assertEquals(74.0, BodyScale.seenArmCm(74.0, FilmKind.PULL_UP, 85.0, arm(null).body), 0.0)
+        assertEquals(0.74 / 300, BodyScale.metersPerPixel(dip, 74.0), 1e-12)
+        assertEquals(0.386 * 175, BodyScale.usualArmCm(FilmKind.PULL_UP), 1e-9)
+        assertEquals(0.332 * 175, BodyScale.usualArmCm(FilmKind.DIP), 1e-9)
+    }
+
     private inline fun <reified T> fake(answers: Map<String, Any?>): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, arguments ->
             when (val answer = answers[method.name] ?: error("${method.name} was not expected")) {
@@ -214,6 +265,17 @@ class BodyFilmTest {
         assertFalse(old, old.contains("\"arm\""))
         assertTrue(trackFromText(old).all { it.ruler == null })
         assertEquals(pullUps.size, trackFromText(old).size)
+    }
+
+    @Test fun `a track saved by v0_167_0 opens with the same numbers`() {
+        // Shoulder to bar, as it was for dips too: it's kept as it is, and the scale is saved with the analysis.
+        val saved = dips.map { it.copy(ruler = ArmRuler(armCm = 74.0, powerKg = 135.0)) }
+        val opened = trackFromText(trackToText(saved))
+        assertTrue(opened.all { it.ruler == ArmRuler(armCm = 74.0, powerKg = 135.0) })
+        fun numbers(samples: List<BarPathSample>) =
+            AnalyzeVideoSetUseCase().execute(samples, 0.002, samples.first().ruler!!.powerKg).map { it.analysis.metrics to it.analysis.meanPowerWatts }
+        assertEquals(3, numbers(opened).size)
+        assertEquals(numbers(saved), numbers(opened))
     }
 
     @Test fun `never better than an estimate`() {
