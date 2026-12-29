@@ -58,8 +58,8 @@ internal fun BodyCheckStep(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Is this right?", style = ZudonType.Title, color = colors.ink)
         Text("The red line is your arm. It sets the scale.", style = ZudonType.Body, color = colors.muted)
-        uiState.bodyTaps?.let { TapsPicture(it, uiState.firstArmCm, uiState.videoWidthPx, uiState.videoHeightPx) }
-        ArmField(uiState.bodyCheck, onArmChanged)
+        uiState.bodyTaps?.let { TapsPicture(it, kind, uiState.firstArmCm, uiState.videoWidthPx, uiState.videoHeightPx) }
+        ArmField(uiState.bodyCheck, kind, onArmChanged)
         uiState.tappedGripCm()?.let { GripWidth(it, style, onSaveGrip) }
         if (isStandalone) LiftFields(
             uiState.liftName, uiState.weightKgInput, uiState.rpe, onChangeLift, onWeightKgChanged, onRpeChanged, weightLabel = "Weight with your body (kg)"
@@ -76,10 +76,10 @@ internal fun BodyCheckStep(
 
 /** The still picture with the points on it. */
 @Composable
-private fun TapsPicture(taps: BodyTaps, armCm: Double, videoWidthPx: Int, videoHeightPx: Int) {
+private fun TapsPicture(taps: BodyTaps, kind: FilmKind, armCm: Double, videoWidthPx: Int, videoHeightPx: Int) {
     val image = remember(taps.picture) { taps.picture?.asImageBitmap() } ?: return
     val measurer = rememberTextMeasurer()
-    val names = taps.points.indices.joinToString { BodyWords.pointName(it).lowercase() }
+    val names = taps.points.indices.joinToString { BodyWords.pointName(it, kind).lowercase() }
     Canvas(
         Modifier.fillMaxWidth().height(320.dp).pictureFrame().clipToBounds()
             .semantics { contentDescription = "Your picture with the taps: $names" }
@@ -92,14 +92,14 @@ private fun TapsPicture(taps: BodyTaps, armCm: Double, videoWidthPx: Int, videoH
 }
 
 @Composable
-private fun ArmField(check: BodyCheckUi, onArmChanged: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ArmField(check: BodyCheckUi, kind: FilmKind, onArmChanged: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val known = check.known
     MangaTextField(
-        check.armInput, onArmChanged, Modifier.fillMaxWidth(), label = "Arm, shoulder to bar (cm)",
+        check.armInput, onArmChanged, Modifier.fillMaxWidth(), label = BodyWords.armLabel(kind),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
     val source = when {
-        known == null -> "The app doesn't know your height, so type it in. Measure from the joint of your shoulder to the bar in your hand."
+        known == null -> BodyWords.noHeight(kind)
         !check.isArmFromMeasurements -> "Only for this video."
         known.isMeasured -> "From your body measurements."
         else -> "Estimated from your height. Measure your arms once in Settings."

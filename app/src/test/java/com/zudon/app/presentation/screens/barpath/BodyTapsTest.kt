@@ -23,10 +23,14 @@ class BodyTapsTest {
     )
 
     @Test
-    fun `from a plate to a belt or back the track is useless`() {
+    fun `between a plate, a dip and a pull-up the taps are useless`() {
         assertTrue(isOtherTrack(FilmKind.PLATE, FilmKind.DIP))
         assertTrue(isOtherTrack(FilmKind.PULL_UP, FilmKind.PLATE))
-        assertFalse(isOtherTrack(FilmKind.PULL_UP, FilmKind.DIP))
+        assertTrue(isOtherTrack(FilmKind.PULL_UP, FilmKind.DIP))
+        assertTrue(isOtherTrack(FilmKind.DIP, FilmKind.PULL_UP))
+        // Pull-up and chin-up, or the two dips.
+        assertFalse(isOtherTrack(FilmKind.PULL_UP, FilmKind.PULL_UP))
+        assertFalse(isOtherTrack(FilmKind.DIP, FilmKind.DIP))
         assertFalse(isOtherTrack(FilmKind.PLATE, FilmKind.PLATE))
         assertFalse(isOtherTrack(null, FilmKind.PLATE))
     }

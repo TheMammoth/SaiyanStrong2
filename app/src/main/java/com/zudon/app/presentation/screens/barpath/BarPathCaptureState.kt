@@ -29,7 +29,7 @@ import kotlin.math.sin
  * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (pause, tap the plate) → PROCESSING (the plate is
  * followed through the clip, then its size is checked) → SCALE (the three pictures, plate size, weight) → PROCESSING
  * (only the numbers) → RESULTS. RESULTS → FIX_SCALE → RESULTS corrects the plate of a result.
- * Pull-ups, chin-ups and dips ([FilmKind.isBody]): PLAYER (pause with straight arms) → TAPS (hand, shoulder, belt) → PROCESSING
+ * Pull-ups, chin-ups and dips ([FilmKind.isBody]): PLAYER (pause with straight arms) → TAPS (hand or wrist, shoulder, belt) → PROCESSING
  * (the belt is followed) → BODY_CHECK (arm length, weight) → PROCESSING → RESULTS.
  */
 /** FILMED = the choices after STOP, only for a set of the running workout. */

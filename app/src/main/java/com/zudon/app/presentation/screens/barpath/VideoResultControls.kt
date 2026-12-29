@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.util.RomWarning
 import com.zudon.app.presentation.components.BoxInk
@@ -190,8 +191,8 @@ internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) = WarningBox
 
 /** The same for a lift with the arm as its ruler. [onTapAgain] null = a saved result, its taps are gone. */
 @Composable
-internal fun BodyRomWarningLine(warning: RomWarning, onTapAgain: (() -> Unit)?) = WarningBox(
-    "${warning.text()} Were the taps on the hand and the shoulder?", "range of motion",
+internal fun BodyRomWarningLine(warning: RomWarning, kind: FilmKind, onTapAgain: (() -> Unit)?) = WarningBox(
+    "${warning.text()} ${BodyWords.wereTapsRight(kind)}", "range of motion",
     action = if (onTapAgain != null) "Tap again" else null, onAction = { onTapAgain?.invoke() }
 )
 

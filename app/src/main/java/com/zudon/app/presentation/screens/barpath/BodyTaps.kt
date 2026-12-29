@@ -10,7 +10,7 @@ import com.zudon.app.domain.util.KnownArm
 import com.zudon.app.domain.util.PhoneTilt
 import kotlin.math.roundToInt
 
-/** The still picture with straight arms, and the taps on it: hand, shoulder, belt, other hand (the order of [BodyScale]). */
+/** The still picture with straight arms, and the taps on it: hand (dips: wrist), shoulder, belt, other hand (the order of [BodyScale]). */
 data class BodyTaps(
     val picture: Bitmap?,
     val atMs: Long,
@@ -57,13 +57,19 @@ internal fun BarPathCaptureUiState.tappedGripCm(): Int? {
     return widthCm?.takeIf { it in GripRom.WIDTHS_CM }?.roundToInt()
 }
 
-/** Is the track of a lift filmed as [from] useless for [to]? A plate and a belt aren't the same thing; two body lifts only differ in the scale. */
-internal fun isOtherTrack(from: FilmKind?, to: FilmKind): Boolean = (from?.isBody == true) != to.isBody
+/** Is what was tapped for a lift filmed as [from] useless for [to]? A plate isn't a belt, and the arm of a dip ends at the wrist, not at the hand. */
+internal fun isOtherTrack(from: FilmKind?, to: FilmKind): Boolean = (from ?: FilmKind.PLATE) != to
 
-/** To the page where the first tap of a lift filmed as [kind] is done. The video, its trim, the weight and the RPE stay. */
-internal fun BarPathCaptureUiState.startedOver(kind: FilmKind) = withoutResult().copy(
-    step = CaptureStep.PLAYER, filmKind = kind, bodyTaps = null, analysisPhase = null, framesProcessed = 0, framesTotal = 0,
+/**
+ * To the first tap of a lift filmed as [kind]. The video, its trim, the weight and the RPE stay. [straightArms] = the picture of
+ * another body lift: it's good for this one too, only its taps mean something else.
+ */
+internal fun BarPathCaptureUiState.startedOver(kind: FilmKind, straightArms: BodyTaps? = null) = withoutResult().copy(
+    step = if (straightArms == null) CaptureStep.PLAYER else CaptureStep.TAPS, filmKind = kind,
+    bodyTaps = straightArms?.copy(points = emptyList()), analysisPhase = null, framesProcessed = 0, framesTotal = 0,
     // The bodyweight that was filled in is no weight for a barbell.
     weightKgInput = if (!kind.isBody && weightKgInput == bodyCheck.filledInKg) "" else weightKgInput,
-    bodyCheck = if (kind.isBody) bodyCheck else bodyCheck.copy(filledInKg = null)
+    // An arm to the wrist is no arm to the bar, also when he typed it.
+    bodyCheck = (if (kind == filmKind) bodyCheck else bodyCheck.copy(known = null, armInput = ""))
+        .let { if (kind.isBody) it else it.copy(filledInKg = null) }
 )

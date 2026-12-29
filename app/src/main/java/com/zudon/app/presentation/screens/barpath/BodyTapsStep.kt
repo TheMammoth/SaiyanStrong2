@@ -109,16 +109,16 @@ internal fun BodyTapsStep(
     val count = BodyScale.pointCount(kind)
     val current = taps.points.size.coerceAtMost(count - 1)
     Column(Modifier.fillMaxSize().background(colors.paper)) {
-        ScreenHeader(BodyWords.tapTitle(current), onBack = onBack) {
+        ScreenHeader(BodyWords.tapTitle(current, kind), onBack = onBack) {
             if (onNewVideo != null) NewVideoButton(onNewVideo, Modifier.padding(end = 12.dp))
         }
         VideoStepLayout(
             top = {
-                TapChips(count, current)
+                TapChips(kind, count, current)
                 Text(BodyWords.tapText(current, kind), style = ZudonType.Body, color = colors.ink)
             },
             picture = { modifier ->
-                Box(modifier.pictureFrame()) { TapPicture(taps, count, armCm, videoWidthPx, videoHeightPx, onPoint) }
+                Box(modifier.pictureFrame()) { TapPicture(taps, kind, count, armCm, videoWidthPx, videoHeightPx, onPoint) }
             },
             middle = { errorMessage?.let { WarningBox(it, "taps message") } },
             main = {
@@ -136,13 +136,13 @@ internal fun BodyTapsStep(
 /** Which tap it is: the current one is solid. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TapChips(count: Int, current: Int) {
+private fun TapChips(kind: FilmKind, count: Int, current: Int) {
     val colors = LocalManga.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(count) { index ->
             val isCurrent = index == current
             Text(
-                "${index + 1} ${BodyWords.pointName(index)}", style = ZudonType.Small, color = if (isCurrent) colors.onInk else colors.ink,
+                "${index + 1} ${BodyWords.pointName(index, kind)}", style = ZudonType.Small, color = if (isCurrent) colors.onInk else colors.ink,
                 modifier = Modifier.cutBox("tap $index", if (isCurrent) colors.ink else colors.panel, colors.ink, 2.dp, ink = BoxInk.CLEAN)
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             )
@@ -152,7 +152,7 @@ private fun TapChips(count: Int, current: Int) {
 
 @Composable
 private fun TapPicture(
-    taps: BodyTaps, count: Int, armCm: Double, videoWidthPx: Int, videoHeightPx: Int, onPoint: (index: Int?, BodyPoint) -> Unit
+    taps: BodyTaps, kind: FilmKind, count: Int, armCm: Double, videoWidthPx: Int, videoHeightPx: Int, onPoint: (index: Int?, BodyPoint) -> Unit
 ) {
     val image = remember(taps.picture) { taps.picture?.asImageBitmap() } ?: return
     val measurer = rememberTextMeasurer()
@@ -160,7 +160,7 @@ private fun TapPicture(
     val latestOnPoint by rememberUpdatedState(onPoint)
     /** While a finger is on the picture: the point it sets (null = a new one) and where. */
     var held by remember { mutableStateOf<Pair<Int?, Offset>?>(null) }
-    val done = taps.points.indices.joinToString { BodyWords.pointName(it).lowercase() }
+    val done = taps.points.indices.joinToString { BodyWords.pointName(it, kind).lowercase() }
     Canvas(
         Modifier.fillMaxSize().clipToBounds()
             .semantics { contentDescription = "Picture with straight arms. " + if (done.isEmpty()) "No taps yet" else "Set: $done" }

@@ -3,6 +3,7 @@ package com.zudon.app.presentation.screens.barpath
 import android.graphics.Bitmap
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.CoachSummaryRequest
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.repository.BarPathRepository
 import com.zudon.app.domain.repository.ExerciseRepository
 import com.zudon.app.domain.usecase.AnalyzeVideoSetUseCase
@@ -110,10 +111,12 @@ internal class BarPathResultSharing(
                 // A saved result has no taps any more.
                 st.bodyTaps?.let { taps ->
                     put("pictureAtMs", kotlinx.serialization.json.JsonPrimitive(taps.atMs))
+                    val kind = st.filmKind ?: FilmKind.PULL_UP
+                    put("armTo", kotlinx.serialization.json.JsonPrimitive(if (kind == FilmKind.DIP) "wrist" else "bar"))
                     put("bodyPoints", kotlinx.serialization.json.buildJsonArray {
                         taps.points.forEachIndexed { index, point ->
                             add(kotlinx.serialization.json.buildJsonObject {
-                                put("point", kotlinx.serialization.json.JsonPrimitive(BodyWords.pointName(index)))
+                                put("point", kotlinx.serialization.json.JsonPrimitive(BodyWords.pointName(index, kind)))
                                 put("xPx", kotlinx.serialization.json.JsonPrimitive(point.xPx))
                                 put("yPx", kotlinx.serialization.json.JsonPrimitive(point.yPx))
                             })

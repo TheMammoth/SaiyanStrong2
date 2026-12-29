@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.MangaSheet
 import com.zudon.app.presentation.components.SmallButton
@@ -142,7 +143,9 @@ fun VideoResultScreen(
                 else uiState.liftNotice?.let { LiftNoticeLine(it, onDismissLiftNotice) }
                 if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
                 uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let {
-                    if (isArmRuler) BodyRomWarningLine(it, onTapAgain.takeIf { !uiState.isReopened && !isSaving }) else RomWarningLine(it, onFixPlateSize)
+                    if (isArmRuler) BodyRomWarningLine(
+                        it, uiState.filmKind ?: FilmKind.PULL_UP, onTapAgain.takeIf { !uiState.isReopened && !isSaving }
+                    ) else RomWarningLine(it, onFixPlateSize)
                 }
             }
             PlaybackRow(playback, reps, frameMs)

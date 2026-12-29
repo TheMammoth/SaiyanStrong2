@@ -120,7 +120,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
                     "Dips exactly from the side, pull-ups and chin-ups from straight behind.",
                     "Phone at the height of your belt, 3 m away.",
                     "Keep your belt in the picture for the whole set, with nothing in front of it.",
-                    BELT_TIP, "Pick a picture with straight arms, and tap the middle of the hand and of the shoulder."
+                    BELT_TIP, BodyWords.TAPS_TIP
                 ) else listOf(
                     SIDE_TIP, "Phone at hip height.", "Keep the whole plate in the picture for the whole set, with nothing in front of it."
                 )

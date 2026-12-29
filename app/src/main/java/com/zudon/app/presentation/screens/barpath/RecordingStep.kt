@@ -63,7 +63,7 @@ internal const val SIDE_TIP = "Exactly from the side is best, up to 30° is fine
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
 internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view, nothing in front of it · no bright window behind"
 
-private const val DIP_LINE = "From the side · 3 m away · phone still, at the height of your belt · hand, shoulder and belt in view the whole time"
+private const val DIP_LINE = "From the side · 3 m away · phone still, at the height of your belt · wrist, shoulder and belt in view the whole time"
 private const val PULL_UP_LINE =
     "From straight behind · 3 m away · phone still, at the height of your back · both hands and your belt in view the whole time"
 internal const val BELT_TIP = "Wear a belt, or tuck your shirt in: loose cloth moves on its own."

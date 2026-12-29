@@ -99,7 +99,7 @@ internal class BarPathLiftChanger(
     }
 
     /** Weight, RPE, set type, the plate and the track stay; the style is picked by the number of reps again.
-     * From a plate to a belt or back the track is useless: the taps start over. */
+     * Between a plate, a dip and a pull-up the taps mean something else: they start over. */
     private fun changeUnsaved(exercise: Exercise) {
         session.changeLift(exercise.id)
         trackingRunner.onLiftChanged(session.changedLift)
@@ -115,15 +115,16 @@ internal class BarPathLiftChanger(
                 val kind = body.kindOf(exercise.id)
                 val isOther = isOtherTrack(_uiState.value.filmKind, kind)
                 if (isOther) {
+                    val straightArms = _uiState.value.bodyTaps.takeIf { kind.isBody }
                     trackingRunner.clear()
                     trackingRunner.onLiftChanged(session.changedLift)
                     platePicker.reset()
                     body.reset()
-                    _uiState.update { it.startedOver(kind) }
+                    _uiState.update { it.startedOver(kind, straightArms) }
                 }
                 body.load()
                 if (!isOther && _uiState.value.step == CaptureStep.RESULTS) {
-                    // Dips and pull-ups have another scale; a plate stays the same.
+                    // The other dip or pull-up can have another grip width; a plate stays the same.
                     if (kind.isBody) body.onConfirm() else analyzer.onExerciseChanged()
                     _uiState.update { it.copy(liftNotice = "Changed to ${exercise.name}") }
                 }
