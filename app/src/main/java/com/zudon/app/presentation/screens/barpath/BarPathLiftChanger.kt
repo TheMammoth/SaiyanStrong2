@@ -22,6 +22,8 @@ internal class BarPathLiftChanger(
     private val saver: BarPathResultSaver,
     private val changeSetExerciseUseCase: ChangeSetExerciseUseCase,
     private val videoMeasurer: VideoMeasurer,
+    private val platePicker: BarPathPlatePicker,
+    private val body: BodyPointPicker,
 ) {
     private val _uiState = session.uiState
 
@@ -96,7 +98,8 @@ internal class BarPathLiftChanger(
         _uiState.update { it.copy(liftNotice = null) }
     }
 
-    /** Weight, RPE, set type, the plate and the track stay; the style is picked by the number of reps again. */
+    /** Weight, RPE, set type, the plate and the track stay; the style is picked by the number of reps again.
+     * From a plate to a belt or back the track is useless: the taps start over. */
     private fun changeUnsaved(exercise: Exercise) {
         session.changeLift(exercise.id)
         trackingRunner.onLiftChanged(session.changedLift)
@@ -109,8 +112,19 @@ internal class BarPathLiftChanger(
             try {
                 // The styles first: the usual range of motion and "vs last time" depend on them.
                 loadNameAndStyles()
-                if (_uiState.value.step == CaptureStep.RESULTS) {
-                    analyzer.onExerciseChanged()
+                val kind = body.kindOf(exercise.id)
+                val isOther = isOtherTrack(_uiState.value.filmKind, kind)
+                if (isOther) {
+                    trackingRunner.clear()
+                    trackingRunner.onLiftChanged(session.changedLift)
+                    platePicker.reset()
+                    body.reset()
+                    _uiState.update { it.startedOver(kind) }
+                }
+                body.load()
+                if (!isOther && _uiState.value.step == CaptureStep.RESULTS) {
+                    // Dips and pull-ups have another scale; a plate stays the same.
+                    if (kind.isBody) body.onConfirm() else analyzer.onExerciseChanged()
                     _uiState.update { it.copy(liftNotice = "Changed to ${exercise.name}") }
                 }
             } finally {

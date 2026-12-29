@@ -65,7 +65,7 @@ internal class BarPathAnalyzer(
                 session.resultsMassKg = request.massKg
                 session.resultsMetersPerPixel = request.metersPerPixel
                 updateFor(state.videoPath) {
-                    val isBody = request.ruler != null
+                    val isBody = (request.ruler ?: trackedSamples.firstOrNull()?.ruler) != null
                     it.copy(
                         step = if (it.isReopened) CaptureStep.ERROR else if (isBody) CaptureStep.BODY_CHECK else CaptureStep.SCALE, analysisPhase = null,
                         errorMessage = if (isBody) NO_BODY_REPS

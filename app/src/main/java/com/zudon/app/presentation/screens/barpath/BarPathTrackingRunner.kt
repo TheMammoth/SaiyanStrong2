@@ -2,6 +2,7 @@ package com.zudon.app.presentation.screens.barpath
 
 import android.graphics.Bitmap
 import com.zudon.app.domain.model.BarPathSample
+import com.zudon.app.domain.model.BodyPoint
 import com.zudon.app.util.barpath.LiveTrackEvent
 import com.zudon.app.util.barpath.PlateFrame
 import com.zudon.app.util.barpath.PlateTap
@@ -37,6 +38,8 @@ data class SetTrackState(
     val picture: Bitmap? = null,
     /** The plate that is followed; a tap after the plate was lost is added to it. */
     val plate: FollowedPlate? = null,
+    /** A body lift: the taps, and the belt is followed. [plate] and [mark] are null then. */
+    val body: BodyTaps? = null,
     /** Frames kept for the size check. */
     val frames: List<PlateFrame> = emptyList(),
     /** The trim range (µs) the track is limited to. */
@@ -100,21 +103,38 @@ class BarPathTrackingRunner @Inject constructor(
             changedLift = changedLift, videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
             mark = mark, picture = picture, plate = plate, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
         )
+        // The plate's centre, never the tap: a point beside the middle moves on its own when the plate turns.
+        val outline = plate.start.outline
+        val centre = RepMark(
+            outline.x, outline.y,
+            // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
+            atMs = plate.start.tap.timestampMs + 1,
+            plateRadiusPx = minOf(outline.a, outline.b), maskRadiusPx = maskRadiusPx, outline = outline,
+            laterTaps = plate.tapped.filter { it.tap.timestampMs > plate.start.tap.timestampMs }
+                .map { PlateTap(it.tap.timestampMs, it.outline.x, it.outline.y) }
+        )
+        follow(videoPath, centre, trimStartUs, trimEndUs, "Lost the plate. Tap it on a frame where it's sharp, or trim the video to the set.")
+    }
+
+    /** Follows the belt of [body] as [belt], forwards and backwards from its picture. */
+    fun startBody(
+        videoPath: String, videoWidthPx: Int, videoHeightPx: Int, body: BodyTaps, belt: RepMark, trimStartUs: Long, trimEndUs: Long,
+        changedLift: ChangedLift?
+    ) {
+        job?.cancel()
+        _state.value = SetTrackState(
+            changedLift = changedLift, videoPath = videoPath, videoWidthPx = videoWidthPx, videoHeightPx = videoHeightPx,
+            picture = body.picture, body = body, trimStartUs = trimStartUs, trimEndUs = trimEndUs, tracking = true
+        )
+        follow(videoPath, belt, trimStartUs, trimEndUs, "Lost your belt. Take a picture where it's sharp, or trim the video to the set.")
+    }
+
+    private fun follow(videoPath: String, mark: RepMark, trimStartUs: Long, trimEndUs: Long, lostText: String) {
         job = scope.launch {
-            // The plate's centre, never the tap: a point beside the middle moves on its own when the plate turns.
-            val outline = plate.start.outline
-            val centre = RepMark(
-                outline.x, outline.y,
-                // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
-                atMs = plate.start.tap.timestampMs + 1,
-                plateRadiusPx = minOf(outline.a, outline.b), maskRadiusPx = maskRadiusPx, outline = outline,
-                laterTaps = plate.tapped.filter { it.tap.timestampMs > plate.start.tap.timestampMs }
-                    .map { PlateTap(it.tap.timestampMs, it.outline.x, it.outline.y) }
-            )
             var samples: List<BarPathSample> = emptyList()
             var msPerFrame: Map<String, Double> = emptyMap()
             try {
-                videoTracker.trackClipLive(videoPath, centre, trimStartUs, trimEndUs).collect { event ->
+                videoTracker.trackClipLive(videoPath, mark, trimStartUs, trimEndUs).collect { event ->
                     when (event) {
                         is LiveTrackEvent.Point -> _state.update { st ->
                             val x = event.refXPx ?: event.xPx
@@ -151,7 +171,7 @@ class BarPathTrackingRunner @Inject constructor(
                 } else {
                     it.copy(
                         tracking = false, progress = 0f, lostFrame = null,
-                        failedMessage = "Lost the plate. Tap it on a frame where it's sharp, or trim the video to the set."
+                        failedMessage = lostText
                     )
                 }
             }
@@ -174,6 +194,14 @@ class BarPathTrackingRunner @Inject constructor(
             )
         }
         reply.complete(tapped.outline.x to tapped.outline.y)
+    }
+
+    /** The belt was lost: it goes on exactly at the tapped point (video px). */
+    fun retapBelt(belt: BodyPoint) {
+        val reply = lostReply ?: return
+        lostReply = null
+        _state.update { it.copy(lostFrame = null, currentlyLost = false) }
+        reply.complete(belt.xPx to belt.yPx)
     }
 
     private fun insertSorted(path: List<LivePathPoint>, point: LivePathPoint): List<LivePathPoint> {

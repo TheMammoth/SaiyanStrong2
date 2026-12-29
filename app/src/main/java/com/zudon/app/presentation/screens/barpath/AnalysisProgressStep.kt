@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.util.BodyScale
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaPanel
@@ -102,6 +103,12 @@ fun AnalysisProgressStep(
     videoHeightPx: Int,
     /** The plate that is followed, on the reference frame (video px). */
     outline: PlateOutline?,
+    /** A body lift: the taps, and the belt is what's followed. */
+    body: BodyTaps?,
+    /** For the size of the ring around the belt. */
+    armCm: Double?,
+    /** Something was wrong with the last tap on the lost frame. */
+    retapMessage: String?,
     livePath: List<LivePathPoint>,
     currentPoint: LivePathPoint?,
     magnifier: LiveTrackEvent.Magnifier?,
@@ -128,11 +135,12 @@ fun AnalysisProgressStep(
         eta.record(System.currentTimeMillis(), framesProcessed)
         secondsLeft = eta.secondsLeft(framesProcessed, framesTotal)
     }
+    val words = if (body != null) FollowWords.BELT else FollowWords.PLATE
     var showRetap by remember { mutableStateOf(false) }
     if (lostFrame == null) showRetap = false
 
     if (showRetap && lostFrame != null) {
-        RetapView(lostFrame, videoWidthPx, videoHeightPx, onRetap = onRetap, onCancel = onCancel)
+        RetapView(words.tapAgain, retapMessage, lostFrame, videoWidthPx, videoHeightPx, onRetap = onRetap, onCancel = onCancel)
         return
     }
 
@@ -144,9 +152,9 @@ fun AnalysisProgressStep(
     val status = when {
         analysisPhase == AnalysisPhase.CALCULATING -> "Calculating…"
         analysisPhase == AnalysisPhase.FINDING_REPS -> "Finding reps…"
-        livePath.isEmpty() -> "Finding the plate…"
+        livePath.isEmpty() -> words.finding
         isCheckingPlate -> "Checking the plate and its size…"
-        else -> "Following the bar"
+        else -> words.following
     }
     val ringColor = if (currentlyLost || lostFrame != null) VideoColors.Red else VideoColors.Light
     val referenceImage = remember(referenceFrame) { referenceFrame?.asImageBitmap() }
@@ -177,6 +185,9 @@ fun AnalysisProgressStep(
                         drawPath(path, VideoColors.Light, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
                     }
                     outline?.let { drawPlateOutline(it, rect, videoWidthPx, videoHeightPx, VideoColors.Light) }
+                    body?.points?.getOrNull(BodyScale.BELT)?.let {
+                        drawBeltRing(it.onScreen(rect, videoWidthPx, videoHeightPx), patternPx(body.points, armCm).toFloat() * sx)
+                    }
                     currentPoint?.let { point ->
                         drawMagnifier(toScreen(point), minOf(size.width, size.height) * MAGNIFIER_FRACTION, magnifierImage, magnifier, ringColor)
                     }
@@ -184,7 +195,7 @@ fun AnalysisProgressStep(
                 if (lostFrame != null) Column(
                     Modifier.align(Alignment.TopCenter).background(colors.paper).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    WarningBox("Lost the plate. Tap it again, anywhere on it.", "lost plate")
+                    WarningBox(words.lost, "lost plate")
                     MangaButton("Tap again", { showRetap = true }, Modifier.fillMaxWidth())
                 }
             }
@@ -241,9 +252,11 @@ private fun DrawScope.drawMagnifier(
     drawCircle(ringColor, radius = radius, center = c, style = Stroke(width = 3.dp.toPx()))
 }
 
-/** The paused frame where the plate was lost, full size: tap the plate to continue from there. */
+/** The paused frame where the plate or the belt was lost, full size: a tap on it continues from there. */
 @Composable
 private fun RetapView(
+    text: String,
+    message: String?,
     frame: Bitmap,
     videoWidthPx: Int,
     videoHeightPx: Int,
@@ -254,7 +267,7 @@ private fun RetapView(
     var boxSize by remember { mutableStateOf(Size.Zero) }
     val colors = LocalManga.current
     VideoStepLayout(
-        top = { Text("Tap the plate, anywhere on it, to go on from here", style = ZudonType.Heading, color = colors.ink) },
+        top = { Text(text, style = ZudonType.Heading, color = colors.ink) },
         picture = { modifier ->
             Canvas(
                 modifier.pictureFrame()
@@ -272,6 +285,7 @@ private fun RetapView(
                 drawPicture(image, computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx))
             }
         },
+        middle = { message?.let { WarningBox(it, "tap again") } },
         main = { SecondaryButton("Stop", onCancel, Modifier.fillMaxWidth()) }
     )
 }

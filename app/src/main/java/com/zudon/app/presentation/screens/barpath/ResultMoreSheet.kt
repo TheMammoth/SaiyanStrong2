@@ -56,7 +56,8 @@ internal fun ResultMoreSheet(
     onRepCard: () -> Unit,
     onTrim: () -> Unit,
     canFixPlate: Boolean,
-    onFixPlateSize: () -> Unit,
+    /** Null = there is no plate on this video. */
+    onFixPlateSize: (() -> Unit)?,
     canChangeLift: Boolean,
     isInRunningWorkout: Boolean,
     onChangeLift: () -> Unit,
@@ -79,7 +80,7 @@ internal fun ResultMoreSheet(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             MoreItem(Icons.Filled.Image, "Rep card", enabled = canShareCard) { closeThen(onRepCard) }
             MoreItem(Icons.Filled.ContentCut, "Trim the video", enabled = canTrim) { closeThen(onTrim) }
-            MoreItem(Icons.Filled.Adjust, "Fix plate size", enabled = canFixPlate) { closeThen(onFixPlateSize) }
+            if (onFixPlateSize != null) MoreItem(Icons.Filled.Adjust, "Fix plate size", enabled = canFixPlate) { closeThen(onFixPlateSize) }
             MoreItem(
                 Icons.Filled.Edit, "Change exercise", enabled = canChangeLift, value = if (isInRunningWorkout) "After the workout" else null
             ) { closeThen(onChangeLift) }

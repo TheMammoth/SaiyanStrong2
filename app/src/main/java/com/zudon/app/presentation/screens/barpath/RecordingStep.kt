@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.util.CameraInUse
 import com.zudon.app.domain.util.CameraStability
 import com.zudon.app.domain.util.GravityTimeline
@@ -62,8 +63,31 @@ internal const val SIDE_TIP = "Exactly from the side is best, up to 30° is fine
 /** How to film, in one line (camera screen, and the confirm screen of an imported video). */
 internal const val FILMING_LINE = "Side on to the bar end · 2–3 m away · whole plate in view, nothing in front of it · no bright window behind"
 
+private const val DIP_LINE = "From the side · 3 m away · phone still, at the height of your belt · hand, shoulder and belt in view the whole time"
+private const val PULL_UP_LINE =
+    "From straight behind · 3 m away · phone still, at the height of your back · both hands and your belt in view the whole time"
+internal const val BELT_TIP = "Wear a belt, or tuck your shirt in: loose cloth moves on its own."
+
+internal fun filmingLine(kind: FilmKind): String = when (kind) {
+    FilmKind.PLATE -> FILMING_LINE
+    FilmKind.DIP -> DIP_LINE
+    FilmKind.PULL_UP -> PULL_UP_LINE
+}
+
+/** The card "Before you film". */
+internal fun filmingTips(kind: FilmKind): List<String> = when (kind) {
+    FilmKind.PLATE -> listOf(
+        SIDE_TIP,
+        "Keep the phone still and level with the bar: a tripod, or leaned against something.",
+        "Keep one whole plate in view for the full lift. It sets the scale.",
+        "Use good light, and keep people and racks out of the way of the plate."
+    )
+    FilmKind.DIP, FilmKind.PULL_UP -> listOf(filmingLine(kind), BELT_TIP, "Trim off climbing up and down.")
+}
+
 @Composable
 internal fun RecordingStep(
+    kind: FilmKind,
     isStandalone: Boolean,
     film: FilmState,
     /** The set of the running workout that is filmed. */
@@ -115,8 +139,8 @@ internal fun RecordingStep(
             // Asked again after every recording.
             val space = remember(film.phase == FilmPhase.READY) { littleSpaceText(freeBytes()) }
             space?.let { Text("! $it", style = ZudonType.Body, color = colors.redText) }
-            Text(FILMING_LINE, style = ZudonType.Body, color = colors.muted)
-            if (!tipsDismissed) BarPathTipsCard(onDismiss = onDismissTips)
+            Text(filmingLine(kind), style = ZudonType.Body, color = colors.muted)
+            if (!tipsDismissed) BarPathTipsCard(kind, onDismiss = onDismissTips)
             if (isStandalone) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("Record", { cameraProblem = null; showCamera = true }, Modifier.weight(1f).fillMaxHeight(), solid = showCamera)
                 SmallButton(
@@ -244,19 +268,14 @@ private fun FilmingHint(text: String, isGood: Boolean) {
 }
 
 @Composable
-private fun BarPathTipsCard(onDismiss: () -> Unit) {
+private fun BarPathTipsCard(kind: FilmKind, onDismiss: () -> Unit) {
     val colors = LocalManga.current
     MangaPanel("filming tips") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Before you film", style = ZudonType.Title, color = colors.ink, modifier = Modifier.weight(1f))
             SmallButton("Got it", onDismiss)
         }
-        listOf(
-            SIDE_TIP,
-            "Keep the phone still and level with the bar: a tripod, or leaned against something.",
-            "Keep one whole plate in view for the full lift. It sets the scale.",
-            "Use good light, and keep people and racks out of the way of the plate."
-        ).forEach { tip ->
+        filmingTips(kind).forEach { tip ->
             Row(Modifier.padding(top = 8.dp)) {
                 Box(Modifier.padding(top = 7.dp).size(7.dp).background(colors.ink))
                 Spacer(Modifier.width(10.dp))

@@ -60,6 +60,7 @@ internal fun PlateSizeFields(plateDiameterCm: String, plateCm: Double?, onPlateD
 internal fun LiftFields(
     liftName: String?, weightKgInput: String, rpe: Float?,
     onChangeLift: () -> Unit, onWeightKgChanged: (String) -> Unit, onRpeChanged: (Float?) -> Unit,
+    weightLabel: String = "Weight lifted (kg)",
 ) {
     var showRpeSheet by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -67,7 +68,7 @@ internal fun LiftFields(
         SecondaryButton(liftName ?: "…", onChangeLift, Modifier.fillMaxWidth(), seed = "exercise")
         val weight: @Composable (Modifier) -> Unit = { modifier ->
             MangaTextField(
-                weightKgInput, onWeightKgChanged, modifier, label = "Weight lifted (kg)",
+                weightKgInput, onWeightKgChanged, modifier, label = weightLabel,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
         }

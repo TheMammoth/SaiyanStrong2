@@ -101,7 +101,26 @@ internal class BarPathResultSharing(
                 })
             }
             put("metersPerPixel", kotlinx.serialization.json.JsonPrimitive(mPerPx))
-            put("plateDiameterCm", kotlinx.serialization.json.JsonPrimitive(st.plateDiameterCm))
+            val ruler = st.trackedSamples.firstOrNull()?.ruler
+            if (ruler == null) put("plateDiameterCm", kotlinx.serialization.json.JsonPrimitive(st.plateDiameterCm))
+            else {
+                put("lift", kotlinx.serialization.json.JsonPrimitive(st.liftName))
+                put("armCm", kotlinx.serialization.json.JsonPrimitive(ruler.armCm))
+                put("powerKg", kotlinx.serialization.json.JsonPrimitive(ruler.powerKg))
+                // A saved result has no taps any more.
+                st.bodyTaps?.let { taps ->
+                    put("pictureAtMs", kotlinx.serialization.json.JsonPrimitive(taps.atMs))
+                    put("bodyPoints", kotlinx.serialization.json.buildJsonArray {
+                        taps.points.forEachIndexed { index, point ->
+                            add(kotlinx.serialization.json.buildJsonObject {
+                                put("point", kotlinx.serialization.json.JsonPrimitive(BodyWords.pointName(index)))
+                                put("xPx", kotlinx.serialization.json.JsonPrimitive(point.xPx))
+                                put("yPx", kotlinx.serialization.json.JsonPrimitive(point.yPx))
+                            })
+                        }
+                    })
+                }
+            }
             put("weightKg", kotlinx.serialization.json.JsonPrimitive(session.resultsMassKg))
             put("lifterFacesRight", kotlinx.serialization.json.JsonPrimitive(st.lifterFacesRight))
             st.confidence?.let { c ->

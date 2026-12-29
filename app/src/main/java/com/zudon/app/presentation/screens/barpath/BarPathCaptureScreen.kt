@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zudon.app.domain.model.BodyPoint
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.util.ConfidenceLevel
 import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.HiddenShareCard
@@ -165,6 +167,27 @@ private fun CaptureSteps(
         return
     }
 
+    // Pull-ups, chin-ups and dips — full-screen: the picture with straight arms, then the taps on it.
+    val filmKind = uiState.filmKind
+    if (uiState.step == CaptureStep.PLAYER && filmKind == null) return // it's being read, that takes a moment
+    val onBackToTrim = if (uiState.videoDurationMs > 0) viewModel::onBackToTrim else null
+    if (uiState.step == CaptureStep.PLAYER && filmKind?.isBody == true && uiState.videoPath != null) {
+        StraightArmsStep(
+            uiState.videoPath!!, filmKind, uiState.trimStartMs, uiState.trimEndMs, isReading = uiState.isReadingPicture, uiState.errorMessage,
+            onUsePicture = viewModel.body::onUsePicture, onBack = onBackToTrim, onNewVideo = newVideo
+        )
+        return
+    }
+    val taps = uiState.bodyTaps
+    if (uiState.step == CaptureStep.TAPS && filmKind != null && taps != null) {
+        BodyTapsStep(
+            taps, filmKind, uiState.bodyCheck.known?.body?.armCm, uiState.videoWidthPx, uiState.videoHeightPx, uiState.errorMessage,
+            onPoint = viewModel.body::onPoint, onUndo = viewModel.body::onUndo, onFollow = viewModel.body::onFollow,
+            onBack = viewModel::onBackToPlayer, onNewVideo = newVideo
+        )
+        return
+    }
+
     // Frame scrubber — full-screen: pause near the start and tap the plate.
     if (uiState.step == CaptureStep.PLAYER && uiState.videoPath != null) {
         BarPathTrackPlaybackContent(
@@ -176,7 +199,7 @@ private fun CaptureSteps(
             onSegmentTap = viewModel::onSegmentTap,
             rangeStartMs = uiState.trimStartMs,
             rangeEndMs = uiState.trimEndMs,
-            onBack = if (uiState.videoDurationMs > 0) viewModel::onBackToTrim else null,
+            onBack = onBackToTrim,
             onNewVideo = newVideo
         )
         return
@@ -226,6 +249,7 @@ private fun CaptureSteps(
             onTogglePathColor = viewModel::onTogglePathColor,
             onReport = viewModel::onReportProblem,
             onFixPlateSize = viewModel::onFixPlateSize,
+            onTapAgain = viewModel.body::onTapAgain,
             postPage = uiState.postVideo?.let { post ->
                 {
                     PostVideoSheet(
@@ -281,11 +305,12 @@ private fun CaptureSteps(
             val fixing = uiState.step == CaptureStep.FIX_SCALE
             BackHandler(enabled = fixing, onBack = viewModel::onFixScaleCancel)
             ScreenHeader(title = if (fixing) "Fix plate size" else uiState.workoutSet?.title ?: if (uiState.isVideoMissing) "Saved analysis" else "Analyse a lift", onBack = if (fixing) viewModel::onFixScaleCancel else onLeave) {
-                val hasVideo = uiState.step == CaptureStep.SCALE || uiState.step == CaptureStep.PROCESSING || uiState.step == CaptureStep.RESULTS
+                val hasVideo = uiState.step == CaptureStep.SCALE || uiState.step == CaptureStep.BODY_CHECK || uiState.step == CaptureStep.PROCESSING || uiState.step == CaptureStep.RESULTS
                 if (newVideo != null && hasVideo) NewVideoButton(newVideo, Modifier.padding(end = 12.dp), enabled = !uiState.isSaved)
             }
             when (uiState.step) {
                 CaptureStep.RECORDING -> RecordingStep(
+                    kind = filmKind ?: FilmKind.PLATE,
                     isStandalone = viewModel.isStandalone,
                     freeBytes = viewModel.clips::freeBytes,
                     tipsDismissed = tipsDismissed,
@@ -327,12 +352,24 @@ private fun CaptureSteps(
                     onConfirm = if (fixing) viewModel::onFixScaleDone else viewModel::onConfirmScale,
                     onBack = if (fixing) viewModel::onFixScaleCancel else viewModel::onBackToPlayer
                 )
-                CaptureStep.PLAYER, CaptureStep.TRIM, CaptureStep.TAPS, CaptureStep.BODY_CHECK -> Unit // handled full-screen above
+                CaptureStep.BODY_CHECK -> filmKind?.let {
+                    BodyCheckStep(
+                        uiState, it, viewModel.isStandalone, viewModel.body.style(),
+                        onArmChanged = viewModel.body::onArmChanged, onSaveGrip = viewModel.body::onSaveGrip,
+                        onChangeLift = { showLiftPicker = true }, onWeightKgChanged = viewModel::onWeightKgChanged, onRpeChanged = viewModel::onRpeChanged,
+                        onSetTypeSelected = viewModel::onSetTypeSelected, onStyleSelected = viewModel::onStyleSelected,
+                        onConfirm = viewModel.body::onConfirm, onBack = viewModel::onBackToPlayer
+                    )
+                }
+                CaptureStep.PLAYER, CaptureStep.TRIM, CaptureStep.TAPS -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(
                     referenceFrame = uiState.calibrationFrame,
                     videoWidthPx = uiState.videoWidthPx,
                     videoHeightPx = uiState.videoHeightPx,
                     outline = uiState.followedOutline,
+                    body = uiState.bodyTaps,
+                    armCm = uiState.bodyCheck.known?.body?.armCm,
+                    retapMessage = uiState.errorMessage,
                     livePath = uiState.livePath,
                     currentPoint = uiState.currentPoint,
                     magnifier = uiState.magnifier,
@@ -342,7 +379,7 @@ private fun CaptureSteps(
                     framesTotal = uiState.framesTotal,
                     analysisPhase = uiState.analysisPhase,
                     isCheckingPlate = uiState.isCheckingPlate,
-                    onRetap = viewModel::onRetapLost,
+                    onRetap = { x, y -> if (taps != null) viewModel.body.onRetapLost(BodyPoint(x.toDouble(), y.toDouble())) else viewModel.onRetapLost(x, y) },
                     onCancel = viewModel::onBackToPlayer
                 )
                 CaptureStep.RESULTS -> {

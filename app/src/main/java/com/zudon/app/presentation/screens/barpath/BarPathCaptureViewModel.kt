@@ -84,6 +84,7 @@ class BarPathCaptureViewModel @Inject constructor(
     videoMeasurer: VideoMeasurer,
     rest: RestTimerController,
     pendingClips: com.zudon.app.domain.repository.PendingClipRepository,
+    getBodyFilmUseCase: com.zudon.app.domain.usecase.GetBodyFilmUseCase,
 ) : ViewModel() {
 
     /** The rest that runs in the workout. */
@@ -117,8 +118,13 @@ class BarPathCaptureViewModel @Inject constructor(
             }
         }
     )
+    /** Pull-ups, chin-ups and dips: the taps on the body in place of a plate. */
+    internal val body = BodyPointPicker(
+        session, viewModelScope, plateFrameReader, getBodyFilmUseCase, trackingRunner, analyzer, liftStyleRepository
+    )
     private val liftChanger = BarPathLiftChanger(
-        session, viewModelScope, exerciseRepository, liftStyleRepository, trackingRunner, analyzer, saver, changeSetExerciseUseCase, videoMeasurer
+        session, viewModelScope, exerciseRepository, liftStyleRepository, trackingRunner, analyzer, saver, changeSetExerciseUseCase, videoMeasurer,
+        platePicker, body
     )
     private val scaleFixer = BarPathScaleFixer(
         session, viewModelScope, platePicker, analyzer, resultStore, userRepository
@@ -144,6 +150,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 currentlyLost = st.currentlyLost,
                 currentPoint = st.currentPoint,
                 lostFrame = st.lostFrame,
+                bodyTaps = st.body ?: base.bodyTaps,
                 followedOutline = st.plate?.start?.outline ?: base.followedOutline,
                 calibrationFrame = st.picture ?: base.calibrationFrame,
                 currentMarks = st.mark?.let { listOf(it) } ?: base.currentMarks
@@ -154,7 +161,7 @@ class BarPathCaptureViewModel @Inject constructor(
         val waiting = _uiState.value.let { it.step == CaptureStep.PLAYER || it.step == CaptureStep.PROCESSING && it.analysisPhase == null }
         when {
             !waiting -> Unit
-            st.samples.size >= 2 -> platePicker.check(st)
+            st.samples.size >= 2 -> if (st.body != null) body.onFollowed(st) else platePicker.check(st)
             st.failedMessage != null -> _uiState.update { it.copy(step = CaptureStep.PLAYER, errorMessage = st.failedMessage) }
         }
     }
@@ -214,21 +221,23 @@ class BarPathCaptureViewModel @Inject constructor(
         }
     }
 
-    fun onWeightKgChanged(kg: String) {
-        _uiState.update { it.copy(weightKgInput = kg) }
-    }
+    fun onWeightKgChanged(kg: String) = _uiState.update { it.copy(weightKgInput = kg) }
 
     /** Confirm screen — RPE for this video (null = none). */
-    fun onRpeChanged(rpe: Float?) {
-        _uiState.update { it.copy(rpe = rpe) }
-    }
+    fun onRpeChanged(rpe: Float?) = _uiState.update { it.copy(rpe = rpe) }
 
     /** The check screen, or Stop while tracking → back to the player to tap again. */
     fun onBackToPlayer() {
         if (_uiState.value.analysisPhase != null) return // only the numbers are left, that takes a moment
+        dropTrack()
+        _uiState.update { it.copy(step = CaptureStep.PLAYER, framesProcessed = 0, framesTotal = 0) }
+    }
+
+    /** The track and everything tapped for it. */
+    private fun dropTrack() {
         trackingRunner.clear()
         platePicker.reset()
-        _uiState.update { it.copy(step = CaptureStep.PLAYER, framesProcessed = 0, framesTotal = 0) }
+        body.reset()
     }
 
     /** RESULTS — path colour: speed ramp ↔ single colour (remembered). */
@@ -247,9 +256,7 @@ class BarPathCaptureViewModel @Inject constructor(
         viewModelScope.launch { userRepository.setLifterFacesRight(facesRight) }
     }
 
-    fun onPlateDiameterChanged(cm: String) {
-        _uiState.update { it.copy(plateDiameterCm = cm) }
-    }
+    fun onPlateDiameterChanged(cm: String) = _uiState.update { it.copy(plateDiameterCm = cm) }
 
     /**
      * The check screen → the numbers. Scale from the biggest plate (metersPerPixel = plate diameter / its LONGEST
@@ -285,15 +292,14 @@ class BarPathCaptureViewModel @Inject constructor(
     /** RESULTS — back to the trim step; the plate tap and the analysis are done again for the new range. */
     fun onReTrim() {
         if (_uiState.value.isReopened || _uiState.value.videoDurationMs <= 0) return
-        trackingRunner.clear()
-        platePicker.reset()
+        dropTrack()
         _uiState.update { it.withoutResult().copy(step = CaptureStep.TRIM) }
     }
 
     /** Back for a video without a set: result → plate check → plate tap → trim. */
     fun onStepBack() {
         when (_uiState.value.step) {
-            CaptureStep.RESULTS -> _uiState.update { it.withoutResult().copy(step = CaptureStep.SCALE) }
+            CaptureStep.RESULTS -> _uiState.update { it.withoutResult().copy(step = if (it.bodyTaps != null) CaptureStep.BODY_CHECK else CaptureStep.SCALE) }
             CaptureStep.FIX_SCALE -> onFixScaleCancel()
             CaptureStep.SCALE, CaptureStep.BODY_CHECK, CaptureStep.PROCESSING, CaptureStep.TAPS -> onBackToPlayer()
             CaptureStep.PLAYER -> onBackToTrim()
@@ -305,14 +311,10 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onHideReplay() { _uiState.update { it.copy(showReplay = false) } }
 
     /** CONFIRM — the style of a gallery video. */
-    fun onStyleSelected(choice: Long) {
-        _uiState.update { it.copy(styleChoice = choice) }
-    }
+    fun onStyleSelected(choice: Long) = _uiState.update { it.copy(styleChoice = choice) }
 
     /** CONFIRM — the set type for this set. */
-    fun onSetTypeSelected(type: SetType) {
-        _uiState.update { it.copy(setType = type) }
-    }
+    fun onSetTypeSelected(type: SetType) = _uiState.update { it.copy(setType = type) }
 
     /** RESULTS — "Update the set?" → yes: the set takes the video's rep count. */
     fun onAcceptRepUpdate() {
@@ -342,8 +344,7 @@ class BarPathCaptureViewModel @Inject constructor(
     fun onThrowAway() {
         videoLoader.cancelJobs()
         analyzer.cancel()
-        trackingRunner.clear()
-        platePicker.reset()
+        dropTrack()
         recordingCache.delete(_uiState.value.videoPath)
     }
 
@@ -367,8 +368,9 @@ class BarPathCaptureViewModel @Inject constructor(
             plateDiameterCm = _uiState.value.plateDiameterCm, lifterFacesRight = _uiState.value.lifterFacesRight,
             pathColorBySpeed = _uiState.value.pathColorBySpeed,
             isInRunningWorkout = _uiState.value.isInRunningWorkout, isCoach = _uiState.value.isCoach, setType = _uiState.value.setType, workoutSet = _uiState.value.workoutSet,
-            liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice
+            liftName = _uiState.value.liftName, liftStyles = _uiState.value.liftStyles, styleChoice = _uiState.value.styleChoice, filmKind = _uiState.value.filmKind
         )
+        viewModelScope.launch { body.load() }
         if (isClip) openClip()
     }
 
@@ -386,6 +388,7 @@ class BarPathCaptureViewModel @Inject constructor(
     }
     fun onBackToTrim() {
         platePicker.cancel()
+        body.reset()
         videoLoader.onBackToTrim()
     }
     fun onSave() = saver.onSave()
@@ -451,6 +454,7 @@ class BarPathCaptureViewModel @Inject constructor(
         }
         _uiState.update { it.copy(setType = session.initialSetType, styleChoice = session.routeStyleId) }
         if (session.isStandalone) liftChanger.load()
+        viewModelScope.launch { body.load() }
         if (session.isWorkoutSet) {
             val load = RowValues(session.knownWeightKg, session.knownReps, rpe = null, isFailure = false).text.orEmpty()
             _uiState.update {
@@ -476,7 +480,7 @@ class BarPathCaptureViewModel @Inject constructor(
                 }
             }
         }
-        if (session.isReopen) saver.openSavedAnalysis(analyzer::runAnalysis, onNumbersShown = analyzer::refreshResultLabel)
+        if (session.isReopen) saver.openSavedAnalysis(analyzer::runAnalysis, onNumbersShown = { analyzer.refreshResultLabel(); body.onNumbersShown() })
         viewModelScope.launch {
             val coach = runCatching { isCoachUseCase.execute() }.getOrDefault(false)
             _uiState.update { it.copy(isCoach = coach) }

@@ -1,11 +1,17 @@
 package com.zudon.app.presentation.screens.barpath
 
+import com.zudon.app.domain.model.ArmRuler
+import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.BodyPoint
 import com.zudon.app.domain.model.FilmKind
+import com.zudon.app.domain.model.LiftStyle
+import com.zudon.app.domain.repository.LiftStyleRepository
 import com.zudon.app.domain.usecase.GetBodyFilmUseCase
 import com.zudon.app.domain.util.BodyScale
+import com.zudon.app.domain.util.TapRefusal
 import com.zudon.app.presentation.screens.workout.kgText
 import com.zudon.app.util.barpath.PlateFrameReader
+import com.zudon.app.util.barpath.beltMark
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,15 +19,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Pull-ups, chin-ups and dips: from the picture with straight arms to the taps on it. What [BarPathPlatePicker] is for a plate. */
+/** Pull-ups, chin-ups and dips: from the picture with straight arms to the numbers. What [BarPathPlatePicker] is for a plate. */
 internal class BodyPointPicker(
     private val session: BarPathSession,
     private val scope: CoroutineScope,
     private val reader: PlateFrameReader,
     private val getBodyFilm: GetBodyFilmUseCase,
+    private val trackingRunner: BarPathTrackingRunner,
+    private val analyzer: BarPathAnalyzer,
+    private val liftStyleRepository: LiftStyleRepository,
 ) {
     private val _uiState = session.uiState
     private var job: Job? = null
+
+    /** The finished track of the belt behind "Is this right?". */
+    private var followed: List<BarPathSample> = emptyList()
 
     suspend fun kindOf(exerciseId: Int): FilmKind = try {
         getBodyFilm.kindOf(exerciseId)
@@ -86,7 +98,7 @@ internal class BodyPointPicker(
             index == null && taps.points.size < BodyScale.pointCount(kind) -> taps.points + point
             else -> return@update state
         }
-        val refusal = BodyScale.refusal(points, state.videoWidthPx, state.videoHeightPx, state.bodyCheck.known?.body?.armCm)
+        val refusal = BodyScale.refusal(points, state.videoWidthPx, state.videoHeightPx, state.knownArmCm)
         if (refusal != null) state.copy(errorMessage = refusal.text)
         else state.copy(errorMessage = null, bodyTaps = taps.copy(points = points))
     }
@@ -98,9 +110,119 @@ internal class BodyPointPicker(
         else state.copy(bodyTaps = taps.copy(points = taps.points.dropLast(1)), errorMessage = null)
     }
 
+    /** The belt is followed through the trimmed video, from the picture on. */
+    fun onFollow() {
+        val state = _uiState.value
+        val videoPath = state.videoPath ?: return
+        val taps = state.bodyTaps?.takeIf { state.step == CaptureStep.TAPS && it.points.size >= BodyScale.NEEDED_POINTS } ?: return
+        followed = emptyList()
+        _uiState.update {
+            it.copy(
+                step = CaptureStep.PROCESSING, errorMessage = null, analysisPhase = null, framesProcessed = 0, framesTotal = 0,
+                calibrationFrame = taps.picture, followedOutline = null, currentMarks = emptyList()
+            )
+        }
+        trackingRunner.startBody(
+            videoPath, state.videoWidthPx, state.videoHeightPx, taps,
+            // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
+            beltMark(taps.points[BodyScale.BELT], BodyScale.firstPxPerCm(taps.points, state.knownArmCm), taps.atMs + 1),
+            state.trimStartUs(), state.trimEndUs(), session.changedLift
+        )
+    }
+
+    /** PROCESSING: the belt was lost and he tapped it on that frame. */
+    fun onRetapLost(belt: BodyPoint) {
+        val state = _uiState.value
+        val points = state.bodyTaps?.points ?: return
+        val isWhole = BodyScale.isPatternInPicture(belt, BodyScale.firstPxPerCm(points, state.knownArmCm), state.videoWidthPx, state.videoHeightPx)
+        _uiState.update { it.copy(errorMessage = if (isWhole) null else TapRefusal.BELT_CUT_OFF.text) }
+        if (isWhole) trackingRunner.retapBelt(belt)
+    }
+
+    /** The whole video is tracked. */
+    fun onFollowed(st: SetTrackState) {
+        followed = st.samples
+        _uiState.update { it.copy(step = CaptureStep.BODY_CHECK, errorMessage = null) }
+    }
+
+    fun onArmChanged(text: String) = _uiState.update { it.copy(bodyCheck = it.bodyCheck.copy(armInput = text), errorMessage = null) }
+
+    /** The style of this set, for its name and its grip width; an old set may have a removed one. */
+    fun style(): LiftStyle? = session.styleIdFor(session.knownReps.coerceAtLeast(1))
+        ?.let { id -> _uiState.value.bodyCheck.styles.firstOrNull { it.id == id } }
+
+    /** "Save it in …": the tapped width becomes the one of the style. */
+    fun onSaveGrip() {
+        val style = style() ?: return
+        val gripCm = _uiState.value.tappedGripCm() ?: return
+        scope.launch {
+            val isSaved = try {
+                liftStyleRepository.save(style.copy(gripWidthCm = gripCm.toDouble()))
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                false
+            }
+            if (isSaved) load() else _uiState.update { it.copy(errorMessage = "Couldn't save the grip width. Try again.") }
+        }
+    }
+
+    /** BODY_CHECK → the numbers: the arm sets the scale, the belt gives the movement. Also for a result that gets another exercise. */
+    fun onConfirm() {
+        val state = _uiState.value
+        val kind = state.filmKind ?: return
+        val taps = state.bodyTaps ?: return
+        val armCm = state.bodyCheck.armCm
+        val massKg = if (session.isStandalone) state.weightKgInput.toDoubleOrNull() else session.knownWeightKg.coerceAtLeast(0.0)
+        val problem = when {
+            armCm == null -> "Enter the length of your arm in cm (30–110)."
+            massKg == null || session.isStandalone && massKg <= 0.0 -> "Enter the weight with your body in this video (kg)."
+            else -> null
+        }
+        if (armCm == null || massKg == null || problem != null) {
+            _uiState.update { it.copy(step = CaptureStep.BODY_CHECK, errorMessage = problem) }
+            return
+        }
+        val metersPerPixel = bodyMetersPerPixel(taps, kind, armCm, style(), state.bodyCheck.known)
+        _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, analysisPhase = AnalysisPhase.FINDING_REPS) }
+        job?.cancel()
+        job = scope.launch {
+            val filmedMs = session.filmedMs ?: session.loggedSetMs ?: System.currentTimeMillis()
+            val powerKg = try {
+                getBodyFilm.powerKg(session.exerciseId, massKg, filmedMs)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                massKg
+            }
+            analyzer.runAnalysis(
+                AnalysisRequest(metersPerPixel, massKg, phoneLean = taps.phoneLean, plateUnsure = false, ruler = ArmRuler(armCm, powerKg)), followed
+            )
+        }
+    }
+
+    /** "Tap again" on a result: the picture and the taps are done again. */
+    fun onTapAgain() {
+        if (_uiState.value.isReopened || _uiState.value.isSaved) return
+        trackingRunner.clear()
+        reset()
+        _uiState.update { it.startedOver(it.filmKind ?: return) }
+    }
+
+    /** Only the numbers of a saved result are on this phone; its track file, which says what the ruler was, isn't. */
+    fun onNumbersShown() {
+        scope.launch {
+            if (kindOf(session.exerciseId).isBody) _uiState.update { it.copy(confidence = it.confidence?.copy(armIsRuler = true)) }
+        }
+    }
+
+    private val BarPathCaptureUiState.knownArmCm: Double? get() = bodyCheck.known?.body?.armCm
+
     /** Forgets the picture and its taps (back to the video, another video, another range). */
     fun reset() {
         job?.cancel()
+        followed = emptyList()
         _uiState.update { it.copy(isReadingPicture = false, bodyTaps = null) }
     }
 }

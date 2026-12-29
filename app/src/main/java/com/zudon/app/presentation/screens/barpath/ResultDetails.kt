@@ -100,6 +100,7 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
     val shown = shownRep(reps, selectedIndex) ?: return
     val analysis = shown.analysis
     val level = uiState.confidence?.level ?: ConfidenceLevel.GREEN
+    val isWithBody = uiState.confidence?.armIsRuler == true
     val title = if (reps.size >= 2) repTitle(shown.index, bestRep(reps)?.index ?: shown.index) else null
     val hasVideo = positionMs != null
     Column(
@@ -112,11 +113,11 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
             if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
             else uiState.liftNotice?.let { LiftNoticeLine(it, actions.onDismissNotice) }
         }
-        if (!hasVideo) uiState.calibrationFrame?.takeIf { uiState.trackedSamples.size >= 2 }?.let { TrackedPath(it, uiState.trackedSamples) }
+        if (!hasVideo) uiState.calibrationFrame?.takeIf { uiState.trackedSamples.size >= 2 }?.let { TrackedPath(it, uiState.trackedSamples, if (isWithBody) "your belt" else "the bar") }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null) SectionTitle(title)
             NumberTiles(analysis, level)
-            HorsepowerBox(analysis.meanPowerWatts, level, uiState.hasWeight, title)
+            HorsepowerBox(analysis.meanPowerWatts, level, uiState.hasWeight, title, isWithBody = isWithBody)
         }
         if (reps.size >= 2) {
             SpeedLossPanel(uiState.velocityLoss, level, uiState.velocityLossTargetPct, actions.onChangeSpeedLossLimit)
@@ -256,7 +257,7 @@ private fun HowItWasMeasured(uiState: BarPathCaptureUiState) = MangaPanel("how i
         uiState.scaleLabel?.let { "Scale: $it" },
         uiState.confidence?.tiltDeg?.let(::tiltLabel),
         uiState.confidence?.phoneLean?.description()?.let { "$it · corrected" },
-        "Average speed = lift height ÷ time from lift-off (bar faster than 0.05 m/s) to the end of the lift.",
+        "Average speed = lift height ÷ time from lift-off (${if (uiState.confidence?.armIsRuler == true) "belt" else "bar"} faster than 0.05 m/s) to the end of the lift.",
     ).forEach { Text(it, style = ZudonType.Small, color = colors.ink, modifier = Modifier.padding(vertical = 3.dp)) }
 }
 
@@ -270,8 +271,8 @@ private fun PathColour(uiState: BarPathCaptureUiState, level: ConfidenceLevel, o
 
 /** The path over a still picture, to see at a glance if the app followed the bar. Gold = start, red = end. */
 @Composable
-private fun TrackedPath(frame: Bitmap, samples: List<BarPathSample>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text("The path should follow the bar in a clean line.", style = ZudonType.Body, color = LocalManga.current.ink)
+private fun TrackedPath(frame: Bitmap, samples: List<BarPathSample>, followed: String) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("The path should follow $followed in a clean line.", style = ZudonType.Body, color = LocalManga.current.ink)
     Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 280.dp).pictureFrame().aspectRatio(frame.width.toFloat() / frame.height)) {
         Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize()) {

@@ -99,7 +99,7 @@ internal fun BodyTapsStep(
     videoWidthPx: Int,
     videoHeightPx: Int,
     errorMessage: String?,
-    onPoint: (index: Int?, BodyPoint) -> Unit,
+    onPoint: (index: Int?, point: BodyPoint) -> Unit,
     onUndo: () -> Unit,
     onFollow: () -> Unit,
     onBack: () -> Unit,

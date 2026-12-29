@@ -23,7 +23,7 @@ import com.zudon.app.util.PowerFormatter
 
 /** Details: the average power of one rep, horsepower big and watts small, or why it isn't shown. [repTitle] says which rep; null = there is only one. */
 @Composable
-internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWeight: Boolean, repTitle: String?, modifier: Modifier = Modifier) {
+internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWeight: Boolean, repTitle: String?, modifier: Modifier = Modifier, isWithBody: Boolean = false) {
     val colors = LocalManga.current
     val display = metricDisplay(MetricKind.POWER, level, hasWeight)
     Column(
@@ -44,7 +44,7 @@ internal fun HorsepowerBox(meanPowerWatts: Double, level: ConfidenceLevel, hasWe
             }
         }
         Text(
-            "Average power on the bar",
+            if (isWithBody) "Average power, with your body" else "Average power on the bar",
             style = ZudonType.Small, color = colors.muted
         )
     }

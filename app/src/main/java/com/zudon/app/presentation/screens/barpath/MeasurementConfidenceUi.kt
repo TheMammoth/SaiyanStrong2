@@ -75,7 +75,8 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
             Text("${confidence.level.symbol()} ${confidence.level.chipLabel()}", style = ZudonType.Title, color = ink)
             Spacer(Modifier.height(8.dp))
             Text(
-                when (confidence.level) {
+                when (confidence.level.takeIf { !confidence.armIsRuler || it == ConfidenceLevel.RED }) {
+                    null -> BodyWords.ARM_RULER
                     ConfidenceLevel.GREEN -> "The phone stayed still and the plate was tracked in every frame of the " +
                         "lift. All numbers are measured."
                     ConfidenceLevel.AMBER -> if (confidence.plateUnsure) "The app wasn't sure about the plate, and the plate " +
@@ -89,7 +90,7 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
                     else "The phone moved a little or a few frames couldn't be used. The app " +
                         "corrected for it, so the numbers are good estimates — compare them with care."
                     ConfidenceLevel.RED -> "The phone moved too much, or too many frames couldn't be used, to " +
-                        "measure height or speed. Only the bar path is shown."
+                        "measure height or speed. Only the ${if (confidence.armIsRuler) "path" else "bar path"} is shown."
                 },
                 style = ZudonType.Body, color = ink
             )
@@ -108,19 +109,22 @@ internal fun ConfidenceSheet(confidence: MeasurementConfidence, onDismiss: () ->
                 "Background points matched", "${confidence.medianInliers} per frame",
                 "${MeasurementConfidenceCalculator.AMBER_MIN_INLIERS} or more needed to correct for the phone moving"
             )
-            SheetRow(
+            if (!confidence.armIsRuler) SheetRow(
                 "Camera angle", confidence.tiltDeg?.let { "%.0f° off square".format(it) } ?: "square on, or not clear",
                 "up to ${PlateTiltCalculator.ESTIMATED_ABOVE_DEG.toInt()}° = measured, more = estimated"
             )
             Spacer(Modifier.height(14.dp))
             SheetHeading("Film better next time")
-            listOf(
-                "Fix the phone — a tripod, or leaned against something. Don't hold it.",
-                SIDE_TIP,
-                "Phone at hip height.",
-                "Keep the whole plate in the picture for the whole set, with nothing in front of it.",
-                "Record at 60 fps if your phone offers it.",
-            ).forEach { tip ->
+            (listOf("Fix the phone — a tripod, or leaned against something. Don't hold it.") + (
+                if (confidence.armIsRuler) listOf(
+                    "Dips exactly from the side, pull-ups and chin-ups from straight behind.",
+                    "Phone at the height of your belt, 3 m away.",
+                    "Keep your belt in the picture for the whole set, with nothing in front of it.",
+                    BELT_TIP, "Pick a picture with straight arms, and tap the middle of the hand and of the shoulder."
+                ) else listOf(
+                    SIDE_TIP, "Phone at hip height.", "Keep the whole plate in the picture for the whole set, with nothing in front of it."
+                )
+            ) + "Record at 60 fps if your phone offers it.").forEach { tip ->
                 Text("• $tip", style = ZudonType.Body, color = ink, modifier = Modifier.padding(vertical = 2.dp))
             }
         }

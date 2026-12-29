@@ -73,6 +73,8 @@ fun VideoResultScreen(
     onTogglePathColor: () -> Unit,
     onReport: (includeClip: Boolean) -> Unit,
     onFixPlateSize: () -> Unit,
+    /** Pull-ups, chin-ups and dips: the hand and the shoulder are tapped again. */
+    onTapAgain: () -> Unit,
     /** The "Save video" page, shown instead of the result while it's open. */
     postPage: (@Composable () -> Unit)?,
     /** Null = a set of the workout or a saved analysis. With it, [onClose] goes one step back. */
@@ -85,6 +87,7 @@ fun VideoResultScreen(
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
+    val isArmRuler = uiState.confidence?.armIsRuler == true
     var showReadout by rememberSaveable { mutableStateOf(true) }
     if (postPage != null) {
         postPage()
@@ -138,7 +141,9 @@ fun VideoResultScreen(
                 if (uiState.isChangingLift) LiftNoticeLine("Working…", onDismiss = null)
                 else uiState.liftNotice?.let { LiftNoticeLine(it, onDismissLiftNotice) }
                 if (uiState.velocityLossAlert) SpeedLossLine(uiState.velocityLoss ?: 0.0, onDismissAlert)
-                uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let { RomWarningLine(it, onFixPlateSize) }
+                uiState.romWarning?.takeIf { !uiState.isChangingLift }?.let {
+                    if (isArmRuler) BodyRomWarningLine(it, onTapAgain.takeIf { !uiState.isReopened && !isSaving }) else RomWarningLine(it, onFixPlateSize)
+                }
             }
             PlaybackRow(playback, reps, frameMs)
             ResultActionRow(
@@ -178,7 +183,7 @@ fun VideoResultScreen(
             onRepCard = onShareCard,
             onTrim = onTrim,
             canFixPlate = uiState.isReopened || !uiState.isSaved,
-            onFixPlateSize = onFixPlateSize,
+            onFixPlateSize = onFixPlateSize.takeIf { !isArmRuler },
             canChangeLift = !uiState.isInRunningWorkout && (uiState.isReopened || !uiState.isSaved),
             isInRunningWorkout = uiState.isInRunningWorkout,
             onChangeLift = onChangeLift,

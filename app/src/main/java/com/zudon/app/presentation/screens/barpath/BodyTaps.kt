@@ -57,8 +57,9 @@ internal fun BarPathCaptureUiState.tappedGripCm(): Int? {
 internal fun isOtherTrack(from: FilmKind?, to: FilmKind): Boolean = (from?.isBody == true) != to.isBody
 
 /** To the page where the first tap of a lift filmed as [kind] is done. The video, its trim, the weight and the RPE stay. */
-internal fun BarPathCaptureUiState.startedOver(kind: FilmKind?) = withoutResult().copy(
+internal fun BarPathCaptureUiState.startedOver(kind: FilmKind) = withoutResult().copy(
     step = CaptureStep.PLAYER, filmKind = kind, bodyTaps = null, analysisPhase = null, framesProcessed = 0, framesTotal = 0,
     // The bodyweight that was filled in is no weight for a barbell.
-    weightKgInput = if (kind?.isBody != true && weightKgInput == bodyCheck.filledInKg) "" else weightKgInput
+    weightKgInput = if (!kind.isBody && weightKgInput == bodyCheck.filledInKg) "" else weightKgInput,
+    bodyCheck = if (kind.isBody) bodyCheck else bodyCheck.copy(filledInKg = null)
 )

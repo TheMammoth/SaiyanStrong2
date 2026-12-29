@@ -185,9 +185,17 @@ internal fun LiftNoticeLine(text: String, onDismiss: (() -> Unit)?) =
 /** The ROM doesn't fit this lift: probably the wrong plate. */
 @Composable
 internal fun RomWarningLine(warning: RomWarning, onFix: () -> Unit) = WarningBox(
-    "%.0f cm is far from your usual %.0f cm. Is the line on the biggest plate?".format(warning.measuredCm, warning.usualCm),
-    "range of motion", action = "Fix plate size", onAction = onFix
+    "${warning.text()} Is the line on the biggest plate?", "range of motion", action = "Fix plate size", onAction = onFix
 )
+
+/** The same for a lift with the arm as its ruler. [onTapAgain] null = a saved result, its taps are gone. */
+@Composable
+internal fun BodyRomWarningLine(warning: RomWarning, onTapAgain: (() -> Unit)?) = WarningBox(
+    "${warning.text()} Were the taps on the hand and the shoulder?", "range of motion",
+    action = if (onTapAgain != null) "Tap again" else null, onAction = { onTapAgain?.invoke() }
+)
+
+private fun RomWarning.text(): String = "%.0f cm is far from your usual %.0f cm.".format(measuredCm, usualCm)
 
 /** "slow → fast" with the speed ramp and its end values (m/s). */
 @Composable
