@@ -34,7 +34,7 @@ internal object BodyWords {
             else "The joint of the same arm: the middle of the round part."
         BodyScale.BELT ->
             (if (kind == FilmKind.DIP) "On the side nearest to the phone." else "The middle of your back.") +
-                " The app follows this spot. No belt? Take a spot with a clear edge or print, not plain cloth."
+                " Tap the middle of the belt, not its edge and not a white band. No belt? Take a spot with a clear edge or print, not plain cloth."
         else -> "For your grip width. You can skip it."
     }
 
