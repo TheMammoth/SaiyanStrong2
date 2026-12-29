@@ -154,7 +154,7 @@ class PlateFinder @Inject constructor() {
         plates.filter { it.outline.radius > SAME_SIZE * biggest }.maxBy { it.score }.toPlate(scale)
     }
 
-    /** Step 1 in one picture: a coarse grid of circles that hold the tap, the best ones refined to ellipses. */
+    /** Step 1 in one picture: a coarse grid of circles that hold the tap, the best ones refined to ellipses, then [secondLook]. */
     private fun platesAt(frame: PlateFrame, tapX: Double, tapY: Double): List<ScoredOutline> {
         val edges = frame.edges
         val side = frame.shorterSide
@@ -172,15 +172,43 @@ class PlateFinder @Inject constructor() {
             }
             radius += COARSE_RADIUS_STEP_PX
         }
-        val best = ArrayList<PlateOutline>()
-        for ((circle, _) in circles.sortedByDescending { it.score }) {
-            if (best.all { hypot(circle.x - it.x, circle.y - it.y) + abs(circle.a - it.a) > DIFFERENT_CIRCLE_PX }) best += circle
-            if (best.size == CIRCLES_TO_REFINE) break
-        }
-        return best.map { refineOutline(edges, it) }.filter { (outline, _) ->
+        fun refined(starts: List<PlateOutline>) = starts.map { refineOutline(edges, it) }.filter { (outline, _) ->
             outline.shortestToLongest > MIN_RATIO && outline.radius < MAX_REFINED_RADIUS * side &&
                 hypot(outline.x - tapX, outline.y - tapY) < 1.02 * outline.radius
-        }.sortedByDescending { it.score }
+        }
+        val first = refined(bestDifferent(circles, DIFFERENT_CIRCLE_PX, CIRCLES_TO_REFINE)).sortedByDescending { it.score }
+        return (first + refined(first.take(SECOND_LOOKS).flatMap { secondLook(edges, it.outline) })).sortedByDescending { it.score }
+    }
+
+    /**
+     * The best circles close to [found], a little smaller up to a little bigger, on a finer grid: the first search can stop
+     * on a wrong hill, up to 18% too big (docs/plate_tracking/second_look.py).
+     */
+    private fun secondLook(edges: EdgeMap, found: PlateOutline): List<PlateOutline> {
+        val circles = ArrayList<ScoredOutline>()
+        var radius = SECOND_SMALLEST * found.radius
+        while (radius < SECOND_BIGGEST * found.radius) {
+            val shape = OutlineShape(radius, radius, 0.0)
+            forEachStep(SECOND_REACH_PX, SECOND_CENTRE_STEP_PX) { dx ->
+                forEachStep(SECOND_REACH_PX, SECOND_CENTRE_STEP_PX) { dy ->
+                    val x = found.x + dx
+                    val y = found.y + dy
+                    circles += ScoredOutline(PlateOutline(x, y, radius, radius), shape.score(edges, x, y))
+                }
+            }
+            radius += SECOND_RADIUS_STEP_PX
+        }
+        return bestDifferent(circles, SECOND_DIFFERENT_PX, SECOND_CIRCLES)
+    }
+
+    /** The [count] best of [circles] that are more than [apartPx] apart (distance of the centres + difference of the radii). */
+    private fun bestDifferent(circles: List<ScoredOutline>, apartPx: Double, count: Int): List<PlateOutline> {
+        val best = ArrayList<PlateOutline>()
+        for ((circle, _) in circles.sortedByDescending { it.score }) {
+            if (best.all { hypot(circle.x - it.x, circle.y - it.y) + abs(circle.a - it.a) > apartPx }) best += circle
+            if (best.size == count) break
+        }
+        return best
     }
 
     /** The best outline of every size from 0.9 to 2.4 × [base] in one frame, as offsets from the followed centre. */
@@ -297,10 +325,21 @@ class PlateFinder @Inject constructor() {
         private const val COARSE_CENTRE_STEP_PX = 8.0
         private const val DIFFERENT_CIRCLE_PX = 12.0
         private const val CIRCLES_TO_REFINE = 14
-        private const val OTHER_TAP_SPOTS = 8
         private const val GRID_STEP_PX = 4.0
         /** Shortest / longest side of a plate seen at an angle (about 44°). */
         private const val MIN_RATIO = 0.72
+
+        // Step 1, the second look: around the best outlines, radii as a share of theirs, the best circles of each refined.
+        private const val SECOND_LOOKS = 3
+        private const val SECOND_CIRCLES = 3
+        private const val SECOND_SMALLEST = 0.82
+        private const val SECOND_BIGGEST = 1.06
+        private const val SECOND_RADIUS_STEP_PX = 2.5
+        private const val SECOND_REACH_PX = 12.0
+        private const val SECOND_CENTRE_STEP_PX = 4.0
+        private const val SECOND_DIFFERENT_PX = 8.0
+        /** 8 different places, and room for what the second look adds close to the best of them. */
+        private const val OTHER_TAP_SPOTS = 8 + SECOND_LOOKS * SECOND_CIRCLES
 
         // Step 3.
         private const val SMALLEST_FACTOR = 0.9
