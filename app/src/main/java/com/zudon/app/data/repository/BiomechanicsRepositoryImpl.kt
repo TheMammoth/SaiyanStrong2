@@ -44,7 +44,7 @@ class BiomechanicsRepositoryImpl @Inject constructor(
 
     override suspend fun getBuildTexts(archetype: Archetype, lift: LiftType): BuildTexts =
         withContext(Dispatchers.IO) {
-            loadBuildTexts().firstOrNull { it.archetype == archetype && it.lift == lift } ?: error("No texts for $archetype / $lift")
+            loadBuildTexts().firstOrNull { it.isFor(archetype, lift) } ?: error("No texts for $archetype / $lift")
         }
 
     override suspend fun getArchetypeInfoList(): List<ArchetypeInfo> = withContext(Dispatchers.IO) {

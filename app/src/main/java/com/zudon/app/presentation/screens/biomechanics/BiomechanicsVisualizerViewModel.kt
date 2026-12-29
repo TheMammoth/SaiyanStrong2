@@ -165,7 +165,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                 it.copy(
                     archetypeName = archetype.displayName(),
                     liftName = lift.displayName(),
-                    mechanicalFacts = texts.mechanicalFacts + if (lift.isDrawnFromTheSide) emptyList() else turnedFacts(lift),
+                    mechanicalFacts = if (lift.isDrawnFromTheSide) texts.mechanicalFacts else turnedFacts(lift, texts.mechanicalFacts),
                     stanceCue = texts.stanceCue,
                     irrelevantCue = texts.irrelevantCue,
                     phaseTicks = if (lift.isDrawnFromTheSide) emptyList() else TurnedMan.ticks(lift).asPhaseTicks(),

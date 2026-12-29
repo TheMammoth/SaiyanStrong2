@@ -33,7 +33,7 @@ class LiftTextsTest {
     private val sameForAll = "This man is the same for every body. He shows the movement, not your own lengths."
 
     private val repository = object : BiomechanicsRepository {
-        override suspend fun getBuildTexts(archetype: Archetype, lift: LiftType) = texts.first { it.archetype == archetype && it.lift == lift }
+        override suspend fun getBuildTexts(archetype: Archetype, lift: LiftType) = texts.first { it.isFor(archetype, lift) }
         override suspend fun getArchetypeInfoList(): List<ArchetypeInfo> = emptyList()
         override fun getSupportedArchetypes(): List<Archetype> = Archetype.entries
         override suspend fun getManFigure(): ManFigure? = null
@@ -55,19 +55,47 @@ class LiftTextsTest {
 
     @Test fun `every body type has its texts in every lift`() = LiftType.entries.forEach { lift ->
         Archetype.FIXED.forEach { type ->
-            val found = texts.single { it.archetype == type && it.lift == lift }
+            val found = texts.single { it.isFor(type, lift) }
             assertTrue("$type $lift", found.mechanicalFacts.size >= 3 && found.stanceCue.isNotBlank() && found.irrelevantCue.isNotBlank())
         }
+    }
+
+    /** All lines of the page of a press: the four body types, Custom and Me. */
+    private fun pagesOf(lift: LiftType): List<List<String>> = (Archetype.FIXED + Archetype.CUSTOM).map { type ->
+        val found = runBlocking { GetBuildTextsUseCase(repository).execute(type, lift) }
+        turnedFacts(lift, found.mechanicalFacts) + found.stanceCue + found.irrelevantCue
+    } + listOf(factsOfMe(lift))
+
+    @Test fun `a press has one text for all four body types`() = presses.forEach { lift ->
+        assertEquals("$lift", null, texts.single { it.lift == lift }.archetype)
+        assertEquals("$lift", 1, pagesOf(lift).take(Archetype.FIXED.size).distinct().size)
+    }
+
+    @Test fun `no text of a press says vertical`() = presses.forEach { lift ->
+        pagesOf(lift).flatten().forEach { assertFalse("$lift: $it", "vertical" in it.lowercase()) }
+    }
+
+    @Test fun `a press says only once where the bar goes`() = presses.forEach { lift ->
+        val common = turnedFacts(lift)
+        assertEquals("$lift", 3, common.size)
+        pagesOf(lift).forEachIndexed { index, page ->
+            assertTrue("$lift $index", page.containsAll(common.take(2)))
+            assertEquals("$lift $index", index >= Archetype.FIXED.size, common.last() in page)
+        }
+    }
+
+    @Test fun `every degree sign of a sentence is from the phone's font`() {
+        val sentence = "At the bottom, your shins lean 32° forward and your torso 41°."
+        val shown = withNormalDegrees(sentence)
+        assertEquals(sentence, shown.text)
+        assertEquals(listOf("°", "°"), shown.spanStyles.map { shown.text.substring(it.start, it.end) })
+        assertEquals("39°", degrees(39).text)
     }
 
     @Test fun `a press never says that the man has my lengths`() = presses.forEach { lift ->
         val ofMe = factsOfMe(lift)
         assertTrue("$lift", sameForAll in ofMe)
-        val ofTypes = (Archetype.FIXED + Archetype.CUSTOM).flatMap { type ->
-            val found = runBlocking { GetBuildTextsUseCase(repository).execute(type, lift) }
-            found.mechanicalFacts + found.stanceCue + found.irrelevantCue
-        }
-        (ofMe + ofTypes + turnedFacts(lift)).forEach { assertFalse("$lift: $it", claimsMyLengths(it)) }
+        pagesOf(lift).flatten().forEach { assertFalse("$lift: $it", claimsMyLengths(it)) }
     }
 
     @Test fun `the bench press says which distance the app uses`() {

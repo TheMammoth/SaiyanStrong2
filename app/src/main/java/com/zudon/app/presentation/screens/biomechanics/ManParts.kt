@@ -178,9 +178,14 @@ private fun ClockSlider(clock: RepClock, ticks: List<BiomechanicsVisualizerViewM
  * "45°". Zen Kaku's ° is as wide as a Japanese letter, with its ink on the left, so the space after it looked three times too
  * wide: this ° comes from the phone's own font.
  */
-internal fun degrees(value: Int): AnnotatedString = buildAnnotatedString {
-    append("$value")
-    withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("°") }
+internal fun degrees(value: Int): AnnotatedString = withNormalDegrees("$value°")
+
+/** The same for a whole sentence: every ° in it from the phone's own font. */
+internal fun withNormalDegrees(text: String): AnnotatedString = buildAnnotatedString {
+    text.split("°").forEachIndexed { index, part ->
+        if (index > 0) withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("°") }
+        append(part)
+    }
 }
 
 /** "45° forward", at the bottom of the squat or the start of the deadlift. */

@@ -118,7 +118,7 @@ private fun FactsPanel(facts: List<String>) {
             facts.forEach { fact ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("•", style = ZudonType.Body, color = colors.ink)
-                    Text(fact, style = ZudonType.Body, color = colors.ink)
+                    Text(withNormalDegrees(fact), style = ZudonType.Body, color = colors.ink)
                 }
             }
         }

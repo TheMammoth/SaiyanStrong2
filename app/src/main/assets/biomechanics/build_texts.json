@@ -96,99 +96,24 @@
     "irrelevantCue": "\"Pull with a narrow, hip-width stance\" → With a wider hip, a narrow stance crowds the arms against the thighs — a little more width is the natural fit, not a fault."
   },
   {
-    "archetype": "LONG_FEMUR",
     "lift": "OVERHEAD_PRESS",
     "mechanicalFacts": [
-      "The bar starts in front at shoulder height and finishes stacked over the shoulders and mid-foot — a straight vertical line once the head clears.",
-      "The sticking point is around forehead height, where the bar passes in front of the face before locking out overhead.",
-      "Leg length barely affects the press — torso, arm, and shoulder proportions drive the bar path here, not the femur.",
-      "A longer forearm reaches lockout a little higher; the path itself stays vertical."
+      "The bar starts in front of the shoulders, goes around the face and finishes over the shoulders and the middle of the feet.",
+      "The hardest part is usually around the height of the forehead.",
+      "Your arm length and grip width decide how far the bar moves. Your leg length hardly matters."
     ],
-    "stanceCue": "Bracing the torso and squeezing the glutes keeps the vertical path honest — a stable base matters more than any femur-driven setup here.",
-    "irrelevantCue": "\"Your squat stance sets up your press\" → The overhead press is driven by torso and arm length, not the femur leverages that shape a squat or deadlift setup."
+    "stanceCue": "Pull the chin back, keep the bar close to the face, and move the head forward once the bar has passed.",
+    "irrelevantCue": "\"Lean back to get the bar up\" → A big lean turns it into an incline press and loads the lower back."
   },
   {
-    "archetype": "SHORT_FEMUR",
-    "lift": "OVERHEAD_PRESS",
-    "mechanicalFacts": [
-      "A longer torso puts the shoulders higher, so the same arm length locks out higher off the ground — the vertical bar path is unchanged.",
-      "The bar still starts in front at shoulder height and finishes stacked over the shoulders.",
-      "The forehead-height sticking point is the same as any build; total travel scales with torso and arm length.",
-      "Leg proportions barely change the press."
-    ],
-    "stanceCue": "A braced torso over a stable base is the whole setup — the press doesn't reward a femur-specific stance the way a squat does.",
-    "irrelevantCue": "\"Lean back to press more upright\" → An exaggerated backward lean turns the press into an incline and moves the bar off the vertical path over mid-foot."
-  },
-  {
-    "archetype": "PROPORTIONAL",
-    "lift": "OVERHEAD_PRESS",
-    "mechanicalFacts": [
-      "The bar leaves the front-rack, passes the forehead, and stacks over the shoulders and mid-foot in a vertical line.",
-      "The sticking point sits at forehead height as the bar clears the face.",
-      "Torso and arm length set the total travel; the femur leverages that shape a squat don't apply here.",
-      "A vertical forearm at lockout keeps the load over the base of support."
-    ],
-    "stanceCue": "A braced, upright torso over a hip-width base is a common starting point — the press is a vertical bar path, not a proportion-specific setup.",
-    "irrelevantCue": "\"Press the bar out in front and swing it back\" → An arcing path in front of the body loads the shoulder at a long lever; the bar tracks straight up over mid-foot."
-  },
-  {
-    "archetype": "WIDE_HIP",
-    "lift": "OVERHEAD_PRESS",
-    "mechanicalFacts": [
-      "Hip width has little effect on the press — the standing base is wide but the bar path stays vertical over mid-foot.",
-      "The bar starts in the front rack, passes the forehead, and stacks overhead.",
-      "Torso and arm length drive the travel, the same as any other build.",
-      "A stable, braced trunk keeps the load stacked over the base."
-    ],
-    "stanceCue": "A slightly wider stance can feel natural with a wider hip, but the press itself is still a vertical bar path over mid-foot.",
-    "irrelevantCue": "\"A wider hip needs a wider grip to press\" → Grip width is set by forearm and shoulder structure, not hip width; the bar still finishes stacked over the shoulders."
-  },
-  {
-    "archetype": "LONG_FEMUR",
     "lift": "BENCH",
     "mechanicalFacts": [
-      "The bar travels up and down over the chest and shoulders — a near-vertical path over the base of support.",
-      "The sticking point sits just off the chest, where the press is weakest and the elbows are most bent.",
-      "Arm length sets the range of motion: longer arms move the bar farther to lock out. The femur plays no role in the bench.",
-      "Planted feet and a braced torso keep the trunk rigid so the path stays vertical."
+      "The bar touches the lower chest and finishes over the shoulders, so its path is a curve, not a straight line.",
+      "At lockout the bar is right over the shoulders. There it's easiest to hold.",
+      "The hardest part is usually a little above the chest.",
+      "Your arm length, grip width and arch decide how far the bar moves. Your leg length hardly matters."
     ],
-    "stanceCue": "Feet flat and a stable upper back give the arms something to press against — the setup is about the trunk and arms, not the legs.",
-    "irrelevantCue": "\"Your leg drive comes from squat mechanics\" → Leg drive on the bench braces the torso; it isn't the femur-lever setup that shapes a squat or deadlift."
-  },
-  {
-    "archetype": "SHORT_FEMUR",
-    "lift": "BENCH",
-    "mechanicalFacts": [
-      "A shorter arm reaches lockout sooner — the bar travels a slightly shorter distance for the same press.",
-      "The bar still tracks up and down over the chest in a near-vertical path.",
-      "A longer torso gives more surface on the bench, but the press itself is driven by arm length, not the femur.",
-      "A braced trunk and planted feet keep the path honest."
-    ],
-    "stanceCue": "Set the shoulder blades down and back on the bench — the shorter arm locks out early, so a stable base matters more than reach.",
-    "irrelevantCue": "\"Touch lower on the belly to shorten the stroke\" → Moving the touch point off the chest changes the bar path away from vertical rather than working with arm length."
-  },
-  {
-    "archetype": "PROPORTIONAL",
-    "lift": "BENCH",
-    "mechanicalFacts": [
-      "The bar tracks up and down over the chest and shoulders in a near-vertical path.",
-      "The sticking point sits just off the chest, where the elbows are most bent.",
-      "Range of motion follows arm length; the femur leverages that shape a squat setup don't apply on the bench.",
-      "A stable arch and planted feet keep the trunk rigid under the press."
-    ],
-    "stanceCue": "A braced upper back and flat feet give a stable base — the bench rewards a rigid trunk, not a proportion-specific stance.",
-    "irrelevantCue": "\"Everyone should touch the same spot on the chest\" → The touch point follows shoulder and arm structure; forcing a universal spot moves the bar off its vertical path."
-  },
-  {
-    "archetype": "WIDE_HIP",
-    "lift": "BENCH",
-    "mechanicalFacts": [
-      "Hip width sets how the feet plant for leg drive, but the bar path stays near-vertical over the chest.",
-      "The bar tracks up and down over the shoulders through the press.",
-      "Range of motion follows arm length, the same as any other build.",
-      "A braced trunk over planted feet keeps the load stacked and the path vertical."
-    ],
-    "stanceCue": "A wider hip can suit a slightly wider foot plant for leg drive, but the press is still a vertical bar path over the chest.",
-    "irrelevantCue": "\"A wider hip means a wider grip\" → Grip width follows forearm and shoulder structure, not hip width; the bar still tracks over the chest."
+    "stanceCue": "Press up and a little back, until the bar is over your shoulders.",
+    "irrelevantCue": "\"Press the bar straight up\" → From the lower chest, straight up would leave the bar in front of your shoulders."
   }
 ]

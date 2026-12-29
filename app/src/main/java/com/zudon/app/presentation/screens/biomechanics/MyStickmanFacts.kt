@@ -14,11 +14,15 @@ import kotlin.math.roundToInt
 internal fun myStickmanFacts(me: MyStickman, lift: LiftType): List<String> =
     if (lift.isDrawnFromTheSide) sideFacts(me, lift) else myTurnedFacts(me, lift)
 
-/** What the page of a press says to everybody. He's one animation, so nothing here may sound like the user's own lengths. */
-internal fun turnedFacts(lift: LiftType): List<String> = listOf(
+/**
+ * What the page of a press says to everybody. He's one animation, so nothing here may sound like the user's own lengths.
+ * [typeFacts] come first; they already say where the bar goes, so that line is only there without them.
+ */
+internal fun turnedFacts(lift: LiftType, typeFacts: List<String> = emptyList()): List<String> = typeFacts + listOfNotNull(
     "This man is the same for every body. He shows the movement, not your own lengths.",
     "The red curve is the way of the bar. The dotted line is straight up, to compare.",
-    if (lift == LiftType.BENCH) "The bar goes from the lower chest back over the shoulders, so it also moves towards your head."
+    if (typeFacts.isNotEmpty()) null
+    else if (lift == LiftType.BENCH) "The bar goes from the lower chest back over the shoulders, so it also moves towards your head."
     else "The bar goes around the face and ends over the middle of the feet."
 )
 
