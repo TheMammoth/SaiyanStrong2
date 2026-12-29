@@ -22,6 +22,7 @@ Package `com.zudon.app` · min SDK 26 · target/compile SDK 35 · **Kotlin only,
 - Specs (all built): `docs/moving_man_spec.md` (the man of all 150 exercises, moving on their page; the look and all numbers: `docs/moving_man/preview.html`), `docs/side_man_spec.md` (the man from the side in body mechanics; its squat drawings were replaced; the look: `docs/side_man/preview.html`), `docs/levels_animals_tape_spec.md` (levels in colour, tape drawings; its section 2, the animals, was built and removed again: don't bring it back; the look: `docs/fixes/preview.html`), `docs/power_levels_spec.md` (eight levels: names and limits), `docs/new_levels_spec.md` (their bodies and the hit of a new level; the look: `docs/new_levels/preview.html`), `docs/manga_ui_spec.md` (prompts 1–9), `docs/exercise_drawings_spec.md`, `docs/plate_tracking_spec.md` (tested Python in `docs/plate_tracking/`), `SPEC.md` (Your leverages, B1–B4), `docs/work_metric_spec.md` (work in kJ, W0–W5),
   `docs/saiyanstrong_spyke_features_prompts.md` (video features 1–11), `docs/vbt_plate_tracking_prompts.md`,
   `docs/biomechanics-spec.md`.
+  `docs/grip_spec.md` (grip width for pull-ups, chin-ups and dips; part A built, part B, filming them, isn't: it needs test videos and his OK first),
   `docs/muscles_spec.md` (ink lines between the muscles, main and helping muscles, the muscle map; the look: `docs/muscles/preview.html`),
   `docs/calm_boxes_spec.md` (crooked boxes with straight sides and a little brush; the look: `docs/calm_boxes/preview.html`), `docs/wet_ink_spec.md` (Potta One; its sections 1 and 2, the bent boxes, are replaced: don't bring the waves back),
   `docs/opening_and_1rm_spec.md` (1RM next to each exercise O1, the opening of a recap O2, the opening as a video O3; all built; the model of O2 is `docs/opening/preview.html`).
@@ -137,7 +138,8 @@ other user table.
   All pictures are made in `prepare`, nothing while it plays; more than 1 s = no opening. `OpeningSound` mixes pages and drop into one sound, and the picture waits for the speaker. Its PR follows the rule of the recap, not `SessionPrs`. Seen once per kind (`setOpeningSeen`), not in the backup.
 - **Video of a recap:** `OpeningVideoRunner` (app scope, one at a time, the same content isn't made twice) → `OpeningVideoMaker` (blank image + `OpeningPainter` as overlay + WAV); length, bitrate and last picture only in `OpeningVideo`. `OverlayVideoMaker` runs media3 for it and for `PathVideoExporter`: a change there changes both. Its files have a prefix of their own.
 - **Work (kJ):** `(load + bodyFraction × bodyweight) × 9.81 × ROM × reps` (`WorkCalculator`). ROM is picked
-  by `RomBook`: style's video → tape → body measurement → default × height.
+  by `RomBook`: style's video → tape → the style's squat depth or grip (`GripRom`) → the lift's normal number (body measurement → default × height).
+- **Styles:** the lifts of `StyledLift`: squat, deadlift, bench, and the grip lifts (`isGripLift`: pull-up, chin-up, both dips), which only have a width and can't be filmed. "Has styles" doesn't mean squat, bench or deadlift. The style of a new set only through `LiftStyle.forReps`. First styles: `LiftStyleEntity.DEFAULTS`, fixed ids exercise × 10 + 1 to 3.
 - **Horsepower:** average power of the fastest rep, 1 hp = 735.5 W, only from a video. `powerOf` (`SetPower.kt`) decides: "est.", or none for "Path only", no level, no weight, or a weight changed after the video. Never in workout, week or recap totals.
 - **Exercise of a saved video:** only through `ChangeSetExerciseUseCase` (set, video, `bar_path_metrics` and the saved checks together, in one transaction).
 - **Numbers over a video:** `OverlayPainter` draws the box; a video wider than high gets `StripPainter` (`NumbersStrip.kt`): sizes only from the picture, never from the phone's text size, so screen = saved video. Top or bottom is decided once per video (`stripAtBottom`).
@@ -186,7 +188,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-29, v0.164.2)
+## What's next (as of 2026-12-29, v0.165.0)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -194,7 +196,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.165.0, of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
 4. A few friends with the GitHub link, then the Play Store list (`docs/PLAY_STORE.md`) and its closed test.
@@ -221,6 +223,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Grip width (v0.165.0, never seen running): pull-ups, chin-ups and dips get Normal, also a single; Wide = less kJ; card, editor, "60 cm", range of motion list; own widths; the pull-up page opens on every tab; squat, bench and deadlift as before; old pull-ups the same kJ, old dips a little different when the upper arm was measured.
 - Set numbers (v0.164.2, never seen running): the first set after the warm-ups is 1, in rows, bar, notification, rest, Undo and Finish; T, D and F count; a changed type or a deleted set moves all numbers at once; the right set gets its video; label on a video; W in the finished workout; templates; `sets.csv`; the totals as before.
 - Replay of the hit (v0.164.1, never seen running): a tap on a level of the page with all levels, also one to come; Human nothing; "Level", only "Back", the same place in the list; turning; the real new level after a workout still comes.
 - New bodies and the hit (v0.164.0, never seen running): like `docs/new_levels/preview.html`, Day and Night; Home (face free, words 16 dp lower), levels page, introduction, share card with the man in it; the first open of Home isn't slower; the hit: picture, sound and vibration together, white only once, word not over the name, once only (turning, "All levels" and back), "Moving panels", "Sound words" and "Drop sound" off, 150%, on its side; plate and exercise drawings unchanged.
