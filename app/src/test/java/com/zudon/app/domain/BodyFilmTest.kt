@@ -85,10 +85,11 @@ class BodyFilmTest {
     }
 
     @Test fun `a wide grip makes the arm look shorter from the side`() {
-        val seen = mapOf(40.0 to 59.990, 50.0 to 59.689, 65.0 to 58.438)
+        // The share an arm of 69 cm loses, taken off the 60 cm to the wrist.
+        val seen = mapOf(40.0 to 59.992, 50.0 to 59.765, 65.0 to 58.823)
         seen.forEach { (gripCm, expected) -> assertEquals("$gripCm", expected, BodyScale.seenArmCm(60.0, FilmKind.DIP, gripCm, body), 0.001) }
-        // A typed length counts in place of the measured one.
-        assertEquals(68.666, BodyScale.seenArmCm(70.0, FilmKind.DIP, 65.0, body), 0.001)
+        // A typed length loses the same share.
+        assertEquals(68.627, BodyScale.seenArmCm(70.0, FilmKind.DIP, 65.0, body), 0.001)
         // No style, no width, or no body.
         assertEquals(60.0, BodyScale.seenArmCm(60.0, FilmKind.DIP, null, body), 0.0)
         assertEquals(60.0, BodyScale.seenArmCm(60.0, FilmKind.DIP, 65.0, null), 0.0)
@@ -116,9 +117,9 @@ class BodyFilmTest {
     }
 
     @Test fun `measured or estimated arm`() {
-        assertTrue(KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0)).isMeasured)
-        assertFalse(KnownArm.of(BodyProfile(0, heightCm = 180.0)).isMeasured)
-        assertFalse(KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0)).isMeasured)
+        assertTrue(KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0), FilmKind.PULL_UP).isMeasured)
+        assertFalse(KnownArm.of(BodyProfile(0, heightCm = 180.0), FilmKind.PULL_UP).isMeasured)
+        assertFalse(KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0), FilmKind.PULL_UP).isMeasured)
     }
 
     private inline fun <reified T> fake(answers: Map<String, Any?>): T =

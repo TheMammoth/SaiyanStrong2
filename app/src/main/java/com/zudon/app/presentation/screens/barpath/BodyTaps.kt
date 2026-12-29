@@ -23,7 +23,7 @@ data class BodyTaps(
 data class BodyCheckUi(
     /** Null = his height isn't known. */
     val known: KnownArm? = null,
-    /** Shoulder to bar (cm), for this video. */
+    /** Shoulder to bar, for dips shoulder to wrist (cm), for this video. */
     val armInput: String = "",
     /** The bodyweight the app filled in; it doesn't belong to a lift with a plate. */
     val filledInKg: String? = null,
@@ -38,8 +38,12 @@ data class BodyCheckUi(
     /** [known] is there now; a length he typed stays. */
     fun with(known: KnownArm?) = copy(known = known, armInput = if (armInput.isBlank() || isArmFromMeasurements) known?.shownCm.orEmpty() else armInput)
 
-    private val KnownArm.shownCm: String get() = formatCm(Math.round(body.armCm * 10) / 10.0)
+    private val KnownArm.shownCm: String get() = formatCm(Math.round(rulerCm * 10) / 10.0)
 }
+
+/** For the size of the pattern on the belt, before he confirmed the length of his arm. */
+internal val BarPathCaptureUiState.firstArmCm: Double
+    get() = bodyCheck.known?.rulerCm ?: BodyScale.usualArmCm(filmKind ?: FilmKind.PULL_UP)
 
 /** The scale of [taps] for an arm of [armCm] and the grip of [style]. */
 internal fun bodyMetersPerPixel(taps: BodyTaps, kind: FilmKind, armCm: Double, style: LiftStyle?, known: KnownArm?): Double =

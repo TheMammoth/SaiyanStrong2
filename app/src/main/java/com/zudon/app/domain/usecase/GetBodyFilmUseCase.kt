@@ -23,7 +23,7 @@ class GetBodyFilmUseCase @Inject constructor(
     suspend fun kindOf(exerciseId: Int): FilmKind = mechanicsRepository.get(exerciseId)?.filmedBy ?: FilmKind.PLATE
 
     /** Null without a height. */
-    suspend fun arm(): KnownArm? = bodyProfileRepository.getLatest().first()?.let(KnownArm::of)
+    suspend fun arm(kind: FilmKind): KnownArm? = bodyProfileRepository.getLatest().first()?.let { KnownArm.of(it, kind) }
 
     suspend fun stylesOf(exerciseId: Int): List<LiftStyle> = liftStyleRepository.getAll().first()[exerciseId].orEmpty()
 

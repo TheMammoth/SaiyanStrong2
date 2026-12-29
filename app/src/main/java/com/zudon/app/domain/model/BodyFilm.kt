@@ -15,7 +15,7 @@ data class BodyPoint(val xPx: Double, val yPx: Double)
 
 /** The arm gave the scale of a track, and not a plate. The same for every frame of it. */
 data class ArmRuler(
-    /** Shoulder to bar, as confirmed for this video. */
+    /** Shoulder to bar, for dips shoulder to wrist, as confirmed for this video. (Dips up to v0.167.0: to the bar too.) */
     val armCm: Double,
     /** The weight that moves: only for power. The logged weight stays what it is. */
     val powerKg: Double

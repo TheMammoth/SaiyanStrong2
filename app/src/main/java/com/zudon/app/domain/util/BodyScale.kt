@@ -13,22 +13,34 @@ enum class TapRefusal(val text: String) {
     BELT_CUT_OFF("Your belt must be completely in the picture.")
 }
 
-/** The arm as it's known from the body measurements. [isMeasured] = no part of it was estimated from the height. */
-data class KnownArm(val body: BodyLengths, val isMeasured: Boolean) {
+/**
+ * The arm as it's known from the body measurements. [rulerCm] = from tap to tap: shoulder to bar, for dips shoulder to wrist.
+ * [isMeasured] = no part of it was estimated from the height.
+ */
+data class KnownArm(val body: BodyLengths, val rulerCm: Double, val isMeasured: Boolean) {
     companion object {
-        fun of(profile: BodyProfile): KnownArm {
+        fun of(profile: BodyProfile, kind: FilmKind): KnownArm {
             val body = BodyLengths.from(profile)
+            if (kind == FilmKind.DIP) {
+                // The knuckle height goes to the hand, so without it: upper arm + forearm + hand, and the hand off again.
+                val parts = BodyLengths.from(profile.copy(knuckleHeightCm = null))
+                return KnownArm(
+                    body, rulerCm = parts.armCm - BodyLengths.GRIP * parts.heightCm,
+                    isMeasured = listOf("upper arm", "forearm").none { it in parts.estimated }
+                )
+            }
             // Shoulder minus knuckles, or upper arm plus forearm: see [BodyLengths.from].
             val isHanging = profile.knuckleHeightCm?.let { abs(body.shoulderCm - it - body.armCm) < 0.01 } == true
             val parts = if (isHanging) listOf("shoulder height") else listOf("upper arm", "forearm")
-            return KnownArm(body, isMeasured = parts.none { it in body.estimated })
+            return KnownArm(body, rulerCm = body.armCm, isMeasured = parts.none { it in body.estimated })
         }
     }
 }
 
 /**
  * The scale of a video of a pull-up, a chin-up or a dip: the straight arm is the ruler (docs/body_points_spec.md). The points
- * are always in the order of the taps: hand, shoulder, belt, other hand.
+ * are always in the order of the taps: hand, shoulder, belt, other hand. On a dip he's stacked on his wrist, so there the first
+ * tap is the wrist and the arm ends there.
  */
 object BodyScale {
     const val HAND = 0
@@ -46,7 +58,7 @@ object BodyScale {
     /** Hand to shoulder, as a share of the picture's height. */
     const val MIN_ARM_SHARE = 0.08
     /** Only for the size of the pattern, while the arm isn't known yet. */
-    private const val USUAL_ARM_CM = 0.386 * 175
+    fun usualArmCm(kind: FilmKind): Double = 175 * if (kind == FilmKind.DIP) BodyLengths.UPPER_ARM + BodyLengths.FOREARM else 0.386
 
     fun pointCount(kind: FilmKind): Int = if (kind == FilmKind.PULL_UP) 4 else NEEDED_POINTS
 
@@ -54,11 +66,12 @@ object BodyScale {
 
     /**
      * What the camera sees of an arm. From behind all of it; from the side less, because with a wide grip it leans away.
-     * [armCm] can be typed for this video, so it's used in place of the one in [body].
+     * [armCm] goes from tap to tap and can be typed for this video. The arm in [body] goes to the bar and only gives the share
+     * that is lost: a straight arm looks shorter by the same share everywhere.
      */
     fun seenArmCm(armCm: Double, kind: FilmKind, gripCm: Double?, body: BodyLengths?): Double =
         if (kind != FilmKind.DIP || gripCm == null || body == null) armCm
-        else armCm - GripRom.lostCm(gripCm, body.copy(armCm = armCm))
+        else armCm * (1 - GripRom.lostCm(gripCm, body) / body.armCm)
 
     fun metersPerPixel(points: List<BodyPoint>, seenArmCm: Double): Double =
         seenArmCm / 100 / distancePx(points[HAND], points[SHOULDER])
@@ -68,11 +81,10 @@ object BodyScale {
         points.getOrNull(OTHER_HAND)?.let { distancePx(points[HAND], it) * metersPerPixel * 100 }
 
     /** The first scale, only for the size of the pattern and of the mask. */
-    fun firstPxPerCm(points: List<BodyPoint>, armCm: Double?): Double =
-        distancePx(points[HAND], points[SHOULDER]) / (armCm ?: USUAL_ARM_CM)
+    fun firstPxPerCm(points: List<BodyPoint>, armCm: Double): Double = distancePx(points[HAND], points[SHOULDER]) / armCm
 
     /** What is wrong with [points] on a picture of [widthPx] × [heightPx]; null = nothing. [roomPx] = free px around the pattern. */
-    fun refusal(points: List<BodyPoint>, widthPx: Int, heightPx: Int, armCm: Double?, roomPx: Double = 2.0): TapRefusal? {
+    fun refusal(points: List<BodyPoint>, widthPx: Int, heightPx: Int, armCm: Double, roomPx: Double = 2.0): TapRefusal? {
         if (points.any { it.xPx !in 0.0..widthPx.toDouble() || it.yPx !in 0.0..heightPx.toDouble() }) return TapRefusal.OUTSIDE
         if (points.size <= SHOULDER) return null
         if (distancePx(points[HAND], points[SHOULDER]) < MIN_ARM_SHARE * heightPx) return TapRefusal.ARM_TOO_SMALL

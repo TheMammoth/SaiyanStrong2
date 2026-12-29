@@ -47,7 +47,7 @@ internal class BodyPointPicker(
     suspend fun load() {
         val exerciseId = session.exerciseId
         val kind = kindOf(exerciseId)
-        val arm = if (kind.isBody) getBodyFilm.arm() else null
+        val arm = if (kind.isBody) getBodyFilm.arm(kind) else null
         val styles = if (kind.isBody) getBodyFilm.stylesOf(exerciseId) else emptyList()
         val bodyweight = if (kind.isBody && session.isStandalone) getBodyFilm.lastBodyweightKg()?.takeIf { it > 0 }?.kgText() else null
         if (exerciseId != session.exerciseId) return // another one was picked meanwhile
@@ -98,7 +98,7 @@ internal class BodyPointPicker(
             index == null && taps.points.size < BodyScale.pointCount(kind) -> taps.points + point
             else -> return@update state
         }
-        val refusal = BodyScale.refusal(points, state.videoWidthPx, state.videoHeightPx, state.knownArmCm)
+        val refusal = BodyScale.refusal(points, state.videoWidthPx, state.videoHeightPx, state.firstArmCm)
         if (refusal != null) state.copy(errorMessage = refusal.text)
         else state.copy(errorMessage = null, bodyTaps = taps.copy(points = points))
     }
@@ -125,7 +125,7 @@ internal class BodyPointPicker(
         trackingRunner.startBody(
             videoPath, state.videoWidthPx, state.videoHeightPx, taps,
             // The frame's time was cut to whole ms; 1 ms later it's still the last frame before it.
-            beltMark(taps.points[BodyScale.BELT], BodyScale.firstPxPerCm(taps.points, state.knownArmCm), taps.atMs + 1),
+            beltMark(taps.points[BodyScale.BELT], BodyScale.firstPxPerCm(taps.points, state.firstArmCm), taps.atMs + 1),
             state.trimStartUs(), state.trimEndUs(), session.changedLift
         )
     }
@@ -134,7 +134,7 @@ internal class BodyPointPicker(
     fun onRetapLost(belt: BodyPoint) {
         val state = _uiState.value
         val points = state.bodyTaps?.points ?: return
-        val isWhole = BodyScale.isPatternInPicture(belt, BodyScale.firstPxPerCm(points, state.knownArmCm), state.videoWidthPx, state.videoHeightPx)
+        val isWhole = BodyScale.isPatternInPicture(belt, BodyScale.firstPxPerCm(points, state.firstArmCm), state.videoWidthPx, state.videoHeightPx)
         _uiState.update { it.copy(errorMessage = if (isWhole) null else TapRefusal.BELT_CUT_OFF.text) }
         if (isWhole) trackingRunner.retapBelt(belt)
     }
@@ -216,8 +216,6 @@ internal class BodyPointPicker(
             if (kindOf(session.exerciseId).isBody) _uiState.update { it.copy(confidence = it.confidence?.copy(armIsRuler = true)) }
         }
     }
-
-    private val BarPathCaptureUiState.knownArmCm: Double? get() = bodyCheck.known?.body?.armCm
 
     /** Forgets the picture and its taps (back to the video, another video, another range). */
     fun reset() {

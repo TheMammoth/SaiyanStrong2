@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BodyTapsTest {
-    private val known = KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0))
+    private val known = KnownArm.of(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0), FilmKind.PULL_UP)
     private val taps = BodyTaps(
         picture = null, atMs = 500,
         points = listOf(BodyPoint(400.0, 100.0), BodyPoint(400.0, 400.0), BodyPoint(420.0, 700.0), BodyPoint(770.0, 100.0))
@@ -69,7 +69,7 @@ class BodyTapsTest {
     @Test
     fun `dips use the width of their style, pull-ups don't`() {
         val wide = LiftStyle(id = 523, exerciseId = 52, name = "Wide", gripWidthCm = 65.0)
-        assertEquals(0.58438 / 300, bodyMetersPerPixel(taps, FilmKind.DIP, 60.0, wide, known), 1e-7)
+        assertEquals(0.58823 / 300, bodyMetersPerPixel(taps, FilmKind.DIP, 60.0, wide, known), 1e-7)
         assertEquals(0.6 / 300, bodyMetersPerPixel(taps, FilmKind.DIP, 60.0, null, known), 1e-12)
         assertEquals(0.6 / 300, bodyMetersPerPixel(taps, FilmKind.PULL_UP, 60.0, wide, known), 1e-12)
     }

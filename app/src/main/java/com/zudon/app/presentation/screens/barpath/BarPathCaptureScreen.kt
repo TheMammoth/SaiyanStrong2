@@ -182,7 +182,7 @@ private fun CaptureSteps(
     val taps = uiState.bodyTaps
     if (uiState.step == CaptureStep.TAPS && filmKind != null && taps != null) {
         BodyTapsStep(
-            taps, filmKind, uiState.bodyCheck.known?.body?.armCm, uiState.videoWidthPx, uiState.videoHeightPx, uiState.errorMessage,
+            taps, filmKind, uiState.firstArmCm, uiState.videoWidthPx, uiState.videoHeightPx, uiState.errorMessage,
             onPoint = viewModel.body::onPoint, onUndo = viewModel.body::onUndo, onFollow = viewModel.body::onFollow,
             onBack = viewModel::onBackToPlayer, onNewVideo = newVideo
         )
@@ -369,7 +369,7 @@ private fun CaptureSteps(
                     videoHeightPx = uiState.videoHeightPx,
                     outline = uiState.followedOutline,
                     body = uiState.bodyTaps,
-                    armCm = uiState.bodyCheck.known?.body?.armCm,
+                    armCm = uiState.firstArmCm,
                     retapMessage = uiState.errorMessage,
                     livePath = uiState.livePath,
                     currentPoint = uiState.currentPoint,

@@ -94,8 +94,8 @@ internal fun StraightArmsStep(
 internal fun BodyTapsStep(
     taps: BodyTaps,
     kind: FilmKind,
-    /** From the body measurements, for the size of the ring. */
-    armCm: Double?,
+    /** For the size of the ring. */
+    armCm: Double,
     videoWidthPx: Int,
     videoHeightPx: Int,
     errorMessage: String?,
@@ -152,7 +152,7 @@ private fun TapChips(count: Int, current: Int) {
 
 @Composable
 private fun TapPicture(
-    taps: BodyTaps, count: Int, armCm: Double?, videoWidthPx: Int, videoHeightPx: Int, onPoint: (index: Int?, BodyPoint) -> Unit
+    taps: BodyTaps, count: Int, armCm: Double, videoWidthPx: Int, videoHeightPx: Int, onPoint: (index: Int?, BodyPoint) -> Unit
 ) {
     val image = remember(taps.picture) { taps.picture?.asImageBitmap() } ?: return
     val measurer = rememberTextMeasurer()
@@ -201,7 +201,7 @@ private fun TapPicture(
 }
 
 /** Half the side of the pattern on the belt, in video px; 0 before there is an arm. */
-internal fun patternPx(points: List<BodyPoint>, armCm: Double?): Double =
+internal fun patternPx(points: List<BodyPoint>, armCm: Double): Double =
     if (points.size <= BodyScale.SHOULDER) 0.0 else BodyScale.PATTERN_CM * BodyScale.firstPxPerCm(points, armCm)
 
 /** How close to a point a finger must be to move it. */

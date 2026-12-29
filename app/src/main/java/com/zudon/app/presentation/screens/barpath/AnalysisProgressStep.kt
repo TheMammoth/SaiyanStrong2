@@ -106,7 +106,7 @@ fun AnalysisProgressStep(
     /** A body lift: the taps, and the belt is what's followed. */
     body: BodyTaps?,
     /** For the size of the ring around the belt. */
-    armCm: Double?,
+    armCm: Double,
     /** Something was wrong with the last tap on the lost frame. */
     retapMessage: String?,
     livePath: List<LivePathPoint>,

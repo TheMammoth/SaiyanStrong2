@@ -58,7 +58,7 @@ internal fun BodyCheckStep(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Is this right?", style = ZudonType.Title, color = colors.ink)
         Text("The red line is your arm. It sets the scale.", style = ZudonType.Body, color = colors.muted)
-        uiState.bodyTaps?.let { TapsPicture(it, uiState.bodyCheck.known?.body?.armCm, uiState.videoWidthPx, uiState.videoHeightPx) }
+        uiState.bodyTaps?.let { TapsPicture(it, uiState.firstArmCm, uiState.videoWidthPx, uiState.videoHeightPx) }
         ArmField(uiState.bodyCheck, onArmChanged)
         uiState.tappedGripCm()?.let { GripWidth(it, style, onSaveGrip) }
         if (isStandalone) LiftFields(
@@ -76,7 +76,7 @@ internal fun BodyCheckStep(
 
 /** The still picture with the points on it. */
 @Composable
-private fun TapsPicture(taps: BodyTaps, armCm: Double?, videoWidthPx: Int, videoHeightPx: Int) {
+private fun TapsPicture(taps: BodyTaps, armCm: Double, videoWidthPx: Int, videoHeightPx: Int) {
     val image = remember(taps.picture) { taps.picture?.asImageBitmap() } ?: return
     val measurer = rememberTextMeasurer()
     val names = taps.points.indices.joinToString { BodyWords.pointName(it).lowercase() }
@@ -130,7 +130,7 @@ private fun BodyCheckStepPreview() = AlwaysNight {
     BodyCheckStep(
         BarPathCaptureUiState(
             filmKind = FilmKind.PULL_UP, bodyTaps = taps, videoWidthPx = 720, videoHeightPx = 1280, liftName = "Pull-Up", weightKgInput = "110",
-            bodyCheck = BodyCheckUi().with(KnownArm.of(BodyProfile(0, heightCm = 180.0)))
+            bodyCheck = BodyCheckUi().with(KnownArm.of(BodyProfile(0, heightCm = 180.0), FilmKind.PULL_UP))
         ),
         FilmKind.PULL_UP, isStandalone = true, style = LiftStyle(id = 721, exerciseId = 72, name = "Normal"),
         onArmChanged = {}, onSaveGrip = {}, onChangeLift = {}, onWeightKgChanged = {}, onRpeChanged = {}, onSetTypeSelected = {}, onStyleSelected = {},
