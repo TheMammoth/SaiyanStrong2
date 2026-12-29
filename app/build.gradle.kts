@@ -37,8 +37,8 @@ android {
         applicationId = "com.zudon.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 219
-        versionName = "0.167.1"
+        versionCode = 220
+        versionName = "0.168.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

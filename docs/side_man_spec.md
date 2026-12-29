@@ -1,5 +1,7 @@
 # Spec: the side-view man (body mechanics and squat drawings)
 
+**The drawing of the man (section 1) is replaced by the muscle man of `docs/side_man_v2_spec.md` since v0.168.0.** The page around him stays as written here.
+
 Accepted by Orest on 2026-12-27 ("looks fine, let's see how it looks in the app first, then make changes"). Written against v0.157.1. The model is `docs/side_man/preview.html` (open it in a browser). It wins over this text for how things look. He will change details later: keep sizes, speeds and body lengths in one place each.
 No new database version. kJ, range of motion, joint demand and power are calculated as before. Nothing goes over the internet.
 
