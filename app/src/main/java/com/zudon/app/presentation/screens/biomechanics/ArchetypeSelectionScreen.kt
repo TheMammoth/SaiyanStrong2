@@ -40,7 +40,6 @@ import com.zudon.app.domain.util.RepTiming
 import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.RepClock
-import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.components.ScreenHeader
@@ -95,7 +94,7 @@ fun ArchetypeSelectionContent(
     // One clock for all: they lift at the same time. A long screenshot is taken in pieces, one after the other, so they wait
     // until it's done, or the last cards would be at a later moment.
     val clock = rememberRepClock(RepTiming.stillProgress(uiState.lift), runs = !LocalScrollCaptureInProgress.current)
-    val viewCm = remember(uiState.motions) { viewOf(uiState.motions.values.toList()) }
+    val view = remember(uiState.motions) { viewOf(uiState.motions.values.toList()) }
     if (uiState.showDisclaimer) {
         MangaDialog(
             "About this tool", onDisclaimerDismissed,
@@ -135,7 +134,7 @@ fun ArchetypeSelectionContent(
                     info = info,
                     motion = uiState.motions[info.archetype],
                     clock = clock,
-                    viewCm = viewCm,
+                    view = view,
                     selected = uiState.selectedArchetype == info.archetype,
                     sideBySide = bigText,
                     onClick = { onArchetypeClick(info.archetype) }
@@ -155,7 +154,7 @@ private fun ArchetypeCard(
     info: ArchetypeInfo,
     motion: BodyMotion?,
     clock: RepClock,
-    viewCm: Double,
+    view: ManView,
     selected: Boolean,
     sideBySide: Boolean,
     onClick: () -> Unit
@@ -168,26 +167,26 @@ private fun ArchetypeCard(
         .padding(horizontal = 14.dp, vertical = 12.dp)
     if (sideBySide) {
         Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            CardMan(motion, clock, viewCm, Modifier.width(104.dp))
-            CardText(info, motion?.leanText(), selected, Modifier.weight(1f))
+            CardMan(motion, clock, view, Modifier.width(104.dp))
+            CardText(info, motion?.cardText(), selected, Modifier.weight(1f))
         }
     } else {
         Column(box) {
-            CardMan(motion, clock, viewCm, Modifier.fillMaxWidth())
-            CardText(info, motion?.leanText(), selected, Modifier.fillMaxWidth().padding(top = 6.dp))
+            CardMan(motion, clock, view, Modifier.fillMaxWidth())
+            CardText(info, motion?.cardText(), selected, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
 }
 
 @Composable
-private fun CardMan(motion: BodyMotion?, clock: RepClock, viewCm: Double, modifier: Modifier) {
+private fun CardMan(motion: BodyMotion?, clock: RepClock, view: ManView, modifier: Modifier) {
     val shape = modifier.aspectRatio(CARD_RATIO)
-    if (motion != null) SideManPicture(motion, clock, shape, viewCm = viewCm) else Spacer(shape)
+    if (motion != null) ManPicture(motion, clock, shape, view) else Spacer(shape)
 }
 
-/** [lean] = how far the back leans at the bottom of the squat or the start of the deadlift. */
+/** [number] = [cardText] of his lift. */
 @Composable
-private fun CardText(info: ArchetypeInfo, lean: AnnotatedString?, selected: Boolean, modifier: Modifier) {
+private fun CardText(info: ArchetypeInfo, number: AnnotatedString?, selected: Boolean, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +194,7 @@ private fun CardText(info: ArchetypeInfo, lean: AnnotatedString?, selected: Bool
             if (selected) Icon(Icons.Default.Check, contentDescription = "Chosen", tint = colors.redText, modifier = Modifier.size(24.dp))
         }
         Text(info.description, style = ZudonType.Small, color = colors.muted)
-        lean?.let { Text(it, style = ZudonType.Heading, color = colors.ink) }
+        number?.let { Text(it, style = ZudonType.Heading, color = colors.ink) }
     }
 }
 

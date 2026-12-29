@@ -12,7 +12,6 @@ import com.zudon.app.domain.usecase.GetBuildMotionsUseCase
 import com.zudon.app.domain.usecase.GetMyStickmanUseCase
 import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.RepTiming
-import com.zudon.app.domain.util.TurnedMan
 import com.zudon.app.domain.util.isDrawnFromTheSide
 import com.zudon.app.domain.usecase.LiftLoad
 import com.zudon.app.domain.usecase.MyStickman
@@ -49,9 +48,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     data class PhaseTick(val fraction: Float, val label: String)
 
     data class UiState(
-        /** The two presses: the man from 45 degrees, the same for every body. Squat and deadlift: [motion]. */
-        val isTurned: Boolean = false,
-        /** The man from the side, and the one next to him when two styles are compared. The page moves them itself. */
+        /** The man, and the one next to him when two styles are compared. The page moves them itself. */
         val motion: BodyMotion? = null,
         val compareMotion: BodyMotion? = null,
         /** "Me" squats without a measured depth or knee travel. */
@@ -71,15 +68,12 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
         /** Both names, when two are compared. */
         val names: List<String> = emptyList(),
         val demand: DemandUi? = null
-    ) {
-        /** Both men of a press would be the same. */
-        val canCompare: Boolean get() = !isTurned
-    }
+    )
 
     private val archetype = Archetype.valueOf(checkNotNull(savedStateHandle.get<String>("archetype")))
     private val lift = LiftType.valueOf(checkNotNull(savedStateHandle.get<String>("lift")))
 
-    private val _uiState = MutableStateFlow(UiState(isTurned = !lift.isDrawnFromTheSide, stillProgress = RepTiming.stillProgress(lift)))
+    private val _uiState = MutableStateFlow(UiState(stillProgress = RepTiming.stillProgress(lift)))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val styleId = MutableStateFlow<Long?>(null)
@@ -119,7 +113,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                             archetypeName = archetype.displayName(), liftName = lift.displayName(),
                             mechanicalFacts = myStickmanFacts(me, lift), styles = me.styles, styleId = me.style?.id,
                             phaseTicks = me.motion.phaseTicks(),
-                            motion = me.motion.takeIf { lift.isDrawnFromTheSide }, compareMotion = data.other?.motion,
+                            motion = me.motion, compareMotion = data.other?.motion,
                             isAssumed = lift == LiftType.SQUAT && (me.body.squatHipCm == null || me.body.kneeTravelCm == null),
                             names = listOfNotNull(me, data.other).map { m -> m.styleName() },
                             demand = demand, isLoading = false
@@ -168,11 +162,10 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                     mechanicalFacts = if (lift.isDrawnFromTheSide) texts.mechanicalFacts else turnedFacts(lift, texts.mechanicalFacts),
                     stanceCue = texts.stanceCue,
                     irrelevantCue = texts.irrelevantCue,
-                    phaseTicks = if (lift.isDrawnFromTheSide) emptyList() else TurnedMan.ticks(lift).asPhaseTicks(),
                     isLoading = false
                 )
             }
-            if (lift.isDrawnFromTheSide) getBuildMotionsUseCase.execute(listOf(archetype), lift).collect { motions ->
+            getBuildMotionsUseCase.execute(listOf(archetype), lift).collect { motions ->
                 val motion = motions.getValue(archetype)
                 _uiState.update { it.copy(motion = motion, phaseTicks = motion.phaseTicks()) }
             }

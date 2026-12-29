@@ -3,7 +3,10 @@ package com.zudon.app.presentation.screens.biomechanics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,49 +31,77 @@ import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.BuildLengths
 import com.zudon.app.domain.util.ManNumbers
 import com.zudon.app.domain.util.MotionTick
+import com.zudon.app.domain.util.PressFigure
+import com.zudon.app.domain.util.PressNumbers
+import com.zudon.app.domain.util.PressView
 import com.zudon.app.domain.util.SideMan
+import com.zudon.app.domain.util.TurnedMan
 import com.zudon.app.domain.util.buildMotion
 import com.zudon.app.domain.util.numbers
+import com.zudon.app.domain.util.pressNumbers
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.NumberWithUnit
+import com.zudon.app.presentation.components.PressManPicture
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.SmallButton
-import com.zudon.app.presentation.components.TurnedManPicture
-import com.zudon.app.presentation.components.TurnedScene
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
+import com.zudon.app.presentation.screens.body.formatCm
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The lifts the man does. */
-private val MAN_LIFTS = listOf(LiftType.SQUAT, LiftType.DEADLIFT)
+/** The four lifts with their names on a chip or button. */
+internal val MAN_LIFTS = listOf(
+    LiftType.SQUAT to "Squat", LiftType.DEADLIFT to "Deadlift", LiftType.OVERHEAD_PRESS to "Overhead press", LiftType.BENCH to "Bench press"
+)
 
-/** Squat or Deadlift: what he does on the cards and on the page of the own proportions. */
+/** What he does on the cards and on the page of the own proportions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LiftChips(chosen: LiftType, onLiftSelected: (LiftType) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MAN_LIFTS.forEach { lift ->
-            ZudonChip(lift.displayName(), lift == chosen, { onLiftSelected(lift) }, Modifier.minimumInteractiveComponentSize())
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MAN_LIFTS.forEach { (lift, name) ->
+            ZudonChip(name, lift == chosen, { onLiftSelected(lift) }, Modifier.minimumInteractiveComponentSize())
         }
+    }
+}
+
+/** What has to fit into a picture: [sideCm] for the squat and the deadlift, [press] for the presses. */
+internal class ManView(val sideCm: Double, val press: PressView?)
+
+/** The same for all of [motions], so nobody looks bigger than he is. */
+internal fun viewOf(motions: List<BodyMotion>) = ManView(
+    sideCm = motions.maxOfOrNull { SideMan.viewHeightCm(it) } ?: 0.0, press = motions.mapNotNull { it.press?.view }.reduceOrNull(PressView::with)
+)
+
+/**
+ * The man of any lift. [hasLines] = with the red lines, [isFramed] = inside `cutBox(clip = true)`. [view] = the one of all men
+ * that are compared. Empty when the file of his drawing is broken.
+ */
+@Composable
+internal fun ManPicture(
+    motion: BodyMotion, clock: RepClock, modifier: Modifier, view: ManView? = null, hasLines: Boolean = false, isFramed: Boolean = false
+) {
+    val press = motion.press
+    when {
+        press != null -> PressManPicture(press, clock, modifier, hasLines, view?.press ?: press.view, isFramed)
+        motion.manAt != null -> SideManPicture(motion, clock, modifier, hasLines, view?.sideCm ?: SideMan.viewHeightCm(motion))
+        else -> Spacer(modifier)
     }
 }
 
 /** One man with the red lines, in a frame. */
 @Composable
 internal fun OneMan(motion: BodyMotion, clock: RepClock) {
-    SideManPicture(motion, clock, manFrame(), hasLevers = true)
+    if (motion.press != null || motion.manAt != null) ManPicture(motion, clock, manFrame(), hasLines = true, isFramed = true)
 }
-
-/** The man from 45 degrees in the same frame. Empty while [scene] is null. */
-@Composable
-internal fun OneTurnedMan(scene: TurnedScene?, clock: RepClock) = TurnedManPicture(scene, clock, manFrame())
 
 @Composable
 private fun manFrame(): Modifier {
@@ -83,7 +114,7 @@ private fun manFrame(): Modifier {
 @Composable
 internal fun TwoMen(motions: List<BodyMotion>, names: List<String>, clock: RepClock) {
     val colors = LocalManga.current
-    val viewCm = viewOf(motions)
+    val view = viewOf(motions)
     Row(
         Modifier.fillMaxSize().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -93,18 +124,15 @@ internal fun TwoMen(motions: List<BodyMotion>, names: List<String>, clock: RepCl
                     names.getOrElse(index) { "" }, style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                SideManPicture(
+                ManPicture(
                     motion, clock, Modifier.fillMaxWidth().weight(1f).cutBox("man $index", colors.panel, colors.ink, clip = true, inkRoom = InkRoom(10.dp, 0.dp)),
-                    hasLevers = true, viewCm = viewCm
+                    view, hasLines = true, isFramed = true
                 )
                 ManCaption(motion, clock, Modifier.fillMaxWidth().padding(top = 4.dp))
             }
         }
     }
 }
-
-/** The same for all of [motions], so nobody looks bigger than he is. */
-internal fun viewOf(motions: List<BodyMotion>): Double = motions.maxOfOrNull { SideMan.viewHeightCm(it) } ?: 0.0
 
 /** Only builds what shows it again when one of the numbers changes. */
 @Composable
@@ -113,12 +141,25 @@ private fun numbersAt(motion: BodyMotion, clock: RepClock): ManNumbers? {
     return numbers
 }
 
+/** The same for a press. */
+@Composable
+private fun pressNumbersAt(motion: BodyMotion, clock: RepClock): PressNumbers? {
+    val numbers by remember(motion, clock) { derivedStateOf { motion.pressNumbers(TurnedMan.frameAt(clock.progress, PressFigure.FRAMES)) } }
+    return numbers
+}
+
+private fun PressNumbers.wayText() = "${if (isWayEstimated) "≈ " else ""}${formatCm(wayCm)}"
+
+private fun PressNumbers.gripText() = "${if (isGripEstimated) "≈ " else ""}${formatCm(gripCm)}"
+
 /** The three numbers as one text, for a small place. */
 @Composable
 internal fun ManCaption(motion: BodyMotion, clock: RepClock, modifier: Modifier = Modifier) {
-    val numbers = numbersAt(motion, clock) ?: return
+    val press = pressNumbersAt(motion, clock)
+    val numbers = numbersAt(motion, clock)
+    if (press == null && numbers == null) return
     Text(
-        buildAnnotatedString {
+        if (numbers == null) AnnotatedString(press?.caption().orEmpty()) else buildAnnotatedString {
             append("Back ")
             append(degrees(numbers.backDeg))
             append(", hip ${numbers.hipToBarCm} cm, knee ${numbers.kneeToBarCm} cm")
@@ -127,28 +168,40 @@ internal fun ManCaption(motion: BodyMotion, clock: RepClock, modifier: Modifier 
     )
 }
 
+private fun PressNumbers.caption() = "Bar moves ${wayText()} cm, grip ${gripText()} cm, bar to shoulder line ≈ $barToShoulderCm cm"
+
+/** A number with its unit, or as it is without one, and what it says. */
+private class ShownNumber(val value: AnnotatedString, val unit: String?, val name: String)
+
+private fun ManNumbers.shown() = listOf(
+    ShownNumber(degrees(backDeg), null, "back leans forward"), ShownNumber(AnnotatedString("$hipToBarCm"), "cm", "hip to bar line"),
+    ShownNumber(AnnotatedString("$kneeToBarCm"), "cm", "knee to bar line")
+)
+
+private fun PressNumbers.shown() = listOf(
+    ShownNumber(AnnotatedString(wayText()), "cm", "the bar moves"), ShownNumber(AnnotatedString(gripText()), "cm", "grip width"),
+    ShownNumber(AnnotatedString("≈ $barToShoulderCm"), "cm", "bar to shoulder line")
+)
+
 /** The three numbers that follow the man: next to each other, or as lines with big text. */
 @Composable
 internal fun ManNumbersRow(motion: BodyMotion, clock: RepClock, modifier: Modifier = Modifier) {
-    val numbers = numbersAt(motion, clock) ?: return
+    val numbers = pressNumbersAt(motion, clock)?.shown() ?: numbersAt(motion, clock)?.shown() ?: return
     val colors = LocalManga.current
     if (isBigText()) {
         Column(modifier) {
-            ValueRow("Back leans forward", degrees(numbers.backDeg), valueStyle = ZudonType.Number)
-            ValueRow("Hip to bar line", "${numbers.hipToBarCm} cm", valueStyle = ZudonType.Number)
-            ValueRow("Knee to bar line", "${numbers.kneeToBarCm} cm", valueStyle = ZudonType.Number)
+            numbers.forEach { number ->
+                val value = if (number.unit == null) number.value else AnnotatedString("${number.value} ${number.unit}")
+                ValueRow(number.name.replaceFirstChar { it.uppercase() }, value, valueStyle = ZudonType.Number)
+            }
         }
         return
     }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
-            FitText(degrees(numbers.backDeg), ZudonType.Number, colors.ink)
-            Text("back leans forward", style = ZudonType.Small, color = colors.muted)
-        }
-        listOf("hip to bar line" to numbers.hipToBarCm, "knee to bar line" to numbers.kneeToBarCm).forEach { (name, cm) ->
+        numbers.forEach { number ->
             Column(Modifier.weight(1f)) {
-                NumberWithUnit("$cm", "cm", colors.ink)
-                Text(name, style = ZudonType.Small, color = colors.muted)
+                if (number.unit == null) FitText(number.value, ZudonType.Number, colors.ink) else NumberWithUnit(number.value.text, number.unit, colors.ink)
+                Text(number.name, style = ZudonType.Small, color = colors.muted)
             }
         }
     }
@@ -187,6 +240,9 @@ internal fun withNormalDegrees(text: String): AnnotatedString = buildAnnotatedSt
         append(part)
     }
 }
+
+/** Under the name on a card: how far his back leans, or how far the bar moves in a press. */
+internal fun BodyMotion.cardText(): AnnotatedString? = pressNumbers(0)?.let { AnnotatedString("Bar moves ${it.wayText()} cm") } ?: leanText()
 
 /** "45° forward", at the bottom of the squat or the start of the deadlift. */
 internal fun BodyMotion.leanText(): AnnotatedString? = torsoLeanDeg?.let { lean ->

@@ -23,7 +23,6 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
-import com.zudon.app.presentation.components.TurnedScene
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -37,12 +36,9 @@ fun BiomechanicsVisualizerScreen(
     viewModel: BiomechanicsVisualizerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Only for the two presses, so nothing is read for the others.
-    val scene = if (uiState.isTurned) hiltViewModel<TurnedManViewModel>().scene.collectAsStateWithLifecycle().value else null
 
     BiomechanicsVisualizerContent(
         uiState = uiState,
-        scene = scene,
         onBack = onBack,
         onCompare = onCompare,
         onStyleSelected = viewModel::onStyleSelected,
@@ -56,7 +52,6 @@ fun BiomechanicsVisualizerContent(
     uiState: BiomechanicsVisualizerViewModel.UiState,
     onBack: () -> Unit,
     onCompare: () -> Unit,
-    scene: TurnedScene? = null,
     onStyleSelected: (Long?) -> Unit = {},
     onCompareStyle: (Long?) -> Unit = {},
     onLoadStep: (Double) -> Unit = {}
@@ -70,8 +65,7 @@ fun BiomechanicsVisualizerContent(
             { StyleChoice(uiState.styles, uiState.styleId, onStyleSelected) }
         },
         picture = {
-            if (uiState.isTurned) OneTurnedMan(scene, clock)
-            else uiState.motion?.let { motion ->
+            uiState.motion?.let { motion ->
                 val other = uiState.compareMotion
                 if (other != null) TwoMen(listOf(motion, other), uiState.names, clock) else OneMan(motion, clock)
             }
@@ -91,7 +85,7 @@ fun BiomechanicsVisualizerContent(
             uiState.demand?.let { JointDemandPanel(it, clock, onLoadStep, onCompareStyle) }
             FactsPanel(uiState.mechanicalFacts)
             if (uiState.irrelevantCue.isNotEmpty()) CuePanel(uiState.irrelevantCue, uiState.stanceCue)
-            if (uiState.canCompare) SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
+            SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
         }
     )
 }
@@ -186,7 +180,7 @@ private fun MePreview() = PreviewPage(
 @Composable
 private fun PressPreview() = PreviewPage(
     BiomechanicsVisualizerViewModel.UiState(
-        archetypeName = "Me", liftName = "Bench Press", isTurned = true, phaseTicks = TurnedMan.ticks(LiftType.BENCH).asPhaseTicks(),
+        archetypeName = "Me", liftName = "Bench Press", phaseTicks = TurnedMan.ticks(LiftType.BENCH).asPhaseTicks(),
         mechanicalFacts = turnedFacts(LiftType.BENCH), isLoading = false
     )
 )

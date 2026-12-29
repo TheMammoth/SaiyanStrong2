@@ -41,6 +41,9 @@ class PressMan(val figure: PressFigure, val lengths: PressLengths) {
     fun picture(frame: Int): PressPicture =
         pictures.get(frame) ?: PressPoints.of(figure, frame, poses[frame]).also { pictures.set(frame, it) }
 
+    /** All pictures, so that none has to be waited for. */
+    fun prepare() = repeat(PressFigure.FRAMES) { picture(it) }
+
     /** The middle of the bar, and the floor under it. */
     fun barAt(frame: Int): FlatPoint = figure.camera.placeOf(poses[frame].joints.bar)
 

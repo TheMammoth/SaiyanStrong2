@@ -17,7 +17,6 @@ import com.zudon.app.domain.util.BodyLengths
 import com.zudon.app.domain.util.BodyStickmanBuilder
 import com.zudon.app.domain.util.ManFigure
 import com.zudon.app.domain.util.PressFigure
-import com.zudon.app.domain.util.isDrawnFromTheSide
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -112,10 +111,5 @@ class LiftTextsTest {
         assertEquals("This is a model made from your lengths. Your real angles can differ.", facts.last())
         assertTrue("$lift", facts.first().startsWith("The bar moves ") && "≈ " !in facts.first() && "32 cm (tape)" in facts.first())
         assertFalse("$lift", sameForAll in facts)
-    }
-
-    @Test fun `only squat and deadlift can be compared`() = LiftType.entries.forEach { lift ->
-        val state = BiomechanicsVisualizerViewModel.UiState(isTurned = !lift.isDrawnFromTheSide)
-        assertEquals("$lift", lift == LiftType.SQUAT || lift == LiftType.DEADLIFT, state.canCompare)
     }
 }

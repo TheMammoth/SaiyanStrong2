@@ -15,6 +15,8 @@ class PressFigure(val lift: LiftType, drawing: PressDrawing) {
     val isBench = lift == LiftType.BENCH
     internal val frames = drawing.frames.map(::PressFrame)
 
+    fun frameAt(index: Int): PressFrame = frames[index]
+
     /** The bench on the picture, in cm from its middle, y up: x, y, x, y, ... per outline. */
     val bench: List<FloatArray> = drawing.bench.map { outline ->
         val half = drawing.size / 2f

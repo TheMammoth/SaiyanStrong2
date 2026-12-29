@@ -28,7 +28,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.presentation.components.InkRoom
-import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
@@ -61,9 +60,10 @@ fun BiomechanicsCompareContent(
 ) {
     val clock = rememberRepClock(uiState.stillProgress)
     // Everybody at the same scale.
-    val viewCm = remember(uiState.entries) { viewOf(uiState.entries.map { it.motion }) }
+    val view = remember(uiState.entries) { viewOf(uiState.entries.map { it.motion }) }
     val figure = @Composable { entry: BiomechanicsCompareViewModel.CompareEntry, modifier: Modifier ->
-        SideManPicture(entry.motion, clock, modifier, hasLevers = true, viewCm = viewCm)
+        // The red lines of a press are only for the big picture.
+        ManPicture(entry.motion, clock, modifier, view, hasLines = entry.motion.press == null)
     }
     val caption = @Composable { entry: BiomechanicsCompareViewModel.CompareEntry -> ManCaption(entry.motion, clock) }
     StickmanLayout(
