@@ -72,4 +72,49 @@ class NewStageUseCaseTest {
         assertNull(useCase.takeStep())
         assertEquals(2, timesSaved) // the level and its rank
     }
+
+    @Test
+    fun `a new rank is taken once, several at once only the highest`() = runBlocking {
+        val useCase = useCase(ZudonStage.PEAK_HUMAN.ranks[2].threshold)
+        assertNull(useCase.takeStep())
+        assertEquals(ZudonStage.PEAK_HUMAN.ranks[2], useCase.takeRank())
+        assertNull(useCase.takeRank())
+        assertEquals(ZudonStage.PEAK_HUMAN.ranks[2], savedRank)
+    }
+
+    @Test
+    fun `with a new level there is no panel, not before its page and not after it`() = runBlocking {
+        val useCase = useCase(ZudonStage.SUPERHUMAN.ranks[1].threshold)
+        assertNull(useCase.takeRank())
+        assertEquals(StageStep(ZudonStage.PEAK_HUMAN, ZudonStage.SUPERHUMAN), useCase.takeStep())
+        assertNull(useCase.takeRank())
+        assertEquals(ZudonStage.SUPERHUMAN.ranks[1], savedRank)
+    }
+
+    @Test
+    fun `the first start of this version shows nothing and remembers the rank`() = runBlocking {
+        savedRank = null
+        val useCase = useCase(ZudonStage.PEAK_HUMAN.ranks[1].threshold)
+        useCase.startRemembering()
+        assertEquals(ZudonStage.PEAK_HUMAN.ranks[1], savedRank)
+        assertNull(useCase.takeRank())
+    }
+
+    @Test
+    fun `a rank reached again after a deleted workout isn't news`() = runBlocking {
+        savedRank = ZudonStage.PEAK_HUMAN.ranks[1]
+        assertNull(useCase(ZudonStage.PEAK_HUMAN.threshold).takeRank())
+        assertEquals(ZudonStage.PEAK_HUMAN.ranks[1], savedRank)
+        assertNull(useCase(ZudonStage.PEAK_HUMAN.ranks[1].threshold).takeRank())
+    }
+
+    @Test
+    fun `after a restore the rank of the backup counts as shown`() = runBlocking {
+        val useCase = useCase(ZudonStage.PEAK_HUMAN.ranks[2].threshold)
+        useCase.rememberCurrent()
+        assertNull(useCase.takeRank())
+        // Also a backup with less than before.
+        useCase(ZudonStage.HUMAN.ranks[1].threshold).rememberCurrent()
+        assertEquals(ZudonStage.HUMAN.ranks[1], savedRank)
+    }
 }

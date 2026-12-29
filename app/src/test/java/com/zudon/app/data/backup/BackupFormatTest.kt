@@ -94,6 +94,7 @@ class BackupFormatTest {
         assertEquals(40L, payload.barPathMetrics.single().analysisId)
         assertEquals("GREEN", payload.videoAnalyses.single().confidenceLevel)
         assertEquals("Low bar", payload.liftStyles.single().name)
+        assertEquals(null, payload.liftStyles.single().stanceWidthCm)
         assertEquals("Belt", payload.exerciseNotes.single().note)
         assertEquals(200.0, payload.exerciseFixedMaxes.single().maxKg, 0.0)
         assertEquals(2.5, payload.programRunLoads.single().addedKg, 0.0)

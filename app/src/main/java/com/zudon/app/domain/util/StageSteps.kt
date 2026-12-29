@@ -33,6 +33,10 @@ fun powerText(power: Int): String = "%,d".format(Locale.US, power).replace(',', 
 /** For the screen reader, which would read "238 000" as two numbers. */
 fun spokenPower(text: String): String = text.replace(THOUSANDS_SPACE.toString(), "")
 
+/** "265 000 to Titan III" */
+fun powerLeft(power: Int): String =
+    Rank.after(power)?.let { "${powerText(it.threshold - power)} to ${it.label}" } ?: "You are at the top."
+
 /** What the hero on Home says: the power left to his next plate, or to his next body. */
 fun powerBubble(power: Int): String {
     val next = Rank.after(power) ?: return "I'm made of stars. Top that!"

@@ -45,7 +45,7 @@ class LiftStyleDefaultsTest {
             ),
             grips
         )
-        assertEquals(listOf(11L, 12L, 21L, 22L, 31L, 32L), LiftStyleEntity.DEFAULTS.filter { it.gripWidthCm == null }.map { it.id })
+        assertEquals(listOf(11L, 12L, 21L, 22L, 31L, 32L, 401L), LiftStyleEntity.DEFAULTS.filter { it.gripWidthCm == null }.map { it.id })
         assertEquals(LiftStyleEntity.DEFAULTS.size, LiftStyleEntity.DEFAULTS.map { it.id }.toSet().size)
     }
 
@@ -71,21 +71,21 @@ class LiftStyleDefaultsTest {
     }
 
     @Test
-    fun `a new set gets Competition or Gym by its reps, a grip lift always Normal`() = runBlocking {
+    fun `a new set gets Competition or Gym by its reps, a grip lift and the overhead press always Normal`() = runBlocking {
         start()
         StyledLift.entries.forEach { lift ->
-            assertEquals("$lift", if (lift.isGripLift) "Normal" else "Competition", newSet(lift, reps = 1))
-            assertEquals("$lift", if (lift.isGripLift) "Normal" else "Gym", newSet(lift, reps = 5))
+            assertEquals("$lift", if (lift.startsWithNormal) "Normal" else "Competition", newSet(lift, reps = 1))
+            assertEquals("$lift", if (lift.startsWithNormal) "Normal" else "Gym", newSet(lift, reps = 5))
         }
     }
 
     @Test
     fun `a removed style is never replaced by another one`() = runBlocking {
         start()
-        StyledLift.entries.forEach { dao.archive(it.exerciseId * 10L + 1) } // Competition, or Normal
+        LiftStyleEntity.DEFAULTS.filter { it.name == "Competition" || it.name == "Normal" }.forEach { dao.archive(it.id) }
         StyledLift.entries.forEach { lift ->
             assertNull("$lift", newSet(lift, reps = 1))
-            assertEquals("$lift", if (lift.isGripLift) null else "Gym", newSet(lift, reps = 5))
+            assertEquals("$lift", if (lift.startsWithNormal) null else "Gym", newSet(lift, reps = 5))
         }
     }
 }

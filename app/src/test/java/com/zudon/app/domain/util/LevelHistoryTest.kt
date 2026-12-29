@@ -50,6 +50,15 @@ class LevelHistoryTest {
     }
 
     @Test
+    fun `every rank has the day of its own workout`() {
+        val (one, two, three) = ZudonStage.HUMAN.ranks
+        val workouts = listOf(
+            WorkoutPower(day(9, 1), two.threshold - 1), WorkoutPower(day(9, 2), 1), WorkoutPower(day(9, 3), three.threshold - two.threshold)
+        )
+        assertEquals(mapOf(one to day(9, 1), two to day(9, 2), three to day(9, 3)), LevelHistory.reachedMs(workouts))
+    }
+
+    @Test
     fun `pace needs workouts in two of the last four finished weeks`() {
         val weeks = listOf(day(11, 24), day(12, 1), day(12, 8), day(12, 15)).map { WorkoutPower(it, 10_000) }
         fun pace(workouts: List<WorkoutPower>) = LevelHistory.powerPerWeek(workouts, now, zone)

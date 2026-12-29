@@ -125,9 +125,10 @@ class GripRomTest {
         assertEquals(2.79585 * book.romFor(72, 723)!!.result!!.romCm / 60.0, context.workFor(72, old.copy(styleId = 723)).kilojoules!!, 1e-6)
     }
 
-    @Test fun `every lift with styles is the exercise of that name, and only the old three can be filmed`() {
+    @Test fun `every lift with styles is the exercise of that name, and only the grip lifts can't be filmed`() {
         val names = mapOf(
             StyledLift.SQUAT to "Squat (Barbell)", StyledLift.DEADLIFT to "Deadlift (Barbell)", StyledLift.BENCH to "Bench Press (Barbell)",
+            StyledLift.OVERHEAD_PRESS to "Overhead Press (Barbell)",
             StyledLift.PULL_UP to "Pull-Up", StyledLift.CHIN_UP to "Chin-Up", StyledLift.DIPS_CHEST to "Dips (Chest)", StyledLift.DIPS_TRICEPS to "Dips (Triceps)"
         )
         StyledLift.entries.forEach { lift ->

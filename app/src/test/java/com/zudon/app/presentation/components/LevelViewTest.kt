@@ -60,6 +60,16 @@ class LevelViewTest {
     }
 
     @Test
+    fun `every rank II and III has its plate, inside the picture of the bar and further out than the one before`() = Rank.all.forEach { rank ->
+        val plate = plateOf(rank)
+        assertEquals(rank.key, rank.number > 1, plate != null)
+        if (plate == null) return@forEach
+        assertTrue(rank.key, plate.x + plate.halfWidth <= LevelView.BAR.right)
+        assertTrue(rank.key, plate.y - plate.halfHeight >= LevelView.BAR.top && plate.y + plate.halfHeight <= LevelView.BAR.bottom)
+        if (rank.number == 3) assertTrue(rank.key, plate.x > plateOf(rank.stage.ranks[1])!!.x)
+    }
+
+    @Test
     fun `only the first three levels have a day and a night picture`() = Rank.all.forEach { rank ->
         assertEquals(rank.key, rank.stage.ordinal < 3, levelFile(rank, isNight = true) != levelFile(rank, isNight = false))
     }

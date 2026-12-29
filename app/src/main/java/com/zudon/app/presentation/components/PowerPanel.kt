@@ -31,6 +31,7 @@ import com.zudon.app.domain.model.PowerLevel
 import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.powerBubble
+import com.zudon.app.domain.util.powerLeft
 import com.zudon.app.domain.util.powerText
 import com.zudon.app.domain.util.spokenPower
 import com.zudon.app.presentation.theme.LevelColors
@@ -128,11 +129,7 @@ fun heroWordColors(stage: ZudonStage): Pair<Color, Color> = when (stage) {
 fun StageLine(power: PowerLevel?, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
     val next = power?.let { Rank.after(it.current) }
-    val left = when {
-        power == null -> "…"
-        next == null -> "You are at the top."
-        else -> "${powerText(next.threshold - power.current)} to ${next.label}"
-    }
+    val left = power?.let { powerLeft(it.current) } ?: "…"
     val progress = if (power != null && next == null) 1f else power?.progressToNext ?: 0f
     val bigText = isBigText()
     val name = @Composable {
