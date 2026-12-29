@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zudon.app.presentation.components.ExerciseArtBook
 import com.zudon.app.presentation.components.LocalExerciseArt
+import com.zudon.app.presentation.components.LocalManFigure
 import com.zudon.app.presentation.components.ScreenPreviews
 import com.zudon.app.presentation.navigation.NavGraph
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
             val drawings by themeViewModel.exerciseDrawings.collectAsStateWithLifecycle()
             val artBook = remember(drawings) { drawings?.let(::ExerciseArtBook) }
             ZudonTheme(stage = stage, appearance = appearance ?: return@setContent) {
-                CompositionLocalProvider(LocalExerciseArt provides artBook) { NavGraph() }
+                CompositionLocalProvider(LocalExerciseArt provides artBook, LocalManFigure provides themeViewModel.manFigure) { NavGraph() }
             }
         }
     }

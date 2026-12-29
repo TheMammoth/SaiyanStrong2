@@ -4,6 +4,7 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeAnimation
 import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.util.ManFigure
 
 interface BiomechanicsRepository {
     /** @throws IllegalStateException if no keyframe content exists for this archetype/lift
@@ -14,4 +15,7 @@ interface BiomechanicsRepository {
     suspend fun getArchetypeInfoList(): List<ArchetypeInfo>
 
     fun getSupportedArchetypes(): List<Archetype>
+
+    /** The man for the squat and the deadlift, read and prepared once. Null = the file is broken. */
+    suspend fun getManFigure(): ManFigure?
 }

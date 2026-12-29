@@ -2,37 +2,42 @@ package com.zudon.app.presentation.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.util.BodyMotion
-import com.zudon.app.domain.util.Limb
-import com.zudon.app.domain.util.ManPart
+import com.zudon.app.domain.util.ManBones
+import com.zudon.app.domain.util.ManFigure
 import com.zudon.app.domain.util.ManPose
+import com.zudon.app.domain.util.ManShape
 import com.zudon.app.domain.util.SideMan
 import com.zudon.app.domain.util.SideManSizes
 import com.zudon.app.domain.util.SidePoint
 import com.zudon.app.presentation.theme.FullColour
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.MangaColors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
 
-// The man of docs/side_man/preview.html. His shape is in `SideMan`, here are only the brush and the red lines.
+// The muscle man of docs/side_man_v2_spec.md. His shape is in side_man.json, `ManShape` moves it, here are only the brush and
+// the red lines.
+
+/** The man, the same for all pictures. Read when the first picture asks for him; null = still loading, or the file is broken. */
+val LocalManFigure = staticCompositionLocalOf<StateFlow<ManFigure?>> { MutableStateFlow(null) }
 
 private val FloorHeight = 13.dp
 /** The middle of the picture, cm behind the ankle. */
@@ -40,6 +45,8 @@ private const val MIDDLE_X = -2f
 /** The least width a picture needs, next to its height in cm. */
 private const val LEAST_WIDTH = 0.6f
 private val LEVER_DASH = PathEffect.dashPathEffect(floatArrayOf(5f, 4f))
+private val GapLine = Stroke(SideManSizes.GAP_LINE.toFloat(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+private val RingLine = Stroke(SideManSizes.RING_LINE.toFloat())
 
 /**
  * The man doing [motion] at the place of [clock]. He stands on the bottom edge, on a panel. [hasLevers] = the red lines
@@ -52,64 +59,113 @@ fun SideManPicture(
 ) {
     val manAt = motion.manAt ?: return
     val colors = LocalManga.current
+    val figure by LocalManFigure.current.collectAsStateWithLifecycle()
     Spacer(modifier.clipDrawing().drawWithCache {
-        val painter = SideManPainter(colors)
-        onDrawBehind {
-            val pose = manAt(clock.progress)
-            painter.draw(this, SideMan.partsOf(pose), viewCm, pose.takeIf { hasLevers })
-        }
+        val painter = SideManPainter(colors, figure)
+        onDrawBehind { painter.draw(this, manAt(clock.progress), viewCm, hasLevers) }
     })
 }
 
-/** Draws in cm, up is plus. */
-internal class SideManPainter(private val colors: MangaColors) {
-    private val path = Path()
+/** Draws in cm, up is plus. Without a [figure] only the floor. Its paths and points are used again for every frame. */
+internal class SideManPainter(private val colors: MangaColors, private val figure: ManFigure?) {
+    private val bones = ManBones()
+    private val points = FloatArray(2 * (figure?.mostPoints ?: 0))
+    private val body = Path()
+    private val gap = Path()
+    private val lines = Path()
 
-    fun draw(scope: DrawScope, parts: List<ManPart>, viewCm: Double, levers: ManPose? = null) = with(scope) {
+    fun draw(scope: DrawScope, pose: ManPose, viewCm: Double, hasLevers: Boolean) = with(scope) {
         val view = viewCm.toFloat()
         val scale = minOf(size.height / view, size.width / (view * LEAST_WIDTH))
         if (scale <= 0f) return@with
-        val floorY = size.height - FloorHeight.toPx()
+        val floorY = size.height - minOf(FloorHeight.toPx(), size.height * SideManSizes.FLOOR_SHARE.toFloat())
         withTransform({
             translate(size.width / 2 - MIDDLE_X * scale, floorY)
             scale(scale, -scale, pivot = Offset.Zero)
         }) {
             val half = size.width / 2 / scale + 5
             drawRect(colors.ink, Offset(MIDDLE_X - half, -2.6f), Size(2 * half, 2.6f))
-            parts.forEach { part(it) }
-            levers?.let { levers(it) }
+            figure?.let {
+                man(it, pose)
+                if (hasLevers) levers(pose)
+            }
         }
     }
 
-    private fun DrawScope.part(part: ManPart) = when (part) {
-        is ManPart.Body -> {
-            body(part, SideManSizes.GAP.toFloat(), colors.panel)
-            body(part, 0f, colors.ink)
+    /** From back to front. */
+    private fun DrawScope.man(figure: ManFigure, pose: ManPose) {
+        bones.put(pose, ManBones.FAR_KNEE_BACK, ManBones.FAR_ANKLE_BACK)
+        part(figure.leg)
+        bones.put(pose)
+        if (pose.isBarOnBack) {
+            plate(pose.bar)
+            part(figure.trunkSquat)
+            part(figure.leg, isOpenAtHip = true)
+            part(figure.upperArm)
+            part(figure.forearm)
+        } else {
+            part(figure.trunkDeadlift)
+            part(figure.leg, isOpenAtHip = true)
+            part(figure.armDeadlift)
+            plate(pose.bar)
         }
-        is ManPart.Plate -> {
-            val middle = part.middle.toOffset()
-            val radius = SideManSizes.PLATE.toFloat()
-            drawCircle(colors.panel, radius + 1.7f, middle)
-            drawCircle(colors.ink, radius, middle)
-            SideManSizes.PLATE_RINGS.forEach { drawCircle(colors.panel, it.toFloat(), middle, style = Stroke(SideManSizes.RING_LINE.toFloat())) }
+        val bar = pose.bar.toOffset()
+        drawCircle(colors.panel, SideManSizes.BAR_END.toFloat(), bar)
+        drawCircle(colors.ink, SideManSizes.BAR_END_INK.toFloat(), bar)
+    }
+
+    /** The gap around it, the body in ink, and the muscle lines. [isOpenAtHip] = no gap where the leg goes into the trunk. */
+    private fun DrawScope.part(shape: ManShape, isOpenAtHip: Boolean = false) {
+        shape.move(bones, points)
+        body.rewind()
+        gap.rewind()
+        lines.rewind()
+        // He folds at the hip: with EvenOdd there would be holes.
+        body.fillType = PathFillType.NonZero
+        lines.fillType = PathFillType.NonZero
+        for (path in 0 until shape.pathCount) {
+            val first = shape.firstPoint(path)
+            val end = shape.firstPoint(path + 1)
+            if (shape.isBody(path)) {
+                body.addClosed(first, end)
+                if (isOpenAtHip) gap.addOpen(shape, first, end)
+            } else {
+                lines.addClosed(first, end)
+            }
         }
-        is ManPart.BarEnd -> {
-            drawCircle(colors.panel, part.radius.toFloat(), part.middle.toOffset())
-            drawCircle(colors.ink, 1.4f, part.middle.toOffset())
+        drawPath(if (isOpenAtHip) gap else body, colors.panel, style = GapLine)
+        drawPath(body, colors.ink)
+        drawPath(lines, colors.panel)
+    }
+
+    private fun Path.addClosed(first: Int, end: Int) {
+        moveTo(points[2 * first], points[2 * first + 1])
+        for (point in first + 1 until end) lineTo(points[2 * point], points[2 * point + 1])
+        close()
+    }
+
+    /** Only the pieces that end in a point of the leg. */
+    private fun Path.addOpen(shape: ManShape, first: Int, end: Int) {
+        var before = end - 1
+        var isDrawing = false
+        for (point in first until end) {
+            if (shape.isOnBack(point)) {
+                isDrawing = false
+            } else {
+                if (!isDrawing) moveTo(points[2 * before], points[2 * before + 1])
+                lineTo(points[2 * point], points[2 * point + 1])
+                isDrawing = true
+            }
+            before = point
         }
     }
 
-    /** All limbs in one shape, [grow] cm bigger on every side: first in the colour of the panel, then in ink. */
-    private fun DrawScope.body(body: ManPart.Body, grow: Float, color: Color) {
-        path.rewind()
-        body.limbs.forEach { path.addLimb(it, grow) }
-        drawPath(path, color)
-        body.head?.let { head ->
-            val middle = head.middle.toOffset()
-            val wide = SideManSizes.HEAD_WIDE.toFloat() + grow
-            val high = SideManSizes.HEAD_HIGH.toFloat() + grow
-            rotate(-head.leanDeg.toFloat(), middle) { drawOval(color, Offset(middle.x - wide, middle.y - high), Size(2 * wide, 2 * high)) }
-        }
+    private fun DrawScope.plate(bar: SidePoint) {
+        val middle = bar.toOffset()
+        val radius = SideManSizes.PLATE.toFloat()
+        drawCircle(colors.panel, radius + 1.7f, middle)
+        drawCircle(colors.ink, radius, middle)
+        for (ring in SideManSizes.PLATE_RINGS.indices) drawCircle(colors.panel, SideManSizes.PLATE_RINGS[ring].toFloat(), middle, style = RingLine)
     }
 
     private fun DrawScope.levers(pose: ManPose) {
@@ -134,29 +190,3 @@ internal class SideManPainter(private val colors: MangaColors) {
 }
 
 private fun SidePoint.toOffset() = Offset(x.toFloat(), y.toFloat())
-
-private fun circleBox(middle: Offset, radius: Float) = Rect(middle, radius)
-
-/** Two circles and the straight lines that touch both. Always the same way round, so parts that overlap stay filled. */
-private fun Path.addLimb(limb: Limb, grow: Float) {
-    val from = limb.from.toOffset()
-    val to = limb.to.toOffset()
-    val first = limb.fromRadius.toFloat() + grow
-    val second = limb.toRadius.toFloat() + grow
-    val length = hypot(to.x - from.x, to.y - from.y)
-    if (length <= abs(first - second)) {
-        val box = if (first > second) circleBox(from, first) else circleBox(to, second)
-        arcTo(box, 0f, 180f, forceMoveTo = true)
-        arcTo(box, 180f, 180f, forceMoveTo = false)
-        close()
-        return
-    }
-    val along = atan2(to.y - from.y, to.x - from.x)
-    val open = acos((first - second) / length)
-    moveTo(from.x + first * cos(along + open), from.y + first * sin(along + open))
-    arcTo(circleBox(from, first), degrees(along + open), 360f - 2 * degrees(open), forceMoveTo = false)
-    arcTo(circleBox(to, second), degrees(along - open), 2 * degrees(open), forceMoveTo = false)
-    close()
-}
-
-private fun degrees(radians: Float) = Math.toDegrees(radians.toDouble()).toFloat()
