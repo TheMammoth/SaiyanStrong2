@@ -2,31 +2,35 @@ package com.zudon.app.domain.usecase
 
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.repository.BodyProfileRepository
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.BuildLengths
 import com.zudon.app.domain.util.buildMotion
-import com.zudon.app.domain.util.isDrawnFromTheSide
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
- * The body types doing a squat or a deadlift, as tall as the user. Live: a new height or new own proportions change them.
+ * The body types doing a lift, as tall as the user. Live: a new height or new own proportions change them.
  * "Me" isn't one of them: [GetMyStickmanUseCase].
  */
 class GetBuildMotionsUseCase @Inject constructor(
     private val bodyProfileRepository: BodyProfileRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val biomechanicsRepository: BiomechanicsRepository
 ) {
     fun execute(types: List<Archetype>, lift: LiftType): Flow<Map<Archetype, BodyMotion>> {
-        require(lift.isDrawnFromTheSide) { "No man for $lift" }
-        return combine(height(), userRepository.getCustomLimbRatios()) { heightCm, custom ->
-            types.filter { it != Archetype.ME }.associateWith { buildMotion(BuildLengths.of(it, heightCm, custom), lift) }
-        }
+        val figure = flow { emit(biomechanicsRepository.getPressFigure(lift)) }
+        return combine(figure, height(), userRepository.getCustomLimbRatios()) { man, heightCm, custom ->
+            types.filter { it != Archetype.ME }.associateWith { buildMotion(BuildLengths.of(it, heightCm, custom), lift, man) }
+        }.flowOn(Dispatchers.Default)
     }
 
     /** The user's, or an average one. */

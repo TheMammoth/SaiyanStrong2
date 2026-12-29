@@ -18,10 +18,12 @@ data class ManPose(
     val isBarOnBack: Boolean,
     val heightCm: Double,
     /** Length of the foot, 1 = average. */
-    val footShare: Double = 1.0
+    val footShare: Double = 1.0,
+    /** Length of the forearm in the squat, 1 = average. */
+    val forearmShare: Double = 1.0
 )
 
-/** The lifts that are drawn from the side, from the lengths of a body. The bench and the overhead press are shown from 45 degrees: [TurnedMan]. */
+/** The lifts that are drawn from the side, from the lengths of a body. The bench and the overhead press are shown from 45 degrees: [PressMan]. */
 val LiftType.isDrawnFromTheSide: Boolean get() = this == LiftType.SQUAT || this == LiftType.DEADLIFT
 
 /** The three numbers under the man. */
@@ -34,7 +36,7 @@ object SideManSizes {
     /** From the neck to the middle of the head, for the height of a picture. */
     const val HEAD_UP = 17.0
     const val HEAD_HIGH = 13.0
-    /** Elbow to hand in the squat. */
+    /** Elbow to hand in the squat, with an average forearm. */
     const val FOREARM_LENGTH = 21.0
     const val PLATE = BodyStickmanBuilder.PLATE_RADIUS_CM
     val PLATE_RINGS = listOf(17.5, 8.0)
@@ -55,9 +57,9 @@ object SideMan {
     /** With the bar on the back always below and behind the bar, however far he leans. */
     fun elbowOf(pose: ManPose): SidePoint = SidePoint(elbowX(pose), elbowY(pose))
 
-    internal fun elbowX(pose: ManPose): Double = pose.bar.x - SideManSizes.FOREARM_LENGTH * sin(forearmRadians(pose))
+    internal fun elbowX(pose: ManPose): Double = pose.bar.x - SideManSizes.FOREARM_LENGTH * pose.forearmShare * sin(forearmRadians(pose))
 
-    internal fun elbowY(pose: ManPose): Double = pose.bar.y - SideManSizes.FOREARM_LENGTH * cos(forearmRadians(pose))
+    internal fun elbowY(pose: ManPose): Double = pose.bar.y - SideManSizes.FOREARM_LENGTH * pose.forearmShare * cos(forearmRadians(pose))
 
     private fun forearmRadians(pose: ManPose) = Math.toRadians(16 + pose.leanDeg * 0.5)
 

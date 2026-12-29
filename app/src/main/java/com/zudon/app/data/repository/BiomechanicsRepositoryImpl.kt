@@ -5,10 +5,12 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.BuildTexts
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.model.PressDrawing
 import com.zudon.app.domain.model.SideManDrawing
 import com.zudon.app.domain.model.TurnedMen
 import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.util.ManFigure
+import com.zudon.app.domain.util.PressFigure
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -21,6 +23,8 @@ import javax.inject.Singleton
 private const val ARCHETYPES_ASSET = "biomechanics/archetypes.json"
 private const val TEXTS_ASSET = "biomechanics/build_texts.json"
 private const val SIDE_MAN_ASSET = "biomechanics/side_man.json"
+private const val OVERHEAD_PRESS_ASSET = "biomechanics/man_overhead_press.json"
+private const val BENCH_PRESS_ASSET = "biomechanics/man_bench_press.json"
 private const val TURNED_ASSET = "biomechanics/turned.json"
 
 /**
@@ -41,6 +45,8 @@ class BiomechanicsRepositoryImpl @Inject constructor(
     private var buildTexts: List<BuildTexts>? = null
     private var manFigure: ManFigure? = null
     private var turnedMen: TurnedMen? = null
+    private val pressMutex = Mutex()
+    private val pressFigures = mutableMapOf<LiftType, PressFigure>()
 
     override suspend fun getBuildTexts(archetype: Archetype, lift: LiftType): BuildTexts =
         withContext(Dispatchers.IO) {
@@ -59,6 +65,23 @@ class BiomechanicsRepositoryImpl @Inject constructor(
                 val text = context.assets.open(SIDE_MAN_ASSET).bufferedReader().use { it.readText() }
                 ManFigure(json.decodeFromString<SideManDrawing>(text))
             }.getOrNull().also { manFigure = it }
+        }
+    }
+
+    override suspend fun getPressFigure(lift: LiftType): PressFigure? {
+        val asset = when (lift) {
+            LiftType.OVERHEAD_PRESS -> OVERHEAD_PRESS_ASSET
+            LiftType.BENCH -> BENCH_PRESS_ASSET
+            LiftType.SQUAT, LiftType.DEADLIFT -> return null
+        }
+        // A lock of its own: nothing else has to wait for a big file.
+        return withContext(Dispatchers.IO) {
+            pressMutex.withLock {
+                pressFigures[lift] ?: runCatching {
+                    val text = context.assets.open(asset).bufferedReader().use { it.readText() }
+                    PressFigure(lift, json.decodeFromString<PressDrawing>(text))
+                }.getOrNull()?.also { pressFigures[lift] = it }
+            }
         }
     }
 

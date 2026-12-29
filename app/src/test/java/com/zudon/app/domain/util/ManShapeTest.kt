@@ -179,6 +179,15 @@ class ManShapeTest {
             }
     }
 
+    @Test fun `the ends of all eight sliders are whole over the rep`() {
+        val places = (0..10).map { it / 10f }
+        val men = Limb.entries.fold(listOf(ratios)) { all, limb ->
+            all.flatMap { listOf(limb.put(it, limb.range.start), limb.put(it, limb.range.endInclusive)) }
+        }
+        assertEquals(256, men.size)
+        men.forEach { own -> lifts.forEach { checkWholeRep("$own", BuildLengths.custom(own, 183.0), it, places) } }
+    }
+
     @Test fun `all of them are at the same moment of the squat`() = wholeRep.forEach { place ->
         val thighs = (Archetype.FIXED + Archetype.CUSTOM).map { type ->
             val pose = buildMotion(BuildLengths.of(type, 183.0, ratios), LiftType.SQUAT).manAt!!(place)

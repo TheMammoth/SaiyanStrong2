@@ -2,6 +2,7 @@ package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.BarPosition
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.model.RomResult
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -27,14 +28,18 @@ class BodyMotion(
     val torsoLeanDeg: Double? = null,
     /** Where the joints and the bar are, for joint demand; null for lifts that need a front view. */
     val sideAt: ((Float) -> SideView)? = null,
-    /** The pose for the man seen from the side; null for the presses, see [TurnedMan]. */
-    val manAt: ((Float) -> ManPose)? = null
+    /** The pose for the man seen from the side; null for the presses. */
+    val manAt: ((Float) -> ManPose)? = null,
+    /** The man of a press; null for the lifts from the side, and when his file is broken. */
+    val press: PressMan? = null,
+    /** "Me" in a press: the distance the app uses. */
+    val appWay: RomResult? = null
 )
 
 /**
  * Draws a rep from the user's own lengths, in centimetres, seen from the side: x forward from the ankle, y up
  * from the floor. Every limb keeps its length and the bar stays over mid-foot. Only the squat and the deadlift: the presses
- * are one animation for every body ([TurnedMan]).
+ * are drawn from 45 degrees ([pressMotion]).
  */
 object BodyStickmanBuilder {
     const val PLATE_RADIUS_CM = 22.5
@@ -56,7 +61,7 @@ object BodyStickmanBuilder {
     ): BodyMotion = when (lift) {
         LiftType.SQUAT -> squat(body, romCm, barPosition, shinDeg, stopsEarly)
         LiftType.DEADLIFT -> deadlift(body)
-        LiftType.OVERHEAD_PRESS, LiftType.BENCH -> BodyMotion(barTravelCm = null, TurnedMan.ticks(lift))
+        LiftType.OVERHEAD_PRESS, LiftType.BENCH -> pressMotion(body, lift, figure = null)
     }
 
     private fun midFoot(b: BodyLengths) = 0.036 * b.heightCm * b.footShare
@@ -179,7 +184,7 @@ object BodyStickmanBuilder {
         SideView(p.knee.x, p.hip.x, p.shoulder.x, p.shoulder.up(0.11 * b.heightCm, p.leanDeg).x, p.bar.x)
 
     private fun man(b: BodyLengths, p: Pose, isBarOnBack: Boolean) =
-        ManPose(P(0.0, b.ankleCm), p.knee, p.hip, p.shoulder, p.bar, p.leanDeg, isBarOnBack, b.heightCm, b.footShare)
+        ManPose(P(0.0, b.ankleCm), p.knee, p.hip, p.shoulder, p.bar, p.leanDeg, isBarOnBack, b.heightCm, b.footShare, b.forearmShare)
 
     /** [length] up from here, leaning [leanDeg] forward. */
     private fun P.up(length: Double, leanDeg: Double) = P(x + length * sinDeg(leanDeg), y + length * cosDeg(leanDeg))

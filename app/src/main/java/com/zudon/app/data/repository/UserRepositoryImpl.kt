@@ -11,6 +11,7 @@ import com.zudon.app.domain.model.BodyWeightLog
 import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.util.inSliderRange
 import com.zudon.app.domain.util.stageNamed
 import com.zudon.app.domain.model.WarmupSettings
 import com.zudon.app.domain.repository.UserRepository
@@ -264,7 +265,7 @@ class UserRepositoryImpl @Inject constructor(
 
     override fun getCustomLimbRatios(): Flow<LimbRatios> =
         userPreferencesDataStore.customLimbRatiosJson.map { rawJson ->
-            rawJson?.let { runCatching { json.decodeFromString<LimbRatios>(it) }.getOrNull() }
+            rawJson?.let { runCatching { json.decodeFromString<LimbRatios>(it).inSliderRange() }.getOrNull() }
                 ?: DEFAULT_CUSTOM_RATIOS
         }
 

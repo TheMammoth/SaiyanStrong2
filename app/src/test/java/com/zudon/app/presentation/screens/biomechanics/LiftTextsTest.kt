@@ -16,6 +16,7 @@ import com.zudon.app.domain.usecase.MyStickman
 import com.zudon.app.domain.util.BodyLengths
 import com.zudon.app.domain.util.BodyStickmanBuilder
 import com.zudon.app.domain.util.ManFigure
+import com.zudon.app.domain.util.PressFigure
 import com.zudon.app.domain.util.isDrawnFromTheSide
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -37,6 +38,7 @@ class LiftTextsTest {
         override suspend fun getArchetypeInfoList(): List<ArchetypeInfo> = emptyList()
         override fun getSupportedArchetypes(): List<Archetype> = Archetype.entries
         override suspend fun getManFigure(): ManFigure? = null
+        override suspend fun getPressFigure(lift: LiftType): PressFigure? = null
         override suspend fun getTurnedMen(): TurnedMen? = null
         override suspend fun getTurnedPicture(file: String): ByteArray? = null
     }

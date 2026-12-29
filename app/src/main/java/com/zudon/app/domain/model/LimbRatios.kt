@@ -20,5 +20,8 @@ data class LimbRatios(
     val barRiseRatio: Float,
     val gripHalfRatio: Float,
     /** Shoulder-to-wrist arm length. Nothing is drawn from it. Defaulted so a saved custom-ratio blob without it still decodes. */
-    val armRatio: Float = 0.34f
+    val armRatio: Float = 0.34f,
+    /** Shoulder to elbow and elbow to wrist. Defaulted: a Custom saved before v0.170.0 and an old backup don't have them. */
+    val upperArmRatio: Float = 0.186f,
+    val forearmRatio: Float = 0.146f
 )
