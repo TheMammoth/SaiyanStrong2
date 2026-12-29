@@ -81,6 +81,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.NumberPadLayout
 import com.zudon.app.presentation.components.PadState
 import com.zudon.app.presentation.components.PowerNumber
+import com.zudon.app.presentation.components.RankPanel
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.StageLine
 import com.zudon.app.presentation.components.isBigText
@@ -139,7 +140,12 @@ fun SessionCompleteScreen(
         }
     }
 
+    // Gone again when a set changed since then takes the rank away.
+    val newRank = uiState.newRank?.takeIf { rank -> uiState.powerLevel?.let { it.rank >= rank } == true }
     SessionCompleteContent(
+        rankPanel = newRank?.let { rank ->
+            { RankPanel(rank, viewModel.isRankPlayed, viewModel::onRankStart, viewModel::onRankSound, awaitTurn = viewModel::awaitRankTurn) }
+        },
         hasOwnPad = hasOwnPad,
         session = uiState.session,
         powerLevel = uiState.powerLevel,
@@ -178,6 +184,8 @@ fun SessionCompleteScreen(
 
 @Composable
 internal fun SessionCompleteContent(
+    /** Stands right above the power; null = no new rank. */
+    rankPanel: (@Composable () -> Unit)? = null,
     /** false = the phone's keyboard types the numbers. */
     hasOwnPad: Boolean = false,
     session: WorkoutSession?,
@@ -253,7 +261,7 @@ internal fun SessionCompleteContent(
             }
 
             Spacer(Modifier.height(ZudonSpacing.Gap))
-            ResultNumbers(session, powerLevel, work, onWhyKj = { showWhyKj = true })
+            ResultNumbers(session, powerLevel, work, rankPanel, onWhyKj = { showWhyKj = true })
 
             if (showMeasureBodyCard) {
                 Spacer(Modifier.height(ZudonSpacing.Gap))
@@ -359,7 +367,9 @@ private fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composabl
 
 /** Work, power and hard sets, the small lines about the work, and the level. */
 @Composable
-private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, onWhyKj: () -> Unit) {
+private fun ResultNumbers(
+    session: WorkoutSession?, powerLevel: PowerLevel?, work: WorkSummary?, rankPanel: (@Composable () -> Unit)?, onWhyKj: () -> Unit
+) {
     val colors = LocalManga.current
     val (workNumber, workUnit) = splitUnit(work?.kilojoules?.let { WorkFormatter.format(it, work.estimated) } ?: "—")
     val sets = session?.exerciseLogs?.sumOf { it.sets.size } ?: 0
@@ -379,6 +389,10 @@ private fun ResultNumbers(session: WorkoutSession?, powerLevel: PowerLevel?, wor
     if (details.isNotEmpty()) Text(details.joinToString(", "), style = ZudonType.Small, color = colors.muted, modifier = Modifier.padding(top = 8.dp))
     SmallButton("Why kJ?", onWhyKj, Modifier.padding(top = 8.dp))
 
+    if (rankPanel != null) {
+        Spacer(Modifier.height(ZudonSpacing.Gap))
+        rankPanel()
+    }
     powerLevel?.let { level ->
         Spacer(Modifier.height(ZudonSpacing.Gap))
         MangaPanel("stage") {

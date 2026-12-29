@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.model.BarPathAnalysis
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.PowerLevel
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.repository.BarPathRepository
@@ -23,11 +24,13 @@ import com.zudon.app.domain.usecase.NewStageUseCase
 import com.zudon.app.domain.util.OneDrop
 import com.zudon.app.domain.util.StageStep
 import com.zudon.app.util.DropPlayer
+import com.zudon.app.util.RankSound
 import com.zudon.app.util.SessionShareImageSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,6 +74,8 @@ data class SessionCompleteUiState(
     val prStep: PrStep = PrStep.Done,
     val session: WorkoutSession? = null,
     val powerLevel: PowerLevel? = null,
+    /** The rank this workout reached; its panel stays on the page. */
+    val newRank: Rank? = null,
     val isLoading: Boolean = true,
     val titleInput: String = "",
     val noteInput: String = "",
@@ -139,7 +144,11 @@ class SessionCompleteViewModel @Inject constructor(
     /** Remembered in the saved state, so there's no second drop after a restart. */
     private val oneDrop = OneDrop(isJustFinished, isUsed = { savedStateHandle[DROP_DONE] ?: false }, setUsed = { savedStateHandle[DROP_DONE] = true })
 
-    private val _uiState = MutableStateFlow(SessionCompleteUiState())
+    /** The panel of the new rank has moved: not again after turning the phone or a restart. */
+    val isRankPlayed: Boolean get() = savedStateHandle[RANK_PLAYED] ?: false
+    private val rankSound = RankSound(dropPlayer)
+
+    private val _uiState = MutableStateFlow(SessionCompleteUiState(newRank = Rank.ofKey(savedStateHandle[NEW_RANK])))
     val uiState: StateFlow<SessionCompleteUiState> = _uiState.asStateFlow()
 
     val hasOwnPad: StateFlow<Boolean> = userRepository.getHasOwnNumberPad().stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -231,6 +240,12 @@ class SessionCompleteViewModel @Inject constructor(
                 oneDrop.take(hasPr = prs.isNotEmpty())?.let(dropPlayer::play)
             }
         }
+        if (isJustFinished && savedStateHandle.get<Boolean>(RANK_TAKEN) != true) viewModelScope.launch {
+            val rank = newStageUseCase.takeRank()
+            savedStateHandle[RANK_TAKEN] = true
+            savedStateHandle[NEW_RANK] = rank?.key
+            _uiState.update { it.copy(newRank = rank) }
+        }
         sessionRepository.getSessionById(sessionId)
             .combine(getEvolutionStageUseCase.execute()) { session, powerLevel -> session to powerLevel }
             .onEach { (session, powerLevel) ->
@@ -256,6 +271,21 @@ class SessionCompleteViewModel @Inject constructor(
         dropPlayer.fadeOut()
         closePrPage()
     }
+
+    /** The panel of a new rank never starts while the bar still falls. */
+    suspend fun awaitRankTurn() {
+        withTimeoutOrNull(RANK_LONGEST_WAIT_MS) {
+            delay(RANK_WAIT_MS)
+            dropPlayer.awaitSilence()
+        }
+    }
+
+    fun onRankStart() {
+        savedStateHandle[RANK_PLAYED] = true
+        rankSound.getReady()
+    }
+
+    fun onRankSound() = rankSound.start()
 
     /** Another app, the phone locked, or another screen on top; not when the phone is turned. */
     fun onLeave() {
@@ -401,5 +431,10 @@ class SessionCompleteViewModel @Inject constructor(
         const val STATE_WAIT_MS = 2_000L
         const val PR_PAGE_DONE = "prPageDone"
         const val DROP_DONE = "dropDone"
+        const val RANK_TAKEN = "rankTaken"
+        const val NEW_RANK = "newRank"
+        const val RANK_PLAYED = "rankPlayed"
+        const val RANK_WAIT_MS = 600L
+        const val RANK_LONGEST_WAIT_MS = 3_000L
     }
 }
