@@ -1,6 +1,7 @@
 package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.MilestoneDef
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.WorkoutPower
 import com.zudon.app.domain.model.ZudonStage
 import kotlinx.serialization.json.Json
@@ -26,24 +27,26 @@ class LevelHistoryTest {
         val second = WorkoutPower(day(9, 5), 1)
         val third = WorkoutPower(day(9, 9), enhanced - peak + 10)
         val reached = LevelHistory.reachedMs(listOf(third, first, second)) // the order in the list doesn't matter
-        assertEquals(mapOf(ZudonStage.HUMAN to first.dateMs, ZudonStage.PEAK_HUMAN to second.dateMs, ZudonStage.ENHANCED_HUMAN to third.dateMs), reached)
+        val expected = ZudonStage.HUMAN.ranks.associateWith { first.dateMs } + (ZudonStage.PEAK_HUMAN.ranks.first() to second.dateMs) +
+            ZudonStage.PEAK_HUMAN.ranks.drop(1).associateWith { third.dateMs } + (ZudonStage.ENHANCED_HUMAN.ranks.first() to third.dateMs)
+        assertEquals(expected, reached)
     }
 
     @Test
     fun `without a deleted workout the level comes later or not at all`() {
         val deleted = WorkoutPower(day(9, 1), peak)
         val others = listOf(WorkoutPower(day(9, 5), peak / 2), WorkoutPower(day(9, 9), peak / 2))
-        assertEquals(day(9, 1), LevelHistory.reachedMs(others + deleted)[ZudonStage.PEAK_HUMAN])
-        assertEquals(day(9, 9), LevelHistory.reachedMs(others)[ZudonStage.PEAK_HUMAN])
-        assertNull(LevelHistory.reachedMs(others.take(1))[ZudonStage.PEAK_HUMAN])
-        assertEquals(emptyMap<ZudonStage, Long>(), LevelHistory.reachedMs(emptyList()))
+        assertEquals(day(9, 1), LevelHistory.reachedMs(others + deleted)[ZudonStage.PEAK_HUMAN.ranks.first()])
+        assertEquals(day(9, 9), LevelHistory.reachedMs(others)[ZudonStage.PEAK_HUMAN.ranks.first()])
+        assertNull(LevelHistory.reachedMs(others.take(1))[ZudonStage.PEAK_HUMAN.ranks.first()])
+        assertEquals(emptyMap<Rank, Long>(), LevelHistory.reachedMs(emptyList()))
     }
 
     @Test
     fun `several levels with one workout have the same day`() {
         val reached = LevelHistory.reachedMs(listOf(WorkoutPower(day(9, 1), enhanced)))
         assertEquals(setOf(day(9, 1)), reached.values.toSet())
-        assertEquals(3, reached.size)
+        assertEquals(7, reached.size) // three of Human, three of Peak human, Enhanced human I
     }
 
     @Test

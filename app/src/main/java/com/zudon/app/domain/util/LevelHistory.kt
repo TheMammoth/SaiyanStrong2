@@ -2,24 +2,24 @@ package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.RecapKind
 import com.zudon.app.domain.model.WorkoutPower
-import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.model.Rank
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-/** When the levels were reached, and how fast it goes on. Nothing of it is saved. */
+/** When the ranks were reached, and how fast it goes on. Nothing of it is saved. */
 object LevelHistory {
     private const val PACE_WEEKS = 4
     private const val MIN_ACTIVE_WEEKS = 2
     /** Two years: longer says nothing. */
     private const val MAX_WEEKS = 104
 
-    /** The date of the workout with which the sum came to each level; the first level with the first workout. */
-    fun reachedMs(workouts: List<WorkoutPower>): Map<ZudonStage, Long> {
-        val reached = LinkedHashMap<ZudonStage, Long>()
+    /** The date of the workout with which the sum came to each rank; the first rank with the first workout. */
+    fun reachedMs(workouts: List<WorkoutPower>): Map<Rank, Long> {
+        val reached = LinkedHashMap<Rank, Long>()
         var total = 0
         workouts.sortedBy { it.dateMs }.forEach { workout ->
             total += workout.power
-            ZudonStage.entries.filter { it.threshold <= total }.forEach { reached.getOrPut(it) { workout.dateMs } }
+            Rank.all.filter { it.threshold <= total }.forEach { reached.getOrPut(it) { workout.dateMs } }
         }
         return reached
     }

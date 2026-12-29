@@ -28,8 +28,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.PowerLevel
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
-import com.zudon.app.domain.util.nextStage
 import com.zudon.app.domain.util.powerBubble
 import com.zudon.app.domain.util.powerText
 import com.zudon.app.domain.util.spokenPower
@@ -123,22 +123,21 @@ fun heroWordColors(stage: ZudonStage): Pair<Color, Color> = when (stage) {
     ZudonStage.SUPERHUMAN, ZudonStage.MYTHIC, ZudonStage.PLANETARY, ZudonStage.COSMIC -> LevelColors.Cape to LevelColors.White
 }
 
-/** The level's name, a bar and "62% to Peak human". [power] null = still loading. */
+/** The name of the rank, a bar and "265 000 to Titan III". [power] null = still loading. */
 @Composable
 fun StageLine(power: PowerLevel?, modifier: Modifier = Modifier) {
     val colors = LocalManga.current
-    val next = power?.let { nextStage(it.current) }
+    val next = power?.let { Rank.after(it.current) }
     val left = when {
         power == null -> "…"
         next == null -> "You are at the top."
-        power.current == 0 -> "${powerText(next.threshold)} to ${next.label}"
-        else -> "${(power.progressToNext * 100).toInt()}% to ${next.label}"
+        else -> "${powerText(next.threshold - power.current)} to ${next.label}"
     }
     val progress = if (power != null && next == null) 1f else power?.progressToNext ?: 0f
     val bigText = isBigText()
     val name = @Composable {
         FitText(
-            power?.stage?.label ?: "…", ZudonType.Title, colors.onInk, maxLines = if (bigText) 2 else 1,
+            power?.rank?.label ?: "…", ZudonType.Title, colors.onInk, maxLines = if (bigText) 2 else 1,
             modifier = Modifier.cutBox("stage name", colors.ink, colors.ink).padding(horizontal = 12.dp, vertical = 4.dp)
         )
     }

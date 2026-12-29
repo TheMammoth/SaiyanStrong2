@@ -1,5 +1,6 @@
 package com.zudon.app.domain.usecase
 
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.repository.SessionRepository
 import com.zudon.app.domain.repository.UserRepository
@@ -15,14 +16,20 @@ import org.junit.Test
 class NewStageUseCaseTest {
 
     private var saved: ZudonStage? = ZudonStage.PEAK_HUMAN
+    private var savedRank: Rank? = Rank.of(ZudonStage.PEAK_HUMAN.threshold)
     private var timesSaved = 0
 
-    /** Only the two functions about the last shown level; anything else fails, so nothing else can be saved without notice. */
+    /** Only the functions about the last shown level and rank; anything else fails, so nothing else can be saved without notice. */
     private val users = fake<UserRepository> { name, arguments ->
         when (name) {
             "getLastShownStage" -> flowOf(saved)
             "setLastShownStage" -> {
                 saved = arguments.first() as ZudonStage
+                timesSaved++
+            }
+            "getLastShownRank" -> flowOf(savedRank)
+            "setLastShownRank" -> {
+                savedRank = arguments.first() as Rank
                 timesSaved++
             }
             else -> error("$name was not expected")
@@ -63,6 +70,6 @@ class NewStageUseCaseTest {
         assertEquals(ZudonStage.SUPERHUMAN, saved)
         useCase.replayOf(ZudonStage.COSMIC)
         assertNull(useCase.takeStep())
-        assertEquals(1, timesSaved)
+        assertEquals(2, timesSaved) // the level and its rank
     }
 }

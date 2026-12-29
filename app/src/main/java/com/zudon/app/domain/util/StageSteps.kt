@@ -1,5 +1,6 @@
 package com.zudon.app.domain.util
 
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import java.util.Locale
 
@@ -17,8 +18,12 @@ fun replayStep(stage: ZudonStage): StageStep? =
 /** A saved name; null when nothing was saved, or a name from before v0.156.0. */
 fun stageNamed(name: String?): ZudonStage? = ZudonStage.entries.firstOrNull { it.name == name }
 
-/** Null at the last level. */
-fun nextStage(power: Int): ZudonStage? = ZudonStage.entries.firstOrNull { it.threshold > power }
+/**
+ * The rank whose panel has to be shown, or null. [lastShown] and [lastShownStage] null = nothing was remembered yet. A new level has
+ * its own page, so with one there is no panel. Several ranks at once: only the highest.
+ */
+fun rankStep(lastShown: Rank?, lastShownStage: ZudonStage?, current: Rank): Rank? =
+    current.takeIf { lastShown != null && it > lastShown && it.stage == lastShown.stage && it.stage <= (lastShownStage ?: it.stage) }
 
 private const val THOUSANDS_SPACE = '\u00A0'
 
@@ -28,11 +33,12 @@ fun powerText(power: Int): String = "%,d".format(Locale.US, power).replace(',', 
 /** For the screen reader, which would read "238 000" as two numbers. */
 fun spokenPower(text: String): String = text.replace(THOUSANDS_SPACE.toString(), "")
 
-/** What the hero on Home says: the power left to his next body. */
+/** What the hero on Home says: the power left to his next plate, or to his next body. */
 fun powerBubble(power: Int): String {
-    val next = nextStage(power) ?: return "I'm made of stars. Top that!"
+    val next = Rank.after(power) ?: return "I'm made of stars. Top that!"
     val left = powerText(next.threshold - power)
-    return "$left more and " + when (next) {
+    if (next.number > 1) return "$left more and I get another plate!"
+    return "$left more and " + when (next.stage) {
         ZudonStage.HUMAN, ZudonStage.PEAK_HUMAN -> "I get abs!"
         ZudonStage.ENHANCED_HUMAN -> "I turn solid black!"
         ZudonStage.SUPERHUMAN -> "I get lightning and a cape!"

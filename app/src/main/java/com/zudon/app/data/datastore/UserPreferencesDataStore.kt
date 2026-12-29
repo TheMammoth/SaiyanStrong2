@@ -38,6 +38,7 @@ private val REST_NOTIFICATION_ASKED         = booleanPreferencesKey("rest_notifi
 private val MEASURE_BODY_CARD_DONE           = booleanPreferencesKey("measure_body_card_done")
 private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_program_run_id")
 private val LAST_SHOWN_STAGE                 = stringPreferencesKey("last_shown_stage")
+private val LAST_SHOWN_RANK                  = stringPreferencesKey("last_shown_rank")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
 private val PICKED_BUILD                    = stringPreferencesKey("picked_build")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
@@ -316,6 +317,13 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setLastShownStage(name: String) {
         context.userPreferencesDataStore.edit { it[LAST_SHOWN_STAGE] = name }
+    }
+
+    /** The key of the highest rank that counts as shown; null = never stored. */
+    val lastShownRank: Flow<String?> = context.userPreferencesDataStore.data.map { it[LAST_SHOWN_RANK] }
+
+    suspend fun setLastShownRank(key: String) {
+        context.userPreferencesDataStore.edit { it[LAST_SHOWN_RANK] = key }
     }
 
     val barPathTipsDismissed: Flow<Boolean> = context.userPreferencesDataStore.data

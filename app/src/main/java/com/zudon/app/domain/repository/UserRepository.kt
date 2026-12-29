@@ -3,6 +3,7 @@ package com.zudon.app.domain.repository
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.BodyWeightLog
 import com.zudon.app.domain.model.LimbRatios
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.model.WarmupSettings
 import kotlinx.coroutines.flow.Flow
@@ -90,6 +91,10 @@ interface UserRepository {
     /** The last stage whose drawing the user has seen; null = never stored. */
     fun getLastShownStage(): Flow<ZudonStage?>
     suspend fun setLastShownStage(stage: ZudonStage)
+
+    /** The highest rank that counts as shown; null = never stored. */
+    fun getLastShownRank(): Flow<Rank?>
+    suspend fun setLastShownRank(rank: Rank)
 
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)

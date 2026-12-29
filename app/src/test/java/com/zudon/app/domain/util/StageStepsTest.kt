@@ -1,5 +1,6 @@
 package com.zudon.app.domain.util
 
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,7 +43,7 @@ class StageStepsTest {
 
     @Test
     fun `at the last level nothing is left`() {
-        assertNull(nextStage(ZudonStage.COSMIC.threshold))
+        assertNull(Rank.after(ZudonStage.COSMIC.threshold))
         assertEquals("I'm made of stars. Top that!", powerBubble(ZudonStage.COSMIC.threshold))
     }
 

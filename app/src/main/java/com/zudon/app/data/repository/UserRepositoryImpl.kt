@@ -9,6 +9,7 @@ import com.zudon.app.data.mapper.warmupSettingsOf
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.BodyWeightLog
 import com.zudon.app.domain.model.LimbRatios
+import com.zudon.app.domain.model.Rank
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.util.stageNamed
 import com.zudon.app.domain.model.WarmupSettings
@@ -226,6 +227,10 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.lastShownStage.map(::stageNamed)
 
     override suspend fun setLastShownStage(stage: ZudonStage) = userPreferencesDataStore.setLastShownStage(stage.name)
+
+    override fun getLastShownRank(): Flow<Rank?> = userPreferencesDataStore.lastShownRank.map(Rank::ofKey)
+
+    override suspend fun setLastShownRank(rank: Rank) = userPreferencesDataStore.setLastShownRank(rank.key)
 
     override fun getBarPathTipsDismissed(): Flow<Boolean> =
         userPreferencesDataStore.barPathTipsDismissed

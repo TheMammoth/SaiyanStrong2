@@ -257,9 +257,8 @@ private fun EarnPowerPage(isCurrentPage: Boolean) {
         }
     }
     val progress by animateFloatAsState(target, tween(900), label = "power")
-    val stage = ZudonStage.PEAK_HUMAN
-    val nextThreshold = ZudonStage.ENHANCED_HUMAN.threshold
-    val power = PowerLevel(stage.threshold + ((nextThreshold - stage.threshold) * progress).toInt(), stage, nextThreshold, progress)
+    val (rank, next) = ZudonStage.PEAK_HUMAN.ranks
+    val power = PowerLevel(rank.threshold + ((next.threshold - rank.threshold) * progress).toInt(), rank, progress)
 
     OnboardingPageScaffold(
         eyebrow = "Step 2 of 4",
