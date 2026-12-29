@@ -71,7 +71,10 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
         /** Both names, when two are compared. */
         val names: List<String> = emptyList(),
         val demand: DemandUi? = null
-    )
+    ) {
+        /** Both men of a press would be the same. */
+        val canCompare: Boolean get() = !isTurned
+    }
 
     private val archetype = Archetype.valueOf(checkNotNull(savedStateHandle.get<String>("archetype")))
     private val lift = LiftType.valueOf(checkNotNull(savedStateHandle.get<String>("lift")))
@@ -162,7 +165,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                 it.copy(
                     archetypeName = archetype.displayName(),
                     liftName = lift.displayName(),
-                    mechanicalFacts = animation.mechanicalFacts,
+                    mechanicalFacts = animation.mechanicalFacts + if (lift.isDrawnFromTheSide) emptyList() else turnedFacts(lift),
                     stanceCue = animation.stanceCue,
                     irrelevantCue = animation.irrelevantCue,
                     phaseTicks = if (lift.isDrawnFromTheSide) phaseTicks(animation.keyframes) else TurnedMan.ticks(lift).asPhaseTicks(),

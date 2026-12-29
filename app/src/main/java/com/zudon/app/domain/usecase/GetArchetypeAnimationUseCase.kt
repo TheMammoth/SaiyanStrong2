@@ -5,6 +5,7 @@ import com.zudon.app.domain.model.ArchetypeAnimation
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.repository.UserRepository
+import com.zudon.app.domain.util.isDrawnFromTheSide
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -24,6 +25,10 @@ class GetArchetypeAnimationUseCase @Inject constructor(
         // joint angles are a movement-pattern choice, not a body proportion the user sets here),
         // swap in the user's own saved LimbRatios.
         val template = biomechanicsRepository.getAnimation(Archetype.PROPORTIONAL, lift)
+        // A press shows the same man for every body, so nothing can be said about the own proportions there.
+        if (!lift.isDrawnFromTheSide) {
+            return template.copy(archetype = Archetype.CUSTOM, mechanicalFacts = emptyList(), stanceCue = "", irrelevantCue = "")
+        }
         val customRatios = userRepository.getCustomLimbRatios().first()
         return template.copy(
             archetype = Archetype.CUSTOM,

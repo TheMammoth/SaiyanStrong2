@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zudon.app.domain.model.LiftStyle
+import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.util.JointDemand
+import com.zudon.app.domain.util.TurnedMan
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
@@ -89,7 +91,7 @@ fun BiomechanicsVisualizerContent(
             uiState.demand?.let { JointDemandPanel(it, clock, onLoadStep, onCompareStyle) }
             FactsPanel(uiState.mechanicalFacts)
             if (uiState.irrelevantCue.isNotEmpty()) CuePanel(uiState.irrelevantCue, uiState.stanceCue)
-            SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
+            if (uiState.canCompare) SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
         }
     )
 }
@@ -177,6 +179,15 @@ private fun MePreview() = PreviewPage(
         demand = previewDemand,
         mechanicalFacts = listOf("The bar moves 62 cm here. The app uses 61 cm (tape)."),
         isLoading = false
+    )
+)
+
+@StickmanPreviews
+@Composable
+private fun PressPreview() = PreviewPage(
+    BiomechanicsVisualizerViewModel.UiState(
+        archetypeName = "Me", liftName = "Bench Press", isTurned = true, phaseTicks = TurnedMan.ticks(LiftType.BENCH).asPhaseTicks(),
+        mechanicalFacts = turnedFacts(LiftType.BENCH), isLoading = false
     )
 )
 
