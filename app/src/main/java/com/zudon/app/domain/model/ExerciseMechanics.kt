@@ -60,6 +60,17 @@ data class ExerciseMechanics(
     /** The bar tracker follows a plate, so only barbell-type lifts can be measured by filming. */
     val canFilm: Boolean get() = type == MechanicsType.DYNAMIC && loadMode == LoadMode.TOTAL && !estimated && hasPlate
 
+    /** How a video of it is measured; null = it can't be filmed. The only place that decides it ([canFilm] is also about warm-ups). */
+    val filmedBy: FilmKind?
+        get() {
+            val lift = StyledLift.of(id)
+            return when {
+                lift?.isGripLift == true -> if (lift == StyledLift.DIPS_CHEST || lift == StyledLift.DIPS_TRICEPS) FilmKind.DIP else FilmKind.PULL_UP
+                canFilm -> FilmKind.PLATE
+                else -> null
+            }
+        }
+
     /** Where warm-up sets start; null = none for holds, carries and bodyweight lifts. */
     val warmupFrom: WarmupStart?
         get() = when {
