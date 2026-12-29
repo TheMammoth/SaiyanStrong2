@@ -23,6 +23,7 @@ def grown(v, upper, lower, core=0., fat=0., calm=0, more={}):
     for m, x in g.items(): d = d + OF[m] * x * SOFT
     x = v + n * blur(d, 6)[:, None]
     return x * (1 - SOFT[:, None]) + blur(x, calm) * SOFT[:, None] if calm else x
+SMALL = 0
 PLANET = 16
 # name, bar (see bar), how he grows, where ink begins and ends (see GROOVE), how thin it is
 LEVELS = [('human', (1, 0.55, 0), dict(upper=-.006, lower=-.005, core=-.002, fat=.003, calm=34), (38, 24), .8), ('peak_human', (1, 1, 0), dict(upper=-.002, lower=-.001, core=-.003, calm=9), (26, 15), .75), ('enhanced_human', (2, 1, 0), dict(upper=.005, lower=.004, core=-.002), (21, 11), .7),
@@ -38,6 +39,8 @@ def bar(load, base):
     plates, big, sag = load; v, t, k = base; v = v.copy(); r = np.hypot(v[:, 1] - 2.0471, v[:, 2] + .0175); disc = (np.abs(v[:, 0]) > .66) & (np.abs(v[:, 0]) < .80) & (r > .045); of = disc[t].any(1) & (np.abs(v[t][:, :, 0]) > .66).all(1)
     v[disc, 1] = 2.0471 + (v[disc, 1] - 2.0471) * big; v[disc, 2] = -.0175 + (v[disc, 2] + .0175) * big; out = [(v, t, k)]
     for i in range(1, plates): out.append((v + np.sign(v[:, :1]) * np.array([.052 * i, 0, 0]), t[of], k[of]))
+    for j in range(SMALL):   # the ranks: one small plate more for II, two for III; two small ones are the big one of the next level
+        w = v.copy(); w[:, 1] = 2.0471 + (w[:, 1] - 2.0471) * .62; w[:, 2] = -.0175 + (w[:, 2] + .0175) * .62; w[:, 0] += np.sign(w[:, 0]) * (.052 * (plates - 1) + .046 * (j + 1)); out.append((w, t[of], k[of]))
     hang = lambda q: q - np.array([0, 1, 0]) * (sag * (np.clip(np.abs(q[:, :1]) - .28, 0, None) / .82)**2)
     return [(hang(q), t, k) for q, t, k in out]
 def noise(rg, k, oc=4):
@@ -119,5 +122,7 @@ if __name__ == '__main__':
     os.makedirs(f'{OUT}/levels', exist_ok=True)
     for i, L in enumerate(LEVELS):
         if len(sys.argv) > 2 and str(i) not in sys.argv[2:]: continue
-        if i < 3: paint(i).save(L[0] + '_night'); paint(i, False).save(L[0] + '_day')
-        else: paint(i).save(L[0])
+        for SMALL in range(1 if i == 7 else 3):
+            end = ['', '_2', '_3'][SMALL]
+            if i < 3: paint(i).save(L[0] + end + '_night'); paint(i, False).save(L[0] + end + '_day')
+            else: paint(i).save(L[0] + end)
