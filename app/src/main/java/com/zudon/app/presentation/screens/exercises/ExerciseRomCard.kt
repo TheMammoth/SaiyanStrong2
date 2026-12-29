@@ -212,6 +212,7 @@ private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
         RomFormula.LUNGE -> "the length of your thigh, with your front thigh level at the bottom."
         RomFormula.HINGE -> "the length of your torso, tipping forward until it's almost level."
         RomFormula.ARM_LENGTH -> "the length of your arm."
+        RomFormula.DIP -> "the length of your upper arm, going down until it's level."
         null -> "your own lengths."
     }
     RomSource.DEFAULT -> "A rough estimate from your height. Measure this lift to get your real number."

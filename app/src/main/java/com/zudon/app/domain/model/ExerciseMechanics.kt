@@ -18,9 +18,10 @@ enum class MechanicsType { DYNAMIC, ISOMETRIC, CARRY }
 @Serializable
 enum class LoadMode { TOTAL, PER_HAND, PER_SIDE, BODYWEIGHT_PLUS }
 
-/** Body-profile formula for ROM, where one is reliable. SQUAT_LEVEL: depth is set by the box or stance, not by [BodyProfile.squatHipCm]. */
+/** Body-profile formula for ROM, where one is reliable. SQUAT_LEVEL: depth is set by the box or stance, not by [BodyProfile.squatHipCm].
+ * DIP: down to where the upper arm is level. */
 @Serializable
-enum class RomFormula { KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT, SQUAT_LEVEL, LUNGE, HINGE, CALF, CURL }
+enum class RomFormula { KNUCKLE_MINUS_PLATE, ARM_LENGTH, SQUAT, SQUAT_LEVEL, LUNGE, HINGE, CALF, CURL, DIP }
 
 /** Finer muscle list for hard sets per muscle. */
 @Serializable
@@ -109,8 +110,13 @@ data class ExerciseRom(
     /** A style without its own number: this is the lift's normal one. */
     val fromNormal: Boolean = false,
     /** Calculated from the style's own hip height at the bottom. */
-    val fromStyleDepth: Boolean = false
+    val fromStyleDepth: Boolean = false,
+    /** Worked out from the style's own grip width; null = not. */
+    val grip: GripSource? = null
 )
+
+/** A distance worked out from a grip: its width, and where the lift's normal distance is from. */
+data class GripSource(val widthCm: Double, val normal: RomSource)
 
 /** One measured range of motion (tape or video). [styleId] null = measured without a style. */
 data class MeasuredRom(val exerciseId: Int, val styleId: Long?, val romCm: Double, val atMs: Long)

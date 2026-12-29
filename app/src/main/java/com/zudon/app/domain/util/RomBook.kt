@@ -4,16 +4,19 @@ import com.zudon.app.domain.model.BodyProfile
 import com.zudon.app.domain.model.DeadliftStance
 import com.zudon.app.domain.model.ExerciseMechanics
 import com.zudon.app.domain.model.ExerciseRom
+import com.zudon.app.domain.model.GripSource
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.MeasuredRom
 import com.zudon.app.domain.model.MechanicsType
+import com.zudon.app.domain.model.RomResult
 import com.zudon.app.domain.model.RomSource
+import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.domain.model.TapeRom
 
 /**
  * Every exercise's range of motion right now, per style where there is one. Sets without a style use the
  * lift's normal ROM, which only measurements without a style feed. A style uses its own video, then its own
- * tape, then its own squat depth, then the lift's normal ROM (an estimate). Styles with the same settings
+ * tape, then its own squat depth or grip, then the lift's normal ROM (an estimate). Styles with the same settings
  * share their measurements.
  */
 class RomBook(
@@ -43,8 +46,23 @@ class RomBook(
         style.squatHipCm?.let { WorkCalculator.depthRom(m, profile, it) }?.let {
             return ExerciseRom(m, it, tape = null, videoCount = 0, fromStyleDepth = true)
         }
+        gripRom(m, style)?.let { return it }
         return ExerciseRom(
             m, romFor(exerciseId)?.result?.copy(estimated = true), tape = null, videoCount = 0, fromNormal = true
+        )
+    }
+
+    /** The lift's normal distance, less what this style's grip takes away; null = no width, no height, or another kind of lift. */
+    private fun gripRom(mechanics: ExerciseMechanics, style: LiftStyle): ExerciseRom? {
+        if (StyledLift.of(style.exerciseId)?.isGripLift != true) return null
+        val widthCm = style.gripWidthCm ?: return null
+        val body = profile?.let(BodyLengths::from) ?: return null
+        val normal = romFor(style.exerciseId)?.result ?: return null
+        // Never "Tape" or "Video": this style itself wasn't measured.
+        val source = if (normal.source == RomSource.DEFAULT) RomSource.DEFAULT else RomSource.BODY
+        return ExerciseRom(
+            mechanics, RomResult(GripRom.romCm(normal.romCm, widthCm, body), source, estimated = true), tape = null, videoCount = 0,
+            grip = GripSource(widthCm, normal.source)
         )
     }
 

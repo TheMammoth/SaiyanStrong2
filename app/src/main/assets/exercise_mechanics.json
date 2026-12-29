@@ -760,7 +760,8 @@
    "CHEST": 1.0,
    "TRICEPS": 0.5,
    "FRONT_DELTS": 0.5
-  }
+  },
+  "romFormula": "DIP"
  },
  {
   "id": 53,
@@ -973,7 +974,8 @@
   "muscles": {
    "TRICEPS": 1.0,
    "CHEST": 0.5
-  }
+  },
+  "romFormula": "DIP"
  },
  {
   "id": 69,

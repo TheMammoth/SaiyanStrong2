@@ -1,7 +1,11 @@
 package com.zudon.app.domain.model
 
 /** The lifts that have styles, by exercise id (see ExerciseSeeder). */
-enum class StyledLift(val exerciseId: Int) {
+enum class StyledLift(
+    val exerciseId: Int,
+    /** Done with the body hanging from or standing on the hands: its styles only differ in the grip, and that changes the distance. */
+    val isGripLift: Boolean = false
+) {
     SQUAT(1), DEADLIFT(2), BENCH(3);
 
     companion object {

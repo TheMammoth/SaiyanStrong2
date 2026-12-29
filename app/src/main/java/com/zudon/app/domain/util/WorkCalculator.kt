@@ -81,6 +81,8 @@ object WorkCalculator {
                 val upper = profile.upperArmCm; val fore = profile.forearmCm
                 if (upper != null && fore != null) upper + fore else null
             }
+            // Down to where the upper arm is level.
+            RomFormula.DIP -> { estimated = true; profile.upperArmCm }
             null -> null
         } ?: return null
         return (rom + mechanics.romFormulaExtraCm).takeIf { it > 0.0 }?.let { RomResult(it, RomSource.BODY, estimated) }
