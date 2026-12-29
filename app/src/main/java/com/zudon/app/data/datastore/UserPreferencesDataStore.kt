@@ -40,6 +40,7 @@ private val CLOSED_PROGRAM_RUN_ID            = longPreferencesKey("closed_progra
 private val LAST_SHOWN_STAGE                 = stringPreferencesKey("last_shown_stage")
 private val LAST_SHOWN_RANK                  = stringPreferencesKey("last_shown_rank")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
+private val BODY_FILM_TIPS_DISMISSED        = booleanPreferencesKey("body_film_tips_dismissed")
 private val PICKED_BUILD                    = stringPreferencesKey("picked_build")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
@@ -332,6 +333,15 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setBarPathTipsDismissed(dismissed: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[BAR_PATH_TIPS_DISMISSED] = dismissed
+        }
+    }
+
+    val bodyFilmTipsDismissed: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[BODY_FILM_TIPS_DISMISSED] ?: false }
+
+    suspend fun setBodyFilmTipsDismissed(dismissed: Boolean) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[BODY_FILM_TIPS_DISMISSED] = dismissed
         }
     }
 

@@ -142,6 +142,7 @@ private fun CaptureSteps(
     viewModel: BarPathCaptureViewModel
 ) {
     val tipsDismissed by viewModel.tipsDismissed.collectAsStateWithLifecycle()
+    val bodyTipsDismissed by viewModel.bodyTipsDismissed.collectAsStateWithLifecycle()
     /** Null = a set of the workout or a saved analysis. */
     val newVideo = onNewVideo.takeIf { viewModel.isStandalone && !viewModel.isClip }
     var showLiftPicker by rememberSaveable { mutableStateOf(false) }
@@ -313,7 +314,7 @@ private fun CaptureSteps(
                     kind = filmKind ?: FilmKind.PLATE,
                     isStandalone = viewModel.isStandalone,
                     freeBytes = viewModel.clips::freeBytes,
-                    tipsDismissed = tipsDismissed,
+                    tipsDismissed = if (filmKind?.isBody == true) bodyTipsDismissed else tipsDismissed,
                     onDismissTips = viewModel::onDismissTips,
                     film = film,
                     workoutSet = uiState.workoutSet,

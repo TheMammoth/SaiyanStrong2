@@ -133,8 +133,11 @@ internal fun ExerciseRomSheets(
             }
         }
         RomSheet.MEASURE -> RomBottomSheet("Measure ROM", onDismiss = { onSheetChange(null) }) {
-            if (rom.mechanics.canFilm) {
-                MeasureOption("Film a set", "Most accurate. The app follows the plate and measures each rep.") {
+            val filmedBy = rom.mechanics.filmedBy
+            if (filmedBy != null) {
+                val text = if (filmedBy.isBody) "The app follows your belt and measures each rep. Your arm is the ruler."
+                else "Most accurate. The app follows the plate and measures each rep."
+                MeasureOption("Film a set", text) {
                     onSheetChange(null)
                     if (quota.isExhausted) showQuotaUpsell = true else onFilmSet()
                 }
@@ -206,8 +209,8 @@ private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
 
 private fun sourceText(rom: ExerciseRom): String = when {
     rom.fromNormal -> "This style has no measurement of its own, so it uses the lift's normal number. " +
-        "${if (rom.mechanics.canFilm) "Film or tape" else "Tape"} it for the real one."
-    rom.grip != null -> gripText(rom.grip) + ". With your arms at an angle the way is shorter. Measure it by tape for your real number."
+        "${if (rom.mechanics.filmedBy != null) "Film or tape" else "Tape"} it for the real one."
+    rom.grip != null -> gripText(rom.grip) + ". With your arms at an angle the way is shorter. Film it, or measure it by tape, for your real number."
     rom.fromStyleDepth -> "Calculated from your body lengths and this style's hip height at the bottom."
     else -> measuredText(rom)
 }

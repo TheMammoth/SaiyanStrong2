@@ -98,6 +98,9 @@ interface UserRepository {
 
     fun getBarPathTipsDismissed(): Flow<Boolean>
     suspend fun setBarPathTipsDismissed(dismissed: Boolean)
+    /** The same card for pull-ups, chin-ups and dips. */
+    fun getBodyFilmTipsDismissed(): Flow<Boolean>
+    suspend fun setBodyFilmTipsDismissed(dismissed: Boolean)
 
     /** The body type the user picked; null = none yet. */
     fun getSelectedArchetype(): Flow<Archetype?>

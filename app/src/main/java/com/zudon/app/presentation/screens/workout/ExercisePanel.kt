@@ -37,6 +37,7 @@ import com.zudon.app.domain.model.OpenRow
 import com.zudon.app.domain.model.PickedStyle
 import com.zudon.app.domain.model.RepeatOf
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.model.WarmupSettings
 import com.zudon.app.domain.model.WarmupStart
@@ -353,7 +354,8 @@ private fun ExerciseMenu(
             if (exercise.canWarmUp) add(MenuEntry("Warm-up sets", onClick = onWarmup))
             sets.lastOrNull()?.let { set ->
                 val numbers = setNumbers(sets.map { it.setType })
-                add(MenuEntry("Film the bar (${numbers[sets.lastIndex].inText})") { onRecordBarPath(id, sets.lastIndex, set) })
+                val film = if (StyledLift.of(id)?.isGripLift == true) "Film it" else "Film the bar"
+                add(MenuEntry("$film (${numbers[sets.lastIndex].inText})") { onRecordBarPath(id, sets.lastIndex, set) })
             }
             add(MenuEntry(if (exercise.note == null) "Add note" else "Edit note", onClick = onNote))
             if (exercise.options.canMoveUp) add(MenuEntry("Move up") { actions.onMoveExercise(id, -1) })

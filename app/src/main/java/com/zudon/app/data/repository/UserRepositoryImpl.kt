@@ -239,6 +239,13 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setBarPathTipsDismissed(dismissed)
     }
 
+    override fun getBodyFilmTipsDismissed(): Flow<Boolean> =
+        userPreferencesDataStore.bodyFilmTipsDismissed
+
+    override suspend fun setBodyFilmTipsDismissed(dismissed: Boolean) {
+        userPreferencesDataStore.setBodyFilmTipsDismissed(dismissed)
+    }
+
     override fun getSelectedArchetype(): Flow<Archetype?> =
         userPreferencesDataStore.selectedArchetypeName.map { name ->
             name?.let { runCatching { Archetype.valueOf(it) }.getOrNull() }

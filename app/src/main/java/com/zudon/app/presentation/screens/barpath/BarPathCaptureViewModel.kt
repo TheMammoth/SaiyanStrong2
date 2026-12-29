@@ -171,6 +171,9 @@ class BarPathCaptureViewModel @Inject constructor(
     val tipsDismissed: StateFlow<Boolean> = userRepository.getBarPathTipsDismissed()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val bodyTipsDismissed: StateFlow<Boolean> = userRepository.getBodyFilmTipsDismissed()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     /** For the list behind the name of the lift. */
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.getAllExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -178,7 +181,8 @@ class BarPathCaptureViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun onDismissTips() {
-        viewModelScope.launch { userRepository.setBarPathTipsDismissed(true) }
+        val isBody = _uiState.value.filmKind?.isBody == true
+        viewModelScope.launch { if (isBody) userRepository.setBodyFilmTipsDismissed(true) else userRepository.setBarPathTipsDismissed(true) }
     }
 
     /** [filmedMs] = when STOP was tapped. */

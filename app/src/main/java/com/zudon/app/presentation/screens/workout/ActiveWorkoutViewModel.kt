@@ -153,7 +153,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         userRepository.getWarmupSettings().onEach { saved ->
             val mechanics = mechanicsRepository.getAll()
             val starts = mechanics.mapNotNull { (id, lift) -> lift.warmupFrom?.let { id to it } }.toMap()
-            _uiState.update { it.copy(warmupStarts = starts, warmupSettings = saved, filmable = mechanics.filterValues { lift -> lift.canFilm }.keys) }
+            _uiState.update { it.copy(warmupStarts = starts, warmupSettings = saved, filmable = mechanics.filterValues { lift -> lift.filmedBy != null }.keys) }
         }.launchIn(viewModelScope)
 
         viewModelScope.launch {
