@@ -1,26 +1,16 @@
 package com.zudon.app.presentation.screens.barpath
 
-import android.net.Uri
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,27 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import com.zudon.app.presentation.components.MangaIconButton
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
-import java.io.File
 
 /**
  * The frame scrubber: the video plays and loops; the user pauses near the start and taps the plate, anywhere on
  * it ([onSegmentTap], tap already in video-pixel space). The app finds the plate and its centre. Reuses
  * [screenToVideoPx] (RESIZE_MODE_FIT letterbox) for the tap mapping.
  */
-@OptIn(UnstableApi::class)
 @Composable
 fun BarPathTrackPlaybackContent(
     videoPath: String,
@@ -67,38 +46,8 @@ fun BarPathTrackPlaybackContent(
     /** Null = no such button. */
     onNewVideo: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
-    val exoPlayer = remember {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.fromFile(File(videoPath))))
-            repeatMode = Player.REPEAT_MODE_ALL // loop for review
-            volume = 0f
-            playWhenReady = true
-            prepare()
-            if (rangeStartMs > 0) seekTo(rangeStartMs)
-        }
-    }
-    DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
-
-    var playbackMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var isPlaying by remember { mutableStateOf(false) }
-    LaunchedEffect(exoPlayer) {
-        while (true) {
-            durationMs = exoPlayer.duration.coerceAtLeast(0L)
-            val end = if (rangeEndMs > 0) rangeEndMs else durationMs
-            // Loop inside the trim range.
-            if (end > 0 && (exoPlayer.currentPosition >= end || exoPlayer.currentPosition < rangeStartMs - 150)) {
-                exoPlayer.seekTo(rangeStartMs)
-            }
-            playbackMs = exoPlayer.currentPosition
-            isPlaying = exoPlayer.isPlaying
-            kotlinx.coroutines.delay(16)
-        }
-    }
-    val rangeEnd = if (rangeEndMs > 0) rangeEndMs else durationMs
-    val rangeSpan = (rangeEnd - rangeStartMs).coerceAtLeast(0L)
-
+    val clip = rememberLoopingClip(videoPath, rangeStartMs, rangeEndMs)
+    val exoPlayer = clip.player
     var boxSize by remember { mutableStateOf(Size.Zero) }
 
     val colors = LocalManga.current
@@ -122,17 +71,7 @@ fun BarPathTrackPlaybackContent(
                             }
                         }
                 ) {
-                    AndroidView(
-                        // RESIZE_MODE_FIT = aspect-preserving letterbox, matching screenToVideoPx.
-                        factory = {
-                            PlayerView(it).apply {
-                                player = exoPlayer
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    LoopingClipPicture(clip)
                     if (isFindingPlate) Column(
                         Modifier.align(Alignment.Center).background(colors.paper).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -143,26 +82,7 @@ fun BarPathTrackPlaybackContent(
                     else errorMessage?.let { WarningBox(it, "tap message", Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
                 }
             },
-            middle = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MangaIconButton(
-                        if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "Pause" else "Play",
-                        onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() }, seed = "play"
-                    )
-                    ScrubLine(
-                        fraction = { if (rangeSpan > 0L) (playbackMs - rangeStartMs).toFloat() / rangeSpan else 0f },
-                        onScrub = { fraction ->
-                            if (rangeSpan > 0L) {
-                                exoPlayer.pause()
-                                val target = rangeStartMs + (fraction * rangeSpan).toLong()
-                                exoPlayer.seekTo(target)
-                                playbackMs = target
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            middle = { LoopingClipControls(clip) }
         )
     }
 }
