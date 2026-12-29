@@ -5,9 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.LimbRatios
-import com.zudon.app.domain.model.NodePosition
-import com.zudon.app.domain.model.StickmanKeyframe
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.usecase.GetArchetypeAnimationUseCase
 import com.zudon.app.domain.usecase.GetLiftLoadUseCase
@@ -15,6 +12,7 @@ import com.zudon.app.domain.usecase.GetBuildMotionsUseCase
 import com.zudon.app.domain.usecase.GetMyStickmanUseCase
 import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.RepTiming
+import com.zudon.app.domain.util.TurnedMan
 import com.zudon.app.domain.util.isDrawnFromTheSide
 import com.zudon.app.domain.usecase.LiftLoad
 import com.zudon.app.domain.usecase.MyStickman
@@ -26,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
-import com.zudon.app.domain.util.StickmanInterpolator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,24 +49,21 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     data class PhaseTick(val fraction: Float, val label: String)
 
     data class UiState(
-        /** Squat and deadlift are drawn as the man, the others as the stick figure. */
-        val hasMan: Boolean = false,
-        /** The man, and the one next to him when two styles are compared. The page moves them itself. */
+        /** The two presses: the man from 45 degrees, the same for every body. Squat and deadlift: [motion]. */
+        val isTurned: Boolean = false,
+        /** The man from the side, and the one next to him when two styles are compared. The page moves them itself. */
         val motion: BodyMotion? = null,
         val compareMotion: BodyMotion? = null,
         /** "Me" squats without a measured depth or knee travel. */
         val isAssumed: Boolean = false,
         /** Where he stands when nothing may move. */
         val stillProgress: Float = 0f,
-        /** The stick figure at [sliderProgress]. */
-        val nodes: List<NodePosition> = emptyList(),
         val archetypeName: String = "",
         val liftName: String = "",
         val mechanicalFacts: List<String> = emptyList(),
         val stanceCue: String = "",
         val irrelevantCue: String = "",
         val isLoading: Boolean = true,
-        val sliderProgress: Float = 0f,
         val phaseTicks: List<PhaseTick> = emptyList(),
         /** "Me" only: the lift's styles, and the one drawn (null = the usual way). */
         val styles: List<LiftStyle> = emptyList(),
@@ -82,11 +76,9 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     private val archetype = Archetype.valueOf(checkNotNull(savedStateHandle.get<String>("archetype")))
     private val lift = LiftType.valueOf(checkNotNull(savedStateHandle.get<String>("lift")))
 
-    private val _uiState = MutableStateFlow(UiState(hasMan = lift.isDrawnFromTheSide, stillProgress = RepTiming.stillProgress(lift)))
+    private val _uiState = MutableStateFlow(UiState(isTurned = !lift.isDrawnFromTheSide, stillProgress = RepTiming.stillProgress(lift)))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    private var keyframes = emptyList<StickmanKeyframe>()
-    private var ratios: LimbRatios? = null
     private val styleId = MutableStateFlow<Long?>(null)
     private val compareId = MutableStateFlow<Long?>(null)
     private val loadOverrideKg = MutableStateFlow<Double?>(null)
@@ -124,13 +116,12 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                             archetypeName = archetype.displayName(), liftName = lift.displayName(),
                             mechanicalFacts = myStickmanFacts(me, lift), styles = me.styles, styleId = me.style?.id,
                             phaseTicks = me.motion.phaseTicks(),
-                            motion = me.motion, compareMotion = data.other?.motion,
+                            motion = me.motion.takeIf { lift.isDrawnFromTheSide }, compareMotion = data.other?.motion,
                             isAssumed = lift == LiftType.SQUAT && (me.body.squatHipCm == null || me.body.kneeTravelCm == null),
                             names = listOfNotNull(me, data.other).map { m -> m.styleName() },
                             demand = demand, isLoading = false
                         )
                     }
-                    onSliderChanged(_uiState.value.sliderProgress)
                 }
         }
     }
@@ -167,8 +158,6 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
     private fun loadArchetype() {
         viewModelScope.launch {
             val animation = getArchetypeAnimationUseCase.execute(archetype, lift)
-            keyframes = animation.keyframes
-            ratios = animation.limbRatios
             _uiState.update {
                 it.copy(
                     archetypeName = archetype.displayName(),
@@ -176,28 +165,15 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                     mechanicalFacts = animation.mechanicalFacts,
                     stanceCue = animation.stanceCue,
                     irrelevantCue = animation.irrelevantCue,
-                    phaseTicks = phaseTicks(animation.keyframes),
+                    phaseTicks = if (lift.isDrawnFromTheSide) phaseTicks(animation.keyframes) else TurnedMan.ticks(lift).asPhaseTicks(),
                     isLoading = false
                 )
             }
-            onSliderChanged(0f)
             if (lift.isDrawnFromTheSide) getBuildMotionsUseCase.execute(listOf(archetype), lift).collect { motions ->
                 val motion = motions.getValue(archetype)
                 _uiState.update { it.copy(motion = motion, phaseTicks = motion.phaseTicks()) }
             }
         }
-    }
-
-    /** Only for the stick figure. */
-    fun onSliderChanged(progress: Float) {
-        if (lift.isDrawnFromTheSide) return
-        meData?.let { data ->
-            _uiState.update { it.copy(nodes = data.me.motion.nodesAt(progress), sliderProgress = progress) }
-            return
-        }
-        val currentRatios = ratios ?: return
-        val nodes = StickmanInterpolator.interpolate(keyframes, currentRatios, progress, lift)
-        _uiState.update { it.copy(nodes = nodes, sliderProgress = progress) }
     }
 }
 

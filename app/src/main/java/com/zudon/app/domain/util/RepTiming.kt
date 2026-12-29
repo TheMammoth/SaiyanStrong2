@@ -6,7 +6,7 @@ import kotlin.math.sin
 
 /**
  * How fast the man moves: slowly to the middle of the rep, a short stop, back, a short stop. Change the speed here.
- * Progress is the place on the slider, 0..1; 0.5 = the bottom of a squat, the top of a deadlift.
+ * Progress is the place on the slider, 0..1; 0.5 = the bottom of a squat or bench press, the top of a deadlift or overhead press.
  */
 object RepTiming {
     const val ROUND_SECONDS = 5.6f
@@ -32,8 +32,12 @@ object RepTiming {
         else -> STOP + (BACK - STOP) * unsoft(progress.coerceAtMost(1f) * 2 - 1)
     }
 
-    /** The picture when nothing may move: the bottom of the squat, the start of the deadlift. */
-    fun stillProgress(lift: LiftType): Float = if (lift == LiftType.SQUAT) 0.5f else 0f
+    /** The picture when nothing may move: the bottom of the squat, the start of the deadlift, the bar on the chest, halfway up in the press. */
+    fun stillProgress(lift: LiftType): Float = when (lift) {
+        LiftType.SQUAT, LiftType.BENCH -> 0.5f
+        LiftType.DEADLIFT -> 0f
+        LiftType.OVERHEAD_PRESS -> 0.25f
+    }
 
     private fun soft(share: Float) = share * share * (3 - 2 * share)
 

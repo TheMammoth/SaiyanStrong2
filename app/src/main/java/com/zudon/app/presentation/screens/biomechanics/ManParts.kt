@@ -27,6 +27,7 @@ import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.util.BodyMotion
 import com.zudon.app.domain.util.BuildLengths
 import com.zudon.app.domain.util.ManNumbers
+import com.zudon.app.domain.util.MotionTick
 import com.zudon.app.domain.util.SideMan
 import com.zudon.app.domain.util.buildMotion
 import com.zudon.app.domain.util.numbers
@@ -36,6 +37,8 @@ import com.zudon.app.presentation.components.NumberWithUnit
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.SmallButton
+import com.zudon.app.presentation.components.TurnedManPicture
+import com.zudon.app.presentation.components.TurnedScene
 import com.zudon.app.presentation.components.ValueRow
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
@@ -62,12 +65,18 @@ internal fun LiftChips(chosen: LiftType, onLiftSelected: (LiftType) -> Unit, mod
 /** One man with the red lines, in a frame. */
 @Composable
 internal fun OneMan(motion: BodyMotion, clock: RepClock) {
+    SideManPicture(motion, clock, manFrame(), hasLevers = true)
+}
+
+/** The man from 45 degrees in the same frame. Empty while [scene] is null. */
+@Composable
+internal fun OneTurnedMan(scene: TurnedScene?, clock: RepClock) = TurnedManPicture(scene, clock, manFrame())
+
+@Composable
+private fun manFrame(): Modifier {
     val colors = LocalManga.current
-    SideManPicture(
-        motion, clock,
-        Modifier.fillMaxSize().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp).cutBox("man", colors.panel, colors.ink, 4.dp, clip = true, inkRoom = InkRoom(vertical = 4.dp)),
-        hasLevers = true
-    )
+    return Modifier.fillMaxSize().padding(horizontal = ZudonSpacing.Screen, vertical = 4.dp)
+        .cutBox("man", colors.panel, colors.ink, 4.dp, clip = true, inkRoom = InkRoom(vertical = 4.dp))
 }
 
 /** Two men next to each other, equally big, with their numbers. */
@@ -182,6 +191,8 @@ internal fun BodyMotion.leanText(): AnnotatedString? = torsoLeanDeg?.let { lean 
     }
 }
 
-internal fun BodyMotion.phaseTicks() = ticks.map { BiomechanicsVisualizerViewModel.PhaseTick(it.fraction, it.label) }
+internal fun BodyMotion.phaseTicks() = ticks.asPhaseTicks()
+
+internal fun List<MotionTick>.asPhaseTicks() = map { BiomechanicsVisualizerViewModel.PhaseTick(it.fraction, it.label) }
 
 internal val previewMotion get() = buildMotion(BuildLengths.proportional(BuildLengths.DEFAULT_HEIGHT_CM), LiftType.SQUAT)

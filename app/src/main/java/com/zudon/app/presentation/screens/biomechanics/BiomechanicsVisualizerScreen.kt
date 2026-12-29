@@ -4,8 +4,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +21,7 @@ import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.SecondaryButton
+import com.zudon.app.presentation.components.TurnedScene
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -36,12 +35,14 @@ fun BiomechanicsVisualizerScreen(
     viewModel: BiomechanicsVisualizerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Only for the two presses, so nothing is read for the others.
+    val scene = if (uiState.isTurned) hiltViewModel<TurnedManViewModel>().scene.collectAsStateWithLifecycle().value else null
 
     BiomechanicsVisualizerContent(
         uiState = uiState,
+        scene = scene,
         onBack = onBack,
         onCompare = onCompare,
-        onSliderChanged = viewModel::onSliderChanged,
         onStyleSelected = viewModel::onStyleSelected,
         onCompareStyle = viewModel::onCompareSelected,
         onLoadStep = viewModel::onLoadStep
@@ -53,12 +54,12 @@ fun BiomechanicsVisualizerContent(
     uiState: BiomechanicsVisualizerViewModel.UiState,
     onBack: () -> Unit,
     onCompare: () -> Unit,
-    onSliderChanged: (Float) -> Unit,
+    scene: TurnedScene? = null,
     onStyleSelected: (Long?) -> Unit = {},
     onCompareStyle: (Long?) -> Unit = {},
     onLoadStep: (Double) -> Unit = {}
 ) {
-    val clock = rememberRepClock(uiState.stillProgress, runs = uiState.hasMan)
+    val clock = rememberRepClock(uiState.stillProgress)
     val hasNumbersUnderHim = hasRoomForNumbers()
     StickmanLayout(
         title = "${uiState.liftName}: ${uiState.archetypeName}",
@@ -66,25 +67,21 @@ fun BiomechanicsVisualizerContent(
         choices = if (uiState.styles.isEmpty()) null else {
             { StyleChoice(uiState.styles, uiState.styleId, onStyleSelected) }
         },
-        picture = { sideways ->
-            when {
-                uiState.hasMan -> uiState.motion?.let { motion ->
-                    val other = uiState.compareMotion
-                    if (other != null) TwoMen(listOf(motion, other), uiState.names, clock) else OneMan(motion, clock)
-                }
-                // A square, so the body isn't stretched.
-                sideways -> StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.aspectRatio(1f))
-                else -> StickmanCanvas(nodes = uiState.nodes, modifier = Modifier.fillMaxSize())
+        picture = {
+            if (uiState.isTurned) OneTurnedMan(scene, clock)
+            else uiState.motion?.let { motion ->
+                val other = uiState.compareMotion
+                if (other != null) TwoMen(listOf(motion, other), uiState.names, clock) else OneMan(motion, clock)
             }
         },
         slider = {
-            if (uiState.hasMan) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasNumbersUnderHim && uiState.compareMotion == null) uiState.motion?.let { ManNumbersRow(it, clock) }
                 ManControls(clock, uiState.phaseTicks)
-            } else RepSlider(uiState.sliderProgress, onSliderChanged, uiState.phaseTicks)
+            }
         },
         below = {
-            if (!hasNumbersUnderHim && uiState.compareMotion == null) uiState.motion?.takeIf { uiState.hasMan }?.let { ManNumbersRow(it, clock) }
+            if (!hasNumbersUnderHim && uiState.compareMotion == null) uiState.motion?.let { ManNumbersRow(it, clock) }
             if (uiState.isAssumed) Text(
                 "Depth and shin angle are assumed until you measure squat depth and knee travel.",
                 style = ZudonType.Small, color = LocalManga.current.muted
@@ -141,7 +138,7 @@ private fun CuePanel(irrelevantCue: String, stanceCue: String) {
 
 @Composable
 private fun PreviewPage(uiState: BiomechanicsVisualizerViewModel.UiState) = ZudonTheme {
-    BiomechanicsVisualizerContent(uiState = uiState, onBack = {}, onCompare = {}, onSliderChanged = {})
+    BiomechanicsVisualizerContent(uiState = uiState, onBack = {}, onCompare = {})
 }
 
 @StickmanPreviews
@@ -150,7 +147,6 @@ private fun BiomechanicsVisualizerPreview() = PreviewPage(
     BiomechanicsVisualizerViewModel.UiState(
         archetypeName = "Long Femur",
         liftName = "Squat",
-        hasMan = true,
         motion = previewMotion,
         phaseTicks = previewTicks,
         mechanicalFacts = listOf(
@@ -170,7 +166,6 @@ private fun MePreview() = PreviewPage(
     BiomechanicsVisualizerViewModel.UiState(
         archetypeName = "Me",
         liftName = "Squat",
-        hasMan = true,
         motion = previewMotion,
         compareMotion = previewMotion,
         names = listOf("Low bar with a wide stance", "High bar"),
