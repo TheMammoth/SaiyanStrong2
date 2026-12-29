@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -199,6 +200,17 @@ fun ValueRow(
     /** Drawn at the right edge, like an arrow. */
     end: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+) = ValueLine(label, value?.let { AnnotatedString(it) }, modifier, hint, valueStyle, sidePadding, enabled, end, onClick)
+
+/** The same for a value with a sign in another font. */
+@Composable
+fun ValueRow(label: String, value: AnnotatedString, modifier: Modifier = Modifier, valueStyle: TextStyle = ZudonType.Heading) =
+    ValueLine(label, value, modifier, hint = null, valueStyle, sidePadding = 0.dp, enabled = true, end = null, onClick = null)
+
+@Composable
+private fun ValueLine(
+    label: String, value: AnnotatedString?, modifier: Modifier, hint: String?, valueStyle: TextStyle, sidePadding: Dp, enabled: Boolean,
+    end: (@Composable () -> Unit)?, onClick: (() -> Unit)?,
 ) {
     val colors = LocalManga.current
     val ink = if (enabled) colors.ink else colors.muted

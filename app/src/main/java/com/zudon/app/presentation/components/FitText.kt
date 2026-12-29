@@ -36,7 +36,12 @@ private const val MIN_SIZE_SP = 14f
  * with "…"; with more lines (titles) words are never broken, and "…" only comes when 14 sp is still too big.
  */
 @Composable
-fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = 1, centered: Boolean = false) {
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = 1, centered: Boolean = false) =
+    FitText(remember(text) { AnnotatedString(text) }, style, color, modifier, maxLines, centered)
+
+/** The same for a text with a sign in another font. */
+@Composable
+fun FitText(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = 1, centered: Boolean = false) {
     val measurer = rememberTextMeasurer()
     var drawn by remember { mutableStateOf<TextLayoutResult?>(null) }
     val policy = remember(text, style, maxLines, measurer) {
@@ -45,7 +50,7 @@ fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = M
     Layout(
         content = { Spacer(Modifier) },
         modifier = modifier
-            .semantics { this.text = AnnotatedString(text) }
+            .semantics { this.text = text }
             .drawBehind {
                 drawn?.let {
                     val x = if (centered) (size.width - it.size.width) / 2f else 0f
@@ -57,7 +62,7 @@ fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = M
 }
 
 private class FitTextPolicy(
-    private val text: String,
+    private val text: AnnotatedString,
     private val style: TextStyle,
     private val maxLines: Int,
     private val measurer: TextMeasurer,
@@ -75,7 +80,7 @@ private class FitTextPolicy(
         if (maxLines == 1) return result.multiParagraph.intrinsics.maxIntrinsicWidth <= maxWidth
         if (result.hasVisualOverflow) return false
         val wordStyle = style.copy(fontSize = sizeSp.sp)
-        return text.split(' ').all { measurer.measure(it, wordStyle, softWrap = false, maxLines = 1).size.width <= maxWidth }
+        return text.text.split(' ').all { measurer.measure(it, wordStyle, softWrap = false, maxLines = 1).size.width <= maxWidth }
     }
 
     private fun fit(maxWidth: Int): TextLayoutResult {

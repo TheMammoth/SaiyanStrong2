@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.presentation.components.ValueRow
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.cutBox
 import com.zudon.app.presentation.components.isBigText
@@ -43,6 +45,19 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** The lifts the man does. */
+private val MAN_LIFTS = listOf(LiftType.SQUAT, LiftType.DEADLIFT)
+
+/** Squat or Deadlift: what he does on the cards and on the page of the own proportions. */
+@Composable
+internal fun LiftChips(chosen: LiftType, onLiftSelected: (LiftType) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MAN_LIFTS.forEach { lift ->
+            ZudonChip(lift.displayName(), lift == chosen, { onLiftSelected(lift) }, Modifier.minimumInteractiveComponentSize())
+        }
+    }
+}
 
 /** One man with the red lines, in a frame. */
 @Composable
@@ -94,7 +109,11 @@ private fun numbersAt(motion: BodyMotion, clock: RepClock): ManNumbers? {
 internal fun ManCaption(motion: BodyMotion, clock: RepClock, modifier: Modifier = Modifier) {
     val numbers = numbersAt(motion, clock) ?: return
     Text(
-        "Back ${numbers.backDeg}°, hip ${numbers.hipToBarCm} cm, knee ${numbers.kneeToBarCm} cm",
+        buildAnnotatedString {
+            append("Back ")
+            append(degrees(numbers.backDeg))
+            append(", hip ${numbers.hipToBarCm} cm, knee ${numbers.kneeToBarCm} cm")
+        },
         style = ZudonType.Small, color = LocalManga.current.ink, modifier = modifier
     )
 }
@@ -106,7 +125,7 @@ internal fun ManNumbersRow(motion: BodyMotion, clock: RepClock, modifier: Modifi
     val colors = LocalManga.current
     if (isBigText()) {
         Column(modifier) {
-            ValueRow("Back leans forward", "${numbers.backDeg}°", valueStyle = ZudonType.Number)
+            ValueRow("Back leans forward", degrees(numbers.backDeg), valueStyle = ZudonType.Number)
             ValueRow("Hip to bar line", "${numbers.hipToBarCm} cm", valueStyle = ZudonType.Number)
             ValueRow("Knee to bar line", "${numbers.kneeToBarCm} cm", valueStyle = ZudonType.Number)
         }
@@ -114,7 +133,7 @@ internal fun ManNumbersRow(motion: BodyMotion, clock: RepClock, modifier: Modifi
     }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            FitText("${numbers.backDeg}°", ZudonType.Number, colors.ink)
+            FitText(degrees(numbers.backDeg), ZudonType.Number, colors.ink)
             Text("back leans forward", style = ZudonType.Small, color = colors.muted)
         }
         listOf("hip to bar line" to numbers.hipToBarCm, "knee to bar line" to numbers.kneeToBarCm).forEach { (name, cm) ->
@@ -147,13 +166,18 @@ private fun ClockSlider(clock: RepClock, ticks: List<BiomechanicsVisualizerViewM
 }
 
 /**
- * "45° forward", at the bottom of the squat or the start of the deadlift. Zen Kaku's ° is as wide as a Japanese letter, with
- * its ink on the left, so the space after it looked three times too wide: this ° comes from the phone's own font.
+ * "45°". Zen Kaku's ° is as wide as a Japanese letter, with its ink on the left, so the space after it looked three times too
+ * wide: this ° comes from the phone's own font.
  */
+internal fun degrees(value: Int): AnnotatedString = buildAnnotatedString {
+    append("$value")
+    withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("°") }
+}
+
+/** "45° forward", at the bottom of the squat or the start of the deadlift. */
 internal fun BodyMotion.leanText(): AnnotatedString? = torsoLeanDeg?.let { lean ->
     buildAnnotatedString {
-        append("${abs(lean).roundToInt()}")
-        withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("°") }
+        append(degrees(abs(lean).roundToInt()))
         append(" forward")
     }
 }
