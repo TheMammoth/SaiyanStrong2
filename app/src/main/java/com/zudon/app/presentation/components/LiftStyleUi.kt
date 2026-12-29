@@ -36,13 +36,13 @@ fun RepStop.label(lift: StyledLift?): String = when {
     else -> "Paused"
 }
 
-/** "Low bar · hips at 40 cm", or null when nothing is set. */
+/** "Low bar · hips at 40 cm", for a pull-up or dip "60 cm"; null when nothing is set. */
 fun LiftStyle.summary(): String? = listOfNotNull(
     barPosition?.label,
     squatHipCm?.let { "hips at ${cm(it)} cm" },
     kneeTravelCm?.let { "knees ${cm(it)} cm forward" },
     arch?.label,
-    gripWidthCm?.let { "grip ${cm(it)} cm" },
+    gripWidthCm?.let { if (StyledLift.of(exerciseId)?.isGripLift == true) "${cm(it)} cm" else "grip ${cm(it)} cm" },
     stance?.label,
     repStop?.label(StyledLift.of(exerciseId))
 ).joinToString(" · ").ifEmpty { null }

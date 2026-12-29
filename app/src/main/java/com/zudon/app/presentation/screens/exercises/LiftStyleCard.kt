@@ -77,7 +77,9 @@ internal fun LiftStyleCard(
     ArmorCard("styles") {
         Text("Styles", style = ZudonType.Title, color = LocalManga.current.ink)
         Text(
-            "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
+            if (lift.isGripLift) "The same lift with another grip. New sets get Normal. Tap the style on a set to change it. " +
+                "A wide grip makes the way shorter, so it's less work."
+            else "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
                 "Pick a style at the top of the screen to measure its range of motion.",
             style = ZudonType.Small, color = LocalManga.current.muted
         )
@@ -166,7 +168,10 @@ private fun StyleEditorSheet(
             Text(if (initial.id == 0L) "ADD A STYLE" else "EDIT STYLE", style = ZudonType.Title, color = LocalManga.current.ink)
             when (initial.role) {
                 StyleRole.COMPETITION -> Text("Used for new singles.", style = ZudonType.Small, color = LocalManga.current.muted)
-                StyleRole.GYM -> Text("Used for new sets of 2 or more reps.", style = ZudonType.Small, color = LocalManga.current.muted)
+                StyleRole.GYM -> Text(
+                    if (lift.isGripLift) "Used for new sets." else "Used for new sets of 2 or more reps.",
+                    style = ZudonType.Small, color = LocalManga.current.muted
+                )
                 StyleRole.CUSTOM -> Unit
             }
             StyleField("Name, like ${exampleName(lift)}", draft.name, KeyboardType.Text) { draft = draft.copy(name = it); error = null }
@@ -201,7 +206,8 @@ private fun StyleEditorSheet(
                 }
             }
             Text(
-                "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
+                if (lift.isGripLift) "The width is optional. Styles with the same width share their tape measurement."
+                else "Everything except the name is optional. Styles with the same settings share their bar distance and speed.",
                 style = ZudonType.Small, color = LocalManga.current.muted
             )
             error?.let { Text("! $it", style = ZudonType.Small, color = LocalManga.current.redText) }
@@ -259,5 +265,12 @@ private fun LiftStylePreview() = ZudonTheme {
         LiftStyle(id = 2, exerciseId = 1, name = "High bar with a very long pause at the bottom"),
         LiftStyle(id = 3, exerciseId = 1, name = "Old", archived = true)
     )
-    Column(Modifier.background(LocalManga.current.paper).padding(16.dp)) { LiftStyleCard(StyledLift.SQUAT, styles, {}, {}, {}) }
+    val grips = listOf(
+        LiftStyle(id = 721, exerciseId = 72, name = "Normal", role = StyleRole.GYM, gripWidthCm = 60.0),
+        LiftStyle(id = 723, exerciseId = 72, name = "Wide", gripWidthCm = 85.0)
+    )
+    Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LiftStyleCard(StyledLift.SQUAT, styles, {}, {}, {})
+        LiftStyleCard(StyledLift.PULL_UP, grips, {}, {}, {})
+    }
 }

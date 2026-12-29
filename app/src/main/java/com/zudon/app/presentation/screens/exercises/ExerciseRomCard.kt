@@ -30,10 +30,12 @@ import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseCategory
 import com.zudon.app.domain.model.ExerciseMechanics
 import com.zudon.app.domain.model.ExerciseRom
+import com.zudon.app.domain.model.GripSource
 import com.zudon.app.domain.model.LoadMode
 import com.zudon.app.domain.model.RomFormula
 import com.zudon.app.domain.model.RomResult
 import com.zudon.app.domain.model.RomSource
+import com.zudon.app.domain.model.StyledLift
 import com.zudon.app.domain.usecase.BarPathQuota
 import com.zudon.app.domain.util.TapeRomCalculator
 import com.zudon.app.presentation.components.ArmorCard
@@ -82,6 +84,7 @@ internal fun ExerciseRomCard(
         }
         Spacer(Modifier.height(10.dp))
         val hint = when {
+            rom.grip != null -> gripText(rom.grip)
             rom.fromNormal && result != null -> "$styleName has no measurement yet, so this is the lift's normal number."
             hasStyles && styleName == null -> "Used for sets without a style. Pick a style at the top to measure it."
             else -> null
@@ -161,7 +164,11 @@ internal fun RomSourceBadge(rom: ExerciseRom) {
     val source = rom.result?.source ?: return
     val measured = !rom.fromNormal && (source == RomSource.VIDEO || source == RomSource.TAPE)
     Text(
-        if (rom.fromNormal) "Normal" else source.label,
+        when {
+            rom.fromNormal -> "Normal"
+            rom.grip != null -> "Grip"
+            else -> source.label
+        },
         style = ZudonType.Small,
         color = if (measured) LocalManga.current.ink else LocalManga.current.muted,
         modifier = Modifier.cutBox(source.label, LocalManga.current.panel, LocalManga.current.ink, 2.dp, ink = BoxInk.CLEAN).padding(horizontal = 12.dp, vertical = 6.dp)
@@ -175,6 +182,7 @@ private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
         Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = ZudonType.Number, color = LocalManga.current.ink)
         RomSourceBadge(rom)
     }
+    val isGripLift = StyledLift.of(rom.mechanics.id)?.isGripLift == true
     Text(sourceText(rom), style = ZudonType.Body, color = LocalManga.current.ink)
     val tape = rom.tape
     if (tape != null && result.source == RomSource.VIDEO) {
@@ -185,15 +193,28 @@ private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
     }
     Text(
         if (styleName == null) "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise."
-        else "Order: Video, then Tape, then the style's squat depth, then the lift's normal number. A new number applies to all your past sets with this style.",
+        else "Order: Video, then Tape, then the style's ${if (isGripLift) "grip" else "squat depth"}, then the lift's normal number. " +
+            "A new number applies to all your past sets with this style.",
         style = ZudonType.Small, color = LocalManga.current.muted
     )
 }
 
 private fun sourceText(rom: ExerciseRom): String = when {
-    rom.fromNormal -> "This style has no measurement of its own, so it uses the lift's normal number. Film or tape it for the real one."
+    rom.fromNormal -> "This style has no measurement of its own, so it uses the lift's normal number. " +
+        "${if (rom.mechanics.canFilm) "Film or tape" else "Tape"} it for the real one."
+    rom.grip != null -> gripText(rom.grip) + ". With your arms at an angle the way is shorter. Measure it by tape for your real number."
     rom.fromStyleDepth -> "Calculated from your body lengths and this style's hip height at the bottom."
     else -> measuredText(rom)
+}
+
+/** "From your arm length and a grip of 85 cm" */
+internal fun gripText(grip: GripSource): String {
+    val from = when (grip.normal) {
+        RomSource.BODY -> "arm length"
+        RomSource.DEFAULT -> "height"
+        RomSource.TAPE, RomSource.VIDEO -> "normal distance"
+    }
+    return "From your $from and a grip of ${formatCm(grip.widthCm)} cm"
 }
 
 private fun measuredText(rom: ExerciseRom): String = when (rom.result?.source) {
@@ -320,6 +341,10 @@ private fun ExerciseRomPreview() = ZudonTheme {
     Column(Modifier.background(LocalManga.current.paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExerciseRomCard(measured, {}, {}, hasStyles = true)
         ExerciseRomCard(measured.copy(fromNormal = true), {}, {}, styleName = "Competition with a long pause")
+        ExerciseRomCard(
+            ExerciseRom(ExerciseMechanics(72, "Pull-Up"), RomResult(55.8, RomSource.BODY, estimated = true), null, 0, grip = GripSource(85.0, RomSource.BODY)),
+            {}, {}, hasStyles = true, styleName = "Wide"
+        )
         ExerciseRomCard(measured.copy(result = null), {}, {})
     }
 }
