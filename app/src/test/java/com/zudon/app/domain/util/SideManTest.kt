@@ -52,6 +52,8 @@ class SideManTest {
     }
 
     @Test fun `without motion he stands at the bottom of the squat and at the start of the deadlift`() {
+        assertEquals(0.5f, startOf(isMoving = false, RepTiming.stillProgress(LiftType.BENCH)))
+        assertEquals(0.25f, startOf(isMoving = false, RepTiming.stillProgress(LiftType.OVERHEAD_PRESS)))
         assertEquals(0.5f, startOf(isMoving = false, RepTiming.stillProgress(LiftType.SQUAT)))
         assertEquals(0f, startOf(isMoving = false, RepTiming.stillProgress(LiftType.DEADLIFT)))
         assertEquals(0f, startOf(isMoving = true, RepTiming.stillProgress(LiftType.SQUAT)))

@@ -6,6 +6,7 @@ import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.util.BodyLengths
 import com.zudon.app.domain.util.BodyStickmanBuilder
 import com.zudon.app.domain.util.JointDemand
+import com.zudon.app.domain.util.JointDemandCalculator
 import com.zudon.app.domain.util.StickPoint
 import com.zudon.app.domain.util.StickingPattern
 import com.zudon.app.domain.util.WeakPointFinder
@@ -53,5 +54,16 @@ class WeakPointFinderTest {
         fun hip(fraction: Double) = WeakPointFinder.demandAt(motion, LiftType.SQUAT, fraction, 200.0, 100.0)!!.hipNm
         assertTrue(hip(0.2) > hip(0.6))
         assertTrue(hip(0.6) > hip(0.95))
+        // At the lowest point it's the demand of the bottom, 0.5 on the slider.
+        assertEquals(JointDemandCalculator.at(motion.sideAt!!(0.5f), 200.0, 100.0).hipNm, hip(0.0), 1e-6)
+    }
+
+    @Test fun `demand at the start and the end of a deadlift, none for a press`() {
+        val body = BodyLengths.from(BodyProfile(measuredAtMs = 0, heightCm = 183.0))
+        val motion = BodyStickmanBuilder.build(body, LiftType.DEADLIFT, null)
+        fun hip(fraction: Double) = WeakPointFinder.demandAt(motion, LiftType.DEADLIFT, fraction, 200.0, 100.0)!!.hipNm
+        assertEquals(JointDemandCalculator.at(motion.sideAt!!(0f), 200.0, 100.0).hipNm, hip(0.0), 1e-6)
+        assertEquals(JointDemandCalculator.at(motion.sideAt!!(0.5f), 200.0, 100.0).hipNm, hip(1.0), 1e-6)
+        assertNull(WeakPointFinder.demandAt(BodyStickmanBuilder.build(body, LiftType.BENCH, 30.0), LiftType.BENCH, 0.5, 100.0, 100.0))
     }
 }
