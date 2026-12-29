@@ -182,7 +182,12 @@ private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
         Text((if (result.estimated) "≈ " else "") + "${formatCm(result.romCm)} cm", style = ZudonType.Number, color = LocalManga.current.ink)
         RomSourceBadge(rom)
     }
-    val isGripLift = StyledLift.of(rom.mechanics.id)?.isGripLift == true
+    val lift = StyledLift.of(rom.mechanics.id)
+    val ownNumber = when {
+        lift?.isGripLift == true -> "the style's grip, then "
+        lift == StyledLift.OVERHEAD_PRESS -> ""
+        else -> "the style's squat depth, then "
+    }
     Text(sourceText(rom), style = ZudonType.Body, color = LocalManga.current.ink)
     val tape = rom.tape
     if (tape != null && result.source == RomSource.VIDEO) {
@@ -193,7 +198,7 @@ private fun SourceExplanation(rom: ExerciseRom, styleName: String?) {
     }
     Text(
         if (styleName == null) "Order: Video, then Tape, then Body, then Default. A new number applies to all your past sets of this exercise."
-        else "Order: Video, then Tape, then the style's ${if (isGripLift) "grip" else "squat depth"}, then the lift's normal number. " +
+        else "Order: Video, then Tape, then ${ownNumber}the lift's normal number. " +
             "A new number applies to all your past sets with this style.",
         style = ZudonType.Small, color = LocalManga.current.muted
     )

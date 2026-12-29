@@ -33,8 +33,11 @@ class RomBook(
     /** Null for holds and carries, and for exercises without mechanics. A [styleId] of null = no style. */
     fun romFor(exerciseId: Int, styleId: Long? = null): ExerciseRom? {
         val m = mechanics[exerciseId]?.takeIf { it.type == MechanicsType.DYNAMIC } ?: return null
-        val style = styles[exerciseId]?.firstOrNull { it.id == styleId }
-        val ids = if (style == null) setOf<Long?>(null) else LiftStyle.sameSetupIds(styles.getValue(exerciseId), style.id)
+        val liftStyles = styles[exerciseId].orEmpty()
+        val meant = liftStyles.firstOrNull { it.id == styleId }
+        val ids = LiftStyle.sameSetupIds(liftStyles, meant?.id)
+        // Where no style means Normal, Normal is the usual way too.
+        val style = meant?.takeIf { it.id != LiftStyle.withoutStyle(liftStyles)?.id }
         val tape = tapesByExercise[exerciseId].orEmpty().filter { it.styleId in ids }.maxByOrNull { it.atMs }
             ?.let { TapeRom(it.romCm, it.atMs) }
         val videos = videosByExercise[exerciseId].orEmpty().filter { it.styleId in ids }
@@ -74,7 +77,7 @@ class RomBook(
     fun usualRomCm(exerciseId: Int, styleId: Long?, beforeMs: Long): Double? {
         val m = mechanics[exerciseId]?.takeIf { it.type == MechanicsType.DYNAMIC } ?: return null
         val style = styles[exerciseId]?.firstOrNull { it.id == styleId }
-        val ids = if (style == null) setOf<Long?>(null) else LiftStyle.sameSetupIds(styles.getValue(exerciseId), style.id)
+        val ids = LiftStyle.sameSetupIds(styles[exerciseId].orEmpty(), style?.id)
         val tape = tapesByExercise[exerciseId].orEmpty().filter { it.styleId in ids }.maxByOrNull { it.atMs }?.romCm
         val body = style?.squatHipCm?.let { WorkCalculator.depthRom(m, profile, it) }
             ?: WorkCalculator.resolveRom(m, profile, null, emptyList())

@@ -71,7 +71,7 @@ class BackupSerializer @Inject constructor(
         bodyProfiles = bodyProfileDao.getAll().first().map { it.toDto() },
         exerciseRoms = exerciseRomDao.getAll().first().map { ExerciseRomDto(it.exerciseId, it.romCm, it.source, it.measuredAtMs, it.styleId) },
         liftStyles = liftStyleDao.getAll().first().map {
-            LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived, it.kneeTravelCm)
+            LiftStyleDto(it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm, it.stance, it.repStop, it.archived, it.kneeTravelCm, it.stanceWidthCm)
         },
         templateSets = templateDao.getAllTemplateSets().first().map { it.toDto() },
         exerciseFixedMaxes = exerciseDao.getAll().first().mapNotNull { entity ->
@@ -130,7 +130,7 @@ class BackupSerializer @Inject constructor(
                 payload.liftStyles.map {
                     com.zudon.app.data.local.entity.LiftStyleEntity(
                         it.id, it.exerciseId, it.name, it.role, it.barPosition, it.squatHipCm, it.arch, it.gripWidthCm,
-                        it.stance, it.repStop, it.archived, it.kneeTravelCm
+                        it.stance, it.repStop, it.archived, it.kneeTravelCm, it.stanceWidthCm
                     )
                 } + com.zudon.app.data.local.entity.LiftStyleEntity.DEFAULTS // for backups made before styles
             )

@@ -25,6 +25,7 @@ import com.zudon.app.data.local.MIGRATION_22_23
 import com.zudon.app.data.local.MIGRATION_23_24
 import com.zudon.app.data.local.MIGRATION_24_25
 import com.zudon.app.data.local.MIGRATION_25_26
+import com.zudon.app.data.local.MIGRATION_26_27
 import com.zudon.app.data.local.AppDatabase
 import com.zudon.app.data.local.dao.BarPathMetricsDao
 import com.zudon.app.data.local.dao.CoachSummaryDao
@@ -76,7 +77,7 @@ object DatabaseModule {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-                MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26
+                MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27
             )
             .build()
 

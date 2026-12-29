@@ -112,7 +112,7 @@ fun ExerciseDetailScreen(
                             ExerciseRomCard(
                                 rom = it, onOpenSheet = { sheet -> romSheet = sheet },
                                 onOpenBodyMeasurements = onOpenBodyMeasurements,
-                                hasStyles = styles.isNotEmpty(), styleName = styleName
+                                hasStyles = styles.isNotEmpty() && LiftStyle.withoutStyle(styles) == null, styleName = styleName
                             )
                         }
                     },

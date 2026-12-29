@@ -60,7 +60,8 @@ class GetMyStickmanUseCase @Inject constructor(
         }
 
     private fun stickman(profile: BodyProfile, book: RomBook, lift: LiftType, styleId: Long?): MyStickman {
-        val styles = book.styles[lift.exerciseId].orEmpty().filter { !it.archived }
+        // The width of the overhead press is only a note: nothing of it is drawn.
+        val styles = if (lift == LiftType.OVERHEAD_PRESS) emptyList() else book.styles[lift.exerciseId].orEmpty().filter { !it.archived }
         val style = styles.firstOrNull { it.id == styleId }
         val body = BodyLengths.from(profile).withSquatOf(style)
         val rom = book.romFor(lift.exerciseId, style?.id)

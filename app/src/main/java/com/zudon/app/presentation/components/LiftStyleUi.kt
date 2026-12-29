@@ -44,6 +44,7 @@ fun LiftStyle.summary(): String? = listOfNotNull(
     arch?.label,
     gripWidthCm?.let { if (StyledLift.of(exerciseId)?.isGripLift == true) "${cm(it)} cm" else "grip ${cm(it)} cm" },
     stance?.label,
+    stanceWidthCm?.let { "stance ${cm(it)} cm" },
     repStop?.label(StyledLift.of(exerciseId))
 ).joinToString(" · ").ifEmpty { null }
 
@@ -100,14 +101,21 @@ private fun StyleOption(name: String, detail: String?, selected: Boolean, onClic
     }
 }
 
-/** The style of a filmed set: "By reps" (singles Competition, 2+ Gym), one of the styles, or none. */
+/** The style of a filmed set: "By reps" (singles Competition, 2+ Gym), one of the styles, or none. A lift that starts with
+ * Normal has that in place of "By reps". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StyleChoiceRow(styles: List<LiftStyle>, choice: Long, onSelect: (Long) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ZudonChip("By reps", selected = choice == LiftStyle.AUTO_ID, onClick = { onSelect(LiftStyle.AUTO_ID) })
-        styles.forEach { ZudonChip(it.name, selected = it.id == choice, onClick = { onSelect(it.id) }) }
-        ZudonChip("No style", selected = choice == LiftStyle.NONE_ID, onClick = { onSelect(LiftStyle.NONE_ID) })
+        val startsWithNormal = styles.firstOrNull()?.let { StyledLift.of(it.exerciseId) }?.startsWithNormal == true
+        // For a filmed set of any reps; null = Normal was removed.
+        val normalId = if (startsWithNormal) LiftStyle.forReps(styles, reps = 1)?.id else null
+        if (!startsWithNormal) ZudonChip("By reps", selected = choice == LiftStyle.AUTO_ID, onClick = { onSelect(LiftStyle.AUTO_ID) })
+        styles.forEach {
+            ZudonChip(it.name, selected = it.id == choice || choice == LiftStyle.AUTO_ID && it.id == normalId, onClick = { onSelect(it.id) })
+        }
+        val isNone = choice == LiftStyle.NONE_ID || choice == LiftStyle.AUTO_ID && startsWithNormal && normalId == null
+        ZudonChip("No style", selected = isNone, onClick = { onSelect(LiftStyle.NONE_ID) })
     }
 }
 

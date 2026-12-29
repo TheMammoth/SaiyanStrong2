@@ -247,7 +247,7 @@ internal class BarPathResultSaver(
             val previous = runCatching {
                 // Only sets done the same way; lifts without styles compare all sets.
                 val styles = liftStyleRepository.getAll().first()[session.exerciseId].orEmpty()
-                val styleIds = if (styles.isEmpty()) null else LiftStyle.sameSetupIds(styles, session.styleIdFor(repCount))
+                val styleIds = LiftStyle.comparableIds(styles, session.styleIdFor(repCount))
                 barPathRepository.getPreviousSameWeight(
                     session.exerciseId, mass, excludeId = session.savedAnalysisId,
                     beforeMs = if (reopened) session.openedCreatedAtMs else session.filmedMs ?: System.currentTimeMillis(),

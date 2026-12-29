@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -111,6 +112,9 @@ internal fun mergeVelocityChart(setLinked: List<ChartPoint>, freestanding: List<
     (setLinked + freestanding.map { ChartPoint(it.createdAtMs, it.analysis.meanConcentricVelocityMs) })
         .sortedBy { it.dateMs }
 
+/** The lifts whose weak point the app can find. */
+private val WEAK_POINT_LIFTS = setOf(StyledLift.SQUAT, StyledLift.DEADLIFT, StyledLift.BENCH)
+
 /** The CHARTS tab's speed-based e1RM card: the estimate plus the singles log's best for comparison. */
 data class SpeedE1rmUi(val data: SpeedBasedE1rm, val singlesMaxKg: Double?, val note: String? = null)
 
@@ -173,7 +177,7 @@ class ExerciseDetailViewModel @Inject constructor(
     /** Where heavy sets slow (squat, deadlift, bench); worked out again each time the screen opens. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val weakPoint: StateFlow<WeakPointUi?> =
-        if (StyledLift.of(exerciseId)?.isGripLift != false) MutableStateFlow(null)
+        if (StyledLift.of(exerciseId) !in WEAK_POINT_LIFTS) MutableStateFlow(null)
         else combine(_styleFilter, liftStyleRepository.getAll()) { filter, all -> filter to all[exerciseId].orEmpty() }
             .flatMapLatest { (filter, styles) ->
                 flow<WeakPointUi?> {
@@ -218,7 +222,7 @@ class ExerciseDetailViewModel @Inject constructor(
             combine(_styleFilter, liftStyleRepository.getAll()) { filter, all -> filter to all[exerciseId].orEmpty() }
                 .collectLatest { (filter, styles) ->
                     // Only sets done the same way are comparable; lifts without styles use all sets.
-                    val ids = if (styles.isEmpty()) null else LiftStyle.sameSetupIds(styles, filter)
+                    val ids = LiftStyle.comparableIds(styles, filter)
                     val speed = runCatching { getSpeedBasedE1rmUseCase.execute(exerciseId, exercise.name, ids) }.getOrNull()
                     // The singles log: the heaviest logged single of this exercise.
                     val singlesMax = runCatching {
@@ -235,10 +239,14 @@ class ExerciseDetailViewModel @Inject constructor(
     val uiState: StateFlow<ExerciseDetailUiState> = combine(
         exerciseRepository.getExerciseById(exerciseId),
         sessionRepository.getExerciseHistory(exerciseId),
-        _styleFilter
-    ) { exercise, history, styleId -> Triple(exercise, history, styleId) }
-        .flatMapLatest { (exercise, allHistory, styleId) ->
-            val history = if (styleId == null) allHistory else allHistory.filter { it.styleId == styleId }
+        // With the style that sets and videos without one belong to.
+        combine(_styleFilter, liftStyleRepository.getAll()) { filter, all ->
+            filter to LiftStyle.withoutStyle(all[exerciseId].orEmpty())?.id
+        }.distinctUntilChanged()
+    ) { exercise, history, filter -> Triple(exercise, history, filter) }
+        .flatMapLatest { (exercise, allHistory, filter) ->
+            val (styleId, noStyleId) = filter
+            val history = if (styleId == null) allHistory else allHistory.filter { (it.styleId ?: noStyleId) == styleId }
             combine(
                 barPathRepository.getBarPathMetricsForSets(history.map { it.setLogId }),
                 barPathRepository.getFreestandingAnalysesForExercise(exerciseId),
@@ -246,7 +254,7 @@ class ExerciseDetailViewModel @Inject constructor(
             ) { barPathBySetId, freestanding, videos ->
                 val power = history.mapNotNull { set -> powerOf(videos[set.setLogId], set.weightKg)?.let { set.setLogId to it } }.toMap()
                 // Analyses without a set have no style.
-                buildState(exercise, history, barPathBySetId, if (styleId == null) freestanding else emptyList(), power)
+                buildState(exercise, history, barPathBySetId, if (styleId == null || styleId == noStyleId) freestanding else emptyList(), power)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())
@@ -255,6 +263,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private fun setupNote(styles: List<LiftStyle>, filter: Long?, ids: Set<Long?>): String? {
         val shared = styles.filter { it.id != filter && it.id in ids }.map { it.name }
         return when {
+            filter == null && ids.size > 1 -> "Only sets done the usual way. Pick a style at the top to see its own."
             filter == null -> "Only sets without a style. Pick a style at the top to see its own."
             shared.isEmpty() -> null
             else -> "Includes ${shared.joinToString(", ")} (same settings)."

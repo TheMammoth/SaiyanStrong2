@@ -60,6 +60,8 @@ private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
 /** Pull-ups, chin-ups and dips. */
 private val WIDE_GRIP_RANGE = 20.0..120.0
+private val PRESS_GRIP_RANGE = 30.0..120.0
+private val STANCE_RANGE = 10.0..150.0
 private val KNEE_RANGE = BodyField.KNEE_TRAVEL.min..BodyField.KNEE_TRAVEL.max
 
 /** The lift's styles on the About tab: tap one to edit, add your own, remove or bring back. */
@@ -79,6 +81,7 @@ internal fun LiftStyleCard(
         Text(
             if (lift.isGripLift) "The same lift with another grip. New sets get Normal. Tap the style on a set to change it. " +
                 "A wide grip makes the way shorter, so it's less work."
+            else if (lift.startsWithNormal) "The same lift done another way. New sets get Normal. Tap the style on a set to change it."
             else "The same lift done another way. New singles get Competition, sets of 2 or more get Gym. Tap the style on a set to change it. " +
                 "Pick a style at the top of the screen to measure its range of motion.",
             style = ZudonType.Small, color = LocalManga.current.muted
@@ -128,6 +131,7 @@ private fun StyleEditorSheet(
         mutableStateOf((if (lift == StyledLift.SQUAT) initial.squatHipCm else initial.gripWidthCm)?.let(::formatCm).orEmpty())
     }
     var kneeText by remember { mutableStateOf(initial.kneeTravelCm?.let(::formatCm).orEmpty()) }
+    var stanceText by remember { mutableStateOf(initial.stanceWidthCm?.let(::formatCm).orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
 
@@ -137,23 +141,28 @@ private fun StyleEditorSheet(
         val range = when {
             lift == StyledLift.SQUAT -> DEPTH_RANGE
             lift.isGripLift -> WIDE_GRIP_RANGE
+            lift == StyledLift.OVERHEAD_PRESS -> PRESS_GRIP_RANGE
             else -> GRIP_RANGE
         }
         val knee = BodyMeasurementValidator.parse(kneeText)
+        val stanceWidth = BodyMeasurementValidator.parse(stanceText)
         error = when {
             nameError != null -> nameError
             lift != StyledLift.DEADLIFT && cmText.isNotBlank() && (value == null || value !in range) ->
                 "Enter a number between ${formatCm(range.start)} and ${formatCm(range.endInclusive)} cm, or leave it empty."
             lift == StyledLift.SQUAT && kneeText.isNotBlank() && (knee == null || knee !in KNEE_RANGE) ->
                 "Knee travel should be between ${formatCm(KNEE_RANGE.start)} and ${formatCm(KNEE_RANGE.endInclusive)} cm, or empty."
+            stanceText.isNotBlank() && (stanceWidth == null || stanceWidth !in STANCE_RANGE) ->
+                "Stance width should be between ${formatCm(STANCE_RANGE.start)} and ${formatCm(STANCE_RANGE.endInclusive)} cm, or empty."
             else -> null
         }
         if (error != null) return
         onSave(
             when (lift) {
-                StyledLift.SQUAT -> draft.copy(squatHipCm = value, kneeTravelCm = knee)
-                StyledLift.DEADLIFT -> draft
-                StyledLift.BENCH, StyledLift.PULL_UP, StyledLift.CHIN_UP, StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS ->
+                StyledLift.SQUAT -> draft.copy(squatHipCm = value, kneeTravelCm = knee, stanceWidthCm = stanceWidth)
+                StyledLift.DEADLIFT -> draft.copy(stanceWidthCm = stanceWidth)
+                StyledLift.BENCH, StyledLift.OVERHEAD_PRESS,
+                StyledLift.PULL_UP, StyledLift.CHIN_UP, StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS ->
                     draft.copy(gripWidthCm = value)
             }
         )
@@ -169,7 +178,7 @@ private fun StyleEditorSheet(
             when (initial.role) {
                 StyleRole.COMPETITION -> Text("Used for new singles.", style = ZudonType.Small, color = LocalManga.current.muted)
                 StyleRole.GYM -> Text(
-                    if (lift.isGripLift) "Used for new sets." else "Used for new sets of 2 or more reps.",
+                    if (lift.startsWithNormal) "Used for new sets." else "Used for new sets of 2 or more reps.",
                     style = ZudonType.Small, color = LocalManga.current.muted
                 )
                 StyleRole.CUSTOM -> Unit
@@ -185,6 +194,7 @@ private fun StyleEditorSheet(
                         "How far your knee joint is in front of your ankle bone, straight along the floor. Used for joint demand.",
                         style = ZudonType.Small, color = LocalManga.current.muted
                     )
+                    StanceField(stanceText) { stanceText = it; error = null }
                 }
                 StyledLift.BENCH -> {
                     Choices("Arch", BenchArch.entries, draft.arch, { it.label }) { draft = draft.copy(arch = it) }
@@ -194,7 +204,12 @@ private fun StyleEditorSheet(
                 }
                 StyledLift.DEADLIFT -> {
                     Choices("Stance", DeadliftStance.entries, draft.stance, { it.label }) { draft = draft.copy(stance = it) }
+                    StanceField(stanceText) { stanceText = it; error = null }
                     Choices("On the floor", RepStop.entries, draft.repStop, { it.label(lift) }) { draft = draft.copy(repStop = it) }
+                }
+                StyledLift.OVERHEAD_PRESS -> {
+                    StyleField("Grip width (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
+                    Text("Between your index fingers.", style = ZudonType.Small, color = LocalManga.current.muted)
                 }
                 StyledLift.PULL_UP, StyledLift.CHIN_UP -> {
                     StyleField("Grip width (cm)", cmText, KeyboardType.Decimal) { cmText = it; error = null }
@@ -232,7 +247,15 @@ private fun exampleName(lift: StyledLift) = when (lift) {
     StyledLift.SQUAT -> "High bar"
     StyledLift.BENCH -> "Flat back"
     StyledLift.DEADLIFT -> "Touch and go"
+    StyledLift.OVERHEAD_PRESS -> "Wide"
     StyledLift.PULL_UP, StyledLift.CHIN_UP, StyledLift.DIPS_CHEST, StyledLift.DIPS_TRICEPS -> "Extra wide"
+}
+
+/** For squat and deadlift. */
+@Composable
+private fun StanceField(value: String, onChange: (String) -> Unit) {
+    StyleField("Stance width (cm)", value, KeyboardType.Decimal, onChange)
+    Text("From the middle of one heel to the middle of the other.", style = ZudonType.Small, color = LocalManga.current.muted)
 }
 
 /** One row of chips; tapping the selected one clears it. */

@@ -6,6 +6,7 @@ import com.zudon.app.domain.model.Exercise
 import com.zudon.app.domain.model.ExerciseRom
 import com.zudon.app.domain.model.ExerciseUsage
 import com.zudon.app.domain.repository.ExerciseRepository
+import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.usecase.GetRomBookUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +39,9 @@ class RomListViewModel @Inject constructor(
     ) { exercises, book, usage ->
         val rows = exercises.mapNotNull { exercise ->
             val rom = book.romFor(exercise.id) ?: return@mapNotNull null
-            val styles = book.styles[exercise.id].orEmpty().filter { !it.archived }
+            val all = book.styles[exercise.id].orEmpty()
+            // A Normal that is the lift itself would be the same line twice.
+            val styles = all.filter { !it.archived && it.id != LiftStyle.withoutStyle(all)?.id }
                 .mapNotNull { style -> book.romFor(exercise.id, style.id)?.let { StyleRomRow(style.id, style.name, it) } }
             RomListRow(exercise, rom, styles)
         }

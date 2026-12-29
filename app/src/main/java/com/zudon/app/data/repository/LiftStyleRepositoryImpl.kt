@@ -42,7 +42,8 @@ class LiftStyleRepositoryImpl @Inject constructor(
         stance = enumOrNull<DeadliftStance>(stance),
         repStop = enumOrNull<RepStop>(repStop),
         archived = archived,
-        kneeTravelCm = kneeTravelCm
+        kneeTravelCm = kneeTravelCm,
+        stanceWidthCm = stanceWidthCm
     )
 
     private fun LiftStyle.toEntity() = LiftStyleEntity(
@@ -57,7 +58,8 @@ class LiftStyleRepositoryImpl @Inject constructor(
         stance = stance?.name,
         repStop = repStop?.name,
         archived = archived,
-        kneeTravelCm = kneeTravelCm
+        kneeTravelCm = kneeTravelCm,
+        stanceWidthCm = stanceWidthCm
     )
 
     private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? = enumValues<T>().firstOrNull { it.name == name }

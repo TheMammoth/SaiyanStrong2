@@ -19,10 +19,14 @@ data class LiftStyleEntity(
     val stance: String? = null,
     @ColumnInfo(name = "rep_stop") val repStop: String? = null,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
-    @ColumnInfo(name = "knee_travel_cm") val kneeTravelCm: Double? = null
+    @ColumnInfo(name = "knee_travel_cm") val kneeTravelCm: Double? = null,
+    @ColumnInfo(name = "stance_width_cm") val stanceWidthCm: Double? = null
 ) {
     companion object {
-        /** Competition and Gym for squat, deadlift and bench, grips for pull-ups, chin-ups and dips. Fixed ids, inserted with IGNORE on every start,
+        /** Not 41: an own style made before the grips of the pull-ups came can have that number. */
+        const val PRESS_NORMAL_ID = 401L
+
+        /** Competition and Gym for squat, deadlift and bench, Normal for the overhead press, grips for pull-ups, chin-ups and dips. Fixed ids, inserted with IGNORE on every start,
          * so a removed (archived) or renamed one never comes back by itself. */
         val DEFAULTS: List<LiftStyleEntity> = listOf(1, 2, 3).flatMap { exerciseId ->
             listOf(
@@ -32,7 +36,7 @@ data class LiftStyleEntity(
                 ),
                 LiftStyleEntity(id = exerciseId * 10L + 2, exerciseId = exerciseId, name = "Gym", role = "GYM")
             )
-        } + grips(72, normalCm = 60.0, narrowCm = 35.0, wideCm = 85.0) + grips(73, normalCm = 40.0, narrowCm = 25.0, wideCm = 60.0) +
+        } + LiftStyleEntity(id = PRESS_NORMAL_ID, exerciseId = 4, name = "Normal", role = "GYM") + grips(72, normalCm = 60.0, narrowCm = 35.0, wideCm = 85.0) + grips(73, normalCm = 40.0, narrowCm = 25.0, wideCm = 60.0) +
             grips(52, normalCm = 50.0, narrowCm = null, wideCm = 65.0) + grips(68, normalCm = 50.0, narrowCm = null, wideCm = 65.0)
 
         private fun grips(exerciseId: Int, normalCm: Double, narrowCm: Double?, wideCm: Double) = listOfNotNull(

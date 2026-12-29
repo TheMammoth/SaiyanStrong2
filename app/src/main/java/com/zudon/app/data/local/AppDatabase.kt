@@ -405,6 +405,13 @@ val MIGRATION_25_26 = object : Migration(25, 26) {
     }
 }
 
+/** How wide somebody stands in a squat or deadlift, per style. Only one empty column. */
+val MIGRATION_26_27 = object : Migration(26, 27) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `lift_styles` ADD COLUMN `stance_width_cm` REAL")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -428,7 +435,7 @@ val MIGRATION_25_26 = object : Migration(25, 26) {
         com.zudon.app.data.local.entity.LiftStyleEntity::class,
         com.zudon.app.data.local.entity.PendingClipEntity::class
     ],
-    version = 26,
+    version = 27,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
