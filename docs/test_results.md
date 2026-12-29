@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52492849970 of 2026-12-29 (UTC), commit `c947d2a` (v0.167.1): **1027 tests, 2 failed**, the two of `PlateFinderTest` below. The 8 new tests pass (`BodyFilmTest`, `BodyTapsTest`): for a dip the arm is upper arm + forearm at any height, with and without a knuckle height; a missing part of it; a grip of 50 and 65 cm; pull-ups with the numbers of v0.167.0; a track saved by v0.167.0; the taps that start over between dips and pull-ups.
+Newest run: 52594670360 of 2026-12-29 (UTC), commit `196ef75` (v0.168.0): **1039 tests, 2 failed**, the two of `PlateFinderTest` below (expected, their repair is v0.168.1). The 12 new tests for the muscle man pass (`ManShapeTest`): the check numbers of the spec for both lifts, shares and bone names, no NaN and the head inside the picture over the whole rep for all body types and the ends of the Custom sliders, all of them at the same moment of the squat.
+
+Before that: 52492849970 of 2026-12-29 (UTC), commit `c947d2a` (v0.167.1): **1027 tests, 2 failed**, the two of `PlateFinderTest` below. The 8 new tests pass (`BodyFilmTest`, `BodyTapsTest`): for a dip the arm is upper arm + forearm at any height, with and without a knuckle height; a missing part of it; a grip of 50 and 65 cm; pull-ups with the numbers of v0.167.0; a track saved by v0.167.0; the taps that start over between dips and pull-ups.
 
 Before that: 52483692515 of 2026-12-29 (UTC), commit `1feebe2` (v0.167.0): **1019 tests, 2 failed**, the two of `PlateFinderTest` below. The 25 new tests pass: `BodyFilmTest` (arm as ruler, grip, power, reps, old track files, warm-up starts of all 150 exercises as before), `BodyTapsTest` and `BeltFollowTest`.
 
