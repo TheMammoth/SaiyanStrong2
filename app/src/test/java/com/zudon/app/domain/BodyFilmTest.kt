@@ -48,7 +48,7 @@ class BodyFilmTest {
     private val mechanics = Json { ignoreUnknownKeys = true }
         .decodeFromString<List<ExerciseMechanics>>(File("src/main/assets/exercise_mechanics.json").readText()).associateBy { it.id }
 
-    /** An arm of 60 cm. */
+    /** Shoulder to bar 69 cm; the tests type their own length. */
     private val body = BodyLengths.from(BodyProfile(0, heightCm = 180.0, upperArmCm = 33.0, forearmCm = 27.0))
 
     // Hand to shoulder is 300 px.

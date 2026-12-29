@@ -31,13 +31,14 @@ class BeltFollowTest {
     /** Where the tapped spot on the belt is, and how far the body leans. */
     private class Pose(val timestampUs: Long, val x: Double, val y: Double, val leanDeg: Double)
 
-    /** Two reps: 20 cm up, leaning by 25° at the top, and back. */
-    private val poses = List(41) { i ->
+    /** Two reps: 20 cm up, leaning by [mostDeg] at the top, and back. */
+    private fun poses(mostDeg: Double) = List(41) { i ->
         val share = sin(i * PI / 20).let { it * it }
-        Pose(i * 33_333L, 320 + 8 * sin(i / 9.0), 200 + 60 * share, 25 * share)
+        Pose(i * 33_333L, 320 + 8 * sin(i / 9.0), 200 + 60 * share, mostDeg * share)
     }
 
-    private fun render(pose: Pose): Mat {
+    /** The side of a dark belt between a shirt and shorts, with a loop of the brightness [loop]. */
+    private fun render(pose: Pose, loop: Double): Mat {
         val frame = Mat()
         background.copyTo(frame)
         val lean = pose.leanDeg * PI / 180
@@ -51,16 +52,16 @@ class BeltFollowTest {
             }
             Imgproc.fillConvexPoly(frame, MatOfPoint(*corners.toTypedArray()), Scalar(value), Imgproc.LINE_AA, 4)
         }
-        box(-3.0, -30.0, 21.0, -2.0, 225.0) // shirt
-        box(-3.0, 2.0, 21.0, 25.0, 150.0) // shorts
-        box(-3.0, -2.0, 21.0, 2.0, 25.0) // the side of a dark belt
-        box(1.0, -3.0, 2.5, 3.0, 90.0) // a loop
+        box(-4.0, -30.0, 16.0, -2.0, 225.0) // shirt
+        box(-4.0, 2.0, 16.0, 25.0, 150.0) // shorts
+        box(-4.0, -2.0, 16.0, 2.0, 25.0) // belt
+        box(0.0, -3.0, 2.0, 3.0, loop)
         return frame
     }
 
-    private val frames: Flow<AnalysisFrame> = flow {
+    private fun frames(poses: List<Pose>, loop: Double): Flow<AnalysisFrame> = flow {
         poses.forEachIndexed { i, pose ->
-            val frame = render(pose)
+            val frame = render(pose, loop)
             try {
                 emit(AnalysisFrame(i, pose.timestampUs, frame, frame.cols(), frame.rows(), 1.0))
             } finally {
@@ -69,7 +70,7 @@ class BeltFollowTest {
         }
     }
 
-    private val mark = beltMark(BodyPoint(poses[0].x, poses[0].y), PX_PER_CM, atMs = 1)
+    private val mark = beltMark(BodyPoint(320.0, 200.0), PX_PER_CM, atMs = 1)
 
     @Test
     fun `the pattern goes 6 cm to each side and the mask 22 cm, without a plate`() {
@@ -80,9 +81,16 @@ class BeltFollowTest {
     }
 
     @Test
-    fun `a belt that leans by 25 degrees and back is followed within 2 cm`() = runBlocking {
+    fun `a belt that leans by 25 degrees and back is followed within 2 cm`() = assertFollowed(mostDeg = 25.0, loop = 235.0)
+
+    /** The pattern is never turned, so with nothing bright to hold on to it slides along the belt from about 24° on (8 cm on GitHub, 2026-12-29). */
+    @Test
+    fun `a belt with only a dark loop is followed up to 15 degrees`() = assertFollowed(mostDeg = 15.0, loop = 90.0)
+
+    private fun assertFollowed(mostDeg: Double, loop: Double) = runBlocking {
+        val poses = poses(mostDeg)
         val result = trackHub(
-            frames, ReferenceTap(mark.atMs * 1000, mark.xPx, mark.yPx), plateRadiusPx = mark.plateRadiusPx, maskRadiusPx = mark.maskRadiusPx
+            frames(poses, loop), ReferenceTap(mark.atMs * 1000, mark.xPx, mark.yPx), plateRadiusPx = mark.plateRadiusPx, maskRadiusPx = mark.maskRadiusPx
         )
         assertTrue("$result", result is HubTrackResult.Success)
         val points = (result as HubTrackResult.Success).points

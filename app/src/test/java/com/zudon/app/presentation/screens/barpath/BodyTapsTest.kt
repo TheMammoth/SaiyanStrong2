@@ -53,9 +53,10 @@ class BodyTapsTest {
 
     @Test
     fun `an arm typed by hand sets the scale`() {
-        assertEquals("60", pullUp.bodyCheck.armInput)
+        // Upper arm 33, forearm 27, and from the wrist to the bar 5% of his height.
+        assertEquals("69", pullUp.bodyCheck.armInput)
         assertTrue(pullUp.bodyCheck.isArmFromMeasurements)
-        assertEquals(74, pullUp.tappedGripCm())
+        assertEquals(85, pullUp.tappedGripCm())
         val typed = pullUp.copy(bodyCheck = pullUp.bodyCheck.copy(armInput = "66,0"))
         assertEquals(66.0, typed.bodyCheck.armCm!!, 0.0)
         assertFalse(typed.bodyCheck.isArmFromMeasurements)
