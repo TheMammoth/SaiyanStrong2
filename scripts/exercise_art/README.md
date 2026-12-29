@@ -11,3 +11,7 @@
 `body.py` finds the muscles on the skin. Which ones an exercise uses comes from `app/src/main/assets/exercise_mechanics.json`: 1.0 = main (red), less = helping (light red). After a change there, make the pictures again.
 `man.py` draws him; `SLIM` = how thin the ink lines are.
 `sheet.py 1 39 out.png` draws a page to check them.
+
+## The two presses of Body mechanics
+
+`bend.py bend.json`, then `pack.py bend.json <folder>`: makes `man_overhead_press.json` and `man_bench_press.json` for `app/src/main/assets/biomechanics` (outlines with depth and bones, 25 pictures per lift). It needs the files above and the modules of `scripts/side_man` (`parts.py`), so put that folder into `PYTHONPATH`. How they are bent: `docs/bendable_man/bend.js`.
