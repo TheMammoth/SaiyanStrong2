@@ -2,6 +2,7 @@ package com.zudon.app.presentation.screens.workout
 
 import com.zudon.app.domain.model.RowInput
 import com.zudon.app.domain.model.SetType
+import com.zudon.app.domain.util.setNumbers
 
 // What the user typed and nobody saved yet. Pure.
 
@@ -58,14 +59,15 @@ internal fun ActiveWorkoutUiState.typedButNotTicked(typed: Map<RowId, RowInput>)
     val id = log.exercise.id
     val rows = rowsOf(id)
     val previousSets = previousPerformance[id].orEmpty()
-    val previous = matchPrevious(log.sets.map { it.setType } + rows.map { it.setType }, previousSets).drop(log.sets.size)
+    val previous = matchPrevious(setTypesOf(id), previousSets).drop(log.sets.size)
+    val numbers = setNumbers(setTypesOf(id)).drop(log.sets.size)
     val starts = rowStarts(log.sets, rows, previousSets)
     rows.mapIndexedNotNull { index, row ->
         val values = rowValues(starts[index], typed[RowId(id, row.key)] ?: return@mapIndexedNotNull null)
         val isFilledIn = values.kg == starts[index].kg && values.reps == starts[index].reps
         val isCopied = previous[index]?.let { it.weightKg == values.kg && it.reps == values.reps } == true
         if (isFilledIn || isCopied) null
-        else "${log.exercise.name}, set ${log.sets.size + index + 1}: ${values.text ?: "${values.reps} reps, no kg"}"
+        else "${log.exercise.name}, ${numbers[index].inText}: ${values.text ?: "${values.reps} reps, no kg"}"
     }
 }
 

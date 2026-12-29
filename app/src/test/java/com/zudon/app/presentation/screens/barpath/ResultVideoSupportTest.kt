@@ -4,14 +4,24 @@ import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.VelocityAtHeight
+import com.zudon.app.domain.util.SetPlace
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ResultVideoSupportTest {
     @Test
     fun `label has lift, set n of N, type, weight and reps`() {
-        assertEquals("Deadlift · Set 2/4 · Work · 250 kg × 1", resultLabel("Deadlift", 2, 4, SetType.WORK, 250.0, 1))
-        assertEquals("Squat · Set 1/1 · Warm-up", resultLabel("Squat", 1, 1, SetType.WARMUP, 0.0, 3))
+        assertEquals("Deadlift · Set 2/4 · Work · 250 kg × 1", resultLabel("Deadlift", SetPlace(List(4) { SetType.WORK }, 1), 250.0, 1))
+        assertEquals("Squat · Warm-up 1/1", resultLabel("Squat", SetPlace(listOf(SetType.WARMUP), 0), 0.0, 3))
+    }
+
+    @Test
+    fun `the label counts only sets of the same kind`() {
+        val place = SetPlace(listOf(SetType.WARMUP, SetType.WARMUP, SetType.TOP_SET, SetType.BACKOFF), 2)
+        assertEquals("Squat · Set 1/2 · Top set · 200 kg × 1", resultLabel("Squat", place, 200.0, 1))
+        assertEquals("Squat · Warm-up 2/2 · 60 kg × 5", resultLabel("Squat", place.copy(index = 1), 60.0, 5))
+        // The type was changed on the screen of the video.
+        assertEquals("Squat · Warm-up 3/3 · 200 kg × 1", resultLabel("Squat", place.withType(SetType.WARMUP), 200.0, 1))
     }
 
     private fun rep(liftOff: Long, concEnd: Long, eccStart: Long?, eccDur: Long?) = RepMetrics(

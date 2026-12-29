@@ -11,7 +11,9 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.toTemplateSet
 import com.zudon.app.domain.model.weightStepKg
+import com.zudon.app.domain.util.SetPlace
 import com.zudon.app.domain.util.TargetWeightCalculator
+import com.zudon.app.domain.util.setNumbers
 
 // What a tap changes in the workout. Pure, so it can be tested without a screen.
 
@@ -25,6 +27,21 @@ internal fun ActiveWorkoutUiState.withSet(exerciseId: Int, setIndex: Int, change
     withSets(exerciseId) { sets -> sets.mapIndexed { i, set -> if (i == setIndex) change(set) else set } }
 
 internal fun ActiveWorkoutUiState.rowsOf(exerciseId: Int): List<OpenRow> = openRows[exerciseId].orEmpty()
+
+/** The types of all sets of the exercise in the order of the list, for their numbers. [nextRow] = as if this row was ticked now. */
+internal fun ActiveWorkoutUiState.setTypesOf(exerciseId: Int, nextRow: String? = null): List<SetType> =
+    logOf(exerciseId)?.sets.orEmpty().map { it.setType } + rowsOf(exerciseId).sortedByDescending { it.key == nextRow }.map { it.setType }
+
+/** The set at [index] of the list; null = there is none (any more). */
+internal fun ActiveWorkoutUiState.setPlaceAt(exerciseId: Int, index: Int, nextRow: String? = null): SetPlace? =
+    setTypesOf(exerciseId, nextRow).takeIf { index in it.indices }?.let { SetPlace(it, index) }
+
+/** The set or row that has the video analysis [analysisId]; null = none. */
+internal fun ActiveWorkoutUiState.placeOfAnalysis(analysisId: Long): SetPlace? = exerciseLogs.firstNotNullOfOrNull { log ->
+    val id = log.exercise.id
+    val index = (log.sets.map { it.analysisId } + rowsOf(id).map { it.analysisId }).indexOf(analysisId)
+    setPlaceAt(id, index)
+}
 
 /** Videos of sets that were unticked. */
 internal fun ActiveWorkoutUiState.openVideos(): List<Long> = openRows.values.flatten().mapNotNull { it.analysisId }
@@ -125,7 +142,7 @@ internal fun ActiveWorkoutUiState.withUnticked(exerciseId: Int, setMs: Long, row
 /** The set just logged from [rowKey] was ticked in the bar: it can be undone there. */
 internal fun ActiveWorkoutUiState.withTickedInBar(exerciseId: Int, rowKey: String): ActiveWorkoutUiState {
     val set = logOf(exerciseId)?.sets?.lastOrNull()?.takeIf { it.row?.key == rowKey } ?: return this
-    return copy(undo = TickedSet(exerciseId, set.timestampMs, set.setNumber))
+    return copy(undo = TickedSet(exerciseId, set.timestampMs))
 }
 
 /** Another rest after one set: [rowKey] = an open row, null = the last ticked set. */
@@ -188,6 +205,23 @@ internal fun ActiveWorkoutUiState.withoutRow(exerciseId: Int, rowKey: String, in
     if (index < 0) return this
     return withRows(exerciseId) { it.filterIndexed { i, _ -> i != index } }
         .copy(undo = RemovedRow(exerciseId, index, rowsOf(exerciseId)[index], input))
+}
+
+/** What the Undo bar says; a set that is gone has the number it had before. */
+internal fun ActiveWorkoutUiState.undoText(undo: Undoable): String {
+    val types = setTypesOf(undo.exerciseId)
+    val sets = logOf(undo.exerciseId)?.sets.orEmpty()
+    fun nameWith(type: SetType, index: Int): String {
+        val place = index.coerceIn(0, types.size)
+        return setNumbers(types.take(place) + type + types.drop(place))[place].name
+    }
+    return when (undo) {
+        is DeletedSet -> "${nameWith(undo.set.setType, undo.index)} deleted"
+        is RemovedRow -> "${nameWith(undo.row.setType, sets.size + undo.index)} removed"
+        is FilledRows -> "${undo.setCount} sets filled in"
+        is TickedSet -> "${setNumbers(types).getOrNull(sets.indexOfFirst { it.timestampMs == undo.setMs })?.name ?: "Set"} logged"
+        is AddedWarmups -> if (undo.newKeys.size == 1) "1 warm-up set added" else "${undo.newKeys.size} warm-up sets added"
+    }
 }
 
 /** Undo: back at its old position. */

@@ -454,7 +454,7 @@ class BarPathCaptureViewModel @Inject constructor(
         if (session.isWorkoutSet) {
             val load = RowValues(session.knownWeightKg, session.knownReps, rpe = null, isFailure = false).text.orEmpty()
             _uiState.update {
-                it.copy(workoutSet = WorkoutSetUi(session.setNumber, exerciseName = null, load, session.isTicked), isInRunningWorkout = true)
+                it.copy(workoutSet = WorkoutSetUi(session.setPlace.number, exerciseName = null, load, session.isTicked), isInRunningWorkout = true)
             }
             viewModelScope.launch {
                 val name = exerciseRepository.getExerciseById(session.exerciseId).first()?.name
@@ -466,8 +466,7 @@ class BarPathCaptureViewModel @Inject constructor(
             viewModelScope.launch {
                 sessionRepository.getLoggedSet(session.setLogId)?.let { logged ->
                     val set = logged.set
-                    session.setNumber = set.setNumber
-                    session.setCount = logged.setCount
+                    session.setPlace = logged.place
                     session.knownWeightKg = set.weightKg
                     session.knownReps = set.reps
                     session.knownRpe = set.rpe

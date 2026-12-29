@@ -183,7 +183,7 @@ internal class BarPathAnalyzer(
             val state = _uiState.value
             val reps = if (session.knownReps > 0) session.knownReps else state.repResults.size
             _uiState.update {
-                it.copy(liftName = lift, resultLabel = resultLabel(lift, session.setNumber, session.setCount, state.setType, session.resultsMassKg, reps))
+                it.copy(liftName = lift, resultLabel = resultLabel(lift, session.setPlace.withType(state.setType), session.resultsMassKg, reps))
             }
         }
     }

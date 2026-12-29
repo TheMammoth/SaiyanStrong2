@@ -5,6 +5,7 @@ import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.domain.util.PhoneTilt
 import com.zudon.app.domain.model.SetType
+import com.zudon.app.domain.util.SetPlace
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -40,9 +41,8 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
         set(value) { savedStateHandle["isTicked"] = value }
     val openAnalysisId: Long = savedStateHandle.get<Long>("analysisId") ?: -1L
     val initialSetType: SetType = SetType.fromName(savedStateHandle.get<String>("setType"))
-    /** "Set n/N" on the result label. Workout: the set being recorded is the exercise's last one. */
-    var setNumber: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
-    var setCount: Int = if (workoutSetIndex >= 0) workoutSetIndex + 1 else 1
+    /** Among the sets of its exercise, for its number ("Set n/N"). A video without a set is the only one. */
+    var setPlace: SetPlace = SetPlace.fromRoute(savedStateHandle.get<String>("setPlace")) ?: SetPlace(listOf(initialSetType), 0)
     /** The set of a reopened result; null = it has none. */
     var openedSetId: Long? = null
     /** Id of the saved analysis (reopened, or after SAVE) — what DELETE removes. */

@@ -79,6 +79,16 @@ class TypedSetsTest {
     }
 
     @Test
+    fun `the question names a set like the list does`() {
+        val open = listOf(OpenRow("row 1", SetType.WARMUP, weightKg = 80.0, reps = 5), OpenRow("row 2", weightKg = 100.0, reps = 5))
+        val typed = mapOf(RowId(1, "row 1") to RowInput(kg = "85"), RowId(1, "row 2") to RowInput(kg = "102.5"))
+        assertEquals(
+            listOf("Deadlift, warm-up 2: 85 kg × 5", "Deadlift, set 1: 102.5 kg × 5"),
+            workout(listOf(set(1, 60.0, 5, SetType.WARMUP)), open).typedButNotTicked(typed)
+        )
+    }
+
+    @Test
     fun `finish doesn't ask for rows the app filled in, emptied cells, an RPE or copied numbers`() {
         assertTrue(asked().isEmpty())
         assertTrue(asked("row 1" to RowInput(kg = "", reps = "")).isEmpty())

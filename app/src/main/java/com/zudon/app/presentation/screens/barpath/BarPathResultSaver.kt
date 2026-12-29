@@ -202,8 +202,7 @@ internal class BarPathResultSaver(
         session.knownWeightKg = logged.set.weightKg
         session.knownReps = logged.set.reps
         session.knownStyleId = logged.set.styleId
-        session.setNumber = logged.set.setNumber
-        session.setCount = logged.setCount
+        session.setPlace = logged.place
         _uiState.update { it.copy(setType = logged.set.setType) }
         return logged
     }

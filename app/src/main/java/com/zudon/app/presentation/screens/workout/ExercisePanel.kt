@@ -45,6 +45,7 @@ import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.domain.util.Supersets
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.artFor
+import com.zudon.app.domain.util.setNumbers
 import com.zudon.app.presentation.components.AddButton
 import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.components.ConfirmDialog
@@ -256,9 +257,9 @@ private fun Sets(
     }
     /** The set whose rest is being changed: its place in the list. */
     var restOfPlace by remember { mutableStateOf<Int?>(null) }
-    val previousSets = remember(sets, exercise.rows, exercise.previousSets) {
-        matchPrevious(sets.map { it.setType } + exercise.rows.map { it.setType }, exercise.previousSets)
-    }
+    val types = sets.map { it.setType } + exercise.rows.map { it.setType }
+    val numbers = remember(types) { setNumbers(types) }
+    val previousSets = remember(types, exercise.previousSets) { matchPrevious(types, exercise.previousSets) }
     /** The row the user tapped to see its chips; the last ticked set and the next one always show them. */
     var tappedRow by remember { mutableStateOf<Any?>(null) }
     fun chipsOf(row: Any, always: Boolean) =
@@ -268,7 +269,7 @@ private fun Sets(
         key(set.timestampMs) {
             Box {
                 CompletedSetRow(
-                    seed = "exercise $id set ${index + 1}", set = set, setIndex = index,
+                    seed = "exercise $id set ${index + 1}", set = set, setIndex = index, number = numbers[index],
                     previousSet = previousSets[index], stepKg = stepKg, rowChips = chipsOf(set.timestampMs, always = index == sets.lastIndex),
                     onEdit = { kg, reps, rpe, isFailure -> actions.onEditSet(id, index, kg, reps, rpe, isFailure) },
                     onUntick = { kg, reps -> actions.onUntickSet(id, set.timestampMs, kg, reps) },
@@ -297,7 +298,7 @@ private fun Sets(
         val start = row.startFrom(previous, sets.lastOrNull())
         key(row.key) {
             PendingSetRow(
-                seed = "exercise $id set ${place + 1}", id = RowId(id, row.key), inputs = inputs, setNumber = place + 1, row = row,
+                seed = "exercise $id set ${place + 1}", id = RowId(id, row.key), inputs = inputs, number = numbers[place], row = row,
                 previousSet = previous, startKg = start.kg, startReps = start.reps, stepKg = stepKg, rowChips = chipsOf(row.key, always = index == 0),
                 onLogSet = { kg, reps, rpe, isFailure ->
                     justLoggedIndex = sets.size
@@ -320,7 +321,7 @@ private fun Sets(
         val row = if (place < sets.size) sets[place].row else exercise.rows.getOrNull(place - sets.size)
         val rowKey = if (place < sets.size) null else row?.key
         RestSheet(
-            setNumber = place + 1, exerciseName = exercise.log.exercise.name, currentSeconds = row?.restSec ?: exercise.restSeconds,
+            number = numbers.getOrNull(place), exerciseName = exercise.log.exercise.name, currentSeconds = row?.restSec ?: exercise.restSeconds,
             onOnlyThisSet = { actions.onSetRest(id, rowKey, it) }, onAllSets = { actions.onSetRestForAll(id, it) },
             onStart = { actions.onStartRest(id, it) }, onDismiss = { restOfPlace = null }
         )
@@ -351,7 +352,8 @@ private fun ExerciseMenu(
             add(MenuEntry("Rest: ${formatRestLabel(exercise.restSeconds)}") { showRestDialog = true })
             if (exercise.canWarmUp) add(MenuEntry("Warm-up sets", onClick = onWarmup))
             sets.lastOrNull()?.let { set ->
-                add(MenuEntry("Film the bar (set ${sets.size})") { onRecordBarPath(id, sets.lastIndex, set) })
+                val numbers = setNumbers(sets.map { it.setType })
+                add(MenuEntry("Film the bar (${numbers[sets.lastIndex].inText})") { onRecordBarPath(id, sets.lastIndex, set) })
             }
             add(MenuEntry(if (exercise.note == null) "Add note" else "Edit note", onClick = onNote))
             if (exercise.options.canMoveUp) add(MenuEntry("Move up") { actions.onMoveExercise(id, -1) })

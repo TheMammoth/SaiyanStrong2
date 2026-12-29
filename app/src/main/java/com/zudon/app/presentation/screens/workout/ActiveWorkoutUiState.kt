@@ -80,6 +80,6 @@ data class AddedWarmups(
 ) : Undoable
 
 /** A set was ticked in the bar at the bottom, where its row may be off the screen. [setMs] = its time. */
-data class TickedSet(override val exerciseId: Int, val setMs: Long, val setNumber: Int) : Undoable
+data class TickedSet(override val exerciseId: Int, val setMs: Long) : Undoable
 
 internal val workoutSupersets = Supersets<ExerciseLog>({ it.supersetGroup }, { log, group -> log.copy(supersetGroup = group) })

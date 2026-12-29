@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.SmallButton
 import com.zudon.app.util.SizeFormatter
@@ -52,9 +53,9 @@ internal class FilmState {
 }
 
 /** The set of the running workout that is filmed. [isTicked] = it's logged; a row that isn't gets ticked by STOP. */
-data class WorkoutSetUi(val setNumber: Int, val exerciseName: String?, val load: String, val isTicked: Boolean) {
+data class WorkoutSetUi(val number: SetNumber, val exerciseName: String?, val load: String, val isTicked: Boolean) {
     /** "Deadlift, set 3" */
-    val title: String get() = exerciseName?.let { "$it, set $setNumber" } ?: "Set $setNumber"
+    val title: String get() = exerciseName?.let { "$it, ${number.inText}" } ?: number.name
 }
 
 @Composable
@@ -137,7 +138,7 @@ internal fun backAnswer(phase: FilmPhase, state: BarPathCaptureUiState): BackAns
 
 @Composable
 internal fun BackQuestion(answer: BackAnswer, set: WorkoutSetUi, onStop: () -> Unit, onThrowAway: () -> Unit, onDismiss: () -> Unit) {
-    val staysTicked = "Set ${set.setNumber} stays ticked."
+    val staysTicked = "${set.number.name} stays ticked."
     when (answer) {
         BackAnswer.ASK_STOP -> ConfirmDialog(
             title = "Stop filming?", message = "The video will be gone. " + if (set.isTicked) staysTicked else "The set isn't ticked.",

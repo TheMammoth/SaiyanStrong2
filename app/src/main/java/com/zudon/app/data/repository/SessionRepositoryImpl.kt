@@ -26,6 +26,7 @@ import com.zudon.app.domain.repository.SessionRepository
 import com.zudon.app.domain.usecase.CalculatePowerLevelUseCase
 import com.zudon.app.domain.util.ExerciseMove
 import com.zudon.app.domain.util.LoggedExercise
+import com.zudon.app.domain.util.SetPlace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -122,7 +123,10 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun getLoggedSet(setLogId: Long): LoggedSet? {
         val set = setLogDao.getById(setLogId) ?: return null
         val context = setLogDao.getSetContext(setLogId) ?: return null
-        return LoggedSet(context.sessionId, context.exerciseId, set.toDomain(), setLogDao.countSiblings(setLogId).coerceAtLeast(1))
+        val siblings = setLogDao.getSiblings(setLogId).map { it.toDomain() }
+        val index = siblings.indexOfFirst { it.id == setLogId }
+        if (index < 0) return null // deleted just now
+        return LoggedSet(context.sessionId, context.exerciseId, set.toDomain(), SetPlace(siblings.map { it.setType }, index))
     }
 
     override suspend fun updateSetType(setLogId: Long, setType: SetType) =

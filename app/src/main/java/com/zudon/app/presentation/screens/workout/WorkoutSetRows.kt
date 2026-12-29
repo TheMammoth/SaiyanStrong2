@@ -25,6 +25,7 @@ import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.model.WorkResult
 import com.zudon.app.domain.usecase.SuggestNextLoadUseCase
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.domain.util.leftCellText
 import com.zudon.app.domain.util.powerOf
 import com.zudon.app.domain.util.steppedKg
@@ -49,7 +50,9 @@ internal fun CompletedSetRow(
     /** "exercise 3 set 1": the same for a set before and after it is logged, so its box keeps its shape. */
     seed: String,
     set: SetLog,
+    /** Its place in the list. */
     setIndex: Int,
+    number: SetNumber,
     previousSet: SetLog?,
     stepKg: Double,
     rowChips: RowChips,
@@ -105,13 +108,13 @@ internal fun CompletedSetRow(
         title = "Untick this set?", message = "Its video stays with it and is there again when you tick it.", confirmLabel = "Untick",
         onConfirm = { onUntick(currentKg(), currentReps()) }, onDismiss = { showUntickQuestion = false }
     )
-    val delete = deleteAsking(set.clip != null, "Set ${set.setNumber}", onDelete)
+    val delete = deleteAsking(set.clip != null, number.name, onDelete)
     SwipeToDeleteRow(delete, modifier) {
         SetRowBox(
             seed, fields, isLogged = true, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
             summary = rowSummary(set.rpe, set.setType, set.isFailure, handPickedStyle(styles, set.styleId, set.reps), set.analysisId != null, power, set.clip != null),
             onKg = { fields.kg = it; reportTyped() }, onReps = { fields.reps = it; reportTyped() },
-            onRpe = { showRpeSheet = true }, name = "Set ${set.setNumber}",
+            onRpe = { showRpeSheet = true }, name = number.name,
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
                 fields.set(if (kg == 0) currentKg() else steppedKg(currentKg(), kg, stepKg), if (reps == 0) currentReps() else steppedReps(currentReps(), reps))
@@ -122,7 +125,7 @@ internal fun CompletedSetRow(
             onFocus = { hasFocus -> if (hasFocus) onTyping() else stopTyping() },
             number = {
                 SetNumberCell(
-                    set.setNumber, set.setType, set.isFailure, isLogged = true, isMenuOpen = showMenu, onMenu = { showMenu = it },
+                    number, set.setType, set.isFailure, isLogged = true, isMenuOpen = showMenu, onMenu = { showMenu = it },
                     onSetType = onSetType, onToggleFailure = { save(isFailure = !set.isFailure) }, onDelete = delete
                 )
             },
@@ -145,7 +148,7 @@ internal fun PendingSetRow(
     seed: String,
     id: RowId,
     inputs: RowInputs,
-    setNumber: Int,
+    number: SetNumber,
     row: OpenRow,
     previousSet: SetLog?,
     /** What the row has by itself; a cell the user hasn't touched follows it. null = the kg cell starts empty. */
@@ -230,14 +233,14 @@ internal fun PendingSetRow(
     if (showRpeSheet) {
         RpeBottomSheet(rpe, onSelect = { rpe = it; save(); showRpeSheet = false }, onDismiss = { showRpeSheet = false })
     }
-    val remove = deleteAsking(row.clip != null, "Set $setNumber", onRemove)
+    val remove = deleteAsking(row.clip != null, number.name, onRemove)
     SwipeToDeleteRow(remove, modifier) {
         SetRowBox(
             seed, fields, isLogged = false, previousSet = previousSet, stepKg = stepKg, rowChips = rowChips,
             summary = rowSummary(rpe, row.setType, isFailure, handPickedStyle(styles, styleId, reps), row.analysisId != null, hasClip = row.clip != null),
             onKg = { val isNew = it.text != fields.kg.text; fields.kg = it; if (isNew) save() },
             onReps = { val isNew = it.text != fields.reps.text; fields.reps = it; if (isNew) save() },
-            onRpe = { showRpeSheet = true }, name = "Set $setNumber",
+            onRpe = { showRpeSheet = true }, name = number.name,
             onCopy = { fields.set(it.weightKg, it.reps); save() },
             onStep = { kg, reps ->
                 if (kg != 0) {
@@ -251,7 +254,7 @@ internal fun PendingSetRow(
             onFocus = { hasFocus -> if (hasFocus) onTyping() else stopTyping() },
             number = {
                 SetNumberCell(
-                    setNumber, row.setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
+                    number, row.setType, isFailure, isLogged = false, isMenuOpen = showMenu, onMenu = { showMenu = it },
                     onSetType = onSetType, onToggleFailure = { isFailure = !isFailure; save() }, onDelete = remove
                 )
             }

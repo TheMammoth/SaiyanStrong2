@@ -42,8 +42,8 @@ data class LoggedSet(
     val sessionId: Long,
     val exerciseId: Int,
     val set: SetLog,
-    /** How many sets that exercise has in the session ("Set n/N"). */
-    val setCount: Int = 1,
+    /** Among the sets of that exercise in the session ("Set n/N"). */
+    val place: com.zudon.app.domain.util.SetPlace,
 )
 
 /** Everything saved for one analysed video (see [com.zudon.app.domain.repository.BarPathRepository.saveVideoAnalysis]). */

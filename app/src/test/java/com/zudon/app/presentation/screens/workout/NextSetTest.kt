@@ -38,9 +38,12 @@ class NextSetTest {
     }
 
     @Test
-    fun `warm-ups have their own count, work sets the number of the list`() {
+    fun `warm-ups and the other sets have their own counts`() {
         assertEquals("Next: Lift 1, warm-up 2 of 7, 160 kg × 1", state(log(1, 1, warmups = 1), open = mapOf(1 to rows(11, warmups = 6))).line())
-        assertEquals("Next: Lift 1, set 8 of 12, 160 kg × 1", state(log(1, 7, warmups = 7), open = mapOf(1 to rows(5))).line())
+        assertEquals("Next: Lift 1, set 1 of 5, 160 kg × 1", state(log(1, 7, warmups = 7), open = mapOf(1 to rows(5))).line())
+        // Two warm-ups and a work set are ticked, a warm-up and two work sets are left.
+        assertEquals("Next: Lift 1, warm-up 3 of 3, 160 kg × 1", state(log(1, 3, warmups = 2), open = mapOf(1 to rows(3, warmups = 1))).line())
+        assertEquals("Next: Lift 1, set 2 of 3, 160 kg × 1", state(log(1, 3, warmups = 2), open = mapOf(1 to rows(2))).line())
     }
 
     @Test

@@ -385,7 +385,7 @@ private fun ErrorStep(message: String?, workoutSet: WorkoutSetUi?, onRetry: () -
     ) {
         WarningBox(message ?: "Something went wrong.", "video error")
         if (workoutSet != null) Text(
-            if (workoutSet.isTicked) "Set ${workoutSet.setNumber} stays ticked." else "The set isn't ticked.",
+            if (workoutSet.isTicked) "${workoutSet.number.name} stays ticked." else "The set isn't ticked.",
             style = ZudonType.Heading, color = LocalManga.current.ink
         )
         MangaButton("Try again", onRetry, Modifier.fillMaxWidth())

@@ -64,9 +64,9 @@ interface SetLogDao {
     )
     suspend fun getSetContext(id: Long): SetContext?
 
-    /** Sets in the same exercise log as set [id] (that exercise's sets in its session). */
-    @Query("SELECT COUNT(*) FROM set_logs WHERE exercise_log_id = (SELECT exercise_log_id FROM set_logs WHERE id = :id)")
-    suspend fun countSiblings(id: Long): Int
+    /** The sets in the same exercise log as set [id], itself too (that exercise's sets in its session), in the order of the list. */
+    @Query("SELECT * FROM set_logs WHERE exercise_log_id = (SELECT exercise_log_id FROM set_logs WHERE id = :id) ORDER BY set_number ASC")
+    suspend fun getSiblings(id: Long): List<SetLogEntity>
 
     @Query("SELECT * FROM set_logs")
     fun getAll(): Flow<List<SetLogEntity>>

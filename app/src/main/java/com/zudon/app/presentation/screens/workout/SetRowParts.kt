@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.util.PadCellKind
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.LocalNumberPad
@@ -199,7 +200,7 @@ private fun Tick(seed: String, isLogged: Boolean, onClick: () -> Unit) {
 /** The set number, or a letter: W = warm-up, T = top set, D = drop set, F = to failure. Tap it for the set menu: set type, failure on or off, delete. */
 @Composable
 internal fun SetNumberCell(
-    setNumber: Int,
+    number: SetNumber,
     setType: SetType,
     isFailure: Boolean,
     isLogged: Boolean,
@@ -209,13 +210,12 @@ internal fun SetNumberCell(
     onToggleFailure: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val label = if (isFailure) "F" else setTypeLetter(setType) ?: "$setNumber"
     Box {
         Box(
             Modifier.width(SetNumberWidth).heightIn(min = 48.dp).clickable(onClickLabel = "Set options", role = Role.Button) { onMenu(true) }
-                .semantics { contentDescription = "Set $setNumber" },
+                .semantics { contentDescription = number.name },
             contentAlignment = Alignment.Center
-        ) { FitText(label, ZudonType.Number.copy(fontSize = 18.sp), LocalManga.current.ink, centered = true) }
+        ) { FitText(rowLabel(number, setType, isFailure), ZudonType.Number.copy(fontSize = 18.sp), LocalManga.current.ink, centered = true) }
         MangaMenu("set menu", isMenuOpen, onDismiss = { onMenu(false) }) {
             SetType.entries.map { MenuEntry(it.label, isChecked = it == setType) { onSetType(it) } } +
                 MenuEntry("To failure", isChecked = isFailure, onClick = onToggleFailure) +

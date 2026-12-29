@@ -2,6 +2,7 @@ package com.zudon.app.presentation.screens.workout
 
 import com.zudon.app.domain.model.ExerciseLog
 import com.zudon.app.domain.model.RowInput
+import com.zudon.app.domain.util.setNumbers
 import com.zudon.app.presentation.components.toNumberOrNull
 
 // What comes next in the workout: for the bar at the bottom and the notification of the rest. Pure.
@@ -59,12 +60,10 @@ private fun ActiveWorkoutUiState.nextSet(log: ExerciseLog, typed: Map<RowId, Row
     val id = log.exercise.id
     val rows = rowsOf(id)
     val row = RowId(id, rows.first().key)
-    val warmupsDone = log.sets.count { it.isWarmup }
     return BarContent.NextSet(
         row = row, exerciseName = log.exercise.name,
         // The same number as in the list.
-        place = if (rows.first().isWarmup) "warm-up ${warmupsDone + 1} of ${warmupsDone + rows.count { it.isWarmup }}"
-        else "set ${log.sets.size + 1} of ${log.sets.size + rows.size}",
+        place = setNumbers(setTypesOf(id))[log.sets.size].ofTotal,
         values = checkNotNull(valuesOf(row, typed))
     )
 }

@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.domain.util.SetPlace
 import com.zudon.app.presentation.components.CleanBoxes
 import com.zudon.app.presentation.screens.barpath.BarPathCaptureScreen
 import com.zudon.app.presentation.screens.workout.ActiveWorkoutViewModel
@@ -17,10 +18,10 @@ import com.zudon.app.presentation.theme.AlwaysNight
 
 /** Opens the camera for a set of the running workout. [rowKey] = the row it is in, if it isn't ticked yet.
  * [clipFile] = no camera, its video that isn't analysed yet. */
-internal fun NavHostController.filmSet(exerciseId: Int, setIndex: Int, set: SetLog, rowKey: String? = null, clipFile: String? = null) {
+internal fun NavHostController.filmSet(exerciseId: Int, place: SetPlace, set: SetLog, rowKey: String? = null, clipFile: String? = null) {
     if (currentDestination?.route != Screen.ActiveWorkout.route) return // the second tap of a double tap
     navigate(
-        Screen.BarPathCapture.createWorkoutRoute(exerciseId, setIndex, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId, rowKey, clipFile)
+        Screen.BarPathCapture.createWorkoutRoute(exerciseId, place, set.weightKg, set.reps, set.rpe, set.setType.name, set.styleId, rowKey, clipFile)
     )
 }
 
@@ -37,6 +38,7 @@ internal fun NavGraphBuilder.barPathCapture(navController: NavHostController) = 
         navArgument("reps") { type = NavType.IntType; defaultValue = -1 },
         navArgument("rpe") { type = NavType.FloatType; defaultValue = -1f },
         navArgument("setIndex") { type = NavType.IntType; defaultValue = -1 },
+        navArgument("setPlace") { type = NavType.StringType; defaultValue = "" },
         navArgument("setType") { type = NavType.StringType; defaultValue = "WORK" },
         navArgument("analysisId") { type = NavType.LongType; defaultValue = -1L },
         navArgument("duo") { type = NavType.BoolType; defaultValue = false },

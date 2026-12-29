@@ -6,6 +6,7 @@ import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.TemplateSet
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.domain.util.TargetWeightCalculator
 import com.zudon.app.presentation.components.toNumberOrNull
 import com.zudon.app.util.WeightFormatter
@@ -78,7 +79,10 @@ internal fun rowSummary(rpe: Float?, setType: SetType, isFailure: Boolean, style
 
 internal fun rpeText(rpe: Float): String = "RPE ${rpe.toDouble().fmtKg()}"
 
-/** Shown in place of the set's number; null = the number. */
+/** In front of a row: F = to failure, the letter of the type, else the [number]. */
+internal fun rowLabel(number: SetNumber, type: SetType, isFailure: Boolean): String = if (isFailure) "F" else setTypeLetter(type) ?: "${number.number}"
+
+/** Shown in place of the set's number; null = the number. The set still counts. */
 internal fun setTypeLetter(type: SetType): String? = when (type) {
     SetType.WARMUP -> "W"
     SetType.TOP_SET -> "T"

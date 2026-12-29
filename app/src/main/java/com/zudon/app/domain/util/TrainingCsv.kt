@@ -1,9 +1,11 @@
 package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.BodyWeightLog
+import com.zudon.app.domain.model.ExerciseLog
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.Program
 import com.zudon.app.domain.model.SavedVideoRep
+import com.zudon.app.domain.model.SetLog
 import com.zudon.app.domain.model.WorkoutSession
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -20,10 +22,10 @@ class TrainingCsv(private val zone: ZoneId) {
     ) {
         sessions.sortedBy { it.dateMs }.forEach { session ->
             session.exerciseLogs.sortedBy { it.orderIndex }.forEach { log ->
-                log.sets.sortedBy { it.setNumber }.forEach { set ->
+                numbered(log).forEach { (set, number) ->
                     val work = workContext.workFor(log.exercise.id, set)
                     row(
-                        date(session.dateMs), text(session.title), text(log.exercise.name), "${set.setNumber}", set.setType.label,
+                        date(session.dateMs), text(session.title), text(log.exercise.name), "$number", set.setType.label,
                         text(set.styleId?.let { stylesById[it]?.name }.orEmpty()), number(set.weightKg), "${set.reps}",
                         number(set.rpe?.toDouble()), yesNo(set.isFailure), number(work.kilojoules, 3),
                         if (work.kilojoules == null) "" else yesNo(work.estimated)
@@ -41,7 +43,7 @@ class TrainingCsv(private val zone: ZoneId) {
     fun videoReps(reps: List<SavedVideoRep>, sessions: List<WorkoutSession>): String = csv(
         "date", "exercise", "set", "rep", "mean_m_s", "peak_m_s", "rom_cm", "confidence"
     ) {
-        val setNumbers = sessions.flatMap { it.exerciseLogs }.flatMap { it.sets }.associate { it.id to it.setNumber }
+        val setNumbers = sessions.flatMap { it.exerciseLogs }.flatMap(::numbered).associate { (set, number) -> set.id to number }
         reps.sortedBy { it.createdAtMs }.forEach { rep ->
             val isHidden = rep.confidence == ConfidenceLevel.RED.name
             row(
@@ -64,6 +66,12 @@ class TrainingCsv(private val zone: ZoneId) {
                 )
             }
         }
+    }
+
+    /** The sets in their order, with the number the app shows: warm-ups have their own count. */
+    private fun numbered(log: ExerciseLog): List<Pair<SetLog, Int>> {
+        val sets = log.sets.sortedBy { it.setNumber }
+        return sets.zip(setNumbers(sets.map { it.setType }).map { it.number })
     }
 
     private class Rows(private val out: StringBuilder) {

@@ -18,9 +18,11 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.ExerciseMedia
 import com.zudon.app.domain.util.LiftArt
 import com.zudon.app.domain.util.artFor
+import com.zudon.app.domain.util.setNumbers
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaPanel
 import com.zudon.app.presentation.components.isBigText
+import com.zudon.app.presentation.screens.workout.rowLabel
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.PowerFormatter
@@ -152,10 +154,11 @@ private fun WorkoutPanel(group: SessionHistoryGroup, uiState: ExerciseDetailUiSt
             "${group.sets.size} ${if (group.sets.size == 1) "set" else "sets"}, ${WeightFormatter.formatVolume(group.sets.sumOf { it.weightKg * it.reps })}",
             style = ZudonType.Small, color = colors.muted
         )
+        val numbers = setNumbers(group.sets.map { it.setType })
         group.sets.forEachIndexed { index, set ->
             val isBest = set === best
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${index + 1}", style = ZudonType.Body, color = colors.muted, modifier = Modifier.widthIn(min = 24.dp))
+                Text(rowLabel(numbers[index], set.setType, isFailure = false), style = ZudonType.Body, color = colors.muted, modifier = Modifier.widthIn(min = 24.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "${WeightFormatter.format(set.weightKg)} × ${set.reps}" + if (set.isFailure) "  F" else "",

@@ -53,6 +53,7 @@ import com.zudon.app.domain.model.VideoAnalysisSummary
 import com.zudon.app.domain.usecase.LiftMax
 import com.zudon.app.domain.util.HeroPose
 import com.zudon.app.domain.util.LiftArt
+import com.zudon.app.domain.util.SetPlace
 import com.zudon.app.domain.util.WorkContext
 import com.zudon.app.domain.util.WorkSummary
 import com.zudon.app.presentation.components.ConfirmDialog
@@ -92,11 +93,11 @@ fun ActiveWorkoutScreen(
     onWorkoutFinished: (Long) -> Unit,
     onThrownAway: () -> Unit,
     onMinimise: () -> Unit,
-    onRecordBarPath: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
-    /** Films a row that isn't ticked: STOP ticks it. [setIndex] = its place in the list, [set] = what it will be. */
-    onFilmRow: (row: RowId, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
-    onOpenAnalysis: (analysisId: Long) -> Unit = {},
-    onOpenClip: (exerciseId: Int, setIndex: Int, set: SetLog) -> Unit = { _, _, _ -> },
+    onRecordBarPath: (exerciseId: Int, place: SetPlace, set: SetLog) -> Unit = { _, _, _ -> },
+    /** Films a row that isn't ticked: STOP ticks it. [place] = where it will be then, [set] = what it will be. */
+    onFilmRow: (row: RowId, place: SetPlace, set: SetLog) -> Unit = { _, _, _ -> },
+    onOpenAnalysis: (analysisId: Long, place: SetPlace?) -> Unit = { _, _ -> },
+    onOpenClip: (exerciseId: Int, place: SetPlace, set: SetLog) -> Unit = { _, _, _ -> },
     onOpenExercisePage: (exerciseId: Int) -> Unit = {},
     /** Results from the bar-path screen (see NavGraph), consumed once applied. */
     barPathLink: String? = null,
@@ -142,27 +143,38 @@ fun ActiveWorkoutScreen(
             onOpenPage = { chartOf = null; workoutViewModel.onLeaveRunning(); onOpenExercisePage(exercise.id) }
         )
     }
-    /** Filming a set again whose video isn't analysed yet: the set, and what opens the camera. */
-    var replaceQuestion by remember { mutableStateOf<Pair<SetLog, () -> Unit>?>(null) }
-    replaceQuestion?.let { (set, film) ->
+    /** Filming a set again whose video isn't analysed yet: its place, and what opens the camera. */
+    var replaceQuestion by remember { mutableStateOf<Pair<SetPlace, () -> Unit>?>(null) }
+    replaceQuestion?.let { (place, film) ->
         ConfirmDialog(
-            title = "Replace the video of set ${set.setNumber}?", message = "It isn't analysed yet. It goes when the new one is there.",
+            title = "Replace the video of ${place.number.inText}?", message = "It isn't analysed yet. It goes when the new one is there.",
             confirmLabel = "Film again", dismissLabel = "Keep it", onConfirm = film, onDismiss = { replaceQuestion = null }
         )
     }
-    fun asking(set: SetLog, film: () -> Unit) = if (set.clip == null) film() else replaceQuestion = set to film
+    fun asking(set: SetLog, place: SetPlace, film: () -> Unit) = if (set.clip == null) film() else replaceQuestion = place to film
     ActiveWorkoutContent(
         uiState = uiState, inputs = workoutViewModel.rowInputs, actions = workoutViewModel,
         start = start, elapsedSeconds = { elapsedSeconds.value }, restSeconds = { restSeconds.value },
         defaultRestSeconds = defaultRestSeconds,
         workContext = workContext, liftStyles = liftStyles, maxes = maxes, analysisSummaries = analysisSummaries,
-        onMinimise = { workoutViewModel.onLeaveRunning(); onMinimise() }, onRecordBarPath = { id, setIndex, set -> asking(set) { onRecordBarPath(id, setIndex, set) } },
-        onOpenAnalysis = onOpenAnalysis,
+        onMinimise = { workoutViewModel.onLeaveRunning(); onMinimise() },
+        onRecordBarPath = { id, setIndex, set ->
+            workoutViewModel.uiState.value.setPlaceAt(id, setIndex)?.let { place -> asking(set, place) { onRecordBarPath(id, place, set) } }
+        },
+        onOpenAnalysis = { onOpenAnalysis(it, workoutViewModel.uiState.value.placeOfAnalysis(it)) },
         onOpenClip = { id, setIndex, _ ->
             workoutViewModel.onStopTyping() // the analysis uses the kg and reps that are in the cells now
-            workoutViewModel.uiState.value.logOf(id)?.sets?.getOrNull(setIndex)?.let { onOpenClip(id, setIndex, it) }
+            val state = workoutViewModel.uiState.value
+            val set = state.logOf(id)?.sets?.getOrNull(setIndex)
+            val place = state.setPlaceAt(id, setIndex)
+            if (set != null && place != null) onOpenClip(id, place, set)
         },
-        onFilm = { row -> workoutViewModel.setToFilm(row)?.let { (setIndex, set) -> asking(set) { onFilmRow(row, setIndex, set) } } },
+        onFilm = { row ->
+            workoutViewModel.setToFilm(row)?.let { (setIndex, set) ->
+                workoutViewModel.uiState.value.setPlaceAt(row.exerciseId, setIndex, nextRow = row.key)
+                    ?.let { place -> asking(set, place) { onFilmRow(row, place, set) } }
+            }
+        },
         onShowChart = { chartOf = it }, hasOwnPad = hasOwnPad
     )
 }
@@ -391,14 +403,6 @@ private fun BlankPage(title: @Composable () -> Unit, onAddExercise: () -> Unit) 
         Text("Add your first exercise to start drawing.", style = ZudonType.Body, color = colors.ink, textAlign = TextAlign.Center)
         MangaButton("Add exercise", onAddExercise, Modifier.fillMaxWidth())
     }
-}
-
-private fun ActiveWorkoutUiState.undoText(undo: Undoable): String = when (undo) {
-    is DeletedSet -> "Set ${undo.index + 1} deleted"
-    is RemovedRow -> "Set ${logOf(undo.exerciseId)?.sets.orEmpty().size + undo.index + 1} removed"
-    is FilledRows -> "${undo.setCount} sets filled in"
-    is TickedSet -> "Set ${undo.setNumber} logged"
-    is AddedWarmups -> if (undo.newKeys.size == 1) "1 warm-up set added" else "${undo.newKeys.size} warm-up sets added"
 }
 
 /** For a few seconds after a swipe, "Same as last time" or a tick in the bar. When it goes away by itself, a swiped set is gone for good. */

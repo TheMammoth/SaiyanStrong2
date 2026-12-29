@@ -2,12 +2,15 @@ package com.zudon.app.presentation.screens.barpath
 
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.RepMetrics
-import com.zudon.app.domain.model.SetType
+import com.zudon.app.domain.util.SetPlace
 import com.zudon.app.util.WeightFormatter
 
-/** "Deadlift · Set 2/4 · Work · 250 kg × 1" — the result video's bottom-left label. No weight → no "kg × reps". */
-internal fun resultLabel(lift: String, setNumber: Int, setCount: Int, setType: SetType, weightKg: Double, reps: Int): String {
-    val parts = mutableListOf(lift, "Set ${setNumber.coerceAtLeast(1)}/${setCount.coerceAtLeast(setNumber).coerceAtLeast(1)}", setType.label)
+/** "Deadlift · Set 2/4 · Work · 250 kg × 1" — the result video's bottom-left label. No weight → no "kg × reps".
+ * A warm-up says it once: "Deadlift · Warm-up 1/3 · 60 kg × 5". */
+internal fun resultLabel(lift: String, place: SetPlace, weightKg: Double, reps: Int): String {
+    val number = place.number
+    val parts = mutableListOf(lift, "${number.name}/${number.total}")
+    if (!number.isWarmup) parts += place.type.label
     if (weightKg > 0.0 && reps > 0) parts += "${WeightFormatter.format(weightKg)} × $reps"
     return parts.joinToString(" · ")
 }

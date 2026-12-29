@@ -3,6 +3,7 @@ package com.zudon.app.presentation.navigation
 import android.net.Uri
 import com.zudon.app.domain.model.PendingClip
 import com.zudon.app.domain.model.RecapKind
+import com.zudon.app.domain.util.SetPlace
 import com.zudon.app.domain.util.StageStep
 
 sealed class Screen(val route: String) {
@@ -60,16 +61,16 @@ sealed class Screen(val route: String) {
     }
     data object BarPathCapture : Screen(
         "bar_path_capture?exerciseId={exerciseId}&setLogId={setLogId}&weightKg={weightKg}" +
-            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}&clipFile={clipFile}&fromHome={fromHome}"
+            "&reps={reps}&rpe={rpe}&setIndex={setIndex}&setPlace={setPlace}&setType={setType}&analysisId={analysisId}&duo={duo}&styleId={styleId}&rowKey={rowKey}&clipFile={clipFile}&fromHome={fromHome}"
     ) {
-        /** From a set in the active workout (not saved yet — identified by its index). [rowKey] = it isn't ticked, STOP does that. */
+        /** From a set in the active workout (not saved yet — identified by its index; [place] also says its number). [rowKey] = it isn't ticked, STOP does that. */
         fun createWorkoutRoute(
-            exerciseId: Int, setIndex: Int, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?, rowKey: String? = null,
+            exerciseId: Int, place: SetPlace, weightKg: Double, reps: Int, rpe: Float?, setType: String, styleId: Long?, rowKey: String? = null,
             /** Its video that isn't analysed yet, instead of the camera. */
             clipFile: String? = null
         ) =
             "bar_path_capture?exerciseId=$exerciseId&setLogId=-1&weightKg=${weightKg.toFloat()}" +
-                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=$setIndex&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}" +
+                "&reps=$reps&rpe=${rpe ?: -1f}&setIndex=${place.index}&setPlace=${place.toRoute()}&setType=$setType&analysisId=-1&styleId=${styleId ?: 0L}" +
                 rowKey?.let { "&rowKey=${Uri.encode(it)}" }.orEmpty() + clipFile?.let { "&clipFile=${Uri.encode(it)}" }.orEmpty()
 
         /** A video of a finished workout that isn't analysed yet; [fromHome] = after it the next one. */
@@ -77,9 +78,11 @@ sealed class Screen(val route: String) {
             "bar_path_capture?exerciseId=${clip.exerciseId}&setLogId=${clip.setLogId ?: -1L}&weightKg=-1&styleId=-1" +
                 "&clipFile=${Uri.encode(clip.clip.fileName)}&fromHome=$fromHome"
 
-        /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top. */
-        fun createOpenRoute(analysisId: Long, openDuo: Boolean = false) =
-            "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId&duo=$openDuo"
+        /** Opens a saved analysis (its set's thumbnail); [openDuo] shows the Duo picker on top.
+         * [place] = its set in the running workout, which isn't in the database yet. */
+        fun createOpenRoute(analysisId: Long, openDuo: Boolean = false, place: SetPlace? = null) =
+            "bar_path_capture?exerciseId=-1&setLogId=-1&weightKg=-1&analysisId=$analysisId&duo=$openDuo" +
+                place?.let { "&setPlace=${it.toRoute()}&setType=${it.type.name}" }.orEmpty()
 
         /** Standalone — no set, no weight known yet. [styleId] = a style, 0 = none, -1 = by rep count. */
         fun createStandaloneRoute(exerciseId: Int, styleId: Long = -1L) =

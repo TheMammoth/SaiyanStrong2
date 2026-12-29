@@ -269,11 +269,11 @@ fun NavGraph() {
                     },
                     onThrownAway = { if (navController.currentDestination?.route == Screen.ActiveWorkout.route) navController.popBackStack() },
                     onMinimise = navController::minimiseWorkout,
-                    onRecordBarPath = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set) },
+                    onRecordBarPath = { exerciseId, place, set -> navController.filmSet(exerciseId, place, set) },
                     onOpenExercisePage = { exerciseId -> navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId)) },
-                    onOpenClip = { exerciseId, setIndex, set -> navController.filmSet(exerciseId, setIndex, set, clipFile = set.clip?.fileName) },
-                    onFilmRow = { row, setIndex, set -> navController.filmSet(row.exerciseId, setIndex, set, row.key) },
-                    onOpenAnalysis = { analysisId -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId)) }
+                    onOpenClip = { exerciseId, place, set -> navController.filmSet(exerciseId, place, set, clipFile = set.clip?.fileName) },
+                    onFilmRow = { row, place, set -> navController.filmSet(row.exerciseId, place, set, row.key) },
+                    onOpenAnalysis = { analysisId, place -> navController.navigate(Screen.BarPathCapture.createOpenRoute(analysisId, place = place)) }
                 )
             }
 

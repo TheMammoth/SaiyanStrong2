@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.presentation.components.ConfirmDialog
 import com.zudon.app.presentation.components.DeleteButton
 import com.zudon.app.presentation.components.FitText
@@ -39,14 +40,14 @@ internal fun FilmedStep(
     val colors = LocalManga.current
     var asksThrowAway by remember { mutableStateOf(false) }
     if (asksThrowAway) ConfirmDialog(
-        title = "Throw this video away?", message = "Set ${set.setNumber} stays ticked.",
+        title = "Throw this video away?", message = "${set.number.name} stays ticked.",
         confirmLabel = "Throw away", dismissLabel = "Keep it", onConfirm = onThrowAway, onDismiss = { asksThrowAway = false }
     )
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FitText("Set ${set.setNumber} is filmed", ZudonType.Display, colors.ink)
+        FitText("${set.number.name} is filmed", ZudonType.Display, colors.ink)
         Text(set.load, style = ZudonType.Title, color = colors.ink)
         Text(
             listOfNotNull(
@@ -64,7 +65,7 @@ internal fun FilmedStep(
 @ScreenPreviews
 @Composable
 private fun FilmedStepPreview() = ZudonTheme {
-    AlwaysNight { FilmedStep(WorkoutSetUi(3, "Deadlift", "140 kg × 5", isTicked = true), FilmedUi(24_000, 48_000_000), false, {}, {}, {}) }
+    AlwaysNight { FilmedStep(WorkoutSetUi(SetNumber(3, 5, isWarmup = false), "Deadlift", "140 kg × 5", isTicked = true), FilmedUi(24_000, 48_000_000), false, {}, {}, {}) }
 }
 
 @ScreenPreviews
@@ -72,7 +73,7 @@ private fun FilmedStepPreview() = ZudonTheme {
 private fun NotKeptPreview() = ZudonTheme {
     AlwaysNight {
         FilmedStep(
-            WorkoutSetUi(3, "Deadlift", "140 kg × 5", isTicked = true),
+            WorkoutSetUi(SetNumber(3, 5, isWarmup = false), "Deadlift", "140 kg × 5", isTicked = true),
             FilmedUi(24_000, 48_000_000, "There isn't enough space on the phone to keep this video for later."), false, {}, {}, {}
         )
     }

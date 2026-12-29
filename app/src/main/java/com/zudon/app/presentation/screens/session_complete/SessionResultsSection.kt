@@ -62,7 +62,9 @@ import com.zudon.app.presentation.components.PadSteps
 import com.zudon.app.presentation.components.keepInView
 import com.zudon.app.presentation.screens.workout.cellText
 import com.zudon.app.domain.util.PadCellKind
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.domain.util.leftCellText
+import com.zudon.app.domain.util.setNumbers
 import com.zudon.app.domain.util.steppedKg
 import com.zudon.app.domain.util.steppedReps
 import com.zudon.app.presentation.components.SetStyleChip
@@ -76,6 +78,7 @@ import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 import com.zudon.app.util.PowerFormatter
 import com.zudon.app.domain.util.videosText
+import com.zudon.app.presentation.screens.workout.rowLabel
 import com.zudon.app.util.WeightFormatter
 
 private fun Double.fmtKg(): String = WeightFormatter.format(this).replace(" kg", "")
@@ -124,9 +127,10 @@ internal fun ExerciseResultCard(
                 Text("kg",   style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 Text("Reps", style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
-            row.sets.forEach { set ->
+            val numbers = setNumbers(row.sets.map { it.setType })
+            row.sets.forEachIndexed { index, set ->
                 EditableResultSetRow(
-                    set = set,
+                    set = set, number = numbers[index],
                     stepKg = stepKg,
                     barPathAnalysis = barPathBySetId[set.id],
                     analysis = analysesBySetId[set.id],
@@ -149,6 +153,7 @@ internal fun ExerciseResultCard(
 @Composable
 private fun EditableResultSetRow(
     set: SetLog,
+    number: SetNumber,
     stepKg: Double,
     barPathAnalysis: BarPathAnalysis? = null,
     analysis: VideoAnalysisSummary? = null,
@@ -231,7 +236,7 @@ private fun EditableResultSetRow(
 
     if (showDeleteConfirm) {
         ConfirmDialog(
-            title = "Delete set ${set.setNumber}?",
+            title = "Delete ${number.inText}?",
             message = "${set.weightKg.fmtKg()} kg × ${set.reps} will be removed and totals recalculated." +
                 videosText(listOfNotNull(analysis, clip).size, listOfNotNull(clip).size)?.let { " Also $it." }.orEmpty(),
             onConfirm = onDelete,
@@ -255,12 +260,12 @@ private fun EditableResultSetRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (editFail) "F" else "${set.setNumber}", style = ZudonType.Heading,
+                    rowLabel(number, set.setType, editFail), style = ZudonType.Heading,
                     color = if (editFail) LocalManga.current.redText else LocalManga.current.ink
                 )
             }
             NumberCell(
-                PadCellKind.KG, seed = "set ${set.id} kg", name = "Set ${set.setNumber}",
+                PadCellKind.KG, seed = "set ${set.id} kg", name = number.name,
                 value = kgTfv, onValueChange = { kgTfv = it; onType(typedSet()) },
                 onLast = { repsFocus.requestFocus() }, steps = padSteps(stepKg.fmtKg(), ::stepKg),
                 focusRequester = kgFocus,
@@ -268,7 +273,7 @@ private fun EditableResultSetRow(
                 modifier = Modifier.weight(1f)
             )
             NumberCell(
-                PadCellKind.REPS, seed = "set ${set.id} reps", name = "Set ${set.setNumber}",
+                PadCellKind.REPS, seed = "set ${set.id} reps", name = number.name,
                 value = repsTfv, onValueChange = { repsTfv = it; onType(typedSet()) },
                 onLast = { focusMgr.clearFocus() }, steps = padSteps("1", ::stepReps),
                 focusRequester = repsFocus,

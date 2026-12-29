@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.presentation.components.BoxInk
 import com.zudon.app.presentation.components.FitText
 import com.zudon.app.presentation.components.MangaSheet
@@ -88,7 +89,8 @@ private fun Modifier.tapOver(by: Dp) = layout { measurable, constraints ->
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun RestSheet(
-    setNumber: Int,
+    /** Null for a moment, when its set was just deleted. */
+    number: SetNumber?,
     exerciseName: String,
     currentSeconds: Int,
     onOnlyThisSet: (Int) -> Unit,
@@ -103,7 +105,7 @@ internal fun RestSheet(
     ) {
         val colors = LocalManga.current
         val isBig = isBigText()
-        FitText("Rest after set $setNumber", ZudonType.Title, colors.ink)
+        FitText("Rest after ${number?.inText ?: "this set"}", ZudonType.Title, colors.ink)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallButton("−15 s", { seconds = (seconds - 15).coerceAtLeast(MIN_REST) })
             FitText(

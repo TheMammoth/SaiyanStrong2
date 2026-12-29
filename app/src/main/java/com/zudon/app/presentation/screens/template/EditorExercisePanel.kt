@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.TargetLoad
 import com.zudon.app.domain.model.TemplateSet
 import com.zudon.app.domain.model.weightStepKg
+import com.zudon.app.domain.util.SetNumber
 import com.zudon.app.domain.util.Supersets
 import com.zudon.app.domain.util.TargetWeightCalculator
 import com.zudon.app.domain.util.artFor
+import com.zudon.app.domain.util.setNumbers
 import com.zudon.app.presentation.components.AddButton
 import com.zudon.app.presentation.components.ArmorTextField
 import com.zudon.app.presentation.components.BoxInk
@@ -52,7 +54,7 @@ import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.components.supersetBar
 import com.zudon.app.presentation.screens.workout.SwipeToDeleteRow
 import com.zudon.app.presentation.screens.workout.formatRestLabel
-import com.zudon.app.presentation.screens.workout.setTypeLetter
+import com.zudon.app.presentation.screens.workout.rowLabel
 import com.zudon.app.presentation.screens.workout.summary
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.OnInk
@@ -104,10 +106,11 @@ internal fun EditorExercisePanel(
             if (row.sets.isEmpty()) {
                 Text("No planned sets: it starts with one empty row.", style = ZudonType.Small, color = colors.muted)
             }
+            val numbers = setNumbers(row.sets.map { it.target.setType })
             row.sets.forEachIndexed { index, set ->
                 key(set.key) {
                     SwipeToDeleteRow(onDelete = { actions.onDeleteSet(set.key) }) {
-                        SetRow("exercise $id set ${index + 1}", index + 1, set.target, weights[index], set.key == editedKey) { actions.onOpenSet(set.key) }
+                        SetRow("exercise $id set ${index + 1}", numbers[index], set.target, weights[index], set.key == editedKey) { actions.onOpenSet(set.key) }
                     }
                 }
             }
@@ -180,7 +183,7 @@ private fun ProgressionField(row: EditorExercise, isProgramDay: Boolean, onChang
 
 /** One planned set. The red line = its sheet is open. */
 @Composable
-private fun SetRow(seed: String, number: Int, target: TemplateSet, weightKg: Double?, isEdited: Boolean, onClick: () -> Unit) {
+private fun SetRow(seed: String, number: SetNumber, target: TemplateSet, weightKg: Double?, isEdited: Boolean, onClick: () -> Unit) {
     val colors = LocalManga.current
     val isBig = isBigText()
     // A kg target already shows its weight.
@@ -195,7 +198,7 @@ private fun SetRow(seed: String, number: Int, target: TemplateSet, weightKg: Dou
             .clickable(onClickLabel = "Edit", role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        FitText(setTypeLetter(target.setType) ?: "$number", ZudonType.Number, colors.ink, Modifier.width(30.dp))
+        FitText(rowLabel(number, target.setType, isFailure = false), ZudonType.Number, colors.ink, Modifier.width(30.dp))
         Column(Modifier.weight(1f)) {
             Text(target.summary(), style = ZudonType.Heading, color = colors.ink)
             if (details.isNotEmpty()) Text(details.joinToString(" · "), style = ZudonType.Small, color = colors.muted)

@@ -9,6 +9,7 @@ import com.zudon.app.domain.model.ProgramDay
 import com.zudon.app.domain.model.ProgramPosition
 import com.zudon.app.domain.model.SavedVideoRep
 import com.zudon.app.domain.model.SetLog
+import com.zudon.app.domain.model.SetType
 import com.zudon.app.domain.model.WorkoutSession
 import com.zudon.app.domain.model.WorkoutTemplate
 import org.junit.After
@@ -45,9 +46,22 @@ class TrainingCsvTest {
 
     @Test
     fun `a set has decimal dots and empty cells for what isn't known`() = assertEquals(
-        listOf("1970-01-01 00:00,Legs,Squat (Barbell),2,Work,,101.25,5,8.5,no,,"),
+        listOf("1970-01-01 00:00,Legs,Squat (Barbell),1,Work,,101.25,5,8.5,no,,"),
         rows(csv.sets(listOf(session("Legs")), emptyMap(), noWork))
     )
+
+    @Test
+    fun `warm-ups have their own numbers, also when the sets come in another order`() {
+        val types = listOf(SetType.WARMUP, SetType.WARMUP, SetType.TOP_SET, SetType.WARMUP, SetType.BACKOFF)
+        val sets = types.mapIndexed { i, type -> SetLog(id = i + 1L, setNumber = i + 1, weightKg = 100.0, reps = 5, setType = type) }
+        val workout = session("Legs").let { it.copy(exerciseLogs = listOf(it.exerciseLogs.single().copy(sets = sets.reversed()))) }
+        assertEquals(
+            listOf("1,Warm-up", "2,Warm-up", "1,Top set", "3,Warm-up", "2,Back-off"),
+            rows(csv.sets(listOf(workout), emptyMap(), noWork)).map { row -> row.split(",").let { "${it[3]},${it[4]}" } }
+        )
+        val videos = listOf(3L, 4L, 5L).map { SavedVideoRep(it, 1, it, "Squat", 0.27, 0.39, 58.0, "GREEN") }
+        assertEquals(listOf("1", "3", "2"), rows(csv.videoReps(videos, listOf(workout))).map { it.split(",")[2] })
+    }
 
     @Test
     fun `commas and quotes are quoted, formulas are not run`() {
@@ -65,7 +79,7 @@ class TrainingCsvTest {
         val rep = SavedVideoRep(0, 1, 7, "Squat", 0.2712, 0.39, 58.04, "GREEN")
         assertEquals(
             listOf(
-                "1970-01-01 00:00,Squat,2,fastest,0.271,0.39,58,green",
+                "1970-01-01 00:00,Squat,1,fastest,0.271,0.39,58,green",
                 "1970-01-01 00:00,Squat,,fastest,,,,red"
             ),
             rows(csv.videoReps(listOf(rep, rep.copy(setLogId = null, confidence = "RED")), listOf(session(""))))
