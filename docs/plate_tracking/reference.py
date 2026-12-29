@@ -1,5 +1,6 @@
 """Reference for docs/plate_tracking_spec.md. The method that was tested, in Python; not used by the app.
 Test code: read it for the steps and the numbers, don't copy its style.
+Since v0.168.1: `second_look.new` at each tap, `sharp` as the last step for a very clear edge, `hidden` when no outline is good enough.
 Usage: python3 reference.py clip_720_wide.mp4 firstFrame lastFrame frame,x,y [frame,x,y ...]   (taps in px of the clip)
 """
 import sys,cv2,numpy as np
@@ -77,9 +78,39 @@ def fill(A):
     ok=A[:,5]>0;k=np.arange(len(A))
     for c in(0,1):A[:,c]=np.interp(k,k[ok],A[ok,c])
     return A
+def quarters(gx,gy,q):   # which points are at the top, the bottom, the left and the right
+    c,s=np.cos(q[4]),np.sin(q[4]);nu,nv=ca/q[2],sa/q[3];l=np.hypot(nu,nv);nx=(nu*c-nv*s)/l;ny=(nu*s+nv*c)/l;return ny<-.7,ny>.7,nx<-.7,nx>.7
+def hidden(GR,at,q):
+    """Both sides, the top or the bottom of the followed plate are missing. at = its centre in each frame, taken exactly."""
+    m=np.median([angs(gx,gy,np.r_[c,q[2:]]) for (gx,gy),c in zip(GR,at)],0);t,b,l,r=[m[k].mean() for k in quarters(0,0,q)];return t<.15 or b<.15 or max(l,r)<.15
+def fine(gx,gy,P):   # ringscore with a small extra for the sharpest edge
+    P=np.atleast_2d(P);cx,cy,a,b,ro=[P[:,i:i+1] for i in range(5)];c,s=np.cos(ro),np.sin(ro);u=ca*a;v=sa*b;nu=ca/a;nv=sa/b;l=np.hypot(nu,nv);nx=(nu*c-nv*s)/l;ny=(nu*s+nv*c)/l
+    x=(cx+u*c-v*s).astype(np.float32);y=(cy+u*s+v*c).astype(np.float32);g=abs(cv2.remap(gx,x,y,1)*nx+cv2.remap(gy,x,y,1)*ny);return ringscore(gx,gy,P)+.02*(np.minimum(g,60)/60).mean(1)
+def sharp(GR,at,q0,size=.04,centre=.08):
+    """Size and centre (an offset from at) to the sharpest edge over all frames, never further than these shares of the radius."""
+    R=max(q0[2:4]);moves=[(i,j) for i in(-2,-1,0,1,2) for j in(-2,-1,0,1,2) if (i==0)|(j==0)|(abs(i)==abs(j)==1) and (i,j)!=(0,0)]
+    def place(gx,gy,start):
+        z=start.copy();sc=fine(gx,gy,z)[0];st=2.
+        while st>.05:
+            C=np.array([(z[0]+i*st,z[1]+j*st,*z[2:]) for i,j in moves]);S=fine(gx,gy,C);S[np.hypot(C[:,0]-start[0],C[:,1]-start[1])>centre*R]=-1;k=S.argmax()
+            if S[k]>sc:z,sc=C[k],S[k]
+            else:st/=2
+        return z[:2]-start[:2],sc
+    def fit(q):F=[place(gx,gy,np.r_[c+q[:2],q[2:]]) for (gx,gy),c in zip(GR,at)];return np.mean([f[1] for f in F]),[f[0] for f in F]
+    q=q0.copy();sc,mv=fit(q);st=2.
+    while st>.2:
+        better=False
+        for i,j in((1,1),(-1,-1),(1,0),(-1,0),(0,1),(0,-1)):
+            z=q+[0,0,i*st,j*st,0]
+            if abs(z[2:4]-q0[2:4]).max()>size*R:continue
+            s,m=fit(z)
+            if s>sc:q,sc,mv,better=z,s,m,True
+        if not better:st/=2
+    m=np.median(mv,0);q[:2]=q0[:2]+m*min(1,centre*R/max(np.hypot(*m),1e-9));return q
 DBG=0
 def run(G,taps,lo,hi,verbose=1,edge=None):
-    taps=sorted(taps);L=[cands(G[i],x,y) for i,x,y in taps]
+    from second_look import new   # the first search and the second look
+    taps=sorted(taps);L=[new(G[i],x,y) for i,x,y in taps]
     # same size must fit at every tap
     best=[]
     for j,c in enumerate(L):
@@ -87,7 +118,7 @@ def run(G,taps,lo,hi,verbose=1,edge=None):
             tot=[s];pos=[None]*len(taps);pos[j]=q
             for k,c2 in enumerate(L):
                 if k==j:continue
-                opt=[near(G[taps[k][0]],np.array([*p[:2],*q[2:]]),8,4) for p,_ in c2[:8]];b=max(opt,key=lambda o:o[1]);tot.append(b[1]);pos[k]=b[0]
+                opt=[near(G[taps[k][0]],np.array([*p[:2],*q[2:]]),8,4) for p,_ in sorted(c2,key=lambda c:-c[1])[:17]];b=max(opt,key=lambda o:o[1]);tot.append(b[1]);pos[k]=b[0]
             best.append((min(tot),q,pos))
     best.sort(key=lambda b:-b[0]);s0,_,pos=best[0]
     # track the clearest ring from the nearest tap
@@ -150,6 +181,10 @@ def run(G,taps,lo,hi,verbose=1,edge=None):
     ok=[f for f in final if f[0]>=.77 and f[3].min()>.15] or [max(final,key=lambda f:f[0])]
     big=max(rad(f[1]) for f in ok);pick=max([f for f in ok if rad(f[1])>.96*big],key=lambda f:f[2])
     if DBG:print('   ',sorted({(round(float(rad(f[1]))),round(float(f[0]),2),round(float(f[2]),2),round(float(f[3].min()),2)) for f in final},reverse=True))
+    at=np.array([A[k-lo,:2] for k in fr])
+    if verbose and not any(f[0]>=.77 and f[3].min()>.15 for f in final) and hidden(GR,at,base):print('  something is in front of the plate')
+    if pick[2]>=.97 and not SIDE_COVERED:   # only a very clear edge: on the real deadlift this made the size worse
+        z=sharp(GR,at,pick[1]);c,m=cover(z);pick=(c,z,pick[2],m)
     q=pick[1]
     if verbose:
         0 and print('  clearest',sz.round(1),'score',round(float(s0),2),'| rings',[(round(float(c),2),round(float(max(q[2:4])))) for c,q,m in sorted(rings,key=lambda r:-max(r[1][2:4]))])

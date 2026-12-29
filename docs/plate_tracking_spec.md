@@ -38,6 +38,8 @@ blur 2.5 instead of 1.5. Without this a dark deadlift clip gave the wrong plate 
 
 **Step 1, the clearest plate at each tap.** Circles with radius 0.08 to 0.30 × `W` whose centre is within 0.9 × radius of the tap, coarse grid, the best 14 refined to ellipses
 (short side ≥ 0.72 × long side). With 2 or more taps: the outline of the **same size** that fits at **every** tap wins (the lowest of its scores counts). Often this is a small plate in front. That's fine.
+*Second look* (v0.168.1): the first search can stop on a wrong hill. Around the 3 best outlines of a tap circles are scored again: radius 0.82 to 1.06 × theirs in steps of 2.5 px, centre up to 12 px each way in steps of 4 px. Of each the 3 best circles that differ
+by more than 8 px (distance of the centres + difference of the radii) are refined, filtered as before and added. Reference: `second_look.py`. Bench on a tripod: 13 of 13 taps right within about 1% (before 11 of 13, up to 18% too big). 250 kg deadlift: up to about 4% off (before up to 7%).
 
 **Step 2, follow it.** From each tap forwards and backwards to halfway the next tap. Size and rotation are fixed, only the centre moves: start at last centre + half the last step,
 try ±8 px in finer and finer steps down to 0.1 px. Score per frame is kept.
@@ -49,6 +51,8 @@ Gaps up to 0.3 s are filled in between; longer inside a rep = ask for a tap, and
 - *seen all round* = share of the 180 points with an edge in at least half of the frames (median over the frames).
 - A plate needs ≥ 0.77 and no 30° part under 0.15. Of those the **largest** wins; sizes within 4% are the same plate, then the best score wins.
 - On the 250 kg stack: the true outer plate 0.83 to 0.99, everything larger under 0.67.
+- *Last step* (v0.168.1), only when the chosen plate's score is 0.97 or more: the cap of 8 then gives many places the full score, so size and centre go to the sharpest edge over all frames (`toSharpestEdge`), at most 4% of the radius in size and 8% in the centre.
+  Not for other plates: on the real deadlift it made the size worse (124 → 119.5 px).
 
 **Step 4, put them together.** Movement comes from the clearest plate (steadiest), scale from the biggest. Plates in front are nearer to the camera and move 5 to 6% more, so fit one line
 `biggest = k × clearest + c` for x and for y over the frames where the biggest is seen well (leave out outliers), and use that line for every frame. Only one plate: nothing to do.
@@ -79,6 +83,7 @@ He films his own sets and sets the phone up well. A slight angle is normal, so t
   Tested with a grey post over the left or the right side: height within 2%, up and down within 0.5 cm. With the normal score the right side gave a height 5% too small.
 - **Use this score only when a side really isn't there:** left or right seen in under half of the frames while top and bottom are both seen. On the stack without anything in front it was worse than the normal score (centre up to 5 cm off).
 - One covered side is **not** a warning, and the numbers aren't "est." because of it. Warnings only when the top or the bottom is missing, when both sides are covered (the test then picked the inner ring, 21% too small), or when the plate leaves the picture.
+- When no outline is good enough (v0.168.1), the followed plate's own outline is looked at too, exactly where it was followed: both sides, the top or the bottom missing = "Something is in front of the plate". The outline that was found can lie on the edges of the posts. A plate that is good enough never gets the warning from this.
 
 **Tested and not built: the plate's height in every frame as the ruler** (Orest's idea, 2026-12-24). In exact geometry the plate's height is the right ruler for up and down, at every angle. The app already does this with one height for the whole lift:
 the longest axis together with `verticalFactor` gives the plate's height. A new height for every position of the bar didn't help: on the bench clip, leaned by computer by 5 to 15° (true ROM 34.1 cm), one size gave 33.4 to 34.8 cm and the changing height 33.0 to 35.6 cm.
