@@ -327,7 +327,7 @@ private fun CaptureSteps(
                     onConfirm = if (fixing) viewModel::onFixScaleDone else viewModel::onConfirmScale,
                     onBack = if (fixing) viewModel::onFixScaleCancel else viewModel::onBackToPlayer
                 )
-                CaptureStep.PLAYER, CaptureStep.TRIM -> Unit // handled full-screen above
+                CaptureStep.PLAYER, CaptureStep.TRIM, CaptureStep.TAPS, CaptureStep.BODY_CHECK -> Unit // handled full-screen above
                 CaptureStep.PROCESSING -> AnalysisProgressStep(
                     referenceFrame = uiState.calibrationFrame,
                     videoWidthPx = uiState.videoWidthPx,

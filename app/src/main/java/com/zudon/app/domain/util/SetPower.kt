@@ -19,8 +19,10 @@ fun isPowerWeight(videoKg: Double, setKg: Double): Boolean = abs(videoKg - setKg
 fun powerDisplay(video: VideoAnalysisSummary?, setKg: Double): MetricDisplay {
     val level = video?.confidence ?: return MetricDisplay.Hidden(REASON_LEVEL_UNKNOWN)
     val videoKg = video.massKg ?: 0.0
-    if (videoKg > 0.0 && !isPowerWeight(videoKg, setKg)) return MetricDisplay.Hidden(REASON_WEIGHT_CHANGED)
-    return metricDisplay(MetricKind.POWER, level, hasWeight = videoKg > 0.0)
+    // Power without a logged weight: a pull-up or a dip logged with 0 kg, only his own body.
+    val hasWeight = videoKg > 0.0 || video.massKg != null && (video.meanPowerWatts ?: 0.0) > 0.0
+    if (hasWeight && !isPowerWeight(videoKg, setKg)) return MetricDisplay.Hidden(REASON_WEIGHT_CHANGED)
+    return metricDisplay(MetricKind.POWER, level, hasWeight = hasWeight)
 }
 
 /** null = the set shows no power. */

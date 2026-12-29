@@ -1,6 +1,7 @@
 package com.zudon.app.presentation.screens.barpath
 
 import androidx.lifecycle.SavedStateHandle
+import com.zudon.app.domain.model.ArmRuler
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.domain.util.PhoneTilt
@@ -57,6 +58,8 @@ internal class BarPathSession(private val savedStateHandle: SavedStateHandle) {
     val isFromHome: Boolean = savedStateHandle.get<Boolean>("fromHome") == true
     /** When that video was filmed. */
     var filmedMs: Long? = null
+    /** When the saved set was done that is filmed or analysed now. */
+    var loggedSetMs: Long? = null
     /** From a saved set (History). */
     val isLoggedSet: Boolean = setLogId > 0L && !isWorkoutSet
     /** Opening a saved result. */
@@ -104,4 +107,6 @@ internal data class AnalysisRequest(
     val phoneLean: PhoneTilt? = null,
     /** The app wasn't sure about the plate; null = what the track says. */
     val plateUnsure: Boolean? = null,
+    /** The arm gave the scale; null = what the track says. */
+    val ruler: ArmRuler? = null,
 )

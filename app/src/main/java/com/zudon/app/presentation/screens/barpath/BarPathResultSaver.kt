@@ -189,7 +189,7 @@ internal class BarPathResultSaver(
             it.copy(
                 step = CaptureStep.RESULTS, isVideoMissing = true, videoPath = null, analysis = bestRep,
                 repResults = listOf(RepResult(1, bestRep, emptyList())), confidence = record.confidence,
-                hasWeight = session.resultsMassKg > 0.0, scaleLabel = record.metersPerPixel?.let(::scaleLabel),
+                hasWeight = session.resultsMassKg > 0.0 || bestRep.meanPowerWatts > 0.0, scaleLabel = record.metersPerPixel?.let(::scaleLabel),
                 isSaved = true, isReopened = true, isPr = record.isPr, prKind = prKind,
                 isInRunningWorkout = record.setLogId == null && !record.isGallery
             )

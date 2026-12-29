@@ -1,0 +1,64 @@
+package com.zudon.app.presentation.screens.barpath
+
+import android.graphics.Bitmap
+import com.zudon.app.domain.model.BodyPoint
+import com.zudon.app.domain.model.FilmKind
+import com.zudon.app.domain.model.LiftStyle
+import com.zudon.app.domain.util.BodyScale
+import com.zudon.app.domain.util.GripRom
+import com.zudon.app.domain.util.KnownArm
+import com.zudon.app.domain.util.PhoneTilt
+import kotlin.math.roundToInt
+
+/** The still picture with straight arms, and the taps on it: hand, shoulder, belt, other hand (the order of [BodyScale]). */
+data class BodyTaps(
+    val picture: Bitmap?,
+    val atMs: Long,
+    /** How the phone was held on this frame (in-app recordings only). */
+    val phoneLean: PhoneTilt? = null,
+    val points: List<BodyPoint> = emptyList()
+)
+
+/** "Is this right?" of a body lift. */
+data class BodyCheckUi(
+    /** Null = his height isn't known. */
+    val known: KnownArm? = null,
+    /** Shoulder to bar (cm), for this video. */
+    val armInput: String = "",
+    /** The bodyweight the app filled in; it doesn't belong to a lift with a plate. */
+    val filledInKg: String? = null,
+    /** All styles of the exercise, removed ones too: an old set may have one. */
+    val styles: List<LiftStyle> = emptyList()
+) {
+    val armCm: Double? get() = armInput.replace(',', '.').toDoubleOrNull()?.takeIf { it in BodyScale.ARM_RANGE_CM }
+
+    /** The field still has the length from the body measurements. */
+    val isArmFromMeasurements: Boolean get() = known != null && armInput == known.shownCm
+
+    /** [known] is there now; a length he typed stays. */
+    fun with(known: KnownArm?) = copy(known = known, armInput = if (armInput.isBlank() || isArmFromMeasurements) known?.shownCm.orEmpty() else armInput)
+
+    private val KnownArm.shownCm: String get() = formatCm(Math.round(body.armCm * 10) / 10.0)
+}
+
+/** The scale of [taps] for an arm of [armCm] and the grip of [style]. */
+internal fun bodyMetersPerPixel(taps: BodyTaps, kind: FilmKind, armCm: Double, style: LiftStyle?, known: KnownArm?): Double =
+    BodyScale.metersPerPixel(taps.points, BodyScale.seenArmCm(armCm, kind, style?.gripWidthCm, known?.body))
+
+/** Whole cm between the hands of a pull-up or chin-up; null = not tapped, no arm length, or it can't be a grip. */
+internal fun BarPathCaptureUiState.tappedGripCm(): Int? {
+    val taps = bodyTaps?.takeIf { filmKind == FilmKind.PULL_UP && it.points.size > BodyScale.OTHER_HAND } ?: return null
+    val armCm = bodyCheck.armCm ?: return null
+    val widthCm = BodyScale.gripWidthCm(taps.points, bodyMetersPerPixel(taps, FilmKind.PULL_UP, armCm, style = null, known = null))
+    return widthCm?.takeIf { it in GripRom.WIDTHS_CM }?.roundToInt()
+}
+
+/** Is the track of a lift filmed as [from] useless for [to]? A plate and a belt aren't the same thing; two body lifts only differ in the scale. */
+internal fun isOtherTrack(from: FilmKind?, to: FilmKind): Boolean = (from?.isBody == true) != to.isBody
+
+/** To the page where the first tap of a lift filmed as [kind] is done. The video, its trim, the weight and the RPE stay. */
+internal fun BarPathCaptureUiState.startedOver(kind: FilmKind?) = withoutResult().copy(
+    step = CaptureStep.PLAYER, filmKind = kind, bodyTaps = null, analysisPhase = null, framesProcessed = 0, framesTotal = 0,
+    // The bodyweight that was filled in is no weight for a barbell.
+    weightKgInput = if (kind?.isBody != true && weightKgInput == bodyCheck.filledInKg) "" else weightKgInput
+)

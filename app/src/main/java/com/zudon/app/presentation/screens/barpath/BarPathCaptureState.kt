@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.zudon.app.domain.model.BarPathAnalysis
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.DuoCandidate
+import com.zudon.app.domain.model.FilmKind
 import com.zudon.app.domain.model.LiftStyle
 import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.domain.model.PendingClip
@@ -28,9 +29,11 @@ import kotlin.math.sin
  * RECORDING → TRIM (pick the part of the video to analyse) → PLAYER (pause, tap the plate) → PROCESSING (the plate is
  * followed through the clip, then its size is checked) → SCALE (the three pictures, plate size, weight) → PROCESSING
  * (only the numbers) → RESULTS. RESULTS → FIX_SCALE → RESULTS corrects the plate of a result.
+ * Pull-ups, chin-ups and dips ([FilmKind.isBody]): PLAYER (pause with straight arms) → TAPS (hand, shoulder, belt) → PROCESSING
+ * (the belt is followed) → BODY_CHECK (arm length, weight) → PROCESSING → RESULTS.
  */
 /** FILMED = the choices after STOP, only for a set of the running workout. */
-enum class CaptureStep { RECORDING, FILMED, TRIM, PLAYER, PROCESSING, SCALE, RESULTS, FIX_SCALE, ERROR }
+enum class CaptureStep { RECORDING, FILMED, TRIM, PLAYER, TAPS, PROCESSING, SCALE, BODY_CHECK, RESULTS, FIX_SCALE, ERROR }
 
 data class TapPoint(val xPx: Float, val yPx: Float)
 
@@ -97,6 +100,14 @@ data class BarPathCaptureUiState(
     val step: CaptureStep = CaptureStep.RECORDING,
     /** The set of the running workout this video is for; null = the video isn't from there. */
     val workoutSet: WorkoutSetUi? = null,
+    /** What sets the scale and what is followed; null while it's being read. */
+    val filmKind: FilmKind? = null,
+    /** Body lifts: the picture is being read. */
+    val isReadingPicture: Boolean = false,
+    /** Body lifts: the still picture with the taps, until another video or part of it. */
+    val bodyTaps: BodyTaps? = null,
+    /** Body lifts: what the scale is worked out with. */
+    val bodyCheck: BodyCheckUi = BodyCheckUi(),
     val videoPath: String? = null,
     /** Video length (ms); 0 = unknown (the trim step is then skipped). */
     val videoDurationMs: Long = 0L,

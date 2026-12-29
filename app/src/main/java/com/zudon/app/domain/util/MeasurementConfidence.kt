@@ -26,6 +26,8 @@ data class MeasurementConfidence(
     val plateUnsure: Boolean = false,
     /** The plate's edge and the pattern around its centre gave different movements, so one of them was on something else. */
     val waysDiffer: Boolean = false,
+    /** The scale comes from his arm and not from a plate: never better than an estimate. */
+    val armIsRuler: Boolean = false,
 ) {
     fun withRomFarOff(): MeasurementConfidence =
         copy(level = if (level == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else level, romFarOff = true)
@@ -77,10 +79,11 @@ object MeasurementConfidenceCalculator {
         val plateUnsure = samples.firstOrNull()?.plateUnsure == true
         val measured = withTilt(level(camShiftPct, rejectedFrac, medianInliers), tiltDeg)
         val waysDiffer = metersPerPixel != null && waysDiffer(samples, window, metersPerPixel)
-        val level = if ((plateUnsure || waysDiffer) && measured == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else measured
+        val armIsRuler = samples.firstOrNull()?.ruler != null
+        val level = if ((plateUnsure || waysDiffer || armIsRuler) && measured == ConfidenceLevel.GREEN) ConfidenceLevel.AMBER else measured
         return MeasurementConfidence(
             level, camShiftPct, rejectedFrac, medianInliers, tiltDeg, samples.firstOrNull()?.phoneLean, plateUnsure = plateUnsure,
-            waysDiffer = waysDiffer
+            waysDiffer = waysDiffer, armIsRuler = armIsRuler
         )
     }
 

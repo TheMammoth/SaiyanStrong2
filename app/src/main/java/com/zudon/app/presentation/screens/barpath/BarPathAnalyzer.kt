@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal const val NO_BODY_REPS = "No reps found. Your belt has to rise at least 10 cm. Is the arm length right?"
+
 /** Turns a finished track into the numbers on the result screen. */
 internal class BarPathAnalyzer(
     private val session: BarPathSession,
@@ -63,9 +65,11 @@ internal class BarPathAnalyzer(
                 session.resultsMassKg = request.massKg
                 session.resultsMetersPerPixel = request.metersPerPixel
                 updateFor(state.videoPath) {
+                    val isBody = request.ruler != null
                     it.copy(
-                        step = if (it.isReopened) CaptureStep.ERROR else CaptureStep.SCALE, analysisPhase = null,
-                        errorMessage = "No reps found. The bar has to rise at least 10 cm. Is the line on the plate in all three pictures?"
+                        step = if (it.isReopened) CaptureStep.ERROR else if (isBody) CaptureStep.BODY_CHECK else CaptureStep.SCALE, analysisPhase = null,
+                        errorMessage = if (isBody) NO_BODY_REPS
+                        else "No reps found. The bar has to rise at least 10 cm. Is the line on the plate in all three pictures?"
                     )
                 }
                 return@launch
@@ -94,13 +98,15 @@ internal class BarPathAnalyzer(
         val track = trackedSamples.map {
             it.copy(
                 plateTilt = request.tilt ?: it.plateTilt, phoneLean = request.phoneLean ?: it.phoneLean,
-                plateUnsure = request.plateUnsure ?: it.plateUnsure
+                plateUnsure = request.plateUnsure ?: it.plateUnsure, ruler = request.ruler ?: it.ruler
             )
         }
         val samples = runCatching { analyzeVideoSetUseCase.cleanTrack(track, mPerPx) }.getOrDefault(track)
+        // A body lift: his own body moves too, and that is what the power is about. A reopened track brings the same weight.
+        val powerKg = track.firstOrNull()?.ruler?.powerKg ?: request.massKg
         // Metres + uniform grid + SG → reps found in the track → per-rep metrics (+ power).
         val reps = runCatching {
-            analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = request.massKg).also {
+            analyzeVideoSetUseCase.execute(samples, metersPerPixel = mPerPx, massKg = powerKg).also {
                 updateFor(state.videoPath) { it.copy(analysisPhase = AnalysisPhase.CALCULATING) }
             }.map { rep ->
                 val m = rep.analysis.metrics!!
@@ -156,7 +162,7 @@ internal class BarPathAnalyzer(
             it.copy(
                 step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null, errorMessage = null,
                 confidence = outcome.confidence, romWarning = outcome.romWarning,
-                hasWeight = outcome.request.massKg > 0.0,
+                hasWeight = (outcome.samples.firstOrNull()?.ruler?.powerKg ?: outcome.request.massKg) > 0.0,
                 scaleLabel = scaleLabel(outcome.request.metersPerPixel),
                 analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = outcome.samples,
                 coachSummaries = emptyMap(), changeVsLastTime = null,

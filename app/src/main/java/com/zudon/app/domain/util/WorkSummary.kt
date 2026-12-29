@@ -28,8 +28,10 @@ data class WorkContext(
     }
 
     /** The bodyweight logged closest to [timeMs]. */
-    fun bodyweightAt(timeMs: Long): Double? = bodyweights.minByOrNull { abs(it.dateMs - timeMs) }?.weightKg
+    fun bodyweightAt(timeMs: Long): Double? = bodyweights.closestTo(timeMs)?.weightKg
 }
+
+fun List<BodyWeightLog>.closestTo(timeMs: Long): BodyWeightLog? = minByOrNull { abs(it.dateMs - timeMs) }
 
 data class LiftWork(val exerciseName: String, val kilojoules: Double, val estimated: Boolean)
 

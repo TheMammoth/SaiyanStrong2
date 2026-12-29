@@ -8,6 +8,8 @@ import kotlin.math.sqrt
  * the straight arms at an angle, so he hangs less deep.
  */
 object GripRom {
+    /** The widths that make sense, middle to middle. */
+    val WIDTHS_CM = 20.0..120.0
     /** Between the two shoulder joints, as a share of height. An estimate: a tape can't measure it, and it changes little. */
     private const val SHOULDERS = 0.21
     /** The most an arm can lean, as a share of its length: any grip has a result. */

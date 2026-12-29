@@ -53,6 +53,8 @@ data class BarPathSample(
     val phoneLean: PhoneTilt? = null,
     /** The app wasn't sure about the plate the scale comes from, the same for every frame. */
     val plateUnsure: Boolean = false,
+    /** His arm gave the scale and his belt was followed, the same for every frame. Null = a plate did both. */
+    val ruler: ArmRuler? = null,
     /** Model of this frame's own camera estimate, and the quarters of the picture its points cover (debug export). */
     val cameraModel: CameraModel? = null,
     val inlierQuarters: Int? = null,

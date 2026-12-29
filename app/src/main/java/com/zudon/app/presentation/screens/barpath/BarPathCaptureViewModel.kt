@@ -295,7 +295,7 @@ class BarPathCaptureViewModel @Inject constructor(
         when (_uiState.value.step) {
             CaptureStep.RESULTS -> _uiState.update { it.withoutResult().copy(step = CaptureStep.SCALE) }
             CaptureStep.FIX_SCALE -> onFixScaleCancel()
-            CaptureStep.SCALE, CaptureStep.PROCESSING -> onBackToPlayer()
+            CaptureStep.SCALE, CaptureStep.BODY_CHECK, CaptureStep.PROCESSING, CaptureStep.TAPS -> onBackToPlayer()
             CaptureStep.PLAYER -> onBackToTrim()
             CaptureStep.RECORDING, CaptureStep.FILMED, CaptureStep.TRIM, CaptureStep.ERROR -> Unit
         }
@@ -471,6 +471,7 @@ class BarPathCaptureViewModel @Inject constructor(
                     session.knownReps = set.reps
                     session.knownRpe = set.rpe
                     session.knownStyleId = set.styleId
+                    session.loggedSetMs = set.timestampMs
                     _uiState.update { it.copy(setType = set.setType) }
                 }
             }

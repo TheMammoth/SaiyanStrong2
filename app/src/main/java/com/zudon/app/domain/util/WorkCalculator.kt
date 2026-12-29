@@ -100,11 +100,13 @@ object WorkCalculator {
             return WorkResult(null, estimated = false, missing = WorkMissing.NO_BODYWEIGHT)
         }
         val bodyweight = bodyweightKg ?: 0.0
-        val movingKg = (externalLoadKg(set.weightKg, mechanics.loadMode, bodyweight) + mechanics.bodyFraction * bodyweight)
-            .coerceAtLeast(0.0)
-        val joules = movingKg * G * (rom.romCm / 100.0) * set.reps
+        val joules = movingKg(set.weightKg, mechanics, bodyweight) * G * (rom.romCm / 100.0) * set.reps
         return WorkResult(joules, estimated = mechanics.estimated || rom.estimated)
     }
+
+    /** Everything that moves: the external load and his own share of it. */
+    fun movingKg(loggedKg: Double, mechanics: ExerciseMechanics, bodyweightKg: Double): Double =
+        (externalLoadKg(loggedKg, mechanics.loadMode, bodyweightKg) + mechanics.bodyFraction * bodyweightKg).coerceAtLeast(0.0)
 
     /** The weight that moves, from the logged weight (see [LoadMode]). */
     internal fun externalLoadKg(loggedKg: Double, mode: LoadMode, bodyweightKg: Double): Double = when (mode) {

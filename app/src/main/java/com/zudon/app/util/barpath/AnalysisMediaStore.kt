@@ -9,6 +9,7 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.os.Build
 import android.util.Log
+import com.zudon.app.domain.model.ArmRuler
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.CameraModel
 import com.zudon.app.domain.model.PlateTilt
@@ -31,7 +32,6 @@ import javax.inject.Singleton
 class AnalysisMediaStore @Inject constructor(@ApplicationContext private val context: Context) {
 
     private val dir: File get() = File(context.filesDir, DIR).apply { mkdirs() }
-    private val json = Json { ignoreUnknownKeys = true }
 
     /** The saved clip and the original-video time (µs) of its t = 0. */
     data class SavedClip(val path: String, val startUs: Long)
@@ -128,22 +128,12 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
 
     fun saveTrack(samples: List<BarPathSample>): String? = runCatching {
         val out = File(dir, "${UUID.randomUUID()}.json")
-        val first = samples.firstOrNull()
-        val file = TrackFile(
-            samples.map { it.toDto() },
-            tilt = first?.plateTilt?.let { TiltDto(it.angleDeg, it.verticalFactor) },
-            lean = first?.phoneLean?.let { LeanDto(it.upDownDeg, it.sidewaysDeg) },
-            unsure = first?.plateUnsure == true
-        )
-        out.writeText(json.encodeToString(TrackFile.serializer(), file))
+        out.writeText(trackToText(samples))
         out.absolutePath
     }.onFailure { Log.w(TAG, "saving the track failed", it) }.getOrNull()
 
     fun loadTrack(path: String): List<BarPathSample>? = runCatching {
-        val file = json.decodeFromString(TrackFile.serializer(), File(path).readText())
-        val tilt = file.tilt?.let { PlateTilt(it.angle, it.vertical) }
-        val lean = file.lean?.let { PhoneTilt(it.upDown, it.sideways) }
-        file.samples.map { it.toSample().copy(plateTilt = tilt, phoneLean = lean, plateUnsure = file.unsure) }
+        trackFromText(File(path).readText())
     }.onFailure { Log.w(TAG, "reading the track failed", it) }.getOrNull()
 
     fun isThere(path: String): Boolean = File(path).isFile
@@ -184,11 +174,38 @@ class AnalysisMediaStore @Inject constructor(@ApplicationContext private val con
     }
 }
 
+private val json = Json { ignoreUnknownKeys = true }
+
+internal fun trackToText(samples: List<BarPathSample>): String {
+    val first = samples.firstOrNull()
+    val file = TrackFile(
+        samples.map { it.toDto() },
+        tilt = first?.plateTilt?.let { TiltDto(it.angleDeg, it.verticalFactor) },
+        lean = first?.phoneLean?.let { LeanDto(it.upDownDeg, it.sidewaysDeg) },
+        unsure = first?.plateUnsure == true,
+        arm = first?.ruler?.let { ArmDto(it.armCm, it.powerKg) }
+    )
+    return json.encodeToString(TrackFile.serializer(), file)
+}
+
+internal fun trackFromText(text: String): List<BarPathSample> {
+    val file = json.decodeFromString(TrackFile.serializer(), text)
+    val tilt = file.tilt?.let { PlateTilt(it.angle, it.vertical) }
+    val lean = file.lean?.let { PhoneTilt(it.upDown, it.sideways) }
+    val ruler = file.arm?.let { ArmRuler(it.cm, it.kg) }
+    return file.samples.map { it.toSample().copy(plateTilt = tilt, phoneLean = lean, plateUnsure = file.unsure, ruler = ruler) }
+}
+
 /** [unsure] = the app wasn't sure about the plate; missing in tracks saved before v0.123.0. */
 @Serializable
 private class TrackFile(
     val samples: List<TrackSampleDto>, val tilt: TiltDto? = null, val lean: LeanDto? = null, val unsure: Boolean = false,
+    val arm: ArmDto? = null,
 )
+
+/** [ArmRuler] of the whole track; only pull-ups, chin-ups and dips filmed from v0.167.0 on have it. */
+@Serializable
+private class ArmDto(val cm: Double, val kg: Double)
 
 /** [PhoneTilt] of the whole track; only in-app recordings from v0.109.0 on have it. */
 @Serializable

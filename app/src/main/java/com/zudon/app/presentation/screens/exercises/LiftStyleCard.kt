@@ -53,13 +53,12 @@ import com.zudon.app.presentation.components.label
 import com.zudon.app.presentation.components.summary
 import com.zudon.app.presentation.screens.body.formatCm
 import com.zudon.app.presentation.theme.LocalManga
+import com.zudon.app.domain.util.GripRom
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
 private val DEPTH_RANGE = 15.0..85.0
 private val GRIP_RANGE = 30.0..100.0
-/** Pull-ups, chin-ups and dips. */
-private val WIDE_GRIP_RANGE = 20.0..120.0
 private val PRESS_GRIP_RANGE = 30.0..120.0
 private val STANCE_RANGE = 10.0..150.0
 private val KNEE_RANGE = BodyField.KNEE_TRAVEL.min..BodyField.KNEE_TRAVEL.max
@@ -140,7 +139,7 @@ private fun StyleEditorSheet(
         val value = BodyMeasurementValidator.parse(cmText)
         val range = when {
             lift == StyledLift.SQUAT -> DEPTH_RANGE
-            lift.isGripLift -> WIDE_GRIP_RANGE
+            lift.isGripLift -> GripRom.WIDTHS_CM
             lift == StyledLift.OVERHEAD_PRESS -> PRESS_GRIP_RANGE
             else -> GRIP_RANGE
         }
