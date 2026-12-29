@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52599313279 of 2026-12-29 (UTC), commit `28ba3fb` (v0.168.1): **1044 tests, 0 failed**. For the first time all of them pass, also the two of `PlateFinderTest`, whose expected values weren't changed. The 5 new ones are in `PlateFinderRepairTest`.
+Newest run: 52607182430 of 2026-12-29 (UTC), commit `3e2a5c4` (v0.169.0): **1008 tests, 0 failed**. There are fewer than before, because 47 tests of the stick figure went away with it. The 11 new ones: `TurnedManTest` (25 frames, points, frame of the slider, size of both pictures), `LiftTextsTest` (texts of the four lifts, Compare only for squat and deadlift) and one more in `WeakPointFinderTest`.
+
+Before that: 52599313279 of 2026-12-29 (UTC), commit `28ba3fb` (v0.168.1): **1044 tests, 0 failed**. For the first time all of them pass, also the two of `PlateFinderTest`, whose expected values weren't changed. The 5 new ones are in `PlateFinderRepairTest`.
 
 Before that: 52594670360 of 2026-12-29 (UTC), commit `196ef75` (v0.168.0): **1039 tests, 2 failed**, the two of `PlateFinderTest` below (expected, their repair is v0.168.1). The 12 new tests for the muscle man pass (`ManShapeTest`): the check numbers of the spec for both lifts, shares and bone names, no NaN and the head inside the picture over the whole rep for all body types and the ends of the Custom sliders, all of them at the same moment of the squat.
 
