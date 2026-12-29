@@ -21,12 +21,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +42,7 @@ import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
+import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.components.ScreenHeader
@@ -51,12 +55,13 @@ import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
 private const val CARD_RATIO = 1 / 1.08f
+private val CARD_LIFTS = listOf(LiftType.SQUAT, LiftType.DEADLIFT)
 
 @Composable
 fun ArchetypeSelectionScreen(
     onBack: (() -> Unit)? = null,
-    onArchetypeChosen: (Archetype) -> Unit,
-    onCompareAll: () -> Unit,
+    onArchetypeChosen: (Archetype, LiftType) -> Unit,
+    onCompareAll: (LiftType) -> Unit,
     onOpenBodyMeasurements: () -> Unit,
     viewModel: ArchetypeSelectionViewModel = hiltViewModel()
 ) {
@@ -69,11 +74,12 @@ fun ArchetypeSelectionScreen(
                 onOpenBodyMeasurements()
             } else {
                 viewModel.onArchetypeSelected(archetype)
-                onArchetypeChosen(archetype)
+                onArchetypeChosen(archetype, uiState.lift)
             }
         },
-        onCompareAll = onCompareAll,
+        onCompareAll = { onCompareAll(uiState.lift) },
         onDisclaimerDismissed = viewModel::onDisclaimerDismissed,
+        onLiftSelected = viewModel::onLiftSelected,
         onBack = onBack
     )
 }
@@ -84,12 +90,14 @@ fun ArchetypeSelectionContent(
     onArchetypeClick: (Archetype) -> Unit,
     onCompareAll: () -> Unit,
     onDisclaimerDismissed: () -> Unit,
+    onLiftSelected: (LiftType) -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     val colors = LocalManga.current
     val bigText = isBigText()
-    // One clock for all: they squat at the same time.
-    val clock = rememberRepClock(RepTiming.stillProgress(LiftType.SQUAT))
+    // One clock for all: they lift at the same time. A long screenshot is taken in pieces, one after the other, so they wait
+    // until it's done, or the last cards would be at a later moment.
+    val clock = rememberRepClock(RepTiming.stillProgress(uiState.lift), runs = !LocalScrollCaptureInProgress.current)
     val viewCm = remember(uiState.motions) { viewOf(uiState.motions.values.toList()) }
     if (uiState.showDisclaimer) {
         MangaDialog(
@@ -118,6 +126,11 @@ fun ArchetypeSelectionContent(
                 Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("How is your body built?", style = ZudonType.Title, color = colors.ink)
                     Text("Pick yourself or a body type. You can change this anytime.", style = ZudonType.Body, color = colors.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CARD_LIFTS.forEach { lift ->
+                            ZudonChip(lift.displayName(), lift == uiState.lift, { onLiftSelected(lift) }, Modifier.minimumInteractiveComponentSize())
+                        }
+                    }
                 }
             }
 
@@ -179,9 +192,9 @@ private fun CardMan(motion: BodyMotion?, clock: RepClock, viewCm: Double, modifi
     if (motion != null) SideManPicture(motion, clock, shape, viewCm = viewCm) else Spacer(shape)
 }
 
-/** [lean] = how far the back leans at the bottom. */
+/** [lean] = how far the back leans at the bottom of the squat or the start of the deadlift. */
 @Composable
-private fun CardText(info: ArchetypeInfo, lean: String?, selected: Boolean, modifier: Modifier) {
+private fun CardText(info: ArchetypeInfo, lean: AnnotatedString?, selected: Boolean, modifier: Modifier) {
     val colors = LocalManga.current
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {

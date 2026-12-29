@@ -12,11 +12,13 @@ import com.zudon.app.domain.usecase.GetMyStickmanUseCase
 import com.zudon.app.domain.util.BodyMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,6 +28,7 @@ import javax.inject.Inject
  * archetype, disclaimer-shown) rather than through a dedicated use case each — same precedent
  * as [com.zudon.app.presentation.screens.session_complete.SessionCompleteViewModel]'s
  * onTitleChange/updateTitle. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ArchetypeSelectionViewModel @Inject constructor(
     private val getArchetypeInfoListUseCase: GetArchetypeInfoListUseCase,
@@ -36,7 +39,9 @@ class ArchetypeSelectionViewModel @Inject constructor(
 
     data class UiState(
         val archetypes: List<ArchetypeInfo> = emptyList(),
-        /** Everybody's squat. "Me" is missing without a height. */
+        /** What everybody does: the squat or the deadlift. Always the lift of [motions]. */
+        val lift: LiftType = LiftType.SQUAT,
+        /** "Me" is missing without a height. */
         val motions: Map<Archetype, BodyMotion> = emptyMap(),
         /** Null while loading. */
         val selectedArchetype: Archetype? = null,
@@ -49,18 +54,22 @@ class ArchetypeSelectionViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
+    private val lift = MutableStateFlow(LiftType.SQUAT)
+
     init {
         viewModelScope.launch {
             val infos = getArchetypeInfoListUseCase.execute()
-            combine(
-                getBuildMotionsUseCase.execute(Archetype.FIXED + Archetype.CUSTOM, LiftType.SQUAT),
-                getMyStickmanUseCase.execute(LiftType.SQUAT),
-                userRepository.getSelectedArchetype()
-            ) { builds, me, picked ->
-                UiState(
-                    archetypes = infos, motions = if (me == null) builds else builds + (Archetype.ME to me.motion),
-                    selectedArchetype = shownBuild(picked, hasBodyProfile = me != null), isLoading = false, needsBodyProfile = me == null
-                )
+            lift.flatMapLatest { lift ->
+                combine(
+                    getBuildMotionsUseCase.execute(Archetype.FIXED + Archetype.CUSTOM, lift),
+                    getMyStickmanUseCase.execute(lift),
+                    userRepository.getSelectedArchetype()
+                ) { builds, me, picked ->
+                    UiState(
+                        archetypes = infos, lift = lift, motions = if (me == null) builds else builds + (Archetype.ME to me.motion),
+                        selectedArchetype = shownBuild(picked, hasBodyProfile = me != null), isLoading = false, needsBodyProfile = me == null
+                    )
+                }
             }
                 .flowOn(Dispatchers.Default)
                 .collect { state -> _uiState.update { state.copy(showDisclaimer = it.showDisclaimer) } }
@@ -69,6 +78,10 @@ class ArchetypeSelectionViewModel @Inject constructor(
             val alreadyShown = userRepository.getBiomechanicsDisclaimerShown().first()
             if (!alreadyShown) _uiState.update { it.copy(showDisclaimer = true) }
         }
+    }
+
+    fun onLiftSelected(chosen: LiftType) {
+        lift.value = chosen
     }
 
     fun onArchetypeSelected(archetype: Archetype) {

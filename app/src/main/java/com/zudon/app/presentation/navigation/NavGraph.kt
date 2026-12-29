@@ -402,17 +402,17 @@ fun NavGraph() {
                 ArchetypeSelectionScreen(
                     onOpenBodyMeasurements = { navController.navigate(Screen.BodyMeasurements.route) },
                     onBack = { navController.popBackStack() },
-                    onArchetypeChosen = { archetype ->
+                    onArchetypeChosen = { archetype, lift ->
                         if (archetype == Archetype.CUSTOM) {
                             navController.navigate(Screen.CustomProportions.route)
                         } else {
-                            navController.navigate(Screen.BiomechanicsLiftSelector.createRoute(archetype.name))
+                            navController.navigate(Screen.BiomechanicsLiftSelector.createRoute(archetype.name, lift.name))
                         }
                     },
-                    onCompareAll = {
+                    onCompareAll = { lift ->
                         val fixedArchetypes = Archetype.FIXED.map { it.name }
                         navController.navigate(
-                            Screen.BiomechanicsCompare.createRoute(fixedArchetypes, LiftType.SQUAT.name)
+                            Screen.BiomechanicsCompare.createRoute(fixedArchetypes, lift.name)
                         )
                     }
                 )
@@ -433,11 +433,12 @@ fun NavGraph() {
 
             composable(
                 route = Screen.BiomechanicsLiftSelector.route,
-                arguments = listOf(navArgument("archetype") { type = NavType.StringType })
+                arguments = listOf(navArgument("archetype") { type = NavType.StringType }, navArgument("lift") { type = NavType.StringType })
             ) { backStackEntry ->
                 val archetype = Archetype.valueOf(backStackEntry.arguments?.getString("archetype") ?: Archetype.PROPORTIONAL.name)
                 LiftSelectorScreen(
                     archetype = archetype,
+                    chosen = LiftType.valueOf(backStackEntry.arguments?.getString("lift") ?: LiftType.SQUAT.name),
                     onBack = { navController.popBackStack() },
                     onLiftChosen = { lift ->
                         navController.navigate(Screen.BiomechanicsVisualizer.createRoute(archetype.name, lift.name))

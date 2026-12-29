@@ -15,7 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.util.BodyMotion
@@ -141,8 +146,17 @@ private fun ClockSlider(clock: RepClock, ticks: List<BiomechanicsVisualizerViewM
     RepSlider(progress, clock::slideTo, ticks, if (clock.isPlaying) "Playing" else "${(progress * 100).roundToInt()}%")
 }
 
-/** "45° forward", at the bottom of the squat. */
-internal fun BodyMotion.leanText(): String? = torsoLeanDeg?.let { "${abs(it).roundToInt()}° forward" }
+/**
+ * "45° forward", at the bottom of the squat or the start of the deadlift. Zen Kaku's ° is as wide as a Japanese letter, with
+ * its ink on the left, so the space after it looked three times too wide: this ° comes from the phone's own font.
+ */
+internal fun BodyMotion.leanText(): AnnotatedString? = torsoLeanDeg?.let { lean ->
+    buildAnnotatedString {
+        append("${abs(lean).roundToInt()}")
+        withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("°") }
+        append(" forward")
+    }
+}
 
 internal fun BodyMotion.phaseTicks() = ticks.map { BiomechanicsVisualizerViewModel.PhaseTick(it.fraction, it.label) }
 

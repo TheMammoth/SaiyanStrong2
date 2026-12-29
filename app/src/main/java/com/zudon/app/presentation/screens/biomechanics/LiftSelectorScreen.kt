@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SecondaryButton
@@ -27,6 +28,7 @@ private val LIFTS = listOf(
 @Composable
 fun LiftSelectorScreen(
     archetype: Archetype,
+    chosen: LiftType,
     onBack: () -> Unit,
     onLiftChosen: (LiftType) -> Unit
 ) {
@@ -41,7 +43,11 @@ fun LiftSelectorScreen(
                 if (archetype == Archetype.ME) "With your own body" else "For the ${archetype.displayName()} build",
                 style = ZudonType.Body, color = colors.ink
             )
-            LIFTS.forEach { (lift, name) -> SecondaryButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth()) }
+            // The lift of the cards is the main button.
+            LIFTS.forEach { (lift, name) ->
+                if (lift == chosen) MangaButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth(), seed = name)
+                else SecondaryButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -50,6 +56,6 @@ fun LiftSelectorScreen(
 @Composable
 private fun LiftSelectorPreview() {
     ZudonTheme {
-        LiftSelectorScreen(archetype = Archetype.LONG_FEMUR, onBack = {}, onLiftChosen = {})
+        LiftSelectorScreen(archetype = Archetype.LONG_FEMUR, chosen = LiftType.DEADLIFT, onBack = {}, onLiftChosen = {})
     }
 }

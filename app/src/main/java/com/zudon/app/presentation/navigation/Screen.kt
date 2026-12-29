@@ -108,8 +108,9 @@ sealed class Screen(val route: String) {
 
     data object BiomechanicsSelection : Screen("biomechanics")
     data object CustomProportions : Screen("biomechanics_custom")
-    data object BiomechanicsLiftSelector : Screen("biomechanics_lift/{archetype}") {
-        fun createRoute(archetype: String) = "biomechanics_lift/$archetype"
+    data object BiomechanicsLiftSelector : Screen("biomechanics_lift/{archetype}/{lift}") {
+        /** [lift] = the one of the cards, already picked. */
+        fun createRoute(archetype: String, lift: String) = "biomechanics_lift/$archetype/$lift"
     }
     data object BiomechanicsVisualizer : Screen("biomechanics_visualizer/{archetype}/{lift}") {
         fun createRoute(archetype: String, lift: String) = "biomechanics_visualizer/$archetype/$lift"
