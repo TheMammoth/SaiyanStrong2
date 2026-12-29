@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,7 +41,6 @@ import com.zudon.app.presentation.components.InkRoom
 import com.zudon.app.presentation.components.MangaDialog
 import com.zudon.app.presentation.components.RepClock
 import com.zudon.app.presentation.components.SideManPicture
-import com.zudon.app.presentation.components.ZudonChip
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.components.ScreenHeader
@@ -55,7 +53,6 @@ import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
 private const val CARD_RATIO = 1 / 1.08f
-private val CARD_LIFTS = listOf(LiftType.SQUAT, LiftType.DEADLIFT)
 
 @Composable
 fun ArchetypeSelectionScreen(
@@ -126,11 +123,7 @@ fun ArchetypeSelectionContent(
                 Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("How is your body built?", style = ZudonType.Title, color = colors.ink)
                     Text("Pick yourself or a body type. You can change this anytime.", style = ZudonType.Body, color = colors.muted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CARD_LIFTS.forEach { lift ->
-                            ZudonChip(lift.displayName(), lift == uiState.lift, { onLiftSelected(lift) }, Modifier.minimumInteractiveComponentSize())
-                        }
-                    }
+                    LiftChips(uiState.lift, onLiftSelected)
                 }
             }
 

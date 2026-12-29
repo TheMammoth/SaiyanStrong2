@@ -404,7 +404,7 @@ fun NavGraph() {
                     onBack = { navController.popBackStack() },
                     onArchetypeChosen = { archetype, lift ->
                         if (archetype == Archetype.CUSTOM) {
-                            navController.navigate(Screen.CustomProportions.route)
+                            navController.navigate(Screen.CustomProportions.createRoute(lift.name))
                         } else {
                             navController.navigate(Screen.BiomechanicsLiftSelector.createRoute(archetype.name, lift.name))
                         }
@@ -418,12 +418,15 @@ fun NavGraph() {
                 )
             }
 
-            composable(Screen.CustomProportions.route) {
+            composable(
+                route = Screen.CustomProportions.route,
+                arguments = listOf(navArgument("lift") { type = NavType.StringType })
+            ) {
                 CustomProportionsScreen(
                     onBack = { navController.popBackStack() },
-                    onSaved = {
+                    onSaved = { lift ->
                         navController.navigate(
-                            Screen.BiomechanicsVisualizer.createRoute(Archetype.CUSTOM.name, LiftType.SQUAT.name)
+                            Screen.BiomechanicsVisualizer.createRoute(Archetype.CUSTOM.name, lift.name)
                         ) {
                             popUpTo(Screen.BiomechanicsSelection.route)
                         }

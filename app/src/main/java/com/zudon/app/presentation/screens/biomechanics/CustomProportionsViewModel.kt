@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.biomechanics
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.model.LiftType
@@ -23,12 +24,15 @@ import javax.inject.Inject
 @HiltViewModel
 class CustomProportionsViewModel @Inject constructor(
     private val getBuildMotionsUseCase: GetBuildMotionsUseCase,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     data class UiState(
         val ratios: LimbRatios = DEFAULT_RATIOS,
-        /** The squat with these ratios. */
+        /** What he does: the squat or the deadlift. Always the lift of [motion]. */
+        val lift: LiftType = LiftType.SQUAT,
+        /** The [lift] with these ratios. */
         val motion: BodyMotion? = null,
         /** The names under the slider, the same as on the page of a lift. */
         val phaseTicks: List<BiomechanicsVisualizerViewModel.PhaseTick> = emptyList(),
@@ -36,7 +40,7 @@ class CustomProportionsViewModel @Inject constructor(
         val justSaved: Boolean = false
     )
 
-    private val _uiState = MutableStateFlow(UiState())
+    private val _uiState = MutableStateFlow(UiState(lift = LiftType.valueOf(savedStateHandle[LIFT] ?: LiftType.SQUAT.name)))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private var heightCm = BuildLengths.DEFAULT_HEIGHT_CM
@@ -49,8 +53,19 @@ class CustomProportionsViewModel @Inject constructor(
     }
 
     private fun show(ratios: LimbRatios) {
-        val motion = buildMotion(BuildLengths.custom(ratios, heightCm), LiftType.SQUAT)
-        _uiState.update { it.copy(ratios = ratios, motion = motion, phaseTicks = motion.phaseTicks(), isLoading = false, justSaved = false) }
+        draw(ratios, _uiState.value.lift)
+        _uiState.update { it.copy(isLoading = false, justSaved = false) }
+    }
+
+    private fun draw(ratios: LimbRatios, lift: LiftType) {
+        val motion = buildMotion(BuildLengths.custom(ratios, heightCm), lift)
+        _uiState.update { it.copy(ratios = ratios, lift = lift, motion = motion, phaseTicks = motion.phaseTicks()) }
+    }
+
+    /** Only another picture: the ratios stay, saved or not. */
+    fun onLiftSelected(lift: LiftType) {
+        savedStateHandle[LIFT] = lift.name
+        if (_uiState.value.isLoading) _uiState.update { it.copy(lift = lift) } else draw(_uiState.value.ratios, lift)
     }
 
     fun onThighRatioChanged(value: Float) = updateRatios { it.copy(thighRatio = value) }
@@ -72,6 +87,7 @@ class CustomProportionsViewModel @Inject constructor(
     }
 
     companion object {
+        private const val LIFT = "lift"
         val DEFAULT_RATIOS = LimbRatios(
             thighRatio = 0.230f, shankRatio = 0.270f, torsoRatio = 0.29f, headNeckRatio = 0.16f,
             footLenRatio = 0.10f, shoulderHalfRatio = 0.090f, hipHalfRatio = 0.070f,

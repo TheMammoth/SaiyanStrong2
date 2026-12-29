@@ -3,6 +3,7 @@ package com.zudon.app.presentation.screens.biomechanics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +16,7 @@ import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.domain.util.RepTiming
 import com.zudon.app.presentation.components.MangaButton
 import com.zudon.app.presentation.components.MangaSlider
+import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.rememberRepClock
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
@@ -36,7 +38,7 @@ private object RatioRanges {
 @Composable
 fun CustomProportionsScreen(
     onBack: () -> Unit,
-    onSaved: () -> Unit,
+    onSaved: (LiftType) -> Unit,
     viewModel: CustomProportionsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,7 +52,8 @@ fun CustomProportionsScreen(
         onShoulderChanged = viewModel::onShoulderHalfRatioChanged,
         onHipChanged = viewModel::onHipHalfRatioChanged,
         onFootChanged = viewModel::onFootLenRatioChanged,
-        onSave = { viewModel.onSave(); onSaved() }
+        onSave = { viewModel.onSave(); onSaved(uiState.lift) },
+        onLiftSelected = viewModel::onLiftSelected
     )
 }
 
@@ -64,13 +67,15 @@ fun CustomProportionsContent(
     onShoulderChanged: (Float) -> Unit,
     onHipChanged: (Float) -> Unit,
     onFootChanged: (Float) -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onLiftSelected: (LiftType) -> Unit = {}
 ) {
-    val clock = rememberRepClock(RepTiming.stillProgress(LiftType.SQUAT))
+    val clock = rememberRepClock(RepTiming.stillProgress(uiState.lift))
     val hasNumbersUnderHim = hasRoomForNumbers()
     StickmanLayout(
         title = "Custom proportions",
         onBack = onBack,
+        choices = { LiftChips(uiState.lift, onLiftSelected, Modifier.padding(horizontal = ZudonSpacing.Screen)) },
         pictureShare = 0.45f,
         picture = { uiState.motion?.let { OneMan(it, clock) } },
         slider = {
