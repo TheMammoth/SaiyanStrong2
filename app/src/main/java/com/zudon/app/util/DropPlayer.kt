@@ -7,11 +7,13 @@ import com.zudon.app.R
 import com.zudon.app.domain.model.ZudonStage
 import com.zudon.app.domain.repository.UserRepository
 import com.zudon.app.domain.util.Drop
+import com.zudon.app.domain.util.PLATE_SOUND_HIT_MS
 import com.zudon.app.domain.util.hitOf
 import com.zudon.app.util.rest.RestAlert
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +75,29 @@ class DropPlayer @Inject constructor(
         }
     }
 
+    /**
+     * The plates of a new rank, with the same switch: gets ready at once and starts when [awaitStart] returns. Never over the bar that
+     * falls: that fades out first.
+     */
+    fun playRank(awaitStart: suspend () -> Unit) {
+        val before = playing
+        playing = scope.launch {
+            before?.cancelAndJoin()
+            if (!userRepository.getDropSoundEnabled().first()) return@launch
+            restAlert.stop()
+            val sound = context.wavSound(R.raw.plate_on)
+            awaitStart()
+            wavPlayer.play(sound, fadeOutMs = FADE_OUT_MS, hitMs = PLATE_SOUND_HIT_MS) {
+                context.vibrateLikeAlarm(VibrationEffect.createOneShot(PLATE_VIBRATION_MS, PLATE_VIBRATION_STRENGTH))
+            }
+        }
+    }
+
+    /** Returns when what plays now is over; at once when it's silent. */
+    suspend fun awaitSilence() {
+        playing?.join()
+    }
+
     /** Also takes away a vibration that hasn't come yet. */
     fun fadeOut() {
         playing?.cancel()
@@ -84,6 +109,23 @@ class DropPlayer @Inject constructor(
         const val FADE_OUT_MS = 200L
         const val HIT_VIBRATION_MS = 120L
         const val STRONGEST = 255
+        const val PLATE_VIBRATION_MS = 40L
+        const val PLATE_VIBRATION_STRENGTH = 140
+    }
+}
+
+/** The sound of one panel of a new rank: [getReady] when it starts to move, [start] when the sound has to come. Both safe to call again. */
+class RankSound(private val dropPlayer: DropPlayer) {
+    private var begun: CompletableDeferred<Unit>? = null
+
+    fun getReady() {
+        val begin = CompletableDeferred<Unit>()
+        begun = begin
+        dropPlayer.playRank { begin.await() }
+    }
+
+    fun start() {
+        begun?.complete(Unit)
     }
 }
 

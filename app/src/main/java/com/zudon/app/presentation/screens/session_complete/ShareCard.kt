@@ -91,8 +91,8 @@ internal fun ShareCardContent(
                 Modifier.fillMaxWidth().cutBox("card stage", colors.panel, colors.ink, 2.dp, clip = true, inkRoom = InkRoom.InList).padding(end = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                LevelHero(it.stage, Modifier.size(width = 68.dp, height = 56.dp))
-                Text(it.stage.label, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
+                LevelHero(it.rank, Modifier.size(width = 68.dp, height = 56.dp))
+                Text(it.rank.label, style = ZudonType.Heading, color = colors.ink, modifier = Modifier.weight(1f))
                 Text("Power ${powerText(it.current)}", style = ZudonType.Body, color = colors.ink)
             }
         }

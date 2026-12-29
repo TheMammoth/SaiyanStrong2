@@ -76,7 +76,7 @@ private fun AthleteSummaryCard(athlete: AthleteSummary, onClick: () -> Unit) {
         )
         ValueRow("This week", WeightFormatter.formatVolume(athlete.weeklyVolumeKg))
         RowLine()
-        ValueRow("Level", athlete.powerLevel.stage.label)
+        ValueRow("Level", athlete.powerLevel.rank.label)
     }
 }
 

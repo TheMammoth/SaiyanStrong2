@@ -109,7 +109,7 @@ private fun ArtPreview() = PreviewPage {
 private fun HeroStagesPreview() = PreviewPage {
     ZudonStage.entries.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pair.forEach { LevelHero(it, Modifier.weight(1f).height(130.dp)) }
+            pair.forEach { LevelHero(it.ranks.last(), Modifier.weight(1f).height(130.dp)) }
         }
     }
 }

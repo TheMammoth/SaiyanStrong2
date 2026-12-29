@@ -1,6 +1,6 @@
 package com.zudon.app.presentation.components
 
-import com.zudon.app.domain.model.ZudonStage
+import com.zudon.app.domain.model.Rank
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,22 +45,23 @@ class LevelViewTest {
     }
 
     @Test
-    fun `whole stands at the bottom, close starts at the top`() {
+    fun `whole stands at the bottom, close and the bar start at the top`() {
         val tall = Box(300f, 1080f, 36f)
         assertEquals(1080f - 36f, seen(LevelView.WHOLE, tall)[3], 0.1f)
         assertEquals(36f, seen(LevelView.CLOSE, tall)[1], 0.1f)
+        assertEquals(36f, seen(LevelView.BAR, tall)[1], 0.1f)
     }
 
     @Test
-    fun `every level has its files and there are no others`() {
-        val named = ZudonStage.entries.flatMap { stage -> listOf(true, false).map { levelFile(stage, it) } }.toSet()
+    fun `every rank has its files and there are no others`() {
+        val named = Rank.all.flatMap { rank -> listOf(true, false).map { levelFile(rank, it) } }.toSet()
         val files = File("src/main/assets/levels").listFiles().orEmpty().map { "levels/${it.name}" }.toSet()
         assertEquals(files, named)
     }
 
     @Test
-    fun `only the first three levels have a day and a night picture`() = ZudonStage.entries.forEach { stage ->
-        assertEquals(stage.name, stage.ordinal < 3, levelFile(stage, isNight = true) != levelFile(stage, isNight = false))
+    fun `only the first three levels have a day and a night picture`() = Rank.all.forEach { rank ->
+        assertEquals(rank.key, rank.stage.ordinal < 3, levelFile(rank, isNight = true) != levelFile(rank, isNight = false))
     }
 
     @Test

@@ -143,7 +143,7 @@ private fun BeforePanel(step: StageStep, isWide: Boolean, seconds: () -> Float, 
     val colors = LocalManga.current
     val hit = hitOf(step.to)
     Box(modifier.graphicsLayer { rotationZ = hit.tilt(seconds()) }.cutBox("before", colors.panel, colors.ink, clip = true)) {
-        LevelHero(step.from, Modifier.fillMaxSize(), isFramed = true)
+        LevelHero(step.from.ranks.last(), Modifier.fillMaxSize(), isFramed = true)
         HitCracks(step.to, isWide, seconds, Modifier.matchParentSize())
         Text(
             "Before", style = ZudonType.Body, color = colors.ink,
@@ -166,7 +166,7 @@ private fun NewPanel(stage: ZudonStage, isReplay: Boolean, seconds: () -> Float,
     // The frame gets heavier with the level too.
     val line = (3 + 0.3f * stage.ordinal).dp
     Box(coming.cutBox("new stage", colors.panel, colors.ink, line, clip = true, ink = BoxInk.SPILLED, inkRoom = InkRoom.Spilled)) {
-        LevelHero(stage, Modifier.fillMaxSize(), LevelView.CLOSE, isFramed = true)
+        LevelHero(stage.ranks.first(), Modifier.fillMaxSize(), LevelView.CLOSE, isFramed = true)
         Spacer(Modifier.matchParentSize().drawBehind { if (hit.isWhite(seconds())) drawRect(LevelColors.White, alpha = 0.6f) })
         Column(
             Modifier.align(Alignment.BottomStart).onSizeChanged(onNameBox).padding(start = NameRoom, bottom = NameRoom)

@@ -11,6 +11,10 @@ object LevelColors {
     val Cream = Color(0xFFFFF3C4)
     val Orange = Color(0xFFFF7F1F)
 
+    /** The flying plate of a new rank of Human: like the plates in his picture. */
+    val PencilPlateDay = Color(0xFFE6E2DA)
+    val PencilPlateNight = Color(0xFF2B2926)
+
     // Superhuman
     val Cape = Color(0xFFD8001F)
 
