@@ -1,5 +1,7 @@
 # Spec: eight power levels
 
+**Since v0.166.0 every level but Cosmic has three ranks (I, II, III): `docs/ranks_spec.md`.** The limits of the levels are still from here.
+
 **Since v0.164.0 the bodies and the "new level" page are in `docs/new_levels_spec.md`.** Names, limits and how power is earned are still from here.
 
 Built in v0.156.0. Accepted by Orest on 2026-12-27 ("for now they are ok"). Written against v0.155.0. The model for the look is `docs/levels/preview.html` (open it in a browser; picture: `docs/levels/all_levels.png`). It wins over this text for how things look.
