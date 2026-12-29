@@ -1,8 +1,10 @@
 # Unit tests on GitHub
 
-Newest run: 52417715946 of 2026-12-29 (UTC), commit `22ce1ec` (v0.165.0): **969 tests, 2 failed**, the two of `PlateFinderTest` below. The 18 new tests for the grip width pass (`GripRomTest`, `LiftStyleDefaultsTest`, `ChangeSetExerciseUseCaseTest`), also that squat, bench and deadlift get the same styles as before.
+Newest run: 52426736579 of 2026-12-29 (UTC), commit `f89e826` (v0.166.0): **994 tests, 2 failed**, the two of `PlateFinderTest` below. The 25 new tests pass: ranks (`RanksTest`, `RankHitTest`, more in `NewStageUseCaseTest`, `LevelHistoryTest`, `LevelViewTest`) and the styles of the overhead press (`OverheadPressStyleTest`), also that the other seven lifts keep their styles as before.
 
-The run before it: 52414110271 of 2026-12-29 (UTC), commit `e10b368` (v0.164.2): **951 tests, 2 failed**, the two of `PlateFinderTest` below. The new tests for the set numbers pass (`SetNumbersTest`, `SetNamesTest`, more in `NextSetTest`, `TypedSetsTest`, `TrainingCsvTest`, `ResultVideoSupportTest`), also the one that kJ, tonnage and power still count the warm-ups.
+The run before it: 52417715946 of 2026-12-29 (UTC), commit `22ce1ec` (v0.165.0): **969 tests, 2 failed**, the two of `PlateFinderTest` below. The 18 new tests for the grip width pass (`GripRomTest`, `LiftStyleDefaultsTest`, `ChangeSetExerciseUseCaseTest`), also that squat, bench and deadlift get the same styles as before.
+
+Before that: 52414110271 of 2026-12-29 (UTC), commit `e10b368` (v0.164.2): **951 tests, 2 failed**, the two of `PlateFinderTest` below. The new tests for the set numbers pass (`SetNumbersTest`, `SetNamesTest`, more in `NextSetTest`, `TypedSetsTest`, `TrainingCsvTest`, `ResultVideoSupportTest`), also the one that kJ, tonnage and power still count the warm-ups.
 
 Before that: 52407248239 of 2026-12-28 (UTC), commit `47cb4d4` (v0.164.1): **935 tests, 2 failed**, the two of `PlateFinderTest` below. The four repaired tests and the two new ones (`NewStageUseCaseTest`) pass.
 
