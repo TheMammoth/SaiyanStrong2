@@ -1,14 +1,12 @@
 package com.zudon.app.presentation.screens.exercises
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.repository.ExerciseDrawingRepository
 import com.zudon.app.domain.util.MotionSizes
 import com.zudon.app.presentation.components.MotionScene
+import com.zudon.app.presentation.components.readFrameSheet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,13 +31,8 @@ class ExerciseMotionViewModel @Inject constructor(savedStateHandle: SavedStateHa
         val motions = repository.getMotions() ?: return null
         val motion = motions.motions[name]?.takeIf { it.frames > 0 && motions.columns > 0 } ?: return null
         val file = repository.getMotionPicture(name) ?: return null
-        // Only three channels: half the memory. Broken or no memory left = no picture, and the still one stays.
-        val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
-        val picture = runCatching { BitmapFactory.decodeByteArray(file, 0, file.size, options) }.getOrNull() ?: return null
-        val frame = MotionSizes.VIEW.toInt()
-        val rows = (motion.frames + motions.columns - 1) / motions.columns
-        if (motions.size != frame || picture.width < motions.columns * frame || picture.height < rows * frame) return null
-        picture.prepareToDraw()
-        return MotionScene(motion, motions.columns, picture.asImageBitmap())
+        // Broken or no memory left = no picture, and the still one stays.
+        if (motions.size != MotionSizes.VIEW.toInt()) return null
+        return readFrameSheet(file, motions.columns, motions.size, motion.frames)?.let { MotionScene(motion, it) }
     }
 }

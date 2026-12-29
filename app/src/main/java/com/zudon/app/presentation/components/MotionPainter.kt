@@ -5,20 +5,13 @@ import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import com.zudon.app.domain.model.DrawingTone
 import com.zudon.app.domain.model.ExerciseMotion
 import com.zudon.app.domain.model.MotionKind
@@ -38,10 +31,10 @@ import kotlin.math.sin
 private const val FULL_CIRCLE = 2 * PI.toFloat()
 
 /**
- * A motion with its picture: [columns] frames of [MotionSizes.VIEW] in a row. Red = the man, green = his main
- * muscles, red and green together = his helping muscles, blue = the machine.
+ * A motion with its picture, frames of [MotionSizes.VIEW]. Red = the man, green = his main muscles, red and green
+ * together = his helping muscles, blue = the machine.
  */
-class MotionScene(val motion: ExerciseMotion, val columns: Int, val picture: ImageBitmap)
+class MotionScene(val motion: ExerciseMotion, val sheet: FrameSheet)
 
 /** Draws a moving panel into a square, as `frame()` in docs/moving_man/preview.html. The numbers are in [MotionSizes]. */
 internal class MotionPainter(private val colors: MangaColors, typeface: Typeface?) {
@@ -88,37 +81,24 @@ internal class MotionPainter(private val colors: MangaColors, typeface: Typeface
             else Offset((plates[0][0] + plates[1][0]) / 4 + VIEW * 0.25f, (plates[0][1] + plates[1][1]) / 2 * 0.6f + VIEW * 0.2f)
             speedLines(middle, moment.force, moment.lines)
             if (plates != null && moment.isFast) streaks(motion, moment, plates)
-            shaken(moment) { frame(scene, moment.frame, machineFilter) }
+            shaken(moment) { drawFrame(scene.sheet, moment.frame, machineFilter) }
         }
         drawPath(panel, colors.ink, style = Stroke(MotionSizes.FRAME_LINE))
         if (plates != null && hit != null && hit < MotionSizes.SPLINTER_SECONDS && motion.kind == MotionKind.FLOOR) splinters(plates, hit)
         if (hasWord && hit != null) word(motion, hit)
-        shaken(moment) {
-            repeat(MotionSizes.EDGE_COPIES) { index ->
-                val angle = index * FULL_CIRCLE / MotionSizes.EDGE_COPIES
-                translate(cos(angle) * MotionSizes.EDGE, sin(angle) * MotionSizes.EDGE) { frame(scene, moment.frame, edgeFilter) }
-            }
-        }
+        shaken(moment) { drawFrameEdge(scene.sheet, moment.frame, edgeFilter, MotionSizes.EDGE) }
         // A machine in front of him stays in front: his picture has holes there.
-        clipPath(panel) { shaken(moment) { frame(scene, moment.frame, machineFilter) } }
+        clipPath(panel) { shaken(moment) { drawFrame(scene.sheet, moment.frame, machineFilter) } }
         shaken(moment) {
-            frame(scene, moment.frame, inkFilter)
-            frame(scene, moment.frame, helperFilter)
-            frame(scene, moment.frame, muscleFilter)
+            drawFrame(scene.sheet, moment.frame, inkFilter)
+            drawFrame(scene.sheet, moment.frame, helperFilter)
+            drawFrame(scene.sheet, moment.frame, muscleFilter)
         }
     }
 
     private fun DrawScope.inUnits(block: DrawScope.() -> Unit) {
         val scale = min(size.width, size.height) / VIEW
         withTransform({ scale(scale, scale, pivot = Offset.Zero) }, block)
-    }
-
-    private fun DrawScope.frame(scene: MotionScene, frame: Int, filter: ColorFilter) {
-        val side = VIEW.toInt()
-        drawImage(
-            scene.picture, srcOffset = IntOffset(frame % scene.columns * side, frame / scene.columns * side), srcSize = IntSize(side, side),
-            dstOffset = IntOffset.Zero, dstSize = IntSize(side, side), colorFilter = filter, filterQuality = FilterQuality.Low
-        )
     }
 
     /** Everything that shakes with the hit and gets a bit bigger. */
@@ -220,19 +200,4 @@ private fun Path.addWedge(tip: Offset, end: Offset, half: Float) {
     lineTo(end.x + aside.x, end.y + aside.y)
     lineTo(end.x - aside.x, end.y - aside.y)
     close()
-}
-
-/** Paints everything in [color]; how much of it comes from the three channels of the picture, minus = takes away. */
-private fun toneFilter(color: Color, red: Float, green: Float, blue: Float): ColorFilter {
-    val full = 255 / MotionSizes.FULL_TONE
-    return ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                0f, 0f, 0f, 0f, color.red * 255,
-                0f, 0f, 0f, 0f, color.green * 255,
-                0f, 0f, 0f, 0f, color.blue * 255,
-                red * full, green * full, blue * full, 0f, 0f
-            )
-        )
-    )
 }

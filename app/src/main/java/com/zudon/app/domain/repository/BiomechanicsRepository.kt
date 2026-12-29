@@ -4,6 +4,7 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeAnimation
 import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.model.TurnedMen
 import com.zudon.app.domain.util.ManFigure
 
 interface BiomechanicsRepository {
@@ -18,4 +19,10 @@ interface BiomechanicsRepository {
 
     /** The man for the squat and the deadlift, read and prepared once. Null = the file is broken. */
     suspend fun getManFigure(): ManFigure?
+
+    /** The two presses from 45 degrees, read once. Null = the file is broken. */
+    suspend fun getTurnedMen(): TurnedMen?
+
+    /** The WebP file with all frames of a press. Null = missing. */
+    suspend fun getTurnedPicture(file: String): ByteArray?
 }
