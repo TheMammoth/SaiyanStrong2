@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52594670360 of 2026-12-29 (UTC), commit `196ef75` (v0.168.0): **1039 tests, 2 failed**, the two of `PlateFinderTest` below (expected, their repair is v0.168.1). The 12 new tests for the muscle man pass (`ManShapeTest`): the check numbers of the spec for both lifts, shares and bone names, no NaN and the head inside the picture over the whole rep for all body types and the ends of the Custom sliders, all of them at the same moment of the squat.
+Newest run: 52599313279 of 2026-12-29 (UTC), commit `28ba3fb` (v0.168.1): **1044 tests, 0 failed**. For the first time all of them pass, also the two of `PlateFinderTest`, whose expected values weren't changed. The 5 new ones are in `PlateFinderRepairTest`.
+
+Before that: 52594670360 of 2026-12-29 (UTC), commit `196ef75` (v0.168.0): **1039 tests, 2 failed**, the two of `PlateFinderTest` below (expected, their repair is v0.168.1). The 12 new tests for the muscle man pass (`ManShapeTest`): the check numbers of the spec for both lifts, shares and bone names, no NaN and the head inside the picture over the whole rep for all body types and the ends of the Custom sliders, all of them at the same moment of the squat.
 
 Before that: 52492849970 of 2026-12-29 (UTC), commit `c947d2a` (v0.167.1): **1027 tests, 2 failed**, the two of `PlateFinderTest` below. The 8 new tests pass (`BodyFilmTest`, `BodyTapsTest`): for a dip the arm is upper arm + forearm at any height, with and without a knuckle height; a missing part of it; a grip of 50 and 65 cm; pull-ups with the numbers of v0.167.0; a track saved by v0.167.0; the taps that start over between dips and pull-ups.
 
@@ -29,16 +31,18 @@ And before that: 52385032385 of 2026-12-28, commit `dff06bc` (v0.164.0): **933 t
 | `RepeatTest`, same as last time | New rows get numbers above every number in use, so there can be gaps (row 0, 2, 3, 4). Checked in the code: rows, ticked sets and what Undo can bring back are all counted, so two keys can't be the same. The test now checks that. |
 | `InkShapeTest`, hairs | Not rounding: a side isn't level, so the outermost hair ends a little further out. Worked out again for all 4,200 boxes of the test: 0.14 dp too far at most, which nobody can see. The test allows 0.2 instead of 0.1. |
 
-## Not repaired: two tests of `PlateFinderTest`
+## Repaired in v0.168.1: two tests of `PlateFinderTest` (the app was wrong, the tests were right)
 
-Both have failed since GitHub ran them for the first time. The cause was found with a copy of the calculation in Python, which gives the same kind of result. Nothing was changed in the app or in the tests.
+**"a tap on the small plate in front leads to the biggest one behind it"** (centre 6 px to the side; allowed are 3).
+- Cause: the edge score counts at most 8 per point (`EDGE_CAP`), so around a very clear edge many places get the full score and the finder kept the first one.
+- Repair: `toSharpestEdge`, a last step only for a plate with a score of 0.97 or more, at most 4% of the radius in size and 8% in the centre. In a copy in Python with the pictures of the test: centre 6.1 px off before, 0.03 px after.
+  With a second plate edge close to the biggest one (106, 112 or 116 px inside 120), a turned plate and a bar that moves: size within about 1.5% in 30 of 32 drawn cases. In one the inner edge (116) was taken, 4% too small; in one the search had already gone wrong (score 0.79), and this step leaves such a plate alone.
+- Not for other plates: on the real 250 kg deadlift it made the size worse (124 → 119.5 px).
 
-**"a tap on the small plate in front leads to the biggest one behind it"** (centre 6 px to the side; allowed are 3). **The app is wrong, the test is right.**
-- Cause: the edge score counts at most 8 per point (`EDGE_CAP`). Around a very clear edge a band of several px gets the full score, so many places are equally "best" and the finder keeps the first one. In the copy the centre was up to 8 px off and the half axes up to 5 px (radius 120), also with a background that has edges of its own. The pictures of the test are smoothed more and their edges made stronger, like a dark clip, which makes the band wider.
-- What it means: the size of the plate, and with it every length and speed, can be some per cent off when the edge is very clear. Following the plate is not touched: `EdgeFollower` already looks for the sharpest edge (`fineScore`).
-- Suggestion: a last step in `biggestAround` that moves the found outline to the sharpest edge with `fineScore`. Tried in the copy, one plate behind a much smaller one: centre within 0.2 px and size within 0.7 px in 6 of 6 pictures. But with a second plate edge close to the biggest one it sometimes jumped to the smaller plate (up to 10 px too small). So it isn't safe yet: it needs a limit, and a check with real clips (the 250 kg deadlift, the tripod bench) before and after.
+**"one side behind a post is fine, both sides are not"** (HIDDEN expected, UNSURE came).
+- Cause: with a post over each side the finder picks a wider outline whose sides lie on the edges of the posts.
+- Repair: when no outline is good enough, the outline of the followed plate is checked too, exactly where it was followed. With a few px of play, as everywhere else, it found the edge of a post again.
+- Still open: in 1 of 12 drawn cases with posts over both sides a wrong, smaller outline (72 × 105 instead of 100 × 100 px) counted as good enough, so there was no HIDDEN. The app was like that before.
 
-**"one side behind a post is fine, both sides are not"** (HIDDEN expected, UNSURE came). **The app gives the wrong reason, the test is right.** It does warn, and the numbers are "est." either way.
-- Cause: with a post over each side, the finder picks a wider outline (117 × 97 px instead of 100 × 100) whose sides lie on the edges of the posts. So both sides seem to be there, and only "seen all round" (0.53) is too low. For the true outline both sides are missing (0.08, the limit is 0.15) and the answer would be HIDDEN. Four other distances between the posts gave UNSURE too.
-- What it means: the user reads "Not sure about the size" instead of "Something is in front of the plate". Both ask to drag the line.
-- Suggestion: when no outline is good enough, also check the outline of the followed plate, and say HIDDEN if both of its sides, its top or its bottom are missing. Check with real clips that a clear plate never gets this warning.
+**The second look at a tap** (`secondLook`, reference `docs/plate_tracking/second_look.py`), tried on Orest's real clips before it was built: bench on a tripod 13 of 13 taps right within about 1% (before 11 of 13, up to 18% too big); 250 kg deadlift up to about 4% off (before up to 7%, once without a warning).
+The Kotlin version was only run on drawn pictures, by the tests.
