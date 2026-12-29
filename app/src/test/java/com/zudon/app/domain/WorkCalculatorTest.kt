@@ -85,6 +85,8 @@ class WorkCalculatorTest {
         assertEquals(RomResult(13.0, RomSource.BODY, false), rom(RomFormula.CALF, measured))
         assertEquals(RomResult(50.0, RomSource.BODY, false), rom(RomFormula.CURL, measured))
         assertEquals(RomSource.DEFAULT, rom(RomFormula.CURL).source)                          // skipped
+        assertEquals(RomResult(33.0, RomSource.BODY, true), rom(RomFormula.DIP, p.copy(upperArmCm = 33.0)))
+        assertEquals(RomSource.DEFAULT, rom(RomFormula.DIP).source)
         assertEquals(RomSource.DEFAULT, rom(RomFormula.SQUAT, p.copy(hipHeightCm = null)).source)
     }
 
