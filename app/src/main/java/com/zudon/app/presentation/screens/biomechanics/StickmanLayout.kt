@@ -25,9 +25,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.zudon.app.domain.model.LimbRatios
-import com.zudon.app.domain.model.PoseAngles
-import com.zudon.app.domain.util.StickmanKinematics
 import com.zudon.app.presentation.components.SLIDER_HANDLE
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
@@ -37,7 +34,7 @@ import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.roundToInt
 
 /**
- * A page with stickmen: the title, maybe [choices], the [picture], the [slider], and the text [below], which scrolls.
+ * A page with men: the title, maybe [choices], the [picture], the [slider], and the text [below], which scrolls.
  * With the phone on its side the picture is on the left and the rest on the right.
  */
 @Composable
@@ -157,15 +154,6 @@ internal fun placeTickNames(centers: List<Float>, widths: List<Int>, totalWidth:
 @Preview(name = "On its side", widthDp = 740, heightDp = 340)
 @Preview(name = "On its side, big text", widthDp = 740, heightDp = 340, fontScale = 1.5f)
 internal annotation class StickmanPreviews
-
-internal val previewNodes get() = StickmanKinematics.buildNodes(
-    LimbRatios(
-        thighRatio = 0.25f, shankRatio = 0.25f, torsoRatio = 0.29f, headNeckRatio = 0.16f,
-        footLenRatio = 0.10f, shoulderHalfRatio = 0.09f, hipHalfRatio = 0.07f,
-        kneeHalfRatio = 0.05f, ankleHalfRatio = 0.045f, barRiseRatio = 0.04f, gripHalfRatio = 0.12f
-    ),
-    PoseAngles(hipAngleDeg = 100f, kneeAngleDeg = 76f, torsoAngleDeg = 40f)
-)
 
 internal val previewTicks get() = listOf(0f to "STAND", 0.33f to "PARALLEL", 0.5f to "BOTTOM", 0.67f to "GRIND", 1f to "STAND")
     .map { (fraction, label) -> BiomechanicsVisualizerViewModel.PhaseTick(fraction, label) }

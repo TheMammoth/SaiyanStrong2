@@ -1,17 +1,15 @@
 package com.zudon.app.domain.repository
 
 import com.zudon.app.domain.model.Archetype
-import com.zudon.app.domain.model.ArchetypeAnimation
 import com.zudon.app.domain.model.ArchetypeInfo
+import com.zudon.app.domain.model.BuildTexts
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.model.TurnedMen
 import com.zudon.app.domain.util.ManFigure
 
 interface BiomechanicsRepository {
-    /** @throws IllegalStateException if no keyframe content exists for this archetype/lift
-     * pairing (currently true for every DEADLIFT entry — Phase 1 ships SQUAT only, and the
-     * UI never requests DEADLIFT since its Lift Selector button stays disabled). */
-    suspend fun getAnimation(archetype: Archetype, lift: LiftType): ArchetypeAnimation
+    /** @throws IllegalStateException if there are none for this pair: only the four built-in body types have some. */
+    suspend fun getBuildTexts(archetype: Archetype, lift: LiftType): BuildTexts
 
     suspend fun getArchetypeInfoList(): List<ArchetypeInfo>
 

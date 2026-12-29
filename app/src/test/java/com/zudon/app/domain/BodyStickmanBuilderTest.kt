@@ -3,7 +3,6 @@ package com.zudon.app.domain
 import com.zudon.app.domain.model.BarPosition
 import com.zudon.app.domain.model.BodyProfile
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.NodeId
 import com.zudon.app.domain.util.BodyLengths
 import com.zudon.app.domain.util.BodyStickmanBuilder
 import org.junit.Assert.assertEquals
@@ -20,8 +19,8 @@ class BodyStickmanBuilderTest {
     @Test fun `the squat matches the app's distance with the bar over mid-foot`() {
         val motion = BodyStickmanBuilder.build(body, LiftType.SQUAT, 65.0, BarPosition.LOW_BAR)
         assertEquals(65.0, motion.barTravelCm!!, 1.0)
-        val bars = (0..50).map { i -> motion.nodesAt(i / 50f).first { it.id == NodeId.BAR }.x }
-        assertEquals(bars.min(), bars.max(), 1e-3f)
+        val bars = (0..50).map { i -> motion.manAt!!(i / 50f).bar.x }
+        assertEquals(bars.min(), bars.max(), 0.1)
     }
 
     @Test fun `low bar leans further forward than high bar`() {

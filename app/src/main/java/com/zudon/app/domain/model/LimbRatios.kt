@@ -19,8 +19,6 @@ data class LimbRatios(
     val ankleHalfRatio: Float,
     val barRiseRatio: Float,
     val gripHalfRatio: Float,
-    /** Shoulder-to-wrist arm length. Unused by the squat (its wrists grip a bar racked on the
-     * back); the deadlift and presses use it to hang/extend the arms. Defaulted so every
-     * pre-existing squat keyframe JSON and saved custom-ratio blob still decodes unchanged. */
+    /** Shoulder-to-wrist arm length. Nothing is drawn from it. Defaulted so a saved custom-ratio blob without it still decodes. */
     val armRatio: Float = 0.34f
 )

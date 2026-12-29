@@ -21,7 +21,7 @@ data class ManPose(
     val footShare: Double = 1.0
 )
 
-/** The lifts that are drawn with the man. The bench and the overhead press keep the stick figure. */
+/** The lifts that are drawn from the side, from the lengths of a body. The bench and the overhead press are shown from 45 degrees: [TurnedMan]. */
 val LiftType.isDrawnFromTheSide: Boolean get() = this == LiftType.SQUAT || this == LiftType.DEADLIFT
 
 /** The three numbers under the man. */

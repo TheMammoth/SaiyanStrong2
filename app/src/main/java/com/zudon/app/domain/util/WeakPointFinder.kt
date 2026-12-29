@@ -2,7 +2,6 @@ package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.DemandJoint
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.NodeId
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -54,12 +53,13 @@ object WeakPointFinder {
     /** Joint demand on the way up, where the bar has covered [fraction] of its distance. Null without a side view. */
     fun demandAt(motion: BodyMotion, lift: LiftType, fraction: Double, loadKg: Double, bodyweightKg: Double): JointDemand? {
         val sideAt = motion.sideAt ?: return null
+        val manAt = motion.manAt ?: return null
         // The way up is the first half of the deadlift's slider and the second half of the squat's.
         val start = if (lift == LiftType.DEADLIFT) 0f else 0.5f
-        fun barY(p: Float) = motion.nodesAt(p).first { it.id == NodeId.BAR }.y.toDouble()
+        fun barY(p: Float) = manAt(p).bar.y
         val bottom = barY(start)
         val top = barY(start + 0.5f)
-        val p = (0..100).map { start + it / 200f }.minBy { abs((bottom - barY(it)) / (bottom - top) - fraction) }
+        val p = (0..100).map { start + it / 200f }.minBy { abs((barY(it) - bottom) / (top - bottom) - fraction) }
         return JointDemandCalculator.at(sideAt(p), loadKg, bodyweightKg)
     }
 

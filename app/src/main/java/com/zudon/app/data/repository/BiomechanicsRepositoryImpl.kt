@@ -2,8 +2,8 @@ package com.zudon.app.data.repository
 
 import android.content.Context
 import com.zudon.app.domain.model.Archetype
-import com.zudon.app.domain.model.ArchetypeAnimation
 import com.zudon.app.domain.model.ArchetypeInfo
+import com.zudon.app.domain.model.BuildTexts
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.model.SideManDrawing
 import com.zudon.app.domain.model.TurnedMen
@@ -19,10 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val ARCHETYPES_ASSET = "biomechanics/archetypes.json"
-private const val KEYFRAMES_SQUAT_ASSET = "biomechanics/keyframes_squat.json"
-private const val KEYFRAMES_DEADLIFT_ASSET = "biomechanics/keyframes_deadlift.json"
-private const val KEYFRAMES_OHP_ASSET = "biomechanics/keyframes_ohp.json"
-private const val KEYFRAMES_BENCH_ASSET = "biomechanics/keyframes_bench.json"
+private const val TEXTS_ASSET = "biomechanics/build_texts.json"
 private const val SIDE_MAN_ASSET = "biomechanics/side_man.json"
 private const val TURNED_ASSET = "biomechanics/turned.json"
 
@@ -41,14 +38,13 @@ class BiomechanicsRepositoryImpl @Inject constructor(
     private val mutex = Mutex()
 
     private var archetypeInfoList: List<ArchetypeInfo>? = null
-    private var animations: List<ArchetypeAnimation>? = null
+    private var buildTexts: List<BuildTexts>? = null
     private var manFigure: ManFigure? = null
     private var turnedMen: TurnedMen? = null
 
-    override suspend fun getAnimation(archetype: Archetype, lift: LiftType): ArchetypeAnimation =
+    override suspend fun getBuildTexts(archetype: Archetype, lift: LiftType): BuildTexts =
         withContext(Dispatchers.IO) {
-            loadAnimations().firstOrNull { it.archetype == archetype && it.lift == lift }
-                ?: error("No biomechanics keyframe content for $archetype / $lift")
+            loadBuildTexts().firstOrNull { it.archetype == archetype && it.lift == lift } ?: error("No texts for $archetype / $lift")
         }
 
     override suspend fun getArchetypeInfoList(): List<ArchetypeInfo> = withContext(Dispatchers.IO) {
@@ -84,19 +80,9 @@ class BiomechanicsRepositoryImpl @Inject constructor(
         json.decodeFromString<List<ArchetypeInfo>>(text).also { archetypeInfoList = it }
     }
 
-    private suspend fun loadAnimations(): List<ArchetypeAnimation> = mutex.withLock {
-        animations?.let { return it }
-        val squat = readAnimationsAsset(KEYFRAMES_SQUAT_ASSET)
-        // Each lift's asset is read defensively — a not-yet-authored lift (a missing file) just
-        // means "no content for that lift yet," not an error.
-        val deadlift = runCatching { readAnimationsAsset(KEYFRAMES_DEADLIFT_ASSET) }.getOrDefault(emptyList())
-        val overheadPress = runCatching { readAnimationsAsset(KEYFRAMES_OHP_ASSET) }.getOrDefault(emptyList())
-        val bench = runCatching { readAnimationsAsset(KEYFRAMES_BENCH_ASSET) }.getOrDefault(emptyList())
-        (squat + deadlift + overheadPress + bench).also { animations = it }
-    }
-
-    private fun readAnimationsAsset(assetPath: String): List<ArchetypeAnimation> {
-        val text = context.assets.open(assetPath).bufferedReader().use { it.readText() }
-        return json.decodeFromString(text)
+    private suspend fun loadBuildTexts(): List<BuildTexts> = mutex.withLock {
+        buildTexts?.let { return it }
+        val text = context.assets.open(TEXTS_ASSET).bufferedReader().use { it.readText() }
+        json.decodeFromString<List<BuildTexts>>(text).also { buildTexts = it }
     }
 }

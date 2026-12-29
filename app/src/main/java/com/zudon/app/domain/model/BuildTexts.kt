@@ -3,16 +3,16 @@ package com.zudon.app.domain.model
 import kotlinx.serialization.Serializable
 
 /**
+ * What the page says about a body type in a lift (assets/biomechanics/build_texts.json).
+ *
  * Design-language policy (spec section 3): [mechanicalFacts]/[stanceCue] must read as
  * mechanical/observational, never prescriptive ("this proportion produces X", not "you should
- * do X") — content authored under that rule lives in the JSON asset, not here.
+ * do X").
  */
 @Serializable
-data class ArchetypeAnimation(
+data class BuildTexts(
     val archetype: Archetype,
     val lift: LiftType,
-    val limbRatios: LimbRatios,
-    val keyframes: List<StickmanKeyframe>,
     val mechanicalFacts: List<String>,
     val stanceCue: String,
     val irrelevantCue: String

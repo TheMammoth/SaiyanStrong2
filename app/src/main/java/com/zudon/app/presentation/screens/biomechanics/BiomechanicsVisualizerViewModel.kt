@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.model.LiftStyle
-import com.zudon.app.domain.usecase.GetArchetypeAnimationUseCase
+import com.zudon.app.domain.usecase.GetBuildTextsUseCase
 import com.zudon.app.domain.usecase.GetLiftLoadUseCase
 import com.zudon.app.domain.usecase.GetBuildMotionsUseCase
 import com.zudon.app.domain.usecase.GetMyStickmanUseCase
@@ -38,7 +38,7 @@ private const val MAX_LOAD_KG = 600.0
 
 @HiltViewModel
 class BiomechanicsVisualizerViewModel @Inject constructor(
-    private val getArchetypeAnimationUseCase: GetArchetypeAnimationUseCase,
+    private val getBuildTextsUseCase: GetBuildTextsUseCase,
     private val getBuildMotionsUseCase: GetBuildMotionsUseCase,
     private val getMyStickmanUseCase: GetMyStickmanUseCase,
     private val getLiftLoadUseCase: GetLiftLoadUseCase,
@@ -160,15 +160,15 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
 
     private fun loadArchetype() {
         viewModelScope.launch {
-            val animation = getArchetypeAnimationUseCase.execute(archetype, lift)
+            val texts = getBuildTextsUseCase.execute(archetype, lift)
             _uiState.update {
                 it.copy(
                     archetypeName = archetype.displayName(),
                     liftName = lift.displayName(),
-                    mechanicalFacts = animation.mechanicalFacts + if (lift.isDrawnFromTheSide) emptyList() else turnedFacts(lift),
-                    stanceCue = animation.stanceCue,
-                    irrelevantCue = animation.irrelevantCue,
-                    phaseTicks = if (lift.isDrawnFromTheSide) phaseTicks(animation.keyframes) else TurnedMan.ticks(lift).asPhaseTicks(),
+                    mechanicalFacts = texts.mechanicalFacts + if (lift.isDrawnFromTheSide) emptyList() else turnedFacts(lift),
+                    stanceCue = texts.stanceCue,
+                    irrelevantCue = texts.irrelevantCue,
+                    phaseTicks = if (lift.isDrawnFromTheSide) emptyList() else TurnedMan.ticks(lift).asPhaseTicks(),
                     isLoading = false
                 )
             }
