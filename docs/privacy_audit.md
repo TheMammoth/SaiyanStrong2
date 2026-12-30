@@ -42,7 +42,7 @@ dependencies and the merged manifest of the `github` flavor; `play` only leaves 
   is opened in the share sheet; nothing is sent unless the user picks an app and sends it.
 - **Share cards** (session, rep, recap) are images the user shares themselves.
 - **Camera:** asked on the filming screen; no sound is recorded (no `RECORD_AUDIO`, saved and posted videos have no sound track).
-- **Gallery:** Android's photo picker, videos only, so the app sees only the picked one. It works on a copy in the cache, cleared at the next start.
+- **Gallery:** the phone's gallery app or Android's file list (the photo picker if there is none), videos only and without a permission, so the app sees only the picked one. It works on a copy in the cache, cleared at the next start.
 - **Motion sensors:** gyroscope and gravity, only while filming.
 - **Android's own backup:** `allowBackup="true"` without rules, so everything outside the cache and `noBackupFilesDir` can go to the user's Google
   account or to a new phone: database, settings, the Supabase session, saved videos (`filesDir/analyses`). Google's limit is 25 MB per app; above it nothing is

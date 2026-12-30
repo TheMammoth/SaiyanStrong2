@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
@@ -126,11 +125,16 @@ internal fun RecordingStep(
     var cameraProblem by remember { mutableStateOf<CameraProblem?>(null) }
     var showCamera by remember { mutableStateOf(!isStandalone) }
 
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> uri?.let(onGalleryVideoPicked) }
-
-    val pickVideo = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+    /** The camera was closed to pick a video. Nothing picked = it comes back. */
+    var reopensCamera by remember { mutableStateOf(false) }
+    val videoImport = rememberVideoImport { uri ->
+        if (uri != null) onGalleryVideoPicked(uri) else if (reopensCamera) showCamera = true
+        reopensCamera = false
+    }
+    val closeCamera = {
+        reopensCamera = reopensCamera || showCamera
+        showCamera = false
+    }
 
     val colors = LocalManga.current
     VideoStepLayout(
@@ -141,13 +145,16 @@ internal fun RecordingStep(
             space?.let { Text("! $it", style = ZudonType.Body, color = colors.redText) }
             Text(filmingLine(kind), style = ZudonType.Body, color = colors.muted)
             if (!tipsDismissed) BarPathTipsCard(kind, onDismiss = onDismissTips)
-            if (isStandalone) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton("Record", { cameraProblem = null; showCamera = true }, Modifier.weight(1f).fillMaxHeight(), solid = showCamera)
-                SmallButton(
-                    "Import from gallery", { showCamera = false; pickVideo() }, Modifier.weight(1f).fillMaxHeight(),
-                    enabled = !isRecording, // it closes the camera
-                    solid = !showCamera
-                )
+            if (isStandalone) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton("Record", { cameraProblem = null; showCamera = true }, Modifier.weight(1f).fillMaxHeight(), solid = showCamera)
+                    SmallButton(
+                        "Import from gallery", { closeCamera(); videoImport.fromGallery() }, Modifier.weight(1f).fillMaxHeight(),
+                        enabled = !isRecording, // it closes the camera
+                        solid = !showCamera
+                    )
+                }
+                BrowseFilesLink({ closeCamera(); videoImport.fromFiles() }, enabled = !isRecording)
             }
         },
         picture = if (!showCamera) null else { modifier ->
@@ -159,7 +166,7 @@ internal fun RecordingStep(
                 problem != null -> NoPicture(
                     problem, onStartAgain = { cameraProblem = null },
                     // Without STOP nobody knows when a set that isn't ticked was lifted.
-                    onImport = pickVideo.takeIf { workoutSet?.isTicked != false }, modifier
+                    videoImport.takeIf { workoutSet?.isTicked != false }, modifier
                 )
                 else -> Box(modifier.pictureFrame()) {
                     AndroidView(
@@ -213,7 +220,7 @@ internal fun RecordingStep(
 
 /** In the picture's place when the camera doesn't work. The small line is for a screenshot: often the only log there is. */
 @Composable
-private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport: (() -> Unit)?, modifier: Modifier) {
+private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, videoImport: VideoImport?, modifier: Modifier) {
     val colors = LocalManga.current
     Column(
         modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
@@ -226,7 +233,10 @@ private fun NoPicture(problem: CameraProblem, onStartAgain: () -> Unit, onImport
         )
         Text(problem.details, style = ZudonType.Small, color = colors.muted, textAlign = TextAlign.Center)
         MangaButton("Start again", onStartAgain, Modifier.fillMaxWidth())
-        if (onImport != null) SecondaryButton("Import from gallery", onImport, Modifier.fillMaxWidth())
+        if (videoImport != null) {
+            SecondaryButton("Import from gallery", videoImport.fromGallery, Modifier.fillMaxWidth())
+            BrowseFilesLink(videoImport.fromFiles)
+        }
     }
 }
 

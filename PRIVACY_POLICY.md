@@ -3,7 +3,7 @@
 <!-- TODO before the Play Store: an e-mail address from Orest under "Contact", and who is responsible (name and country). -->
 <!-- The same text is in docs/privacy.html. Change both. How the button for deleting comes in: docs/deploy_delete_account.md, step 5. -->
 
-*Last updated: 26 December 2026*
+*Last updated: 30 December 2026*
 
 ZUDON ("the app") is a training log for powerlifting. This page says what data the app has, where it is, and what you can do about it.
 
@@ -27,7 +27,7 @@ The app asks for the camera when you open the screen for filming a set. It films
 
 ### Videos from your gallery
 
-You pick a video in Android's own picker. The app sees only the video you picked, not your gallery. It works on a copy of it. If you don't save the analysis, the app deletes the whole recording or copy later, when it starts again.
+You pick a video in your phone's gallery app or in Android's file list. The app sees only the video you picked, not your gallery. It works on a copy of it. If you don't save the analysis, the app deletes the whole recording or copy later, when it starts again.
 
 ### Motion sensors
 

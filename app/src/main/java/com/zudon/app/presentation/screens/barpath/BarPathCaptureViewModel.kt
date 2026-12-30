@@ -39,6 +39,7 @@ import com.zudon.app.util.rest.RestTimerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -211,16 +212,16 @@ class BarPathCaptureViewModel @Inject constructor(
         else videoLoader.loadVideo(path, failureMessage = "Couldn't read the recorded video.")
     }
 
+    private var importJob: Job? = null
     fun onGalleryVideoPicked(uri: Uri) {
+        importJob?.cancel()
         _uiState.update { it.copy(isPreparingVideo = true, isImportedVideo = true, recordedWith = null) }
-        viewModelScope.launch(Dispatchers.Default) {
+        importJob = viewModelScope.launch(Dispatchers.Default) {
             val path = barPathVideoImporter.importFromGallery(uri)
             if (path == null) {
-                _uiState.update {
-                    it.copy(step = CaptureStep.ERROR, isPreparingVideo = false, errorMessage = "Couldn't import that video — try again.")
-                }
+                _uiState.update { it.copy(step = CaptureStep.ERROR, isPreparingVideo = false, errorMessage = UNREADABLE_VIDEO) }
             } else {
-                videoLoader.loadVideo(path, failureMessage = "Couldn't read the imported video.")
+                videoLoader.loadVideo(path, failureMessage = UNREADABLE_VIDEO)
             }
         }
     }

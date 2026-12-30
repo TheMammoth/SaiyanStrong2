@@ -18,14 +18,14 @@ import javax.inject.Singleton
 class BarPathVideoImporter @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    /** Null = it can't be read, or nothing came for [STUCK_MS]. */
     suspend fun importFromGallery(uri: Uri): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val importsDir = RecordingCache.dirOf(context).apply { mkdirs() }
-            val file = File(importsDir, "imported_${System.currentTimeMillis()}.mp4")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            } ?: return@withContext null
-            file.absolutePath
-        }.getOrNull()
+        val importsDir = RecordingCache.dirOf(context).apply { mkdirs() }
+        val file = File(importsDir, "imported_${System.currentTimeMillis()}.mp4")
+        file.absolutePath.takeIf { copyUnlessStuck(file, STUCK_MS) { context.contentResolver.openInputStream(uri) } }
+    }
+
+    private companion object {
+        const val STUCK_MS = 30_000L
     }
 }
