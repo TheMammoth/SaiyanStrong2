@@ -4082,3 +4082,7 @@ _(Claude Code appends here after each completed task)_
   Gone: the two WebP files, `turned.json`, their code, scripts and tests.
   Decided without Orest: Long Femur and Short Femur have one more line in the presses (longer and shorter way of the bar); "Save replaces your saved Custom." is only there after "Change these lengths"; under 620 dp height (860 with big text) the whole Custom page scrolls; Me in the presses also says that he's a model.
   Known gaps: compile check only, never seen on a phone. versionCode 224, versionName 0.170.0.
+- [x] Picking a video (v0.170.1, no database change). "Import from gallery" opens the phone's gallery app (ACTION_PICK), the photo picker only when no app answers; under it the link "Can't find your video? Browse files" (OpenDocument). Both also where the camera gives no picture (`VideoImport.kt`). No new permission.
+  The copy into the cache is given up when nothing new comes for 30 s, and its part is deleted (`copyUnlessStuck`, `VideoCopyTest`). One message for every video that can't be read.
+  Decided without Orest: nothing picked = the camera comes back if it was on (it stayed closed before); a second pick stops the first copy; Browse files without an app for it also opens the photo picker; the sentence about the picker in the privacy policy (both files, new date) and in the audit.
+  Known gaps: compile check only, never seen on a phone. A cloud app that needs more than 30 s before it gives the first byte counts as stuck. versionCode 225, versionName 0.170.1.

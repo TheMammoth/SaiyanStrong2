@@ -149,6 +149,7 @@ other user table.
 - **Exercise of a saved video:** only through `ChangeSetExerciseUseCase` (set, video, `bar_path_metrics` and the saved checks together, in one transaction).
 - **Numbers over a video:** `OverlayPainter` draws the box; a video wider than high gets `StripPainter` (`NumbersStrip.kt`): sizes only from the picture, never from the phone's text size, so screen = saved video. Top or bottom is decided once per video (`stripAtBottom`).
   The sticking point is always `metrics.stickingPoint` (`stickingFrameIndex` on a path), never the slowest frame.
+- **Picking a video:** only `rememberVideoImport` (`VideoImport.kt`): the gallery app (ACTION_PICK) or the file list, the photo picker only when no app answers. The copy is `copyUnlessStuck` (`VideoCopy.kt`): nothing new for 30 s = given up.
 - **How an exercise is filmed:** only `ExerciseMechanics.filmedBy` (`FilmKind`: PLATE, DIP, PULL_UP, null). `canFilm` is only the plate and also decides where warm-ups start.
 - **Body lifts on video** (pull-up, chin-up, dips): `BodyPointPicker` → `BodyScale` (arm = scale, points in the order of the taps; its length is `KnownArm.rulerCm`: shoulder to bar, for dips shoulder to wrist = upper arm + forearm) → `beltMark` → the same tracker, reps and numbers. Never a plate text or "Fix plate size" for them. `ArmRuler` on the samples marks such a result, also when it's opened again: never better than AMBER; its `powerKg` is only for power. Another exercise before saving: between plate, dips and pull-ups/chin-ups the taps start over (`isOtherTrack`), within one kind only the scale is worked out again.
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
@@ -195,7 +196,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-30, v0.170.0)
+## What's next (as of 2026-12-30, v0.170.1)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -203,7 +204,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.170.0, of v0.169.1 (only the texts), of v0.168.1, of v0.168.0, of v0.167.1 (with the list of v0.167.0), of v0.166.0, of v0.165.0, of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.170.1, of v0.170.0, of v0.169.1 (only the texts), of v0.168.1, of v0.168.0, of v0.167.1 (with the list of v0.167.0), of v0.166.0, of v0.165.0, of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
    Later: a second recap video waits for the first one instead of stopping it.
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
@@ -231,6 +232,7 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
+- Picking a video (v0.170.1, never seen running): "Import from gallery" opens Samsung's gallery with the newest videos; "Browse files" under the buttons, also when the camera gives no picture; both can't be tapped while recording; nothing picked = as before, the camera comes back; a video only in the cloud, in flight mode: a message within about 30 s; then cut and tap as before; 150%, on its side.
 - The man you can change (v0.170.0, never seen running): like `docs/bendable_man/pages.png` and `extremes.png`, Day and Night; four chips, six cards in every lift, all equally scaled, smooth; the first opening of a press isn't slow; Compare in every lift; "Change these lengths" from Me and the four types; eight sliders to both ends in all four lifts, the man follows the finger; "Back to balanced"; the line above Save; turning the phone and coming back keep the lengths; Me on the bench with the grip width of the style; small phone, 150%, on its side; TalkBack; squat and deadlift as before, except arms, wide hips and shoulders.
 - Texts of the presses (v0.169.1, never seen running): the same text for all four body types, plus one line for long and short arms (v0.170.0); the normal ° in the sentence about shins and torso.
 - Plate finder and Custom page (v0.168.1, never seen running): the tripod bench and the 250 kg deadlift with a few taps in other places: the line on the edge of the biggest plate every time; a clear plate never says "Something is in front of the plate"; the tap isn't noticeably slower; Custom with Squat and Deadlift, opened with the lift of the cards, and Save opens that lift; the normal ° in the big numbers and under the men on Compare, also at 150%.
