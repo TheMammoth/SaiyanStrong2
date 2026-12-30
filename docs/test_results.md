@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52652476505 of 2026-12-30 (UTC), commit `52d1292` (v0.170.0): **1031 tests, 0 failed**. New since v0.169.1: the man with changeable lengths against the check numbers of `docs/bendable_man` (`PressManTest`), the lengths and sliders (`BuildLengthsTest`), the new texts and a line for each slider in every lift (`LiftTextsTest`). The tests of the removed pictures are gone.
+Newest run: 52791208880 of 2026-12-30 (UTC), commit `a66c101` (v0.170.1): **1036 tests, 0 failed**. The 5 new ones are in `VideoCopyTest`: a picked video is copied whole or not at all, and one that never comes is given up.
+
+Before that: 52652476505 of 2026-12-30 (UTC), commit `52d1292` (v0.170.0): **1031 tests, 0 failed**. New since v0.169.1: the man with changeable lengths against the check numbers of `docs/bendable_man` (`PressManTest`), the lengths and sliders (`BuildLengthsTest`), the new texts and a line for each slider in every lift (`LiftTextsTest`). The tests of the removed pictures are gone.
 
 Before that: 52609985625 of 2026-12-29 (UTC), commit `f08b9bb` (v0.169.1): **1012 tests, 0 failed**. The 4 new ones are in `LiftTextsTest`: one text per press for all four body types, no "vertical" in any text of a press, where the bar goes is said only once, and the normal ° in a sentence.
 
