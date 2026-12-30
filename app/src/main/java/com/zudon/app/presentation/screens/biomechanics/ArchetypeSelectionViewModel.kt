@@ -13,15 +13,18 @@ import com.zudon.app.domain.util.BodyMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** [UserRepository] is called directly for the two simple pass-through prefs (selected
@@ -39,7 +42,7 @@ class ArchetypeSelectionViewModel @Inject constructor(
 
     data class UiState(
         val archetypes: List<ArchetypeInfo> = emptyList(),
-        /** What everybody does: the squat or the deadlift. Always the lift of [motions]. */
+        /** The picked chip. [motions] follow a moment later: the file of a press is read when it's needed for the first time. */
         val lift: LiftType = LiftType.SQUAT,
         /** "Me" is missing without a height. */
         val motions: Map<Archetype, BodyMotion> = emptyMap(),
@@ -66,13 +69,16 @@ class ArchetypeSelectionViewModel @Inject constructor(
                     userRepository.getSelectedArchetype()
                 ) { builds, me, picked ->
                     UiState(
-                        archetypes = infos, lift = lift, motions = if (me == null) builds else builds + (Archetype.ME to me.motion),
+                        archetypes = infos, motions = if (me == null) builds else builds + (Archetype.ME to me.motion),
                         selectedArchetype = shownBuild(picked, hasBodyProfile = me != null), isLoading = false, needsBodyProfile = me == null
                     )
                 }
             }
                 .flowOn(Dispatchers.Default)
-                .collect { state -> _uiState.update { state.copy(showDisclaimer = it.showDisclaimer) } }
+                .collectLatest { state ->
+                    _uiState.update { state.copy(lift = it.lift, showDisclaimer = it.showDisclaimer) }
+                    prepare(state.motions.values)
+                }
         }
         viewModelScope.launch {
             val alreadyShown = userRepository.getBiomechanicsDisclaimerShown().first()
@@ -82,6 +88,15 @@ class ArchetypeSelectionViewModel @Inject constructor(
 
     fun onLiftSelected(chosen: LiftType) {
         lift.value = chosen
+        _uiState.update { it.copy(lift = chosen) }
+    }
+
+    /** Six men at once: their pictures are worked out before each one is needed. */
+    private suspend fun prepare(motions: Collection<BodyMotion>) = withContext(Dispatchers.Default) {
+        motions.mapNotNull { it.press }.forEach { man ->
+            ensureActive()
+            man.prepare()
+        }
     }
 
     fun onArchetypeSelected(archetype: Archetype) {

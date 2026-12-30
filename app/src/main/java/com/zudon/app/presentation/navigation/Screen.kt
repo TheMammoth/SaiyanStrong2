@@ -107,9 +107,9 @@ sealed class Screen(val route: String) {
     }
 
     data object BiomechanicsSelection : Screen("biomechanics")
-    data object CustomProportions : Screen("biomechanics_custom/{lift}") {
-        /** [lift] = the one of the cards. */
-        fun createRoute(lift: String) = "biomechanics_custom/$lift"
+    data object CustomProportions : Screen("biomechanics_custom/{lift}?from={from}") {
+        /** [lift] = the one he starts with. [from] = the man whose lengths he starts with, null = the saved own ones. */
+        fun createRoute(lift: String, from: String? = null) = "biomechanics_custom/$lift" + from?.let { "?from=$it" }.orEmpty()
     }
     data object BiomechanicsLiftSelector : Screen("biomechanics_lift/{archetype}/{lift}") {
         /** [lift] = the one of the cards, already picked. */

@@ -420,7 +420,10 @@ fun NavGraph() {
 
             composable(
                 route = Screen.CustomProportions.route,
-                arguments = listOf(navArgument("lift") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("lift") { type = NavType.StringType },
+                    navArgument("from") { type = NavType.StringType; nullable = true; defaultValue = null }
+                )
             ) {
                 CustomProportionsScreen(
                     onBack = { navController.popBackStack() },
@@ -467,7 +470,8 @@ fun NavGraph() {
                                 lift
                             )
                         )
-                    }
+                    },
+                    onChangeLengths = { navController.navigate(Screen.CustomProportions.createRoute(lift, from = archetype)) }
                 )
             }
 

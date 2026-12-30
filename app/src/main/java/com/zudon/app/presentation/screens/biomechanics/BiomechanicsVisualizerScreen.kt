@@ -33,6 +33,7 @@ import com.zudon.app.presentation.theme.Slant
 fun BiomechanicsVisualizerScreen(
     onBack: () -> Unit,
     onCompare: () -> Unit,
+    onChangeLengths: () -> Unit,
     viewModel: BiomechanicsVisualizerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,6 +42,7 @@ fun BiomechanicsVisualizerScreen(
         uiState = uiState,
         onBack = onBack,
         onCompare = onCompare,
+        onChangeLengths = onChangeLengths,
         onStyleSelected = viewModel::onStyleSelected,
         onCompareStyle = viewModel::onCompareSelected,
         onLoadStep = viewModel::onLoadStep
@@ -52,6 +54,7 @@ fun BiomechanicsVisualizerContent(
     uiState: BiomechanicsVisualizerViewModel.UiState,
     onBack: () -> Unit,
     onCompare: () -> Unit,
+    onChangeLengths: () -> Unit = {},
     onStyleSelected: (Long?) -> Unit = {},
     onCompareStyle: (Long?) -> Unit = {},
     onLoadStep: (Double) -> Unit = {}
@@ -85,6 +88,7 @@ fun BiomechanicsVisualizerContent(
             uiState.demand?.let { JointDemandPanel(it, clock, onLoadStep, onCompareStyle) }
             FactsPanel(uiState.mechanicalFacts)
             if (uiState.irrelevantCue.isNotEmpty()) CuePanel(uiState.irrelevantCue, uiState.stanceCue)
+            if (uiState.canChangeLengths) SecondaryButton("Change these lengths", onChangeLengths, Modifier.fillMaxWidth())
             SecondaryButton("Compare with another build", onCompare, Modifier.fillMaxWidth())
         }
     )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,13 +30,20 @@ import com.zudon.app.presentation.components.SLIDER_HANDLE
 import com.zudon.app.presentation.components.ZudonSpacing
 import com.zudon.app.presentation.components.ScreenHeader
 import com.zudon.app.presentation.components.SliderLine
+import com.zudon.app.presentation.components.isBigText
 import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
 import kotlin.math.roundToInt
 
+/** Under these heights a page with sliders scrolls as a whole; its picture is then this share of the width high. */
+private val LOW = 620.dp
+private val LOW_WITH_BIG_TEXT = 860.dp
+private const val LOW_PICTURE_SHARE = 0.86f
+
 /**
  * A page with men: the title, maybe [choices], the [picture], the [slider], and the text [below], which scrolls.
  * With the phone on its side the picture is on the left and the rest on the right.
+ * [scrollsWhenLow] = when the screen is too low to keep the picture in sight above a few lines of [below], everything scrolls.
  */
 @Composable
 internal fun StickmanLayout(
@@ -47,16 +55,19 @@ internal fun StickmanLayout(
     choices: (@Composable () -> Unit)? = null,
     /** The picture's part of the height when the phone is upright. */
     pictureShare: Float = 0.6f,
+    scrollsWhenLow: Boolean = false,
     below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(LocalManga.current.paper)) {
         val paddedSlider = @Composable { Box(Modifier.padding(horizontal = ZudonSpacing.Screen)) { slider() } }
-        val text: @Composable (Modifier) -> Unit = { modifier ->
+        val paddedText = @Composable {
             Column(
-                modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = ZudonSpacing.Screen).padding(top = 8.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = ZudonSpacing.Screen).padding(top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ZudonSpacing.Gap)
             ) { below?.invoke(this) }
+        }
+        val text: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { paddedText() }
         }
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
@@ -66,8 +77,26 @@ internal fun StickmanLayout(
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     ScreenHeader(title = title, onBack = onBack)
+                    if (scrollsWhenLow) {
+                        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+                            choices?.invoke()
+                            paddedText()
+                        }
+                    } else {
+                        choices?.invoke()
+                        if (below != null) text(Modifier.weight(1f)) else paddedSlider()
+                    }
+                }
+            }
+        } else if (scrollsWhenLow && maxHeight < if (isBigText()) LOW_WITH_BIG_TEXT else LOW) {
+            val pictureHeight = maxWidth * LOW_PICTURE_SHARE
+            Column(Modifier.fillMaxSize()) {
+                ScreenHeader(title = title, onBack = onBack)
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
                     choices?.invoke()
-                    if (below != null) text(Modifier.weight(1f)) else paddedSlider()
+                    Box(Modifier.fillMaxWidth().height(pictureHeight), contentAlignment = Alignment.Center) { picture(false) }
+                    paddedSlider()
+                    paddedText()
                 }
             }
         } else {

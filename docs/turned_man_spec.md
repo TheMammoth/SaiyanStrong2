@@ -1,5 +1,7 @@
 # Overhead press and bench press from 45 degrees (v0.169.0)
 
+**Replaced in v0.170.0 by `docs/bendable_man_spec.md`:** the man now has the lengths of each body. The two pictures, `turned.json` and the scripts named here are gone.
+
 Wanted by Orest on 2026-12-29: from the side these two lifts are hard to understand, so they're shown from **45 degrees**. The stick figure goes away. White man, ink muscle lines, **no red muscles**. Red is only for the line of force and the bar path. Goal: `docs/turned_man/reference.png`, painted by `scripts/side_man/draw_turned.py` from the app's files alone.
 
 Squat and deadlift stay from the side (docs/side_man_v2_spec.md): there the levers count.

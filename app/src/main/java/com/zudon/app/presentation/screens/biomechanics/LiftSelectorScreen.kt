@@ -21,10 +21,6 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonTheme
 import com.zudon.app.presentation.theme.ZudonType
 
-private val LIFTS = listOf(
-    LiftType.SQUAT to "Squat", LiftType.DEADLIFT to "Deadlift", LiftType.OVERHEAD_PRESS to "Overhead press", LiftType.BENCH to "Bench press"
-)
-
 @Composable
 fun LiftSelectorScreen(
     archetype: Archetype,
@@ -44,7 +40,7 @@ fun LiftSelectorScreen(
                 style = ZudonType.Body, color = colors.ink
             )
             // The lift of the cards is the main button.
-            LIFTS.forEach { (lift, name) ->
+            MAN_LIFTS.forEach { (lift, name) ->
                 if (lift == chosen) MangaButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth(), seed = name)
                 else SecondaryButton(name, { onLiftChosen(lift) }, Modifier.fillMaxWidth())
             }

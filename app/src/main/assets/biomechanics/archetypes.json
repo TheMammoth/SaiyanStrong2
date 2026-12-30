@@ -2,12 +2,12 @@
   {
     "archetype": "LONG_FEMUR",
     "name": "Long Femur",
-    "description": "Long thighs, shorter back"
+    "description": "Long thighs and arms, shorter back"
   },
   {
     "archetype": "SHORT_FEMUR",
     "name": "Short Femur",
-    "description": "Short thighs, longer back"
+    "description": "Short thighs and arms, longer back"
   },
   {
     "archetype": "PROPORTIONAL",

@@ -54,14 +54,16 @@ fun <T> MangaSlider(
     }
 }
 
-/** Any value in [range]. [text] = the value as words, above the line. */
+/** Any value in [range]. [text] = the value as words, above the line. [note] = what it does, under the name. */
 @Composable
 fun MangaSlider(
-    label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, text: String, modifier: Modifier = Modifier
+    label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, text: String, modifier: Modifier = Modifier,
+    note: String? = null
 ) {
     Column(modifier.fillMaxWidth()) {
         SliderHead(label, text)
-        SliderLine(value, onChange, range, label, text)
+        note?.let { Text(it, style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.clearAndSetSemantics {}) }
+        SliderLine(value, onChange, range, if (note == null) label else "$label. $note", text)
     }
 }
 
@@ -127,6 +129,6 @@ private fun MangaSliderPreview() = ZudonTheme {
         MangaSlider("Sets", (1..10).toList(), 7, {})
         MangaSlider("Jumps", listOf("Even", "A little smaller at the top"), "A little smaller at the top", {})
         MangaSlider("Start", listOf("Empty bar"), "Empty bar", {})
-        MangaSlider("Shoulder width", 0.09f, 0.06f..0.14f, {}, "0.090")
+        MangaSlider("Shoulder width", 0.09f, 0.06f..0.14f, {}, "33 cm", note = "Wider: a wider grip (up to 81 cm)")
     }
 }

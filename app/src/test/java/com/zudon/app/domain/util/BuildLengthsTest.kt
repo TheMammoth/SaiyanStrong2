@@ -93,6 +93,12 @@ class BuildLengthsTest {
         assertEquals(of(Archetype.LONG_FEMUR).armCm, again.armCm, 1e-3)
     }
 
+    @Test fun `the lengths of the sliders are kept and come back`() {
+        val moved = Limb.entries.fold(balanced) { ratios, limb -> limb.put(ratios, limb.range.endInclusive - 0.01f) }
+        assertEquals(moved, balanced.withLengthShares(moved.lengthShares()))
+        assertEquals(Limb.entries.map { it.balanced }, balanced.lengthShares().toList())
+    }
+
     @Test fun `the numbers under a press`() {
         val bench = PressFiles.figures.getValue(LiftType.BENCH)
         val body = BodyLengths.from(me)

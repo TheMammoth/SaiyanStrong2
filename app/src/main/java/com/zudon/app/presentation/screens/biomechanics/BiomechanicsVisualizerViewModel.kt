@@ -67,13 +67,17 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
         val styleId: Long? = null,
         /** Both names, when two are compared. */
         val names: List<String> = emptyList(),
-        val demand: DemandUi? = null
+        val demand: DemandUi? = null,
+        /** Everybody but Custom, who has his own page for it. */
+        val canChangeLengths: Boolean = true
     )
 
     private val archetype = Archetype.valueOf(checkNotNull(savedStateHandle.get<String>("archetype")))
     private val lift = LiftType.valueOf(checkNotNull(savedStateHandle.get<String>("lift")))
 
-    private val _uiState = MutableStateFlow(UiState(stillProgress = RepTiming.stillProgress(lift)))
+    private val _uiState = MutableStateFlow(
+        UiState(stillProgress = RepTiming.stillProgress(lift), canChangeLengths = archetype != Archetype.CUSTOM)
+    )
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val styleId = MutableStateFlow<Long?>(null)
@@ -159,7 +163,7 @@ class BiomechanicsVisualizerViewModel @Inject constructor(
                 it.copy(
                     archetypeName = archetype.displayName(),
                     liftName = lift.displayName(),
-                    mechanicalFacts = if (lift.isDrawnFromTheSide) texts.mechanicalFacts else turnedFacts(lift, texts.mechanicalFacts),
+                    mechanicalFacts = if (lift.isDrawnFromTheSide) texts.mechanicalFacts else turnedFacts(lift, texts.mechanicalFacts, archetype),
                     stanceCue = texts.stanceCue,
                     irrelevantCue = texts.irrelevantCue,
                     isLoading = false

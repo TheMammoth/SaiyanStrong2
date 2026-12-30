@@ -7,7 +7,6 @@ import com.zudon.app.domain.model.BuildTexts
 import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.model.PressDrawing
 import com.zudon.app.domain.model.SideManDrawing
-import com.zudon.app.domain.model.TurnedMen
 import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.util.ManFigure
 import com.zudon.app.domain.util.PressFigure
@@ -25,7 +24,6 @@ private const val TEXTS_ASSET = "biomechanics/build_texts.json"
 private const val SIDE_MAN_ASSET = "biomechanics/side_man.json"
 private const val OVERHEAD_PRESS_ASSET = "biomechanics/man_overhead_press.json"
 private const val BENCH_PRESS_ASSET = "biomechanics/man_bench_press.json"
-private const val TURNED_ASSET = "biomechanics/turned.json"
 
 /**
  * Loads and parses the bundled JSON assets once, caches in memory — same
@@ -44,7 +42,6 @@ class BiomechanicsRepositoryImpl @Inject constructor(
     private var archetypeInfoList: List<ArchetypeInfo>? = null
     private var buildTexts: List<BuildTexts>? = null
     private var manFigure: ManFigure? = null
-    private var turnedMen: TurnedMen? = null
     private val pressMutex = Mutex()
     private val pressFigures = mutableMapOf<LiftType, PressFigure>()
 
@@ -83,18 +80,6 @@ class BiomechanicsRepositoryImpl @Inject constructor(
                 }.getOrNull()?.also { pressFigures[lift] = it }
             }
         }
-    }
-
-    override suspend fun getTurnedMen(): TurnedMen? = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            turnedMen ?: runCatching {
-                json.decodeFromString<TurnedMen>(context.assets.open(TURNED_ASSET).bufferedReader().use { it.readText() })
-            }.getOrNull().also { turnedMen = it }
-        }
-    }
-
-    override suspend fun getTurnedPicture(file: String): ByteArray? = withContext(Dispatchers.IO) {
-        runCatching { context.assets.open("biomechanics/$file").use { it.readBytes() } }.getOrNull()
     }
 
     private suspend fun loadArchetypeInfo(): List<ArchetypeInfo> = mutex.withLock {

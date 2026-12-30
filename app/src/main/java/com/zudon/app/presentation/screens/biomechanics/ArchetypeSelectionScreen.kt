@@ -205,8 +205,8 @@ private fun ArchetypeSelectionPreview() {
         ArchetypeSelectionContent(
             uiState = ArchetypeSelectionViewModel.UiState(
                 archetypes = listOf(
-                    ArchetypeInfo(Archetype.LONG_FEMUR, "Long Femur", "Long thighs, shorter back"),
-                    ArchetypeInfo(Archetype.SHORT_FEMUR, "Short Femur", "Short thighs, longer back"),
+                    ArchetypeInfo(Archetype.LONG_FEMUR, "Long Femur", "Long thighs and arms, shorter back"),
+                    ArchetypeInfo(Archetype.SHORT_FEMUR, "Short Femur", "Short thighs and arms, longer back"),
                     ArchetypeInfo(Archetype.PROPORTIONAL, "Proportional", "Balanced"),
                     ArchetypeInfo(Archetype.WIDE_HIP, "Wide Hip", "Wider stance, knees out")
                 ),

@@ -8,19 +8,21 @@ import com.zudon.app.domain.model.LiftType
 import com.zudon.app.domain.usecase.GetBuildMotionsUseCase
 import com.zudon.app.domain.usecase.GetMyStickmanUseCase
 import com.zudon.app.domain.util.BodyMotion
-import kotlinx.coroutines.flow.first
 import com.zudon.app.domain.util.RepTiming
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Backs both compare entry points (spec Screen 4) with one screen/ViewModel — a 2-up compare
  * from the visualizer, or the 4-up "Compare all four" from archetype selection — differing
- * only in how many archetypes the nav route passes in. Only squat and deadlift: in a press all men are the same. */
+ * only in how many archetypes the nav route passes in. */
 @HiltViewModel
 class BiomechanicsCompareViewModel @Inject constructor(
     private val getBuildMotionsUseCase: GetBuildMotionsUseCase,
@@ -55,7 +57,7 @@ class BiomechanicsCompareViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             if (Archetype.ME in archetypes) {
-                myMotion = getMyStickmanUseCase.execute(lift).first()?.motion
+                myMotion = getMyStickmanUseCase.execute(lift).flowOn(Dispatchers.Default).first()?.motion
                 _uiState.update { it.copy(choices = Archetype.FIXED, choice = archetypes.firstOrNull { a -> a != Archetype.ME }) }
             }
             load()

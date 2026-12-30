@@ -11,7 +11,7 @@ import javax.inject.Inject
 class GetBuildTextsUseCase @Inject constructor(private val biomechanicsRepository: BiomechanicsRepository) {
     suspend fun execute(archetype: Archetype, lift: LiftType): BuildTexts {
         if (archetype != Archetype.CUSTOM) return biomechanicsRepository.getBuildTexts(archetype, lift)
-        // A press shows the same man for every body, so nothing can be said about the own proportions there.
+        // Nothing is said about the own proportions in a press: the lines under the sliders do it.
         if (!lift.isDrawnFromTheSide) {
             return BuildTexts(Archetype.CUSTOM, lift, mechanicalFacts = emptyList(), stanceCue = "", irrelevantCue = "")
         }

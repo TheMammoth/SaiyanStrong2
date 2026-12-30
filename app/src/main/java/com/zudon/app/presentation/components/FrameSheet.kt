@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.zudon.app.domain.model.TurnedLift
 import com.zudon.app.domain.util.MotionSizes
 import kotlin.math.PI
 import kotlin.math.cos
@@ -23,9 +22,6 @@ import kotlin.math.sin
  * (red = the man, blue = the machine), and [toneFilter] gives them their colours.
  */
 class FrameSheet(val picture: ImageBitmap, val columns: Int, val side: Int)
-
-/** One of the two presses of Body mechanics with its picture. */
-class TurnedScene(val lift: TurnedLift, val sheet: FrameSheet)
 
 /** Reads a WebP [file]; not on the main thread. Null = broken, too small for [frames], or no memory left. */
 fun readFrameSheet(file: ByteArray, columns: Int, side: Int, frames: Int): FrameSheet? {

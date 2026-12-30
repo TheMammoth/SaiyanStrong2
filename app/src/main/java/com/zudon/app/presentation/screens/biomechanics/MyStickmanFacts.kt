@@ -1,5 +1,6 @@
 package com.zudon.app.presentation.screens.biomechanics
 
+import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.DeadliftStance
 import com.zudon.app.domain.model.ExerciseRom
 import com.zudon.app.domain.model.LiftType
@@ -10,16 +11,22 @@ import com.zudon.app.presentation.screens.body.formatCm
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private const val MODEL_FACT = "This is a model made from your lengths. Your real angles can differ."
+
 /** The lines under the "Me" drawing: distances, angles, and what is only an estimate. */
 internal fun myStickmanFacts(me: MyStickman, lift: LiftType): List<String> =
     if (lift.isDrawnFromTheSide) sideFacts(me, lift) else myTurnedFacts(me, lift)
 
 /**
- * What the page of a press says to everybody. He's one animation, so nothing here may sound like the user's own lengths.
- * [typeFacts] come first; they already say where the bar goes, so that line is only there without them.
+ * What the page of a press says to everybody. [typeFacts] come first; they already say where the bar goes, so that line is only
+ * there without them. [type] = whose page it is: long and short arms get a line of their own.
  */
-internal fun turnedFacts(lift: LiftType, typeFacts: List<String> = emptyList()): List<String> = typeFacts + listOfNotNull(
-    "This man is the same for every body. He shows the movement, not your own lengths.",
+internal fun turnedFacts(lift: LiftType, typeFacts: List<String> = emptyList(), type: Archetype? = null): List<String> = typeFacts + listOfNotNull(
+    when (type) {
+        Archetype.LONG_FEMUR -> "The arms are long here, so the bar has a longer way."
+        Archetype.SHORT_FEMUR -> "The arms are short here, so the bar has a shorter way."
+        else -> null
+    },
     "The red curve is the way of the bar. The dotted line is straight up, to compare.",
     if (typeFacts.isNotEmpty()) null
     else if (lift == LiftType.BENCH) "The bar goes from the lower chest back over the shoulders, so it also moves towards your head."
@@ -31,8 +38,11 @@ private fun myTurnedFacts(me: MyStickman, lift: LiftType): List<String> = buildL
         rom.distanceText()?.let { (distance, source) -> add("The app uses $distance for your bench press ($source).") }
     }
     addAll(turnedFacts(lift))
-    if (lift == LiftType.BENCH) add("Your arch and grip width aren't drawn.")
+    if (lift == LiftType.BENCH) {
+        add("Your arch isn't drawn." + if (me.style?.gripWidthCm == null) " The grip width is an estimate." else "")
+    }
     addEstimated(me)
+    add(MODEL_FACT)
 }
 
 /** "≈ 32 cm" and where it's from; null without a height. */
@@ -81,5 +91,5 @@ private fun sideFacts(me: MyStickman, lift: LiftType): List<String> = buildList 
     }
     if (me.style?.stance == DeadliftStance.SUMO) add("Sumo needs a view from the front, so this shows a conventional pull.")
     addEstimated(me)
-    add("This is a model made from your lengths. Your real angles can differ.")
+    add(MODEL_FACT)
 }

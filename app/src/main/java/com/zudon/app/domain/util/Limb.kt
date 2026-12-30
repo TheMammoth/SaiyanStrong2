@@ -50,5 +50,11 @@ enum class Limb(val label: String, val range: ClosedFloatingPointRange<Float>, v
     fun drawn(share: Double): Double = share.coerceIn(range.start.toDouble(), range.endInclusive.toDouble()) / balanced
 }
 
+/** The eight lengths in the order of [Limb], to keep them while a page is closed. */
+fun LimbRatios.lengthShares(): FloatArray = Limb.entries.map { it.of(this) }.toFloatArray()
+
+fun LimbRatios.withLengthShares(shares: FloatArray): LimbRatios =
+    Limb.entries.zip(shares.toList()).fold(this) { ratios, (limb, share) -> limb.put(ratios, share) }
+
 /** Lengths from an older version may be outside the sliders: they go to the nearest end. */
 fun LimbRatios.inSliderRange(): LimbRatios = Limb.entries.fold(this) { ratios, limb -> limb.put(ratios, limb.of(ratios)) }

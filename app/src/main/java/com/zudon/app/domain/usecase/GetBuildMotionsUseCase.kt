@@ -2,6 +2,7 @@ package com.zudon.app.domain.usecase
 
 import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.LiftType
+import com.zudon.app.domain.model.LimbRatios
 import com.zudon.app.domain.repository.BiomechanicsRepository
 import com.zudon.app.domain.repository.BodyProfileRepository
 import com.zudon.app.domain.repository.UserRepository
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -31,6 +33,11 @@ class GetBuildMotionsUseCase @Inject constructor(
         return combine(figure, height(), userRepository.getCustomLimbRatios()) { man, heightCm, custom ->
             types.filter { it != Archetype.ME }.associateWith { buildMotion(BuildLengths.of(it, heightCm, custom), lift, man) }
         }.flowOn(Dispatchers.Default)
+    }
+
+    /** A man with [ratios] that aren't saved, for the sliders. */
+    suspend fun custom(ratios: LimbRatios, lift: LiftType, heightCm: Double): BodyMotion = withContext(Dispatchers.Default) {
+        buildMotion(BuildLengths.custom(ratios, heightCm), lift, biomechanicsRepository.getPressFigure(lift))
     }
 
     /** The user's, or an average one. */

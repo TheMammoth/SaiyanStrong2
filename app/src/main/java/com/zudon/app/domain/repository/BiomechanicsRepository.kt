@@ -4,7 +4,6 @@ import com.zudon.app.domain.model.Archetype
 import com.zudon.app.domain.model.ArchetypeInfo
 import com.zudon.app.domain.model.BuildTexts
 import com.zudon.app.domain.model.LiftType
-import com.zudon.app.domain.model.TurnedMen
 import com.zudon.app.domain.util.ManFigure
 import com.zudon.app.domain.util.PressFigure
 
@@ -21,10 +20,4 @@ interface BiomechanicsRepository {
 
     /** The man of a press, read when it is opened for the first time and then kept. Null = the file is broken, or [lift] is no press. */
     suspend fun getPressFigure(lift: LiftType): PressFigure?
-
-    /** The two presses from 45 degrees, read once. Null = the file is broken. */
-    suspend fun getTurnedMen(): TurnedMen?
-
-    /** The WebP file with all frames of a press. Null = missing. */
-    suspend fun getTurnedPicture(file: String): ByteArray?
 }
