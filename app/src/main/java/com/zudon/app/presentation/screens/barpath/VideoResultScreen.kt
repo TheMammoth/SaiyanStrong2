@@ -85,6 +85,10 @@ fun VideoResultScreen(
     /** A video that was kept for later: it stays when the analysis is discarded. */
     keepsVideo: Boolean,
     onDismissLiftNotice: () -> Unit,
+    /** The numbers on the video were dragged; null = back to the automatic place. */
+    onMoveNumbers: (NumbersPlace?) -> Unit,
+    showsMoveHint: Boolean,
+    onMoveHintSeen: () -> Unit,
     details: @Composable (onPlayRep: (LongRange) -> Unit) -> Unit,
 ) {
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
@@ -109,6 +113,9 @@ fun VideoResultScreen(
     val scope = rememberCoroutineScope()
 
     val colors = LocalManga.current
+    val surface: @Composable (hasCloseButton: Boolean, Modifier) -> Unit = { hasCloseButton, modifier ->
+        ResultVideoSurface(playback, painter, hasCloseButton, modifier, onMoveNumbers, showsMoveHint, onMoveHintSeen)
+    }
     val video: @Composable (Modifier) -> Unit = { modifier ->
         if (onNewVideo != null) Column(modifier) {
             // Above the video, or it would cover the numbers on it.
@@ -122,13 +129,13 @@ fun VideoResultScreen(
                 )
                 NewVideoButton(onNewVideo, enabled = !isSaving && !uiState.isChangingLift)
             }
-            ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxWidth().weight(1f))
+            surface(true, Modifier.fillMaxWidth().weight(1f))
         } else if (hasNumbersStrip(uiState.videoWidthPx, uiState.videoHeightPx)) Column(modifier) {
             // Above the video too: the strip goes over the full width.
             MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(4.dp))
-            ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.fillMaxWidth().weight(1f))
+            surface(false, Modifier.fillMaxWidth().weight(1f))
         } else Box(modifier) {
-            ResultVideoSurface(playback, painter, hasCloseButton = true, modifier = Modifier.fillMaxSize())
+            surface(true, Modifier.fillMaxSize())
             MangaIconButton(Icons.Filled.Close, "Close", onClose, Modifier.padding(4.dp))
         }
     }

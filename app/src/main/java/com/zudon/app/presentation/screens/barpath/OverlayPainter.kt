@@ -34,9 +34,8 @@ internal data class OverlayScene(
     /** Lift coloured by bar speed, lowering light blue. */
     val colorBySpeed: Boolean,
     val showNumbers: Boolean,
-    val numbersOnLeft: Boolean,
-    /** Only for a video that is wider than high: the strip with the numbers is at the bottom, see [stripAtBottom]. */
-    val numbersAtBottom: Boolean = false,
+    /** Of the numbers box or the strip: moved by the user, else [OverlayPainter.automaticPlace]. */
+    val numbersPlace: NumbersPlace,
     val label: String?,
     /** "1RM PR" or "Rep PR"; null = no PR. */
     val prLabel: String?,
@@ -63,6 +62,8 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.text; fontFeatureSettings = "tnum" }
     private val prText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = fonts.display; color = VideoColors.Dark.toArgb() }
     private val strip = if (hasNumbersStrip(scene.videoWidthPx, scene.videoHeightPx)) StripPainter(scene, fonts) else null
+    /** The names in the numbers box are the same during the whole video. */
+    private val numberNames = numberLines(readoutAt(0L, scene.reps), scene.level, scene.meanPowerWatts, hasLowering).map { it.first }
     private var labelLayout: StaticLayout? = null
     private var labelKey: Pair<Int, Float>? = null
 
@@ -72,16 +73,40 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
      * [picture] = where the video is on [canvas] (px), [timeMs] = original-video time. [minTextPx] and
      * [closeCornerPx] are for the result screen only: readable text on a small picture, and room for the close
      * button in the corner. A video that is wider than high doesn't use them: it looks the same everywhere.
+     * [numbersPlace] and [isDragged] are for the numbers under the user's finger; they get a thin light edge.
      */
-    fun draw(canvas: Canvas, picture: FittedRect, timeMs: Long, minTextPx: Float = 0f, closeCornerPx: Float = 0f) {
+    fun draw(
+        canvas: Canvas, picture: FittedRect, timeMs: Long, minTextPx: Float = 0f, closeCornerPx: Float = 0f,
+        numbersPlace: NumbersPlace = scene.numbersPlace, isDragged: Boolean = false,
+    ) {
         val unit = picture.width / DESIGN_WIDTH
         if (unit <= 0f) return
         canvas.save()
         canvas.clipRect(picture.left, picture.top, picture.left + picture.width, picture.top + picture.height)
         drawPath(canvas, picture, timeMs, unit)
-        if (strip != null) strip.draw(canvas, picture, timeMs)
-        else drawTop(canvas, picture, timeMs, maxOf(unit, minTextPx / TEXT_SIZE), closeCornerPx)
+        if (strip != null) strip.draw(canvas, picture, timeMs, numbersPlace)
+        else drawTop(canvas, picture, timeMs, maxOf(unit, minTextPx / TEXT_SIZE), closeCornerPx, numbersPlace)
+        if (isDragged) numbersLayout(picture, minTextPx, closeCornerPx)?.let { drawEdge(canvas, it, numbersPlace) }
         canvas.restore()
+    }
+
+    /** Where the numbers can be in [picture] and how big they are, with the same values as in [draw]; null = they aren't shown. */
+    fun numbersLayout(picture: FittedRect, minTextPx: Float = 0f, closeCornerPx: Float = 0f): NumbersLayout? {
+        if (!scene.showNumbers || picture.width <= 0f) return null
+        if (strip != null) return strip.numbersLayout(picture)
+        val unit = maxOf(picture.width / DESIGN_WIDTH, minTextPx / TEXT_SIZE)
+        val place = pictureOverlayPlace(picture, OVERLAY_INSET_DP * unit, closeCornerPx)
+        return boxLayout(picture, place, labelRowHeight(place, unit), unit)
+    }
+
+    /** Where the numbers start: one place for the whole video, away from the bar and its plate ([plateRadiusPx], video px; null = no plate). */
+    fun automaticPlace(plateRadiusPx: Double?): NumbersPlace {
+        val width = scene.videoWidthPx
+        val height = scene.videoHeightPx
+        if (strip != null) return if (stripAtBottom(samples, scene.reps, width, height)) NumbersPlace.BOTTOM_LEFT else NumbersPlace.TOP_LEFT
+        val picture = FittedRect(0f, 0f, width.toFloat(), height.toFloat())
+        val layout = numbersLayout(picture, minTextPx = TEXT_SIZE * SCREEN_TEXT * width / DESIGN_WIDTH) ?: return NumbersPlace.TOP_LEFT
+        return automaticCorner(layout, videoSpots(samples, scene.reps, width, height, plateRadiusPx), readoutOnLeft(samples, scene.reps, width))
     }
 
     private fun drawPath(canvas: Canvas, picture: FittedRect, timeMs: Long, unit: Float) {
@@ -122,20 +147,20 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
     }
 
     /** The label with PR, and the numbers box under it. */
-    private fun drawTop(canvas: Canvas, picture: FittedRect, timeMs: Long, unit: Float, closeCornerPx: Float) {
-        val inset = OVERLAY_INSET_DP * unit
-        val place = pictureOverlayPlace(picture, inset, closeCornerPx)
-        text.textSize = TEXT_SIZE * unit
-        val rowHeight = maxOf(drawLabelRow(canvas, place, unit, draw = false), place.labelMinHeight)
-        if (rowHeight > 0f) drawLabelRow(canvas, place, unit, draw = true, rowHeight = rowHeight)
-        if (scene.showNumbers) {
-            val top = place.top + if (rowHeight > 0f) rowHeight + inset else 0f
-            drawNumbers(canvas, place, top, picture.top + picture.height - inset - top, timeMs, unit)
-        }
+    private fun drawTop(canvas: Canvas, picture: FittedRect, timeMs: Long, unit: Float, closeCornerPx: Float, numbersPlace: NumbersPlace) {
+        val place = pictureOverlayPlace(picture, OVERLAY_INSET_DP * unit, closeCornerPx)
+        val rowHeight = labelRowHeight(place, unit)
+        if (rowHeight > 0f) drawLabelRow(canvas, place, unit, rowHeight)
+        if (scene.showNumbers) drawNumbers(canvas, boxLayout(picture, place, rowHeight, unit), numbersPlace, timeMs)
     }
 
-    /** Returns the height the row needs; draws it centred in [rowHeight] when [draw]. */
-    private fun drawLabelRow(canvas: Canvas, place: OverlayPlace, unit: Float, draw: Boolean, rowHeight: Float = 0f): Float {
+    private fun labelRowHeight(place: OverlayPlace, unit: Float): Float {
+        text.textSize = TEXT_SIZE * unit
+        return maxOf(drawLabelRow(null, place, unit), place.labelMinHeight)
+    }
+
+    /** Returns the height the row needs; draws it centred in [rowHeight] on [canvas], null = only the height. */
+    private fun drawLabelRow(canvas: Canvas?, place: OverlayPlace, unit: Float, rowHeight: Float = 0f): Float {
         val left = place.left + place.labelIndent
         prText.textSize = 18f * unit
         val prWidth = scene.prLabel?.let { prText.measureText(it) + 20f * unit } ?: 0f
@@ -145,7 +170,7 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
         val gap = if (scene.prLabel != null) 6f * unit else 0f
         val layout = scene.label?.let { labelLayout(it, (place.width - place.labelIndent - prWidth - gap - 2 * padX).toInt()) }
         val labelHeight = layout?.let { it.height + 2 * padY } ?: 0f
-        if (!draw) return maxOf(labelHeight, prHeight)
+        if (canvas == null) return maxOf(labelHeight, prHeight)
         var x = left
         if (layout != null) {
             val top = place.top + (rowHeight - labelHeight) / 2f
@@ -179,24 +204,30 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             .also { labelLayout = it; labelKey = key }
     }
 
-    /** [wantedUnit] gets smaller when the whole box would cover too much of the picture. */
-    private fun drawNumbers(canvas: Canvas, place: OverlayPlace, top: Float, maxHeight: Float, timeMs: Long, wantedUnit: Float) {
-        val lines = numberLines(readoutAt(timeMs, scene.reps), scene.level, scene.meanPowerWatts, hasLowering)
-        val estimated = scene.level == ConfidenceLevel.AMBER
-        val rows = lines.size + if (estimated) 1 else 0
+    /** The room under the label and the size of the box. [wantedUnit] gets smaller when the whole box would cover too much of the picture. */
+    private fun boxLayout(picture: FittedRect, place: OverlayPlace, labelRowHeight: Float, wantedUnit: Float): NumbersLayout {
+        val inset = OVERLAY_INSET_DP * wantedUnit
+        val top = place.top + if (labelRowHeight > 0f) labelRowHeight + inset else 0f
+        val maxHeight = picture.top + picture.height - inset - top
+        val rows = numberNames.size + if (scene.level == ConfidenceLevel.AMBER) 1 else 0
         // From the names and the widest value there can be, not from the values shown now: the box never changes its size.
         fun widthAt(unit: Float): Float {
             text.textSize = TEXT_SIZE * unit
             val values = if (scene.level == ConfidenceLevel.RED) 0f else ceil(text.measureText(WIDEST_VALUE)) + 10f * unit
-            return ceil(lines.maxOf { text.measureText(it.first) }) + values + 20f * unit
+            return ceil(numberNames.maxOf { text.measureText(it) }) + values + 20f * unit
         }
         val unit = wantedUnit * numbersBoxScale(widthAt(wantedUnit), (rows * 18f + 12f) * wantedUnit, place.width, maxHeight)
-        val width = widthAt(unit)
+        return NumbersLayout(FittedRect(place.left, top, place.width, maxHeight), widthAt(unit), (rows * 18f + 12f) * unit, unit, isStrip = false)
+    }
+
+    private fun drawNumbers(canvas: Canvas, layout: NumbersLayout, numbersPlace: NumbersPlace, timeMs: Long) {
+        val lines = numberLines(readoutAt(timeMs, scene.reps), scene.level, scene.meanPowerWatts, hasLowering)
+        val (left, top, width, height) = layout.boxAt(numbersPlace)
+        val unit = layout.unit
+        text.textSize = TEXT_SIZE * unit
         val padX = 10f * unit
         val padY = 6f * unit
         val lineHeight = 18f * unit
-        val height = rows * lineHeight + 2 * padY
-        val left = if (scene.numbersOnLeft) place.left else place.left + place.width - width
         fill.color = BOX_ARGB
         canvas.drawRoundRect(left, top, left + width, top + height, 6f * unit, 6f * unit, fill)
         text.color = VideoColors.Light.toArgb()
@@ -206,16 +237,28 @@ internal class OverlayPainter(val scene: OverlayScene, private val fonts: Overla
             canvas.drawText(value, left + width - padX - text.measureText(value), baseline(text, y, lineHeight), text)
             y += lineHeight
         }
-        if (estimated) {
+        if (scene.level == ConfidenceLevel.AMBER) {
             text.color = VideoColors.Orange.toArgb()
             canvas.drawText("est.", left + padX, baseline(text, y, lineHeight), text)
         }
+    }
+
+    /** Inside the box, so it's also whole at the edge of the picture. */
+    private fun drawEdge(canvas: Canvas, layout: NumbersLayout, numbersPlace: NumbersPlace) {
+        val (left, top, width, height) = layout.boxAt(numbersPlace)
+        val corner = if (layout.isStrip) 0f else 6f * layout.unit
+        line.color = VideoColors.Light.toArgb()
+        line.strokeWidth = 1.5f * layout.unit
+        val half = line.strokeWidth / 2
+        canvas.drawRoundRect(left + half, top + half, left + width - half, top + height - half, corner, corner, line)
     }
 
     companion object {
         /** Sizes below are in 1/390 of the picture's width: about 1 dp when the picture fills a phone. */
         const val DESIGN_WIDTH = 390f
         private const val TEXT_SIZE = 13f
+        /** Text can be bigger on the result screen than in the saved video ([draw], minTextPx): the automatic place is right for both. */
+        private const val SCREEN_TEXT = 1.2f
         private const val LOWERING_WIDTH = 2.5f
         /** The digits are all equally wide; a bar on its way down has a minus. */
         private const val WIDEST_VALUE = "-0.00 m/s"
@@ -266,24 +309,26 @@ internal fun numberLines(
 internal fun rememberOverlayPainter(uiState: BarPathCaptureUiState, reps: List<RepMetrics>, showNumbers: Boolean, showLabel: Boolean): OverlayPainter {
     val context = LocalContext.current
     val fonts = remember(context) { overlayFonts(context) }
-    val numbersOnLeft = remember(uiState.trackedSamples, reps, uiState.videoWidthPx) {
-        readoutOnLeft(uiState.trackedSamples, reps, uiState.videoWidthPx)
-    }
-    val numbersAtBottom = remember(uiState.trackedSamples, reps, uiState.videoWidthPx, uiState.videoHeightPx) {
-        stripAtBottom(uiState.trackedSamples, reps, uiState.videoWidthPx, uiState.videoHeightPx)
-    }
     val meanPowerWatts = remember(uiState.repResults, uiState.hasWeight) {
         if (!uiState.hasWeight) emptyMap()
         else uiState.repResults.mapNotNull { rep -> rep.analysis.metrics?.let { it.liftOffMs to rep.analysis.meanPowerWatts } }.toMap()
     }
-    val scene = OverlayScene(
+    val whole = OverlayScene(
         samples = uiState.trackedSamples, reps = reps,
         videoWidthPx = uiState.videoWidthPx, videoHeightPx = uiState.videoHeightPx,
         level = uiState.confidence?.level ?: ConfidenceLevel.GREEN, colorBySpeed = uiState.pathColorBySpeed,
-        showNumbers = showNumbers, numbersOnLeft = numbersOnLeft, numbersAtBottom = numbersAtBottom,
-        label = uiState.resultLabel.takeIf { showLabel }, prLabel = uiState.prLabel.takeIf { showLabel },
+        showNumbers = true, numbersPlace = NumbersPlace.TOP_LEFT, label = uiState.resultLabel, prLabel = uiState.prLabel,
         liftArgb = LocalVideoAccent.current.toArgb(), loweringArgb = VideoColors.Orange.toArgb(),
         meanPowerWatts = meanPowerWatts
+    )
+    // With label and numbers, also when they are hidden: it's one place per video.
+    val plateRadiusPx = uiState.plateRadiusPx()
+    val automaticPlace = remember(
+        whole.samples, reps, whole.videoWidthPx, whole.videoHeightPx, whole.level, whole.label, whole.prLabel, meanPowerWatts, plateRadiusPx, fonts
+    ) { OverlayPainter(whole, fonts).automaticPlace(plateRadiusPx) }
+    val scene = whole.copy(
+        showNumbers = showNumbers, numbersPlace = uiState.numbersPlace ?: automaticPlace,
+        label = whole.label.takeIf { showLabel }, prLabel = whole.prLabel.takeIf { showLabel }
     )
     return remember(scene, fonts) { OverlayPainter(scene, fonts) }
 }

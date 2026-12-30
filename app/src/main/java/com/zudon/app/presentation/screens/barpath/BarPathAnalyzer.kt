@@ -163,7 +163,7 @@ internal class BarPathAnalyzer(
                 step = CaptureStep.RESULTS, repResults = reps, analysisPhase = null, errorMessage = null,
                 confidence = outcome.confidence, romWarning = outcome.romWarning,
                 hasWeight = (outcome.samples.firstOrNull()?.ruler?.powerKg ?: outcome.request.massKg) > 0.0,
-                scaleLabel = scaleLabel(outcome.request.metersPerPixel),
+                scaleLabel = scaleLabel(outcome.request.metersPerPixel), metersPerPixel = outcome.request.metersPerPixel,
                 analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = outcome.samples,
                 coachSummaries = emptyMap(), changeVsLastTime = null,
                 repMismatch = if (askReps) reps.size to session.knownReps else null

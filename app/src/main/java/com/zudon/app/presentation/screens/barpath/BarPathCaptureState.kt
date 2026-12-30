@@ -142,6 +142,8 @@ data class BarPathCaptureUiState(
     val plateDiameterCm: String = "45",
     /** "1 px = 1.2 mm" — the scale the numbers were computed with (results debug line). */
     val scaleLabel: String? = null,
+    /** The same scale; 0 = not known. */
+    val metersPerPixel: Double = 0.0,
     /** Name of the lift; null while it's being read. Not used for a set of the running workout. */
     val liftName: String? = null,
     /** The exercise is being changed; Save and Back wait. */
@@ -249,6 +251,8 @@ data class BarPathCaptureUiState(
     val isBuildingReport: Boolean = false,
     /** The "Save video" page; null = closed. */
     val postVideo: PostVideoState? = null,
+    /** Where the user put the numbers on the video; null = the automatic place. */
+    val movedNumbers: MovedNumbers? = null,
     /** Duo mode "compare with…" picker. */
     val showDuoPicker: Boolean = false,
     val duoCandidates: List<DuoCandidate> = emptyList(),
@@ -272,6 +276,15 @@ internal fun BarPathCaptureUiState.phoneLeanAt(atMs: Long): PhoneTilt? =
 
 /** The plate size typed or picked (cm); null when it isn't a number. */
 internal fun BarPathCaptureUiState.plateCm(): Double? = plateDiameterCm.replace(',', '.').toDoubleOrNull()
+
+/** Half the biggest plate in the video (video px); null = the arm gave the scale, or it isn't known. */
+internal fun BarPathCaptureUiState.plateRadiusPx(): Double? {
+    val plateCm = plateCm() ?: return null
+    return if (metersPerPixel <= 0.0 || trackedSamples.firstOrNull()?.ruler != null) null else plateCm / 100 / metersPerPixel / 2
+}
+
+/** Where the user put the numbers on this video; null = the automatic place. */
+internal val BarPathCaptureUiState.numbersPlace: NumbersPlace? get() = movedNumbers?.takeIf { it.videoPath == videoPath }?.place
 
 /** What's missing before the plate can set the scale; null = ready. */
 internal fun BarPathCaptureUiState.scaleError(): String? {

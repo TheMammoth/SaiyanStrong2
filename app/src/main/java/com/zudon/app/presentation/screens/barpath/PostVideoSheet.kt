@@ -63,6 +63,8 @@ internal fun PostVideoSheet(
     onExport: (painter: OverlayPainter, share: Boolean) -> Unit,
     onCancel: () -> Unit,
     onClose: () -> Unit,
+    /** The numbers on the preview were dragged; null = back to the automatic place. */
+    onMoveNumbers: (NumbersPlace?) -> Unit,
 ) {
     val reps = remember(uiState.repResults) { uiState.repResults.mapNotNull { it.analysis.metrics } }
     val painter = rememberOverlayPainter(uiState, reps, post.options.showNumbers, post.options.showLabel)
@@ -84,6 +86,10 @@ internal fun PostVideoSheet(
     }
 
     val colors = LocalManga.current
+    val preview: @Composable (Modifier) -> Unit = { modifier ->
+        // Not while the video is made: that one has the place it started with.
+        ResultVideoSurface(playback, painter, hasCloseButton = false, modifier, onMoveNumbers.takeIf { !running })
+    }
     val choices: @Composable (Modifier) -> Unit = { modifier ->
         Column(
             modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -109,11 +115,11 @@ internal fun PostVideoSheet(
             })
             if (sideways) {
                 Row(Modifier.weight(1f)) {
-                    ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, bottom = 12.dp).pictureFrame())
+                    preview(Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, bottom = 12.dp).pictureFrame())
                     choices(Modifier.width(SIDE_CHOICES_WIDTH).fillMaxHeight())
                 }
             } else {
-                ResultVideoSurface(playback, painter, hasCloseButton = false, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).pictureFrame())
+                preview(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).pictureFrame())
                 choices(Modifier.fillMaxWidth().heightIn(max = choicesMaxHeight))
             }
         }

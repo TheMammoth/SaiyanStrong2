@@ -247,6 +247,10 @@ class UserRepositoryImpl @Inject constructor(
         userPreferencesDataStore.setBodyFilmTipsDismissed(dismissed)
     }
 
+    override fun getNumbersMoveHintSeen(): Flow<Boolean> = userPreferencesDataStore.numbersMoveHintSeen
+
+    override suspend fun setNumbersMoveHintSeen() = userPreferencesDataStore.setNumbersMoveHintSeen()
+
     override fun getSelectedArchetype(): Flow<Archetype?> =
         userPreferencesDataStore.selectedArchetypeName.map { name ->
             name?.let { runCatching { Archetype.valueOf(it) }.getOrNull() }

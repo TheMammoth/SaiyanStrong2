@@ -226,6 +226,7 @@ private fun CaptureSteps(
     if (uiState.step == CaptureStep.RESULTS && uiState.videoPath != null && resultReps.isNotEmpty() &&
         uiState.trackedSamples.size >= 2 && uiState.videoWidthPx > 0
     ) {
+        val showsMoveHint by viewModel.posting.showsMoveHint.collectAsStateWithLifecycle()
         val playback = rememberResultPlayback(uiState.videoPath!!, uiState.trimStartMs, uiState.trimEndMs, uiState.timeOffsetMs)
         RepMismatchDialog(uiState.repMismatch, viewModel::onAcceptRepUpdate, viewModel::onDismissRepMismatch)
         VideoResultScreen(
@@ -251,6 +252,7 @@ private fun CaptureSteps(
             onReport = viewModel::onReportProblem,
             onFixPlateSize = viewModel::onFixPlateSize,
             onTapAgain = viewModel.body::onTapAgain,
+            onMoveNumbers = viewModel.posting::onMoveNumbers, showsMoveHint = showsMoveHint, onMoveHintSeen = viewModel.posting::onMoveHintSeen,
             postPage = uiState.postVideo?.let { post ->
                 {
                     PostVideoSheet(
@@ -258,7 +260,8 @@ private fun CaptureSteps(
                         onOptionsChanged = viewModel.posting::onOptionsChanged,
                         onExport = viewModel.posting::onExport,
                         onCancel = viewModel.posting::onCancel,
-                        onClose = viewModel.posting::onClose
+                        onClose = viewModel.posting::onClose,
+                        onMoveNumbers = viewModel.posting::onMoveNumbers
                     )
                 }
             },

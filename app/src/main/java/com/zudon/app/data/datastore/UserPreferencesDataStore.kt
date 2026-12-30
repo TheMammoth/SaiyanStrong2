@@ -41,6 +41,7 @@ private val LAST_SHOWN_STAGE                 = stringPreferencesKey("last_shown_
 private val LAST_SHOWN_RANK                  = stringPreferencesKey("last_shown_rank")
 private val BAR_PATH_TIPS_DISMISSED         = booleanPreferencesKey("bar_path_tips_dismissed")
 private val BODY_FILM_TIPS_DISMISSED        = booleanPreferencesKey("body_film_tips_dismissed")
+private val NUMBERS_MOVE_HINT_SEEN          = booleanPreferencesKey("numbers_move_hint_seen")
 private val PICKED_BUILD                    = stringPreferencesKey("picked_build")
 private val BIOMECHANICS_DISCLAIMER_SHOWN   = booleanPreferencesKey("biomechanics_disclaimer_shown")
 private val CUSTOM_LIMB_RATIOS_JSON         = stringPreferencesKey("custom_limb_ratios_json")
@@ -343,6 +344,13 @@ class UserPreferencesDataStore @Inject constructor(
         context.userPreferencesDataStore.edit { preferences ->
             preferences[BODY_FILM_TIPS_DISMISSED] = dismissed
         }
+    }
+
+    val numbersMoveHintSeen: Flow<Boolean> = context.userPreferencesDataStore.data
+        .map { preferences -> preferences[NUMBERS_MOVE_HINT_SEEN] ?: false }
+
+    suspend fun setNumbersMoveHintSeen() {
+        context.userPreferencesDataStore.edit { preferences -> preferences[NUMBERS_MOVE_HINT_SEEN] = true }
     }
 
     /** The body type the user picked, as the enum's name; null = none yet. "selected_archetype" of versions up to

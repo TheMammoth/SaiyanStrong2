@@ -10,7 +10,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -31,6 +35,26 @@ internal class BarPathVideoPosting(
     private data class Made(val sourcePath: String, val cut: ClipCut, val scene: OverlayScene, val file: File)
 
     private var lastMade: Made? = null
+
+    /** "Drag to move" next to the numbers, until it was seen once. */
+    val showsMoveHint: StateFlow<Boolean> = userRepository.getNumbersMoveHintSeen().map { !it }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun onMoveHintSeen() {
+        scope.launch { userRepository.setNumbersMoveHintSeen() }
+    }
+
+    /** The numbers on this video were moved, here or on the result page; null = back to the automatic place. */
+    fun onMoveNumbers(place: NumbersPlace?) {
+        if (uiState.value.postVideo?.export is VideoExport.Running) return
+        uiState.update { state ->
+            val path = state.videoPath
+            state.copy(
+                movedNumbers = if (place == null || path == null) null else MovedNumbers(path, place),
+                postVideo = state.postVideo?.copy(export = VideoExport.Idle)
+            )
+        }
+    }
 
     /** Opens the page. [positionMs] = where the video is now; it decides which rep "this rep" is. */
     fun onOpen(positionMs: Long) {

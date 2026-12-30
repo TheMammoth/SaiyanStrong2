@@ -101,6 +101,9 @@ interface UserRepository {
     /** The same card for pull-ups, chin-ups and dips. */
     fun getBodyFilmTipsDismissed(): Flow<Boolean>
     suspend fun setBodyFilmTipsDismissed(dismissed: Boolean)
+    /** "Drag to move" next to the numbers on a video was seen. */
+    fun getNumbersMoveHintSeen(): Flow<Boolean>
+    suspend fun setNumbersMoveHintSeen()
 
     /** The body type the user picked; null = none yet. */
     fun getSelectedArchetype(): Flow<Archetype?>

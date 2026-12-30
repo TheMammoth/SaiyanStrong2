@@ -162,10 +162,21 @@ internal class StripPainter(private val scene: OverlayScene, fonts: OverlayFonts
         return paint.measureText(words) / MEASURE
     }
 
-    fun draw(canvas: Canvas, picture: FittedRect, timeMs: Long) {
+    /** The strip goes over the full width, so it only moves up and down. */
+    fun numbersLayout(picture: FittedRect): NumbersLayout {
+        val unit = picture.width / pictureWidth
+        val rows = if (scene.level == ConfidenceLevel.RED) 1 else 2
+        val top = if (label != null || scene.prLabel != null) (TOP_EDGE + LABEL_HEIGHT + LABEL_GAP) * unit else 0f
+        return NumbersLayout(
+            FittedRect(picture.left, picture.top + top, picture.width, picture.height - top),
+            picture.width, (rows * ROW_HEIGHT + 2 * STRIP_PAD_Y) * unit, unit, isStrip = true
+        )
+    }
+
+    fun draw(canvas: Canvas, picture: FittedRect, timeMs: Long, numbersPlace: NumbersPlace) {
         val unit = picture.width / pictureWidth
         drawLabel(canvas, picture, unit)
-        if (scene.showNumbers) drawStrip(canvas, picture, timeMs, unit)
+        if (scene.showNumbers) drawStrip(canvas, picture, timeMs, unit, numbersLayout(picture).boxAt(numbersPlace))
     }
 
     private fun drawLabel(canvas: Canvas, picture: FittedRect, unit: Float) {
@@ -190,22 +201,16 @@ internal class StripPainter(private val scene: OverlayScene, fonts: OverlayFonts
         }
     }
 
-    private fun drawStrip(canvas: Canvas, picture: FittedRect, timeMs: Long, unit: Float) {
+    private fun drawStrip(canvas: Canvas, picture: FittedRect, timeMs: Long, unit: Float, box: FittedRect) {
         val lines = linesAt(timeMs).filter { it.first in fit.names }
         val rowHeight = ROW_HEIGHT * unit
         val rows = if (scene.level == ConfidenceLevel.RED) 1 else 2
-        val height = rows * rowHeight + 2 * STRIP_PAD_Y * unit
-        val top = when {
-            scene.numbersAtBottom -> picture.top + picture.height - height
-            label != null || scene.prLabel != null -> picture.top + (TOP_EDGE + LABEL_HEIGHT + LABEL_GAP) * unit
-            else -> picture.top
-        }
         fill.color = OverlayPainter.BOX_ARGB
-        canvas.drawRect(picture.left, top, picture.left + picture.width, top + height, fill)
+        canvas.drawRect(box.left, box.top, box.left + box.width, box.top + box.height, fill)
 
         val textUnit = unit * fit.textScale
         text.textSize = STRIP_TEXT * textUnit
-        val nameTop = top + STRIP_PAD_Y * unit
+        val nameTop = box.top + STRIP_PAD_Y * unit
         val valueTop = nameTop + rowHeight
         // What is left over goes between the columns, so they fill the whole width.
         val gaps = lines.size - 1 + if (estimated) 1 else 0

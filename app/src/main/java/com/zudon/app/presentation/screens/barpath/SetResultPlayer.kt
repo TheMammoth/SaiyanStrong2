@@ -12,14 +12,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -218,7 +223,8 @@ fun rememberResultPlayback(videoPath: String, trimStartMs: Long, trimEndMs: Long
  * The analysed video with everything [painter] draws on the frame being shown: the bar path in that frame's
  * coordinates (see [overlaySegments]), the label and the numbers box. [hasCloseButton] keeps the label clear of
  * the button in the corner of the screen and the text at a readable size; without it the picture is exactly
- * what the exported video looks like.
+ * what the exported video looks like. The numbers can be dragged with [onMoveNumbers] (null in it = the
+ * automatic place); [showsMoveHint] says so next to them, for a few seconds or until the first drag.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -227,8 +233,28 @@ internal fun ResultVideoSurface(
     painter: OverlayPainter,
     hasCloseButton: Boolean,
     modifier: Modifier = Modifier,
+    onMoveNumbers: ((NumbersPlace?) -> Unit)? = null,
+    showsMoveHint: Boolean = false,
+    onMoveHintSeen: () -> Unit = {},
 ) {
     val scene = painter.scene
+    val density = LocalDensity.current
+    val minTextPx = if (hasCloseButton) with(density) { MIN_TEXT_SP.sp.toPx() } else 0f
+    val closeCornerPx = if (hasCloseButton) with(density) { CLOSE_CORNER_DP.dp.toPx() } else 0f
+    var surface by remember { mutableStateOf(IntSize.Zero) }
+    val moved = remember { NumbersDrag() }
+    // The new place has arrived in the painter.
+    LaunchedEffect(painter) { if (!moved.isDragging) moved.place = null }
+    val findLayout = {
+        val picture = computeFittedVideoRect(surface.width.toFloat(), surface.height.toFloat(), scene.videoWidthPx, scene.videoHeightPx)
+        painter.numbersLayout(picture, minTextPx, closeCornerPx)
+    }
+    val latestLayout by rememberUpdatedState(findLayout)
+    val latestScene by rememberUpdatedState(scene)
+    val latestOnMove by rememberUpdatedState(onMoveNumbers)
+    val latestOnStart by rememberUpdatedState { if (showsMoveHint) onMoveHintSeen() }
+    val canMove = onMoveNumbers != null
+    val placeNow = { moved.place ?: latestScene.numbersPlace }
     Box(modifier.background(LocalManga.current.paper)) {
         AndroidView(
             factory = {
@@ -242,13 +268,30 @@ internal fun ResultVideoSurface(
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize()
         )
-        Canvas(Modifier.fillMaxSize().semantics { scene.label?.let { contentDescription = it } }) {
+        Canvas(
+            Modifier.fillMaxSize().onSizeChanged { surface = it }
+                .semantics { scene.label?.let { contentDescription = it } }
+                .pointerInput(canMove) {
+                    if (canMove) moveNumbers(moved, { latestLayout() }, placeNow, { latestOnStart() }, { latestOnMove?.invoke(it) })
+                }
+        ) {
             val picture = computeFittedVideoRect(size.width, size.height, scene.videoWidthPx, scene.videoHeightPx)
             painter.draw(
                 drawContext.canvas.nativeCanvas, picture, playback.positionMs,
-                minTextPx = if (hasCloseButton) MIN_TEXT_SP.sp.toPx() else 0f,
-                closeCornerPx = if (hasCloseButton) CLOSE_CORNER_DP.dp.toPx() else 0f
+                minTextPx = minTextPx, closeCornerPx = closeCornerPx,
+                numbersPlace = moved.place ?: scene.numbersPlace, isDragged = moved.isDragging
             )
+        }
+        val layout = if (onMoveNumbers != null) findLayout() else null
+        if (layout != null && onMoveNumbers != null) {
+            NumbersHandle(layout, placeNow, onMoveNumbers)
+            if (showsMoveHint && !moved.isDragging) {
+                MoveHint(layout, placeNow, surface)
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(MOVE_HINT_MS)
+                    onMoveHintSeen()
+                }
+            }
         }
     }
 }
