@@ -4,9 +4,8 @@ Orest gave the task and said: start without waiting. No new database version, no
 
 ## Where it stands (2026-12-30)
 
-The code is in `main` (commit `5116ab9`). GitHub compiled it and all tests pass (run 52796488470). **Only the APK and the release v0.170.2 are open.**
-Orest was playing on this PC, so nothing was built here. When he writes "build it": release APK, check script, release, then the papers
-(`docs/PROGRESS.md`, `docs/phone_test.md`, `docs/test_results.md`, `CLAUDE.md`).
+Done: the code is in `main` (commit `5116ab9`), all 1051 tests pass on GitHub (run 52796488470), and the release v0.170.2 is online with its checked APK.
+**Open: only Orest's phone check** (list in `docs/phone_test.md`).
 
 ## What was built
 

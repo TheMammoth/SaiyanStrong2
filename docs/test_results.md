@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52791208880 of 2026-12-30 (UTC), commit `a66c101` (v0.170.1): **1036 tests, 0 failed**. The 5 new ones are in `VideoCopyTest`: a picked video is copied whole or not at all, and one that never comes is given up.
+Newest run: 52796488470 of 2026-12-30 (UTC), commit `5116ab9` (v0.170.2): **1051 tests, 0 failed**. The 15 new ones are in `NumbersPlaceTest`: the corner for a press, a deadlift and no free corner, the box whole inside the picture at every size, the same share = the same spot on screen and in the export, the strip at the nearest edge.
+
+Before that: 52791208880 of 2026-12-30 (UTC), commit `a66c101` (v0.170.1): **1036 tests, 0 failed**. The 5 new ones are in `VideoCopyTest`: a picked video is copied whole or not at all, and one that never comes is given up.
 
 Before that: 52652476505 of 2026-12-30 (UTC), commit `52d1292` (v0.170.0): **1031 tests, 0 failed**. New since v0.169.1: the man with changeable lengths against the check numbers of `docs/bendable_man` (`PressManTest`), the lengths and sliders (`BuildLengthsTest`), the new texts and a line for each slider in every lift (`LiftTextsTest`). The tests of the removed pictures are gone.
 
