@@ -4077,3 +4077,8 @@ _(Claude Code appends here after each completed task)_
   The four body types show the first two common lines after their facts; the third one, where the bar goes, is only on Me and Custom, because the first fact already says it (`turnedFacts(lift, typeFacts)`).
   The sentence about shins and torso has the normal ° too: `withNormalDegrees`, used for every line under "What's happening mechanically". Squat and deadlift texts weren't touched.
   Known gaps: compile check only, never seen on a phone. versionCode 223, versionName 0.169.1.
+- [x] The man you can change, in all four lifts (`docs/bendable_man_spec.md`, v0.170.0, no database change). Overhead press and bench press are drawn from outlines with bones (`PressFigure`, `PressPoser`, `PressMan`, `PressManPainter`), so every man has his own lengths there too, also on the cards and in Compare. Upper arm and forearm are new (`LimbRatios`, with defaults), wide hips and shoulders count in the deadlift.
+  Custom: eight sliders in cm (`Limb`, `lengthTexts`), "Back to balanced"; "Change these lengths" on Me and the four types. Lengths that aren't saved survive turning and the app being closed by the phone. The page opens after Save only when it's really saved.
+  Gone: the two WebP files, `turned.json`, their code, scripts and tests.
+  Decided without Orest: Long Femur and Short Femur have one more line in the presses (longer and shorter way of the bar); "Save replaces your saved Custom." is only there after "Change these lengths"; under 620 dp height (860 with big text) the whole Custom page scrolls; Me in the presses also says that he's a model.
+  Known gaps: compile check only, never seen on a phone. versionCode 224, versionName 0.170.0.
