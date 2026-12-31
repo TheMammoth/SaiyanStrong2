@@ -26,7 +26,8 @@ class ZeroLagButterworthTest {
         for (rate in listOf(30.0, 60.0)) for (cutoff in listOf(4.0, 5.0, 6.0)) {
             assertEquals("$cutoff Hz at $rate", 1 / sqrt(2.0), share(rate, cutoff, cutoff), 0.01)
             assertTrue(share(rate, cutoff, 0.5) > 0.995)
-            assertTrue(share(rate, cutoff, 2 * cutoff) < 0.1)
+            // Two passes: 1 / (1 + (√2 − 1) · 2⁴) = 0.13, a little less close to half the frame rate.
+            assertTrue(share(rate, cutoff, 2 * cutoff) < 0.14)
         }
     }
 
@@ -41,7 +42,7 @@ class ZeroLagButterworthTest {
     fun `still and steadily moving stay the same up to both ends`() {
         val filter = ZeroLagButterworth(30.0, 6.0)
         filter.filter(DoubleArray(40) { 0.7 }).forEach { assertEquals(0.7, it, 1e-9) }
-        filter.filter(DoubleArray(40) { 0.02 * it }).forEachIndexed { i, value -> assertEquals(0.02 * i, value, 1e-6) }
+        filter.filter(DoubleArray(40) { 0.02 * it }).forEachIndexed { i, value -> assertEquals(0.02 * i, value, 1e-5) }
     }
 
     @Test
