@@ -53,6 +53,8 @@ Gaps up to 0.3 s are filled in between; longer inside a rep = ask for a tap, and
 - On the 250 kg stack: the true outer plate 0.83 to 0.99, everything larger under 0.67.
 - *Last step* (v0.168.1), only when the chosen plate's score is 0.97 or more: the cap of 8 then gives many places the full score, so size and centre go to the sharpest edge over all frames (`toSharpestEdge`), at most 4% of the radius in size and 8% in the centre.
   Not for other plates: on the real deadlift it made the size worse (124 → 119.5 px).
+- *Several plates at an angle* (v0.170.6, reference and numbers: `docs/stacked_plates`): one oval around them is too big, and how much depends on the tap. So a plate swept along the bar (half an oval at each end, straight in between) is fitted
+  on the same frames together. Only when the oval is at 25° or more, or isn't sure, and with 6 frames or more. It's taken with 0.03 more score than the oval, 0.75 or more, and 25° or more itself. It then sets the size, and the size is sure unless the plate is cut off or hidden. The camera angle stays the oval's.
 
 **Step 4, put them together.** Movement comes from the clearest plate (steadiest), scale from the biggest. Plates in front are nearer to the camera and move 5 to 6% more, so fit one line
 `biggest = k × clearest + c` for x and for y over the frames where the biggest is seen well (leave out outliers), and use that line for every frame. Only one plate: nothing to do.

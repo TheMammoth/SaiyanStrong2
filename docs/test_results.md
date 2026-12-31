@@ -1,6 +1,10 @@
 # Unit tests on GitHub
 
-Newest run: 53031829412 of 2026-12-31 (UTC), commit `81e3a74` (v0.170.5): **1098 tests, 0 failed**. 28 new ones: the three real clips of `docs/shaky_correction` and drawn ones (jolt, slow walk, new tap, lost template, ends of the clip) in `SteadyTrackTest`, gaps and frame rates in `SpeedCurveTest`, fast touch and go in `LoweringTest`, the outline by hand in `PlateCheckTest`, and `ZeroLagButterworthTest`.
+Newest run: 53052353099 of 2026-12-31 (UTC), commit `9c7dbe7` (v0.170.6): **1111 tests, 0 failed**. 13 new ones. `PlateStackTest`: length 0 is exactly the plain oval, the limits, the size from the stack and the angle from the oval, the warnings, a line drawn by hand.
+`StackFinderTest`, drawn with perspective on a background of grey blocks: three plates and a small one from 40 degrees (2 scenes) and 45 degrees within 2% and closer than one oval, not even tried from 0 and 10 degrees, one plate from 30 degrees within 4%, no stack with one frame.
+From 40 degrees one oval is 22 to 25 degrees, around the limit for starting, so that test asks the search itself when the finder didn't start it. From 45 degrees the finder does it all alone.
+
+Before that: 53031829412 of 2026-12-31 (UTC), commit `81e3a74` (v0.170.5): **1098 tests, 0 failed**. 28 new ones: the three real clips of `docs/shaky_correction` and drawn ones (jolt, slow walk, new tap, lost template, ends of the clip) in `SteadyTrackTest`, gaps and frame rates in `SpeedCurveTest`, fast touch and go in `LoweringTest`, the outline by hand in `PlateCheckTest`, and `ZeroLagButterworthTest`.
 The deadlift of `docs/edge_jumps` still has exactly its 8 repaired frames. Its peak, slow place and second peak are now checked against the deadlift line of `docs/shaky_correction/README.md` (0.361 at 19 cm, 0.287 at 29 cm, 0.343 at 43 cm; before 0.358 at 17, 0.29 at 29, 0.34 at 42), because the new 5 Hz filter moves them a little. The limits around them are the same.
 The run before it (53030927912, commit `7498c07`) had 1 failed of 1098: `nothing bends away at the ends of the clip`. A real weakness: with a moving phone one wrong frame near the end moved the smoothed correction by almost 2 px. Repaired in `TimeSmoother`, the test stayed as it was.
 
