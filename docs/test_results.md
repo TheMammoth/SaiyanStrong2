@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 53004297132 of 2026-12-31 (UTC), commit `ff0535a` (all the code of v0.170.3; the release only changes the version number after it): **1064 tests, 0 failed**. The 9 new ones: the real 250 kg deadlift (`EdgeJumpsTest`: exactly the 8 frames repaired, nothing on the floor, peak, sticking point and second peak as in the separate Python calculation), drawn tracks, and two for a pulled outline in `EdgeFollowerTest`.
+Newest run: 53013954205 of 2026-12-31 (UTC), commit `3166506` (v0.170.4): **1070 tests, 0 failed**. The 7 new ones are in `SidewaysPathTest`: in and out swap with the side he faces and the full width stays, left and right for a lift without "You face", the line for an imported video and its number, and which lifts have the bar in front. One old test of `ResultDetailsTest` moved there.
+
+Before that: 53004297132 of 2026-12-31 (UTC), commit `ff0535a` (all the code of v0.170.3; the release only changes the version number after it): **1064 tests, 0 failed**. The 9 new ones: the real 250 kg deadlift (`EdgeJumpsTest`: exactly the 8 frames repaired, nothing on the floor, peak, sticking point and second peak as in the separate Python calculation), drawn tracks, and two for a pulled outline in `EdgeFollowerTest`.
 
 Before that: 52999975966 of 2026-12-31 (UTC), commit `a6a09be` (steps 3 and 4 of v0.170.3, not released yet): **all passed**. The 4 new ones: the slow end at lockout is no sticking point and a real grind still has one (`VideoRepPipelineTest`), the update text when GitHub's limit is reached and for other errors (`CheckForUpdateTest`). The total wasn't read, the log needs a sign-in.
 
