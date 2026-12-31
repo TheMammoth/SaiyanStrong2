@@ -92,6 +92,10 @@ android {
     productFlavors.getByName("play").signingConfig = signingConfigs.findByName("playUpload")
 
     buildTypes {
+        // An app of its own ("ZUDON debug", app/src/debug), so it can be next to the normal one on a phone.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             // Off until R8 was tried on a phone: see proguard-rules.pro.
             isMinifyEnabled = false

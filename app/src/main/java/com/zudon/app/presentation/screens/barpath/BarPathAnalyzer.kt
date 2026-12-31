@@ -1,11 +1,13 @@
 package com.zudon.app.presentation.screens.barpath
 
+import com.zudon.app.BuildConfig
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.repository.ExerciseRepository
 import com.zudon.app.domain.usecase.AnalyzeBarPathUseCase
 import com.zudon.app.domain.usecase.AnalyzeVideoSetUseCase
 import com.zudon.app.domain.usecase.GetRomBookUseCase
+import com.zudon.app.domain.util.FilterTable
 import com.zudon.app.domain.util.MeasurementConfidence
 import com.zudon.app.domain.util.MeasurementConfidenceCalculator
 import com.zudon.app.domain.util.RomCheck
@@ -47,6 +49,8 @@ internal class BarPathAnalyzer(
         val romWarning: RomWarning?,
         /** The video it was worked out from. */
         val videoPath: String?,
+        /** Debug app only. */
+        val filterTable: FilterTable? = null,
     ) {
         /** The best rep (highest mean velocity) is shown until another one is chosen, and is the one saved. */
         val best: RepResult = reps.maxBy { it.analysis.meanConcentricVelocityMs }
@@ -117,7 +121,8 @@ internal class BarPathAnalyzer(
         if (reps.isNullOrEmpty()) return null
         val metrics = reps.mapNotNull { it.analysis.metrics }
         val (confidence, warning) = judge(samples, metrics, mPerPx, state)
-        return Outcome(request, samples, reps, confidence, warning, state.videoPath)
+        val filterTable = if (BuildConfig.DEBUG) runCatching { analyzeVideoSetUseCase.compareFilters(samples, mPerPx) }.getOrNull() else null
+        return Outcome(request, samples, reps, confidence, warning, state.videoPath, filterTable)
     }
 
     /** How far the numbers can be trusted; a ROM that doesn't fit the exercise counts too. */
@@ -165,6 +170,7 @@ internal class BarPathAnalyzer(
                 hasWeight = (outcome.samples.firstOrNull()?.ruler?.powerKg ?: outcome.request.massKg) > 0.0,
                 scaleLabel = scaleLabel(outcome.request.metersPerPixel), metersPerPixel = outcome.request.metersPerPixel,
                 analysis = best.analysis, trackedFrames = best.trackedFrames, trackedSamples = outcome.samples,
+                filterTable = outcome.filterTable,
                 coachSummaries = emptyMap(), changeVsLastTime = null,
                 repMismatch = if (askReps) reps.size to session.knownReps else null
             )

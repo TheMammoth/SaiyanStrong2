@@ -6,6 +6,8 @@ import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.model.VelocityZone
 import com.zudon.app.domain.util.BarSignal
 import com.zudon.app.domain.util.BarSignalBuilder
+import com.zudon.app.domain.util.FilterComparison
+import com.zudon.app.domain.util.FilterTable
 import com.zudon.app.domain.util.PathCorrection
 import com.zudon.app.domain.util.RepMetricsCalculator
 import com.zudon.app.domain.util.TrackGate
@@ -79,6 +81,9 @@ class AnalyzeVideoSetUseCase @Inject constructor() {
         val f = (tMs - t[i]) / (t[i + 1] - t[i])
         return signal.velocityMs[i] + f * (signal.velocityMs[i + 1] - signal.velocityMs[i])
     }
+
+    /** Debug app: today's filter next to other ones. Pass [cleanTrack]'s output. Null = no reps. */
+    fun compareFilters(samples: List<BarPathSample>, metersPerPixel: Double): FilterTable? = FilterComparison.of(samples, metersPerPixel)
 
     fun execute(samples: List<BarPathSample>, metersPerPixel: Double, massKg: Double): List<VideoRep> {
         val signal = BarSignalBuilder.build(samples, metersPerPixel) ?: return emptyList()

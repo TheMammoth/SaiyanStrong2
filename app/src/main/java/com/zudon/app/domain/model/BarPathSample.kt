@@ -65,4 +65,9 @@ data class BarPathSample(
     /** Where the other of those two had the plate, video px. Null = it didn't see it. */
     val otherXPx: Double? = null,
     val otherYPx: Double? = null,
-)
+    /** The frame's real time in the video, not cut to whole milliseconds. Null = a track saved before this was kept. */
+    val timestampUs: Long? = null,
+) {
+    /** The most exact time there is for this frame (ms). */
+    val exactMs: Double get() = timestampUs?.let { it / 1000.0 } ?: timestampMs.toDouble()
+}

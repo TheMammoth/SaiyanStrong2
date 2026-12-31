@@ -13,6 +13,7 @@ import com.zudon.app.domain.model.TrackedFrame
 import com.zudon.app.domain.util.PrKind
 import com.zudon.app.domain.util.RomWarning
 import com.zudon.app.domain.util.DEFAULT_VELOCITY_LOSS_TARGET_PCT
+import com.zudon.app.domain.util.FilterTable
 import com.zudon.app.domain.util.CameraInUse
 import com.zudon.app.domain.util.GravityTimeline
 import com.zudon.app.domain.util.GyroTimeline
@@ -177,6 +178,8 @@ data class BarPathCaptureUiState(
     /** A weight is known for this analysis (power needs it). */
     val hasWeight: Boolean = false,
     val trackedSamples: List<BarPathSample> = emptyList(),
+    /** Debug app only: today's filter next to other ones. */
+    val filterTable: FilterTable? = null,
     // Per-frame path + video dimensions for the (ephemeral, in-session) replay overlay.
     val trackedFrames: List<TrackedFrame> = emptyList(),
     val videoWidthPx: Int = 0,
@@ -266,7 +269,7 @@ internal fun BarPathCaptureUiState.trimEndUs(): Long = if (trimEndMs > 0) trimEn
 
 /** Without the numbers, for a step before the result. The video, the plate and what the user typed stay. */
 internal fun BarPathCaptureUiState.withoutResult() = copy(
-    repResults = emptyList(), analysis = null, trackedFrames = emptyList(), trackedSamples = emptyList(), confidence = null, romWarning = null,
+    repResults = emptyList(), analysis = null, trackedFrames = emptyList(), trackedSamples = emptyList(), filterTable = null, confidence = null, romWarning = null,
     resultLabel = null, liftNotice = null, repMismatch = null, velocityLossAlert = false, errorMessage = null
 )
 

@@ -236,18 +236,19 @@ private class TrackSampleDto(
     val edge: Boolean = false,
     val ox: Double? = null,
     val oy: Double? = null,
+    val us: Long? = null,
 )
 
 private fun BarPathSample.toDto() = TrackSampleDto(
     t = timestampMs, x = xPx, y = yPx, sx = stableXPx, sy = stableYPx, d = apparentDiameterPx,
     lost = interpolated, low = lowStability, h = homography?.toList(), c = confidence, n = inliers,
     ok = homographyAccepted, m = cameraModel, q = inlierQuarters,
-    e = edgeScore, edge = byEdge, ox = otherXPx, oy = otherYPx
+    e = edgeScore, edge = byEdge, ox = otherXPx, oy = otherYPx, us = timestampUs
 )
 
 private fun TrackSampleDto.toSample() = BarPathSample(
     timestampMs = t, xPx = x, yPx = y, apparentDiameterPx = d, stableXPx = sx, stableYPx = sy,
     interpolated = lost, lowStability = low, homography = h?.toDoubleArray(), confidence = c, inliers = n,
     homographyAccepted = ok, cameraModel = m, inlierQuarters = q,
-    edgeScore = e, byEdge = edge, otherXPx = ox, otherYPx = oy
+    edgeScore = e, byEdge = edge, otherXPx = ox, otherYPx = oy, timestampUs = us
 )

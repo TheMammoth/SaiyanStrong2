@@ -30,6 +30,26 @@ object RepMetricsCalculator {
     fun compute(signal: BarSignal, detection: RepDetection): List<RepMetrics> =
         detection.reps.map { compute(signal, it, detection.concentricFirst) }
 
+    /** The place where the lift ends: searched INSIDE the rep's rise (valley → top), never in the rest of the video. */
+    internal fun concentricEnd(signal: BarSignal, rep: DetectedRep): Int {
+        val v = signal.velocityMs
+        val peakVel = (rep.liftOffIndex..rep.peakIndex).maxBy { v[it] }
+        val nearTopM = signal.heightM[rep.peakIndex] - CONCENTRIC_END_HEIGHT_M
+        val lastFast = (peakVel..rep.peakIndex).lastOrNull { v[it] > CONCENTRIC_END_VELOCITY_MS } ?: peakVel
+        return ((peakVel + 1)..rep.peakIndex)
+            .firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS && (signal.heightM[it] > nearTopM || it > lastFast) } ?: rep.peakIndex
+    }
+
+    /** Start and end of the lift (ms): the exact moments the bar passes 0.05 m/s, between two frames. */
+    internal fun liftTimes(signal: BarSignal, rep: DetectedRep): Pair<Double, Double> {
+        val t = signal.tMs
+        val v = signal.velocityMs
+        val liftOff = rep.liftOffIndex
+        val end = concentricEnd(signal, rep)
+        return (crossingMs(t, v, liftOff, liftOff + 1, VideoRepDetector.STILL_VELOCITY_MS) ?: t[liftOff]) to
+            (crossingMs(t, v, end - 1, end, CONCENTRIC_END_VELOCITY_MS) ?: t[end])
+    }
+
     fun compute(signal: BarSignal, rep: DetectedRep, concentricFirst: Boolean): RepMetrics {
         val t = signal.tMs
         val v = signal.velocityMs
@@ -38,19 +58,12 @@ object RepMetricsCalculator {
         val liftOff = rep.liftOffIndex
         val boundEnd = rep.nextValleyIndex ?: (n - 1)
 
-        val peakVel = (liftOff..rep.peakIndex).maxBy { v[it] }
-        // Everything is searched INSIDE the rep's rise (valley → top), never in the rest of the video.
-        val nearTopM = signal.heightM[rep.peakIndex] - CONCENTRIC_END_HEIGHT_M
-        val lastFast = (peakVel..rep.peakIndex).lastOrNull { v[it] > CONCENTRIC_END_VELOCITY_MS } ?: peakVel
-        val concentricEnd = ((peakVel + 1)..rep.peakIndex)
-            .firstOrNull { v[it] < CONCENTRIC_END_VELOCITY_MS && (signal.heightM[it] > nearTopM || it > lastFast) } ?: rep.peakIndex
+        val concentricEnd = concentricEnd(signal, rep)
         val rom = height(concentricEnd)
         val loweringAfter = ((concentricEnd + 1)..boundEnd).firstOrNull { v[it] < -LOWERING_VELOCITY_MS }
         val lockoutEnd = loweringAfter?.minus(1) ?: boundEnd
         val fullLockout = (liftOff..max(liftOff, lockoutEnd)).maxOf { height(it) }
-        // The exact moments the bar passes 0.05 m/s, between two frames.
-        val liftOffMs = crossingMs(t, v, liftOff, liftOff + 1, VideoRepDetector.STILL_VELOCITY_MS) ?: t[liftOff]
-        val concentricEndMs = crossingMs(t, v, concentricEnd - 1, concentricEnd, CONCENTRIC_END_VELOCITY_MS) ?: t[concentricEnd]
+        val (liftOffMs, concentricEndMs) = liftTimes(signal, rep)
         val concentricSeconds = (concentricEndMs - liftOffMs) / 1000.0
         val peakLine = signal.peakVelocityMs(concentricEndMs.toLong() - liftOffMs.toLong())
         val shownPeak = (liftOff..concentricEnd).maxBy { peakLine[it] }

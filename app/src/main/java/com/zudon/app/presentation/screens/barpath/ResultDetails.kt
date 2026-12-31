@@ -140,6 +140,7 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
         }
         CoachSummary(uiState, shown, level, actions.onCoachSummary)
         HowItWasMeasured(uiState)
+        if (BuildConfig.DEBUG) uiState.filterTable?.let { FilterTablePanel(it, uiState.resultLabel) }
         if (hasVideo) PathColour(uiState, level, actions.onTogglePathColor)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (shown.trackedFrames.size >= 2 && uiState.videoPath != null && uiState.videoWidthPx > 0) {

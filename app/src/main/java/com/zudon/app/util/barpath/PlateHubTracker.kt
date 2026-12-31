@@ -340,6 +340,7 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             byEdge = p.byEdge,
             otherXPx = p.other?.first?.div(result.scale),
             otherYPx = p.other?.second?.div(result.scale),
+            timestampUs = p.timestampUs,
         )
     }
 }

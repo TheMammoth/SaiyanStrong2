@@ -3,15 +3,15 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, better-smoothing]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push stops the older run.
+# A newer push stops the older run of the same branch.
 concurrency:
-  group: tests
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

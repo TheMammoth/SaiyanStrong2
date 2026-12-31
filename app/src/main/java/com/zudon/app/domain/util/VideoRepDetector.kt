@@ -172,13 +172,15 @@ object VideoRepDetector {
      * no rest, and its descent samples would otherwise lift the floor and shorten the ROM. No height
      * condition. None still → lift-off's own height. All of the rep's heights are measured from it.
      */
-    internal fun floorBefore(signal: BarSignal, liftOff: Int): Double {
-        val h = signal.heightM
+    internal fun floorBefore(signal: BarSignal, liftOff: Int): Double = median(floorPlaces(signal, liftOff).map { signal.heightM[it] })
+
+    /** The places whose heights make the floor, never none. */
+    internal fun floorPlaces(signal: BarSignal, liftOff: Int): List<Int> {
         val v = signal.velocityMs
         val window = (FLOOR_WINDOW_MS / signal.intervalMs).roundToInt().coerceAtLeast(1)
         val from = (liftOff - window).coerceAtLeast(0)
         val resting = (from..liftOff).filter { abs(v[it]) < STILL_VELOCITY_MS }
-        return if (resting.isEmpty()) h[liftOff] else median(resting.map { h[it] })
+        return resting.ifEmpty { listOf(liftOff) }
     }
 
     /** Alternating bottoms/tops: (index, isPeak). A turn needs to retrace ≥ [deadband]. */
