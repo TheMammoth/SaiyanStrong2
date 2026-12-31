@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +61,7 @@ import com.zudon.app.presentation.components.LocalNumberPad
 import com.zudon.app.presentation.components.NumberCell
 import com.zudon.app.presentation.components.PadSteps
 import com.zudon.app.presentation.components.keepInView
+import com.zudon.app.presentation.screens.barpath.SIDEWAYS_WIDTH
 import com.zudon.app.presentation.screens.workout.cellText
 import com.zudon.app.domain.util.PadCellKind
 import com.zudon.app.domain.util.SetNumber
@@ -345,13 +347,13 @@ private fun BarPathDetailBlock(analysis: BarPathAnalysis, level: ConfidenceLevel
         BarPathStatLine("Peak power (approx.)", PowerFormatter.formatBoth(analysis.peakPowerWatts), power)
         BarPathStatLine("Average power", PowerFormatter.formatBoth(analysis.meanPowerWatts), power)
         BarPathStatLine("Range of motion", "%.1f cm".format(analysis.rangeOfMotionCm), height)
-        BarPathStatLine("Bar path deviation", "%.1f cm".format(analysis.barPathDeviationCm), height)
+        BarPathStatLine(SIDEWAYS_WIDTH, "%.1f cm".format(analysis.barPathDeviationCm), height)
     }
 }
 
 @Composable
 private fun BarPathStatLine(label: String, value: String, display: MetricDisplay) {
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             Text(label, style = ZudonType.Small, color = LocalManga.current.muted)
             if (display is MetricDisplay.Hidden) Text(display.reason, style = ZudonType.Small, color = LocalManga.current.ink)
