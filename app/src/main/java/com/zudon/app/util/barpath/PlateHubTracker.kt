@@ -55,6 +55,8 @@ data class TrackPoint(
     val byEdge: Boolean = false,
     /** Where the way that isn't used had the plate; null = it didn't see it. */
     val other: Pair<Double, Double>? = null,
+    /** Which template found it: every new tap cuts a new one, on another point of the plate. */
+    val templateNumber: Int = 0,
 ) {
     val isLost: Boolean get() = if (byEdge && edge != null) edge.lost else confidence < PlateHubTracker.MIN_CONFIDENCE
 
@@ -341,6 +343,7 @@ internal fun toSamples(result: HubTrackResult.Success): List<BarPathSample> {
             otherXPx = p.other?.first?.div(result.scale),
             otherYPx = p.other?.second?.div(result.scale),
             timestampUs = p.timestampUs,
+            templateNumber = p.templateNumber,
         )
     }
 }

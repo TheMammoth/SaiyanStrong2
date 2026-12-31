@@ -154,10 +154,12 @@ other user table.
 - **Picking a video:** only `rememberVideoImport` (`VideoImport.kt`): the gallery app (ACTION_PICK) or the file list, the photo picker only when no app answers. The copy is `copyUnlessStuck` (`VideoCopy.kt`): nothing new for 30 s = given up.
 - **How an exercise is filmed:** only `ExerciseMechanics.filmedBy` (`FilmKind`: PLATE, DIP, PULL_UP, null). `canFilm` is only the plate and also decides where warm-ups start.
 - **Body lifts on video** (pull-up, chin-up, dips): `BodyPointPicker` → `BodyScale` (arm = scale, points in the order of the taps; its length is `KnownArm.rulerCm`: shoulder to bar, for dips shoulder to wrist = upper arm + forearm) → `beltMark` → the same tracker, reps and numbers. Never a plate text or "Fix plate size" for them. `ArmRuler` on the samples marks such a result, also when it's opened again: never better than AMBER; its `powerKg` is only for power. Another exercise before saving: between plate, dips and pull-ups/chin-ups the taps start over (`isOtherTrack`), within one kind only the scale is worked out again.
+- **Steady track:** `SteadyTrack`, last step of `cleanTrack` (`EdgeJumps` → `TrackGate` → `SteadyTrack`): the plate's place = template + smoothed way to the edge (starts again at a new `templateNumber`), then the camera correction smoothed over 0.8 s (`TimeSmoother`), measured again where the phone made a jolt (`PhoneJolts`). Results only in `steady…` of `BarPathSample`: never saved, never over the raw places. Numbers and paths read `referenceXPx/YPx`, a place in its own picture `pictureXPx/YPx`, a path goes onto a frame only with `ontoFrame`. `MeasurementConfidence` stays on the raw values. Test data and numbers: `docs/shaky_correction`.
+- **Two speeds:** `BarSignal.velocityMs` (Savitzky-Golay 0.3 s) finds reps, start and end, ROM, times, average speed and average power. `curveVelocityMs` (`SpeedCurve`, Butterworth 5 Hz, each part between gaps on its own) gives peak, sticking point, second peak, fastest lowering, peak power and everything drawn; only places of `isMeasured` count. The floor of a rep: only the rest right before lift-off (`floorBefore`).
 - **Jumps in a track:** `EdgeFollower.secondLook` while following, then `EdgeJumps` + `TrackGate` in `cleanTrack`: every way that reads a track goes through it. Test data of a real lift: `docs/edge_jumps`.
 - **Video analysis:** a tap anywhere on the plate → `PlateFinder` (its centre) → `PlateHubTracker` (the plate's edge, template match as reserve, ORB camera
   compensation) → `PlateChecker` (biggest plate = scale and centre, three pictures the user checks) →
-  `BarSignal` (Savitzky-Golay smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
+  `BarSignal` (smoothing) → `VideoRepDetector` → `RepMetricsCalculator`. Confidence
   GREEN / AMBER / RED decides which numbers are shown.
 
 ## Theme (ZudonTheme.kt)
@@ -199,7 +201,7 @@ Black-and-white manga look with one red, in a day and a night edition (`docs/man
 
 ---
 
-## What's next (as of 2026-12-31, v0.170.4)
+## What's next (as of 2026-12-31, v0.170.5)
 
 Read this when asked "what's next" or "what should we improve". Keep it current: after each release, remove what's
 done and add what came up.
@@ -207,7 +209,7 @@ done and add what came up.
 **The move is done (N6 of `docs/new_app_spec.md`, 2026-12-27):** Orest uses `com.zudon.app` and uninstalled the old app. He had no workouts then, so a restore with workouts in it is still not proven. If the old app ever needs a fix: from the tag `v0.152.0`, with its old key, and the new app must keep the higher versionCode.
 
 **Next, in this order:**
-1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.170.4 (only texts), of v0.170.3, of v0.170.2, of v0.170.1, of v0.170.0, of v0.169.1 (only the texts), of v0.168.1, of v0.168.0, of v0.167.1 (with the list of v0.167.0), of v0.166.0, of v0.165.0, of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
+1. `docs/opening_and_1rm_spec.md` (accepted; O1 = v0.154.0, O2 = v0.155.0, O3 = v0.160.0, all built): his phone check of v0.170.5 (steady track, first the bench 160 kg x 6), of v0.170.4 (only texts), of v0.170.3, of v0.170.2, of v0.170.1, of v0.170.0, of v0.169.1 (only the texts), of v0.168.1, of v0.168.0, of v0.167.1 (with the list of v0.167.0), of v0.166.0, of v0.165.0, of v0.164.2, of v0.164.1, of v0.164.0, of v0.163.0, of v0.162.0, of v0.161.0 (only the font), of v0.160.0, of v0.159.2, of v0.159.1, of v0.159.0, of O2, of the eight levels (v0.156.0), of v0.158.0 (he will change details of the man: sizes, speed and lengths have one place each) and of v0.157.1 (he wants to change details of the tape drawings later: the table is ready).
    Later: a second recap video waits for the first one instead of stopping it.
 2. `delete-account` online and tested (`docs/deploy_delete_account.md`), `ACCOUNT_DELETION_READY = true`, an e-mail address and a name for the privacy policy. Coach mode can't be bought until the checkout was tested: `COACH_PURCHASE_READY` (`QuotaDialog.kt`).
 3. R7: his list of small visual fixes, in one release. He gives the list.
@@ -235,7 +237,8 @@ leverages, B1–B4), `docs/saiyanstrong_spyke_features_prompts.md` (prompts 1–
 short plan and the user's OK first.
 
 **Check first (built, not confirmed on a phone)**. What stands here for v0.152.0 and older is tested in the new app now; the updates of the old one don't count any more.
-- Filters in ZUDON debug (branch `better-smoothing`, never seen running): Orest sends the copied tables of real videos, then the cutoff is chosen. Until then the normal app keeps SG. Not in `main` before he says so.
+- Filters in ZUDON debug (branch `better-smoothing`, `debug-filters-3`, never seen running): the normal app has the 5 Hz curve since v0.170.5; the table still shows 4, 5, 6 Hz and automatic next to the old SG. Not in `main` before Orest says so.
+- Steady track, floor, 5 Hz curve (v0.170.5, never seen running): the bench 160 kg x 6: 6 reps of about 23 to 31 cm, none near 1 cm; path without shake and on the plate in every frame, also in a saved video and in Compare; a hand-held clip, one with a bump against the phone, one with a second tap; peaks of fast lifts a little higher than before, average speed the same; more than 30° off the side: the new text, and dragging the line around one plate works; analysing not clearly slower.
 - Sideways path (v0.170.4, never seen running): a deadlift: in, out and full width; "You face" swaps the first two, the width stays; a squat and a bench: left and right, no "You face"; an imported video has the line about the leaning phone, a recording doesn't; a finished workout and Compare: "Sideways, full width"; 150%, TalkBack.
 - Edge jumps and sticking point (v0.170.3, never seen running): the saved 250 kg deadlift (peak about 17 cm, sticking point about 29 cm); analysed again: no teeth in the path, not slower; a slow lockout has no sticking point, a real grind has one; a partly covered plate is still followed.
 - Moving the numbers on a video (v0.170.2, never seen running): a press starts at the bottom, a deadlift at the top, no jump; dragging, also while it plays, whole in the picture and not over the label; double tap; the same place in the preview and the saved video; the rest of the page as before; turning, hiding, Post and back; a wide video top or bottom; the hint once; 150%, on its side; TalkBack.

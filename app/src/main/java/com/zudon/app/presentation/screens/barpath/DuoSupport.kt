@@ -46,7 +46,7 @@ internal fun clipTimeAt(relMs: Long, rep: RepMetrics): Long = rep.liftOffMs + re
 /** A ghost-path point in clip A's reference-frame px at shared time [relMs]. */
 data class GhostPoint(val relMs: Long, val x: Double, val y: Double, val valid: Boolean)
 
-private fun refPos(s: BarPathSample): Pair<Double, Double> = (s.stableXPx ?: s.xPx) to (s.stableYPx ?: s.yPx)
+private fun refPos(s: BarPathSample): Pair<Double, Double> = s.referenceXPx to s.referenceYPx
 
 /**
  * Clip B's path from its lift-off to [endRelMs] after it, moved so B's lift-off point lands on

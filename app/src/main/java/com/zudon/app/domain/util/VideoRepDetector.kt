@@ -18,7 +18,7 @@ data class NoiseCalibration(
 data class DetectedRep(
     val valleyIndex: Int,
     val peakIndex: Int,
-    /** Height of the rep's floor: median height in the 0.5 s before lift-off. */
+    /** Height of the rep's floor: where the bar rested right before lift-off. */
     val floorM: Double,
     val liftOffIndex: Int,
     /** The top before this rep's bottom (null = the clip starts at/below it). */
@@ -53,7 +53,7 @@ object VideoRepDetector {
     const val LOWERING_FRACTION = 0.5
     /** A rise shorter than this (ms) is a glitch, not a lift. */
     const val MIN_RISE_MS = 400.0
-    /** The floor is the median height over this long before lift-off (ms). */
+    /** The floor is looked for at most this long before lift-off (ms). */
     const val FLOOR_WINDOW_MS = 500.0
 
     fun detect(signal: BarSignal): RepDetection {
@@ -72,7 +72,7 @@ object VideoRepDetector {
                 val valley = pair.first.first
                 val peak = pair.second.first
                 val liftOff = liftOffIndex(signal, valley, peak)
-                val floor = floorBefore(signal, liftOff)
+                val floor = floorBefore(signal, liftOff, calibration.liftOffThresholdM)
                 DetectedRep(
                     valleyIndex = valley, peakIndex = peak, floorM = floor, liftOffIndex = liftOff,
                     previousPeakIndex = pivots.getOrNull(pairIndex - 1)?.takeIf { it.second }?.first,
@@ -83,7 +83,7 @@ object VideoRepDetector {
         val fallback = largestRise(signal) ?: return RepDetection(calibration, concentricFirst = true, emptyList())
         val (valley, peak) = fallback
         val liftOff = liftOffIndex(signal, valley, peak)
-        val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff), liftOff, null, null)
+        val rep = DetectedRep(valley, peak, floorBefore(signal, liftOff, calibration.liftOffThresholdM), liftOff, null, null)
         return RepDetection(calibration, liftComesFirst(h, rep), listOf(rep))
     }
 
@@ -167,20 +167,24 @@ object VideoRepDetector {
     }
 
     /**
-     * Floor = median height in the 0.5 s before lift-off, over the still samples there (|v| < 0.05).
-     * For a bar resting on the floor (deadlift) that is the whole window; a squat/bench bounce has
-     * no rest, and its descent samples would otherwise lift the floor and shorten the ROM. No height
-     * condition. None still → lift-off's own height. All of the rep's heights are measured from it.
+     * Floor = median height of the rest directly before lift-off: the still samples (|v| < 0.05) of the last 0.5 s,
+     * going back from lift-off only until the bar was really moving, so faster than that AND more than [movedM] away. What lies
+     * before belongs to the rep before: in a fast touch and go the lockout is less than 0.5 s away. A jittery bar that
+     * stays in place is still resting. None still → lift-off's own height. All of the rep's heights are measured from it.
      */
-    internal fun floorBefore(signal: BarSignal, liftOff: Int): Double = median(floorPlaces(signal, liftOff).map { signal.heightM[it] })
+    internal fun floorBefore(signal: BarSignal, liftOff: Int, movedM: Double): Double =
+        median(floorPlaces(signal, liftOff, movedM).map { signal.heightM[it] })
 
     /** The places whose heights make the floor, never none. */
-    internal fun floorPlaces(signal: BarSignal, liftOff: Int): List<Int> {
+    internal fun floorPlaces(signal: BarSignal, liftOff: Int, movedM: Double): List<Int> {
+        val h = signal.heightM
         val v = signal.velocityMs
         val window = (FLOOR_WINDOW_MS / signal.intervalMs).roundToInt().coerceAtLeast(1)
         val from = (liftOff - window).coerceAtLeast(0)
-        val resting = (from..liftOff).filter { abs(v[it]) < STILL_VELOCITY_MS }
-        return resting.ifEmpty { listOf(liftOff) }
+        return (liftOff downTo from)
+            .takeWhile { abs(v[it]) < STILL_VELOCITY_MS || abs(h[it] - h[liftOff]) <= movedM }
+            .filter { abs(v[it]) < STILL_VELOCITY_MS }
+            .ifEmpty { listOf(liftOff) }
     }
 
     /** Alternating bottoms/tops: (index, isPeak). A turn needs to retrace ≥ [deadband]. */

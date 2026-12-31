@@ -10,7 +10,7 @@ import org.junit.Test
 class FilterTableTextTest {
     private val rep = FilterRep(
         1, 1020.0, 1980.4,
-        listOf(FilterRow("SG today", 0.4871, 0.7812, 50.04, 1020.0, 1980.4), FilterRow("auto 6.0 Hz*", null, null, null, null, null)),
+        listOf(FilterRow("old SG", 0.4871, 0.7812, 50.04, 1020.0, 1980.4), FilterRow("auto 6.0 Hz*", null, null, null, null, null)),
         hasGap = true, isStartHidden = true, isEndHidden = false
     )
 

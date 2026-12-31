@@ -278,7 +278,7 @@ private fun TrackedPath(frame: Bitmap, samples: List<BarPathSample>, followed: S
     Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 280.dp).pictureFrame().aspectRatio(frame.width.toFloat() / frame.height)) {
         Image(bitmap = frame.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize()) {
-            val points = samples.map { Offset(it.xPx.toFloat() * size.width / frame.width, it.yPx.toFloat() * size.height / frame.height) }
+            val points = samples.map { Offset(it.pictureXPx.toFloat() * size.width / frame.width, it.pictureYPx.toFloat() * size.height / frame.height) }
             for (i in 0 until points.size - 1) drawLine(VideoColors.Gold.copy(alpha = 0.75f), points[i], points[i + 1], strokeWidth = 4f)
             points.firstOrNull()?.let { drawCircle(VideoColors.Gold, radius = 8f, center = it) }
             points.lastOrNull()?.let { drawCircle(VideoColors.Red, radius = 8f, center = it) }

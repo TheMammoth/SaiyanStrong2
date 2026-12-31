@@ -52,7 +52,7 @@ class FilterComparisonTest {
         for (fps in listOf(30.0, 60.0)) {
             val table = table(track(fps))
             val rep = table.reps.single()
-            assertEquals(listOf("SG today", "BW 4.0 Hz", "BW 5.0 Hz", "BW 6.0 Hz"), rep.rows.take(4).map { it.name })
+            assertEquals(listOf("old SG", "BW 4.0 Hz", "BW 5.0 Hz", "BW 6.0 Hz"), rep.rows.take(4).map { it.name })
             assertEquals(5, rep.rows.size)
             assertEquals(fps, table.framesPerSecond, 0.01)
             assertEquals(0, table.gapCount)
@@ -80,13 +80,15 @@ class FilterComparisonTest {
     }
 
     @Test
-    fun `the first row is exactly what the app shows`() {
+    fun `the first row has the reps of the app and the peak of the old filter`() {
         val samples = track(30.0, noiseMm = 1.0)
         val signal = BarSignalBuilder.build(samples, scale)!!
         val shown = RepMetricsCalculator.compute(signal, VideoRepDetector.detect(signal)).single()
         val rep = table(samples).reps.single()
         assertEquals(shown.meanConcentricVelocityMs, rep.rows.first().meanMs!!, 0.0)
-        assertEquals(shown.peakVelocity.velocityMs, rep.rows.first().peakMs!!, 0.0)
+        // A fast lift: the old light window, close to the new curve.
+        assertEquals(shown.peakVelocity.velocityMs, rep.rows.first().peakMs!!, 0.06)
+        assertEquals(shown.peakVelocity.velocityMs, rep.rows.single { it.name == "BW 5.0 Hz" }.peakMs!!, 0.01)
         assertEquals(shown.romCm, rep.rows.first().romCm!!, 0.0)
         assertEquals(shown.liftOffMs, rep.startMs.toLong())
         assertEquals(shown.concentricEndMs, rep.endMs.toLong())

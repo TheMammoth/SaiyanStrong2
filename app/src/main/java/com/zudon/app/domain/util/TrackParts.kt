@@ -9,7 +9,7 @@ import kotlin.math.floor
 class FilteredTrack(val signal: BarSignal, val isMeasured: BooleanArray)
 
 /**
- * The bar's raw way in metres on one even time grid, from the real frame times, cut where the plate was lost for more than
+ * The bar's steady way ([SteadyTrack]) in metres on one even time grid, from the real frame times, cut where the plate was lost for more than
  * [MAX_GAP_MS]. Every part is filtered on its own. Only for the comparison of filters in the debug app. Pure.
  */
 class TrackParts private constructor(
@@ -112,8 +112,8 @@ class TrackParts private constructor(
             val origin = measured.first()
             val correction = PathCorrection.of(measured)
             val points = measured.map {
-                val dx = (it.stableXPx ?: it.xPx) - (origin.stableXPx ?: origin.xPx)
-                val dy = (it.stableYPx ?: it.yPx) - (origin.stableYPx ?: origin.yPx)
+                val dx = it.referenceXPx - origin.referenceXPx
+                val dy = it.referenceYPx - origin.referenceYPx
                 Point(it.exactMs, -correction.down(dx, dy) * metersPerPixel, correction.sideways(dx, dy) * metersPerPixel)
             }
             val grid = DoubleArray(((t.last() - t.first()) / interval + GRID_SLACK).toInt() + 1) { t.first() + it * interval }

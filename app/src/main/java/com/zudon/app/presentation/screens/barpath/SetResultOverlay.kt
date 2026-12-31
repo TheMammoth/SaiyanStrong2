@@ -11,7 +11,7 @@ import kotlin.math.abs
  * The path is stored camera-compensated, in REFERENCE-frame source px ([BarPathSample.stableXPx]).
  * Each sample carries its frame's homography H (current → reference). To draw the path on the frame
  * being shown, every reference point is mapped through H⁻¹ of THAT frame — so the line stays glued to
- * the plate even when the phone moved.
+ * the plate even when the phone moved ([ontoFrame]).
  */
 
 enum class PathPhase { CONCENTRIC, ECCENTRIC }
@@ -91,13 +91,27 @@ internal fun formatSpeed(ms: Double): String = "%.2f".format(if (abs(ms) < 0.005
 /** A height in whole cm for display, never "-0". */
 internal fun formatHeightCm(cm: Double): String = "%.0f".format(if (abs(cm) < 0.5) 0.0 else cm)
 
-/** Puts a sample on the shown frame [current]; raw positions when the samples carry no camera data. */
+/**
+ * Puts a point of the path (reference px) on the shown frame [current]; null when it carries no camera data. The frame's own
+ * homography shakes, the path doesn't: everything is moved so that the bar of this frame lands exactly where it's seen.
+ */
+internal fun ontoFrame(current: BarPathSample): ((Double, Double) -> Pair<Double, Double>)? {
+    val inverse = current.homography?.let { invertHomography(it) } ?: return null
+    val steadyX = current.steadyStableXPx
+    val steadyY = current.steadyStableYPx
+    if (steadyX == null || steadyY == null) return { x, y -> applyHomography(inverse, x, y) }
+    val bar = applyHomography(inverse, steadyX, steadyY)
+    val moveX = current.pictureXPx - bar.first
+    val moveY = current.pictureYPx - bar.second
+    return { x, y -> applyHomography(inverse, x, y).let { (px, py) -> px + moveX to py + moveY } }
+}
+
+/** Puts a sample on the shown frame [current]; its place in its own picture when the samples carry no camera data. */
 private fun shownIn(current: BarPathSample): (BarPathSample) -> Pair<Double, Double> {
-    val inverse = current.homography?.let { invertHomography(it) }
+    val onto = ontoFrame(current)
     return { s ->
-        val rx = s.stableXPx
-        val ry = s.stableYPx
-        if (inverse != null && rx != null && ry != null) applyHomography(inverse, rx, ry) else s.xPx to s.yPx
+        if (onto != null && s.stableXPx != null && s.stableYPx != null) onto(s.referenceXPx, s.referenceYPx)
+        else s.pictureXPx to s.pictureYPx
     }
 }
 
@@ -201,7 +215,7 @@ private fun liftSoFar(rep: RepMetrics, tMs: Long): LiftSoFar? {
 }
 
 /** The series at [tMs], on a straight line between its two samples; the first or last one outside it. */
-private fun seriesAt(series: List<SeriesPoint>, tMs: Long): SeriesPoint {
+internal fun seriesAt(series: List<SeriesPoint>, tMs: Long): SeriesPoint {
     val after = series.firstOrNull { it.tMs >= tMs } ?: return series.last()
     val before = series.lastOrNull { it.tMs < tMs } ?: return after
     val share = (tMs - before.tMs).toDouble() / (after.tMs - before.tMs)

@@ -30,7 +30,7 @@ data class FilterRep(
     val isEndHidden: Boolean,
 )
 
-/** Today's filter next to the Butterworth filters, for every rep. */
+/** The Savitzky-Golay filter used up to v0.170.4 next to the Butterworth filters, for every rep. The normal app reads its peaks at 5 Hz now. */
 data class FilterTable(
     val reps: List<FilterRep>,
     /** Null = the bar never stands still long enough. */
@@ -43,7 +43,10 @@ data class FilterTable(
 
 /** Works out the [FilterTable] of a cleaned track. Debug app only; the numbers of a result never come from here. Pure. */
 object FilterComparison {
-    const val TODAY = "SG today"
+    const val OLD = "old SG"
+    /** Its lighter window for the peak of a lift shorter than [OLD_FAST_LIFT_MS]. */
+    private const val OLD_LIGHT_WINDOW_SECONDS = 0.15
+    private const val OLD_FAST_LIFT_MS = 1500
     private val FIXED_CUTOFFS_HZ = listOf(4.0, 5.0, 6.0)
 
     /** Today's filter spreads what happens at a gap over half its window. */
@@ -63,13 +66,16 @@ object FilterComparison {
                 to (automaticHz ?: TrackParts.FALLBACK_CUTOFF_HZ)
             )
         val filtered = filters.map { (name, cutoffHz) -> Filtered(name, parts.filter(cutoffHz)) }
+        val oldLight = oldLightVelocity(samples, metersPerPixel, today)
         val reps = detection.reps.zip(metrics).mapIndexed { i, (rep, m) ->
             val (startMs, endMs) = RepMetricsCalculator.liftTimes(today, rep)
             val lift = startMs..endMs
+            val oldLine = if (endMs.toLong() - startMs.toLong() < OLD_FAST_LIFT_MS) oldLight else today.velocityMs
+            val oldPeakMs = (rep.liftOffIndex..RepMetricsCalculator.concentricEnd(today, rep)).maxOf { oldLine[it] }
             FilterRep(
                 index = i + 1, startMs = startMs, endMs = endMs,
-                rows = listOf(FilterRow(TODAY, m.meanConcentricVelocityMs, m.peakVelocity.velocityMs, m.romCm, startMs, endMs)) +
-                    filtered.map { it.row(today, rep, lift) },
+                rows = listOf(FilterRow(OLD, m.meanConcentricVelocityMs, oldPeakMs, m.romCm, startMs, endMs)) +
+                    filtered.map { it.row(today, rep, lift, detection.calibration.liftOffThresholdM) },
                 hasGap = parts.gaps.any { it.touches(lift) },
                 isStartHidden = parts.gaps.any { it.touches(startMs - GAP_EDGE_MS..startMs + GAP_EDGE_MS) },
                 isEndHidden = parts.gaps.any { it.touches(endMs - GAP_EDGE_MS..endMs + GAP_EDGE_MS) }
@@ -78,19 +84,31 @@ object FilterComparison {
         return FilterTable(reps, noiseMm(samples, metersPerPixel, today), parts.framesPerSecond, parts.gaps.size, parts.longestGapMs)
     }
 
+    /** The old light smoothing of the raw height, at the times of [today]. */
+    private fun oldLightVelocity(samples: List<BarPathSample>, metersPerPixel: Double, today: BarSignal): DoubleArray {
+        val measured = samples.filter { !it.interpolated }.sortedBy { it.timestampMs }.distinctBy { it.timestampMs }
+        val correction = PathCorrection.of(measured)
+        val t = DoubleArray(measured.size) { measured[it].timestampMs.toDouble() }
+        val height = DoubleArray(measured.size) { -correction.down(measured[it].referenceXPx, measured[it].referenceYPx) * metersPerPixel }
+        return SavitzkyGolayFilter.smoothWithVelocity(
+            BarSignalBuilder.interpolate(t, height, today.tMs).toList(), today.tMs.toList(),
+            BarSignalBuilder.sgWindow(today.intervalMs, OLD_LIGHT_WINDOW_SECONDS)
+        ).second.toDoubleArray()
+    }
+
     /** One filter over the whole video, with the reps it finds by itself. */
     private class Filtered(val name: String, val track: FilteredTrack?) {
         private val ownLifts: List<Pair<Double, Double>> =
             track?.let { t -> VideoRepDetector.detect(t.signal).reps.map { RepMetricsCalculator.liftTimes(t.signal, it) } }.orEmpty()
 
         /** The numbers between the start and end of [rep], which come from [today]. */
-        fun row(today: BarSignal, rep: DetectedRep, lift: ClosedFloatingPointRange<Double>): FilterRow {
+        fun row(today: BarSignal, rep: DetectedRep, lift: ClosedFloatingPointRange<Double>, movedM: Double): FilterRow {
             if (track == null) return FilterRow(name, null, null, null, null, null)
             val signal = track.signal
             fun heightAt(places: List<Int>): List<Double> =
                 BarSignalBuilder.interpolate(signal.tMs, signal.heightM, DoubleArray(places.size) { today.tMs[places[it]] }).toList()
 
-            val floorM = VideoRepDetector.median(heightAt(VideoRepDetector.floorPlaces(today, rep.liftOffIndex)))
+            val floorM = VideoRepDetector.median(heightAt(VideoRepDetector.floorPlaces(today, rep.liftOffIndex, movedM)))
             val romM = heightAt(listOf(RepMetricsCalculator.concentricEnd(today, rep))).single() - floorM
             val seconds = (lift.endInclusive - lift.start) / 1000.0
             val own = ownLifts.maxByOrNull { overlapMs(it, lift) }?.takeIf { overlapMs(it, lift) > 0 }

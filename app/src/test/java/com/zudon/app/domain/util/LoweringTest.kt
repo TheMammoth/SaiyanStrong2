@@ -70,6 +70,24 @@ class LoweringTest {
     }
 
     @Test
+    fun `touch and go - the floor is the chest, not the lockout before a fast lowering`() {
+        for (seconds in listOf(0.3, 0.4, 0.5)) {
+            val lowerAndLift = arrayOf(Move(seconds, -0.25), Move(0.8, 0.0))
+            val result = analyse(
+                Move(1.0, 0.0), Move(1.0, -0.25), Move(0.8, 0.0), *lowerAndLift, *lowerAndLift, *lowerAndLift, Move(1.0, 0.0),
+            )
+            assertEquals("lowering of $seconds s", 4, result.reps.size)
+            result.reps.forEach { assertEquals("lowering of $seconds s", 25.0, it.romCm, 1.5) }
+        }
+    }
+
+    @Test
+    fun `a pause at the chest is the floor`() {
+        val rep = analyse(Move(1.0, 0.0), Move(1.0, -0.3), Move(1.0, -0.3), Move(1.0, 0.0), Move(1.0, 0.0)).reps.single()
+        assertEquals(30.0, rep.romCm, 1.0)
+    }
+
+    @Test
     fun `squat - out of the rack goes up 2 cm`() {
         val result = analyse(
             Move(1.0, 0.0), Move(0.5, 0.02), Move(1.0, 0.02),

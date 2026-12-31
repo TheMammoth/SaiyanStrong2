@@ -2,7 +2,6 @@ package com.zudon.app.domain.util
 
 import com.zudon.app.domain.model.BarPathSample
 import com.zudon.app.domain.usecase.AnalyzeVideoSetUseCase
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,20 +12,7 @@ class EdgeJumpsTest {
     private val useCase = AnalyzeVideoSetUseCase()
 
     /** docs/edge_jumps/deadlift_250_track.csv: the track as the app exported it, before the repair. */
-    private val deadlift: List<BarPathSample> by lazy {
-        val rows = File("../docs/edge_jumps/deadlift_250_track.csv").readLines().filter { it.isNotBlank() }.map { it.split(',') }
-        val column = rows.first().withIndex().associate { (i, name) -> name to i }
-        rows.drop(1).map { row ->
-            fun text(name: String) = row[column.getValue(name)]
-            fun number(name: String) = text(name).toDoubleOrNull()
-            BarPathSample(
-                timestampMs = text("t").toLong(), xPx = number("xImg")!!, yPx = number("yImg")!!,
-                stableXPx = number("xRef"), stableYPx = number("yRef"), interpolated = text("lost") == "true",
-                confidence = number("confidence"), edgeScore = number("edgeScore"), byEdge = text("method") == "edge",
-                otherXPx = number("xOther"), otherYPx = number("yOther"),
-            )
-        }
-    }
+    private val deadlift: List<BarPathSample> by lazy { trackFromCsv("edge_jumps/deadlift_250_track.csv") }
 
     @Test
     fun `exactly the 8 jumps of the deadlift are repaired`() {
@@ -36,7 +22,7 @@ class EdgeJumpsTest {
             if (now.interpolated) {
                 assertTrue("moved back down at ${now.timestampMs}", now.stableYPx!! - before.stableYPx!! > 0.015 / SCALE)
             } else {
-                assertEquals(before, now)
+                assertEquals(before, now.copy(steadyXPx = null, steadyYPx = null, steadyStableXPx = null, steadyStableYPx = null))
             }
         }
         // The bar bounces on the floor: real movement.
@@ -49,17 +35,18 @@ class EdgeJumpsTest {
         assertEquals(once, useCase.cleanTrack(once, SCALE))
     }
 
+    /** The deadlift line in docs/shaky_correction/README.md: the 5 Hz curve moved them a little. */
     @Test
     fun `the numbers of the repaired deadlift`() {
         val reps = useCase.execute(useCase.cleanTrack(deadlift, SCALE), SCALE, massKg = 250.0)
         assertEquals(1, reps.size)
         val metrics = reps.single().analysis.metrics!!
-        assertEquals(0.358, metrics.peakVelocity.velocityMs, 0.01)
-        assertEquals(17.0, metrics.peakVelocity.heightCm, 3.0)
-        assertEquals(0.29, metrics.stickingPoint!!.velocityMs, 0.015)
+        assertEquals(0.361, metrics.peakVelocity.velocityMs, 0.01)
+        assertEquals(19.0, metrics.peakVelocity.heightCm, 3.0)
+        assertEquals(0.287, metrics.stickingPoint!!.velocityMs, 0.015)
         assertEquals(29.0, metrics.stickingPoint!!.heightCm, 3.0)
-        assertEquals(0.34, metrics.secondPeak!!.velocityMs, 0.015)
-        assertEquals(42.0, metrics.secondPeak!!.heightCm, 3.0)
+        assertEquals(0.343, metrics.secondPeak!!.velocityMs, 0.015)
+        assertEquals(43.0, metrics.secondPeak!!.heightCm, 3.0)
     }
 
     /** 1 px = 1 mm, a frame every 33 ms, the template 5 px beside the edge. */

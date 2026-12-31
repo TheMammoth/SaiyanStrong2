@@ -25,7 +25,7 @@ import com.zudon.app.presentation.theme.LocalManga
 import com.zudon.app.presentation.theme.ZudonType
 import java.util.Locale
 
-/** Debug app only: today's filter next to the Butterworth ones, for every rep. */
+/** Debug app only: the old filter next to the Butterworth ones, for every rep. */
 @Composable
 internal fun FilterTablePanel(table: FilterTable, label: String?) = MangaPanel("filter table") {
     val colors = LocalManga.current

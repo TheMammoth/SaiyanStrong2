@@ -184,6 +184,7 @@ private class HubSession(
         private var passTemplate = template
         private var passOffsetX = offsetX
         private var passOffsetY = offsetY
+        private var templateNumber = 0
         private var lostStreak = 0
         private var lostUs = 0L
         private val edge = edgeTracker?.newPass()
@@ -211,6 +212,7 @@ private class HubSession(
             val frameBlurred = blurred(gray, Mat())
             val roi = frameBlurred.submat(Rect(cx - r, cy - r, 2 * r + 1, 2 * r + 1))
             passTemplate = roi.clone().also { extraTemplates += it }
+            templateNumber = extraTemplates.size
             roi.release()
             frameBlurred.release()
             passOffsetX = tapX - cx
@@ -233,7 +235,7 @@ private class HubSession(
             val edgePoint = edge?.let { timed(Stage.EDGE) { it.step(gray, timestampUs, interval, if (seesPlate) x to y else null) } }
             edgePoint?.let { edgeTracker?.count(it, templateSeesPlate = seesPlate) }
             // Lost frames keep the last good position (also used to centre the background mask).
-            val point = TrackPoint(timestampUs, x, y, score, edge = edgePoint)
+            val point = TrackPoint(timestampUs, x, y, score, edge = edgePoint, templateNumber = templateNumber)
             if (!seesPlate && edgeLeads && edgePoint?.lost == false) {
                 // The edge shows where the plate is, so the template isn't looked for all over the picture.
                 x = edgePoint.x

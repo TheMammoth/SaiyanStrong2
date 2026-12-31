@@ -77,8 +77,6 @@ class VideoRepPipelineTest {
         assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 30))
         assertEquals(19, BarSignalBuilder.sgWindow(1000.0 / 60))
         assertEquals(5, BarSignalBuilder.sgWindow(100.0))
-        assertEquals(5, BarSignalBuilder.sgWindow(1000.0 / 30, BarSignalBuilder.LIGHT_SG_WINDOW_SECONDS))
-        assertEquals(9, BarSignalBuilder.sgWindow(1000.0 / 60, BarSignalBuilder.LIGHT_SG_WINDOW_SECONDS))
     }
 
     @Test
@@ -309,7 +307,7 @@ class VideoRepPipelineTest {
     fun `debug CSV has a header and one row per frame`() {
         val samples = track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5)))
         val csv = AnalyzeVideoSetUseCase().frameCsv(samples, 0.001).trim().lines()
-        assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters,edgeScore,method,xOther,yOther", csv.first())
+        assertEquals("t,xImg,yImg,xRef,yRef,confidence,inliers,homographyAccepted,height_cm,v_mps,lost,model,inlierQuarters,edgeScore,method,xOther,yOther,xSteady,ySteady,xSteadyRef,ySteadyRef", csv.first())
         assertEquals(samples.size + 1, csv.size)
         val last = csv.last().split(',')
         assertEquals(csv.first().split(',').size, last.size)
@@ -349,21 +347,22 @@ class VideoRepPipelineTest {
     }
 
     @Test
-    fun `fast lift - the light window keeps the peak the normal one flattens`() {
+    fun `fast lift - the curve keeps the peak the normal smoothing flattens`() {
         val s = signal(track(listOf(still(1.0, 0.0), cosine(0.6, 0.0, 0.5), still(1.0, 0.5))))
         val truePeak = 0.5 * PI / (2 * 0.6)
         assertTrue(s.velocityMs.max() < truePeak * 0.96)
-        assertEquals(truePeak, s.lightVelocityMs.max(), truePeak * 0.03)
+        assertEquals(truePeak, s.curveVelocityMs.max(), truePeak * 0.03)
         val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
-        assertEquals(s.lightVelocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
+        assertEquals(s.curveVelocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
         assertEquals(rep.peakVelocity.velocityMs, rep.series.maxOf { it.velocityMs }, 1e-9)
     }
 
     @Test
-    fun `slow lift keeps the normal window for its peak`() {
+    fun `slow lift - the peak comes from the same curve`() {
         val s = signal(track(listOf(still(1.0, 0.0), cosine(2.1, 0.0, 0.57), still(1.0, 0.57)), noiseMm = 1.0))
         val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
-        assertEquals(s.velocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
+        assertEquals(s.curveVelocityMs.max(), rep.peakVelocity.velocityMs, 1e-9)
+        assertEquals(0.57 * PI / (2 * 2.1), rep.peakVelocity.velocityMs, 0.02)
     }
 
     @Test
