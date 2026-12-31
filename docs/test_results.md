@@ -1,6 +1,6 @@
 # Unit tests on GitHub
 
-Branch `better-smoothing`: run 53005536410 of 2026-12-31 (UTC), commit `1cee586` (v0.170.3 merged in, `debug-filters-2`): **1084 tests, 0 failed**.
+Branch `better-smoothing`: run 53015211513 of 2026-12-31 (UTC), commit `ec163d2` (v0.170.4 merged in, no new debug APK): **1090 tests, 0 failed**. Before that: 53005536410, commit `1cee586` (v0.170.3 merged in, `debug-filters-2`): **1084 tests, 0 failed**.
 
 Newest run on `main`: 53013954205 of 2026-12-31 (UTC), commit `3166506` (v0.170.4): **1070 tests, 0 failed**. The 7 new ones are in `SidewaysPathTest`: in and out swap with the side he faces and the full width stays, left and right for a lift without "You face", the line for an imported video and its number, and which lifts have the bar in front. One old test of `ResultDetailsTest` moved there.
 
