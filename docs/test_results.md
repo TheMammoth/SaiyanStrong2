@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Branch `better-smoothing`: run 53015211513 of 2026-12-31 (UTC), commit `ec163d2` (v0.170.4 merged in, no new debug APK): **1090 tests, 0 failed**. Before that: 53005536410, commit `1cee586` (v0.170.3 merged in, `debug-filters-2`): **1084 tests, 0 failed**.
+Branch `better-smoothing`: run 53034395843 of 2026-12-31 (UTC), commit `834c975` (v0.170.5 merged in, `debug-filters-3`): **1113 tests, 0 failed**. The run before (53033778013) had 1 failed: a text test still expected the old name of the first row, "SG today" (now "old SG").
+
+Before that: run 53015211513 of 2026-12-31 (UTC), commit `ec163d2` (v0.170.4 merged in, no new debug APK): **1090 tests, 0 failed**. Before that: 53005536410, commit `1cee586` (v0.170.3 merged in, `debug-filters-2`): **1084 tests, 0 failed**.
 
 Newest run: 53031829412 of 2026-12-31 (UTC), commit `81e3a74` (v0.170.5): **1098 tests, 0 failed**. 28 new ones: the three real clips of `docs/shaky_correction` and drawn ones (jolt, slow walk, new tap, lost template, ends of the clip) in `SteadyTrackTest`, gaps and frame rates in `SpeedCurveTest`, fast touch and go in `LoweringTest`, the outline by hand in `PlateCheckTest`, and `ZeroLagButterworthTest`.
 The deadlift of `docs/edge_jumps` still has exactly its 8 repaired frames. Its peak, slow place and second peak are now checked against the deadlift line of `docs/shaky_correction/README.md` (0.361 at 19 cm, 0.287 at 29 cm, 0.343 at 43 cm; before 0.358 at 17, 0.29 at 29, 0.34 at 42), because the new 5 Hz filter moves them a little. The limits around them are the same.
