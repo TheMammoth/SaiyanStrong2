@@ -230,7 +230,7 @@ private class HubSession(
             lastTimestampUs = timestampUs
             val score = if (isTemplateLost) -1.0 else matchTemplate(gray, interval)
             val seesPlate = score >= PlateHubTracker.MIN_CONFIDENCE
-            val edgePoint = edge?.let { timed(Stage.EDGE) { it.step(gray, timestampUs, interval) } }
+            val edgePoint = edge?.let { timed(Stage.EDGE) { it.step(gray, timestampUs, interval, if (seesPlate) x to y else null) } }
             edgePoint?.let { edgeTracker?.count(it, templateSeesPlate = seesPlate) }
             // Lost frames keep the last good position (also used to centre the background mask).
             val point = TrackPoint(timestampUs, x, y, score, edge = edgePoint)

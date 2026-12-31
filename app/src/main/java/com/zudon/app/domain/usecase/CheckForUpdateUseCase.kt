@@ -1,6 +1,7 @@
 package com.zudon.app.domain.usecase
 
 import com.zudon.app.domain.model.AppUpdate
+import com.zudon.app.domain.util.OwnMessageException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -24,8 +25,10 @@ class CheckForUpdateUseCase @Inject constructor() {
         }
         val code = conn.responseCode
         if (code != HttpURLConnection.HTTP_OK) {
+            val remaining = conn.getHeaderField("x-ratelimit-remaining")
+            val retryAfter = conn.getHeaderField("Retry-After")
             conn.disconnect()
-            throw Exception("GitHub API returned HTTP $code")
+            throw updateCheckError(code, remaining, retryAfter)
         }
         val body = conn.inputStream.bufferedReader().use { it.readText() }
         conn.disconnect()
@@ -43,4 +46,12 @@ class CheckForUpdateUseCase @Inject constructor() {
 
         AppUpdate(tagName = tagName, downloadUrl = downloadUrl)
     }
+}
+
+internal const val TOO_MANY_CHECKS_TEXT = "Too many checks from this network. Try again in about an hour."
+
+/** GitHub's answer [code] as an error. Its limit counts for the whole network, so only that one gets a text of its own. */
+internal fun updateCheckError(code: Int, remaining: String?, retryAfter: String?): Exception {
+    val isLimitReached = (code == 403 || code == 429) && (remaining?.trim() == "0" || retryAfter != null)
+    return if (isLimitReached) OwnMessageException(TOO_MANY_CHECKS_TEXT) else Exception("GitHub API returned HTTP $code")
 }

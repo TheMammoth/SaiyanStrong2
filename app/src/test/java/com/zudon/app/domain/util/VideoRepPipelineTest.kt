@@ -236,6 +236,22 @@ class VideoRepPipelineTest {
     }
 
     @Test
+    fun `the slow end at lockout is no sticking point`() {
+        // Nearly stands still at the top, then creeps on a little: too small a rise.
+        assertNull(RepMetricsCalculator.stickingPoint(doubleArrayOf(0.0, 0.2, 0.36, 0.3, 0.15, 0.06, 0.08, 0.04), 0, 7))
+        // Rises by enough, but stays under 30% of the peak.
+        assertNull(RepMetricsCalculator.stickingPoint(doubleArrayOf(0.0, 0.5, 1.0, 0.6, 0.3, 0.1, 0.25, 0.04), 0, 7))
+        // A real slow place before it still counts, although the end is slower.
+        assertEquals(4, RepMetricsCalculator.stickingPoint(doubleArrayOf(0.0, 0.2, 0.36, 0.32, 0.29, 0.34, 0.2, 0.06, 0.08, 0.04), 0, 9))
+    }
+
+    @Test
+    fun `a real grind still has a sticking point`() {
+        val v = doubleArrayOf(0.0, 0.15, 0.30, 0.2, 0.1, 0.05, 0.08, 0.15, 0.1, 0.03)
+        assertEquals(5, RepMetricsCalculator.stickingPoint(v, liftOff = 0, concentricEnd = 9))
+    }
+
+    @Test
     fun `chart markers sit on the exact series samples`() {
         val s = signal(track(listOf(still(1.0, 0.0), cosine(1.0, 0.0, 0.5), still(0.5, 0.5))))
         val rep = RepMetricsCalculator.compute(s, VideoRepDetector.detect(s)).single()
