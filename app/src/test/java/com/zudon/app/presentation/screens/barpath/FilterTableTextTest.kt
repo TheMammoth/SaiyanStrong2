@@ -19,7 +19,7 @@ class FilterTableTextTest {
         val lines = repTable(rep).lines()
         assertEquals(3, lines.size)
         assertEquals(1, lines.map { it.length }.distinct().size)
-        assertEquals(listOf("SG", "today", "0.487", "0.781", "50.0", "1.020", "1.980", "1.020", "1.980"), lines[1].split(Regex(" +")))
+        assertEquals(listOf("old", "SG", "0.487", "0.781", "50.0", "1.020", "1.980", "1.020", "1.980"), lines[1].split(Regex(" +")))
         assertTrue(lines[2].endsWith("-"))
     }
 
