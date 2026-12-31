@@ -1,6 +1,8 @@
 # Unit tests on GitHub
 
-Newest run: 52796488470 of 2026-12-30 (UTC), commit `5116ab9` (v0.170.2): **1051 tests, 0 failed**. The 15 new ones are in `NumbersPlaceTest`: the corner for a press, a deadlift and no free corner, the box whole inside the picture at every size, the same share = the same spot on screen and in the export, the strip at the nearest edge.
+Newest run: 52999975966 of 2026-12-31 (UTC), commit `a6a09be` (steps 3 and 4 of v0.170.3, not released yet): **all passed**. The 4 new ones: the slow end at lockout is no sticking point and a real grind still has one (`VideoRepPipelineTest`), the update text when GitHub's limit is reached and for other errors (`CheckForUpdateTest`). The total wasn't read, the log needs a sign-in.
+
+Before that: 52796488470 of 2026-12-30 (UTC), commit `5116ab9` (v0.170.2): **1051 tests, 0 failed**. The 15 new ones are in `NumbersPlaceTest`: the corner for a press, a deadlift and no free corner, the box whole inside the picture at every size, the same share = the same spot on screen and in the export, the strip at the nearest edge.
 
 Before that: 52791208880 of 2026-12-30 (UTC), commit `a66c101` (v0.170.1): **1036 tests, 0 failed**. The 5 new ones are in `VideoCopyTest`: a picked video is copied whole or not at all, and one that never comes is given up.
 
