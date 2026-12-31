@@ -52,8 +52,9 @@ internal class PlateEdgeTracker(private var plate: PlateOutline) {
 
         fun moveTo(x: Double, y: Double) = follower.moveTo(x, y)
 
-        fun step(gray: Mat, timestampUs: Long, intervalUs: Long): EdgePoint =
-            follower.step(intervalUs) { x, y, half -> edges(gray, timestampUs, x, y, half) }
+        /** [template] = where the template match has the plate on this frame, null when it doesn't see it. */
+        fun step(gray: Mat, timestampUs: Long, intervalUs: Long, template: Pair<Double, Double>?): EdgePoint =
+            follower.step(intervalUs, template) { x, y, half -> edges(gray, timestampUs, x, y, half) }
     }
 
     /** The light hardly changes from frame to frame, and measuring it takes the whole picture. */
