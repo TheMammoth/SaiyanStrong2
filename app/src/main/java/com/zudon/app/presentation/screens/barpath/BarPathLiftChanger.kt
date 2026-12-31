@@ -5,6 +5,7 @@ import com.zudon.app.domain.repository.ExerciseRepository
 import com.zudon.app.domain.repository.LiftStyleRepository
 import com.zudon.app.domain.usecase.ChangeSetExerciseUseCase
 import com.zudon.app.domain.usecase.ChangedExercise
+import com.zudon.app.domain.util.isBarInFront
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -83,7 +84,7 @@ internal class BarPathLiftChanger(
         try {
             session.exerciseId = exercise.id
             saver.readOpenedSet()
-            _uiState.update { it.copy(liftName = exercise.name, isPr = changed.prKind != null, prKind = changed.prKind) }
+            _uiState.update { it.copy(liftName = exercise.name, isBarInFront = isBarInFront(exercise.id), isPr = changed.prKind != null, prKind = changed.prKind) }
             analyzer.onExerciseChanged()
         } finally {
             _uiState.update { it.copy(isChangingLift = false, liftNotice = movedText(changed, oldName, exercise.name)) }
@@ -105,7 +106,7 @@ internal class BarPathLiftChanger(
         trackingRunner.onLiftChanged(session.changedLift)
         _uiState.update {
             it.copy(
-                isChangingLift = true, liftNotice = null, liftName = exercise.name, liftStyles = emptyList(), styleChoice = session.routeStyleId
+                isChangingLift = true, liftNotice = null, liftName = exercise.name, isBarInFront = isBarInFront(exercise.id), liftStyles = emptyList(), styleChoice = session.routeStyleId
             )
         }
         scope.launch {

@@ -91,15 +91,9 @@ class ResultDetailsTest {
     }
 
     @Test
-    fun `drift follows the way the lifter faces`() {
-        assertEquals(1.8 to 2.4, driftCm(metrics(), lifterFacesRight = true))
-        assertEquals(2.4 to 1.8, driftCm(metrics(), lifterFacesRight = false))
-    }
-
-    @Test
     fun `the list says when there is nothing`() {
         val analysis = rep(1, 0.4).analysis.copy(metrics = metrics(sticking = null, second = null))
-        val values = repDetails(analysis, lifterFacesRight = true).associate { it.label to it.value }
+        val values = repDetails(analysis, SidewaysView(lifterFacesRight = true, isLeanUnknown = false)).let { it.before + it.after }.associate { it.label to it.value }
         assertEquals("none", values["Sticking point"])
         assertEquals("not in the clip", values["Lowering"])
         assertEquals("1.42 s", values["Lift time"])

@@ -100,11 +100,8 @@ internal fun formatSigned(value: Double, decimals: Int, unit: String): String {
 
 private fun fmt(value: Double, decimals: Int, unit: String) = String.format(Locale.US, "%.${decimals}f", value) + " $unit"
 
-/** Largest horizontal distance from the lift-off position during the lift (cm). */
-internal fun maxDriftCm(rep: RepMetrics): Double = max(abs(rep.driftMinCm), abs(rep.driftMaxCm))
-
 /**
- * The difference table B − A: mean velocity, peak velocity, ROM, sticking point height, drift,
+ * The difference table B − A: mean velocity, peak velocity, ROM, sticking point height, width of the path,
  * concentric time. Speed/height rows show "—" when either clip is RED (phone moved too much).
  */
 internal fun duoDeltas(a: RepMetrics, b: RepMetrics, levelA: ConfidenceLevel, levelB: ConfidenceLevel): List<DuoDeltaRow> {
@@ -123,7 +120,7 @@ internal fun duoDeltas(a: RepMetrics, b: RepMetrics, levelA: ConfidenceLevel, le
         row("Peak velocity (approx.)", a.peakVelocity.velocityMs, b.peakVelocity.velocityMs, 2, "m/s"),
         row("ROM", a.romCm, b.romCm, 0, "cm"),
         row("Sticking point", a.stickingPoint?.heightCm, b.stickingPoint?.heightCm, 0, "cm"),
-        row("Drift", maxDriftCm(a), maxDriftCm(b), 1, "cm"),
+        row(SIDEWAYS_WIDTH, fullWidthCm(a), fullWidthCm(b), 1, "cm"),
         row(
             "Concentric time", (a.concentricEndMs - a.liftOffMs) / 1000.0, (b.concentricEndMs - b.liftOffMs) / 1000.0, 2, "s",
             needsMeasure = false

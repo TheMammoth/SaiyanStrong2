@@ -132,11 +132,12 @@ internal fun ResultDetails(uiState: BarPathCaptureUiState, selectedIndex: Int?, 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(title ?: "The lift")
             ChartsPanel(reps, shown, level, positionMs)
-            RepDetailsList(analysis, level, uiState.hasWeight, uiState.lifterFacesRight)
+            RepDetailsList(analysis, level, uiState.hasWeight, uiState.sidewaysView)
         }
-        Column {
+        if (uiState.isBarInFront) Column {
             SectionTitle("You face")
             SegmentedChoice(listOf(false to "Left", true to "Right"), uiState.lifterFacesRight, { if (it != uiState.lifterFacesRight) actions.onToggleFacing() })
+            Text(WRONG_SIDE_TEXT, style = ZudonType.Small, color = LocalManga.current.muted, modifier = Modifier.padding(top = 8.dp))
         }
         CoachSummary(uiState, shown, level, actions.onCoachSummary)
         HowItWasMeasured(uiState)
@@ -300,7 +301,7 @@ internal fun previewRep(index: Int, startMs: Long, meanMs: Double): RepResult {
 }
 
 private val previewState = BarPathCaptureUiState(
-    liftName = "Deadlift (Barbell)", resultLabel = "Deadlift (Barbell) · Set 2/4 · Work · 200 kg × 3", changeVsLastTime = "+0.03 m/s vs 14 Dec",
+    liftName = "Deadlift (Barbell)", isBarInFront = true, resultLabel = "Deadlift (Barbell) · Set 2/4 · Work · 200 kg × 3", changeVsLastTime = "+0.03 m/s vs 14 Dec",
     repResults = listOf(previewRep(1, 0, 0.41), previewRep(2, 4000, 0.37), previewRep(3, 8000, 0.34)), hasWeight = true, isCoach = true,
     confidence = MeasurementConfidence(ConfidenceLevel.AMBER, 2.0, 0.0, 120, tiltDeg = 12.0), velocityLoss = 0.17, scaleLabel = "1 px = 1.2 mm"
 )

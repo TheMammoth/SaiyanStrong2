@@ -62,6 +62,7 @@ class DuoSupportTest {
         assertEquals("−3 cm", rows.first { it.label == "ROM" }.delta)
         assertEquals("—", rows.first { it.label == "Sticking point" }.delta)
         assertEquals("−0.20 s", rows.first { it.label == "Concentric time" }.delta)
+        assertEquals("3.0 cm", rows.first { it.label == "Sideways, full width" }.a) // 2 cm to one side, 1 cm to the other
         val red = duoDeltas(a, b, ConfidenceLevel.RED, ConfidenceLevel.GREEN)
         assertEquals("—", red.first { it.label == "Mean velocity" }.delta)
         assertEquals("−0.20 s", red.first { it.label == "Concentric time" }.delta)

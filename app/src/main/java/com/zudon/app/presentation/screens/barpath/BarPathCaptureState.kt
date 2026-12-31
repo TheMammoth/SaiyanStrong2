@@ -132,7 +132,9 @@ data class BarPathCaptureUiState(
     val isCheckingPlate: Boolean = false,
     /** SCALE and FIX_SCALE: the plate on the pictures. It sets the scale. */
     val plateCheck: PlateCheckUi? = null,
-    /** Which way the lifter faces in the video — turns horizontal drift into towards/away from the body. */
+    /** The bar is in front of the body: the sideways path is "in" and "out", else left and right of the picture. */
+    val isBarInFront: Boolean = false,
+    /** Which way the lifter faces in the video: what is in and what is out ([isBarInFront]). */
     val lifterFacesRight: Boolean = true,
     /** Bar-path overlay / rep card coloured by speed (true) or one colour. Saved in DataStore. */
     val pathColorBySpeed: Boolean = true,

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -148,12 +149,14 @@ internal fun DuoTable(rows: List<DuoDeltaRow>, estimated: Boolean, modifier: Mod
             }
             rows.forEach { row ->
                 // With big text the name gets its own line.
-                if (bigText) Text(row.label, style = ZudonType.Small, color = colors.muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!bigText) Text(row.label, style = ZudonType.Small, color = colors.muted, modifier = Modifier.weight(1.3f))
-                    Text(row.a, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
-                    Text(row.b, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
-                    Text(row.delta, style = bold, color = colors.ink, modifier = Modifier.weight(1f))
+                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (bigText) Text(row.label, style = ZudonType.Small, color = colors.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (!bigText) Text(row.label, style = ZudonType.Small, color = colors.muted, modifier = Modifier.weight(1.3f))
+                        Text(row.a, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                        Text(row.b, style = ZudonType.Small, color = colors.ink, modifier = Modifier.weight(1f))
+                        Text(row.delta, style = bold, color = colors.ink, modifier = Modifier.weight(1f))
+                    }
                 }
             }
             if (estimated) Text("est.: the phone moved a little in at least one clip.", style = ZudonType.Small, color = colors.ink)

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zudon.app.domain.util.ConfidenceLevel
 import com.zudon.app.domain.util.MeasurementConfidence
@@ -169,7 +170,7 @@ internal fun ConfidenceMetricRow(
     val display = metricDisplay(kind, level, hasWeight)
     // "none" and "not in the clip" aren't estimates.
     val isEstimated = display is MetricDisplay.Shown && display.estimated && value.any(Char::isDigit)
-    Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 10.dp)) {
         LabelAndValue(label, confidenceValue(display, value) + if (isEstimated) " est." else "")
         if (display is MetricDisplay.Hidden) Text(display.reason, style = ZudonType.Small, color = LocalManga.current.muted)
     }

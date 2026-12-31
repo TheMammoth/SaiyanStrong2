@@ -10,6 +10,7 @@ import com.zudon.app.domain.util.MeasurementConfidence
 import com.zudon.app.domain.util.MeasurementConfidenceCalculator
 import com.zudon.app.domain.util.RomCheck
 import com.zudon.app.domain.util.RomWarning
+import com.zudon.app.domain.util.isBarInFront
 import com.zudon.app.util.barpath.scaleLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -185,11 +186,15 @@ internal class BarPathAnalyzer(
     /** The label of the result video. */
     fun refreshResultLabel() {
         scope.launch {
-            val lift = runCatching { exerciseRepository.getExerciseById(session.exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
+            val exerciseId = session.exerciseId
+            val lift = runCatching { exerciseRepository.getExerciseById(exerciseId).firstOrNull()?.name }.getOrNull() ?: "Lift"
             val state = _uiState.value
             val reps = if (session.knownReps > 0) session.knownReps else state.repResults.size
             _uiState.update {
-                it.copy(liftName = lift, resultLabel = resultLabel(lift, session.setPlace.withType(state.setType), session.resultsMassKg, reps))
+                it.copy(
+                    liftName = lift, isBarInFront = isBarInFront(exerciseId),
+                    resultLabel = resultLabel(lift, session.setPlace.withType(state.setType), session.resultsMassKg, reps)
+                )
             }
         }
     }
