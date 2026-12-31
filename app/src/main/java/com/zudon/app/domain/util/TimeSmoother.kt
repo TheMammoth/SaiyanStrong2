@@ -12,11 +12,18 @@ internal object TimeSmoother {
 
     /**
      * The median of 5 frames, then a Savitzky-Golay fit over [WINDOW_SECONDS]. Only the frames of [isValid] count (at least
-     * [MIN_FRAMES]); the others get what lies between their neighbours. Both ends are lengthened by turning the values around
-     * the end point, so nothing bends away there.
+     * [MIN_FRAMES]); the others get what lies between their neighbours. The slow movement is taken away before the median that
+     * counts: on something that moves, one wrong frame would move a median by a whole frame's way.
      */
     fun smooth(tMs: DoubleArray, values: DoubleArray, isValid: BooleanArray, intervalMs: Double): DoubleArray {
-        val filled = filled(tMs, withoutOutliers(values, isValid), isValid)
+        val slow = fit(tMs, filled(tMs, withoutOutliers(values, isValid), isValid), intervalMs)
+        val rest = DoubleArray(values.size) { values[it] - slow[it] }
+        val cleaned = filled(tMs, withoutOutliers(rest, isValid), isValid)
+        return fit(tMs, DoubleArray(values.size) { slow[it] + cleaned[it] }, intervalMs)
+    }
+
+    /** The fit alone. Both ends are lengthened by turning the values around the end point, so nothing bends away there. */
+    private fun fit(tMs: DoubleArray, filled: DoubleArray, intervalMs: Double): DoubleArray {
         val window = BarSignalBuilder.sgWindow(intervalMs, WINDOW_SECONDS)
         val padding = min(window / 2, filled.lastIndex)
         if (padding < 2) return filled
