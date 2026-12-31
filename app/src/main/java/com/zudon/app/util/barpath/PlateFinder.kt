@@ -37,6 +37,8 @@ data class BiggestPlate(
     val partHidden: Boolean,
     /** Only the left or the right side is behind something. That's no problem. */
     val sideCovered: Boolean = false,
+    /** Several plates seen at an angle: this sets the size then, its centre is an offset like [offsetX]. The camera's angle stays the oval's. */
+    val stack: PlateStack? = null,
 ) {
     fun outlineAt(followedX: Double, followedY: Double) = centredAt(followedX + offsetX to followedY + offsetY)
 
@@ -108,9 +110,11 @@ class PlateFinder @Inject constructor() {
     /**
      * The biggest plate around the followed one. [centres] = where the followed plate's centre was in each of
      * [frames] (video px); [taps] = taps in frames that are in the list. Null without frames.
+     * With enough frames also the stack of plates it may be a part of ([findStack]); [log] gets a line about that.
      */
     suspend fun biggestAround(
         followed: PlateOutline, frames: List<PlateFrame>, centres: List<Pair<Double, Double>>, taps: List<PlateTap>,
+        log: (String) -> Unit = {},
     ): BiggestPlate? = coroutineScope {
         val scale = frames.firstOrNull()?.scale ?: return@coroutineScope null
         val shorterSide = frames.first().shorterSide
@@ -145,7 +149,10 @@ class PlateFinder @Inject constructor() {
             }
         }.awaitAll()
         val withTaps = refined.filter { ring -> tapped.all { (view, x, y) -> ring.holds(x - view.x, y - view.y) } }.ifEmpty { refined }
-        if (withTaps.isEmpty()) return@coroutineScope Ring(base, seen(views, base)).toPlate(scale)
+        val clearest = refined.sortedByDescending { it.score }.take(STACK_STARTS).map { it.outline }
+        if (withTaps.isEmpty()) {
+            return@coroutineScope withStack(Ring(base, seen(views, base)).toPlate(scale), views, base, clearest, scale, shorterSide, log)
+        }
 
         // With a side missing there's less to go by, so the rest must be clearer.
         val good = withTaps
@@ -156,7 +163,19 @@ class PlateFinder @Inject constructor() {
         val sharpest = withContext(Dispatchers.Default) { toSharpestEdge(views, picked.outline, picked.score, picked.seen.sideCovered) }
         val plate = (if (sharpest == picked.outline) picked else Ring(sharpest, seen(views, sharpest), picked.score)).toPlate(scale)
         // Not good enough: a wrong outline can lie on the edges of what covers the plate, the followed one shows what's missing.
-        if (good.isEmpty() && isHidden(views, base)) plate.copy(partHidden = true) else plate
+        val checked = if (good.isEmpty() && isHidden(views, base)) plate.copy(partHidden = true) else plate
+        withStack(checked, views, sharpest, clearest, scale, shorterSide, log)
+    }
+
+    /** [plate] with the stack around it, if there is one. [picked] = the same plate in frame px. */
+    private suspend fun withStack(
+        plate: BiggestPlate, views: List<PlateView>, picked: PlateOutline, others: List<PlateOutline>, scale: Double, shorterSide: Int,
+        log: (String) -> Unit,
+    ): BiggestPlate {
+        if (views.size < MIN_STACK_FRAMES || !plate.maybeStack()) return plate
+        val stack = findStack(views, picked, others, shorterSide, log) ?: return plate
+        val isHidden = stack.shape().quarters(usualEdge(edgesOf(views, stack))).hidden
+        return plate.copy(stack = stack.scaled(1 / scale), partHidden = plate.partHidden || isHidden)
     }
 
     /** Both sides, the top or the bottom of [outline] are missing, exactly where it was followed: any play would find other edges. */
@@ -363,6 +382,11 @@ class PlateFinder @Inject constructor() {
         private const val PARTS = 12
         private const val PART_POINTS = OutlineShape.POINTS / PARTS
         private const val MIN_PART = 0.15
+
+        /** With one frame a stack is often wrong; it was tested with 12. */
+        private const val MIN_STACK_FRAMES = 6
+        /** So many of the best outlines are starts for a stack. */
+        private const val STACK_STARTS = 3
 
         // Step 4, shares of the biggest plate's radius: how far it's looked for around its expected place, and how much
         // the bar must move for a line. Seen well = this share of its usual score.

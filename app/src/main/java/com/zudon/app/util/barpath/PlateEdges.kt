@@ -300,9 +300,8 @@ internal fun findNear(
 /** The best spot of a grid around [outline]'s centre, not refined. */
 internal fun bestOnGrid(
     edges: EdgeMap, outline: PlateOutline, reach: Double, step: Double, within: Double = Double.MAX_VALUE,
-    sideCovered: Boolean = false, length: Double = 0.0,
+    sideCovered: Boolean = false, length: Double = 0.0, shape: OutlineShape = OutlineShape(outline, sideCovered, length),
 ): ScoredOutline {
-    val shape = OutlineShape(outline, sideCovered, length)
     var best = ScoredOutline(outline, shape.score(edges, outline.x, outline.y))
     forEachStep(reach, step) { dx ->
         forEachStep(reach, step) { dy ->
