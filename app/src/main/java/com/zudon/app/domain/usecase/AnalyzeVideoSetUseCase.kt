@@ -6,6 +6,7 @@ import com.zudon.app.domain.model.RepMetrics
 import com.zudon.app.domain.model.VelocityZone
 import com.zudon.app.domain.util.BarSignal
 import com.zudon.app.domain.util.BarSignalBuilder
+import com.zudon.app.domain.util.EdgeJumps
 import com.zudon.app.domain.util.PathCorrection
 import com.zudon.app.domain.util.RepMetricsCalculator
 import com.zudon.app.domain.util.TrackGate
@@ -26,11 +27,11 @@ data class VideoRep(val index: Int, val analysis: BarPathAnalysis)
 class AnalyzeVideoSetUseCase @Inject constructor() {
 
     /**
-     * Before any smoothing: jumps faster than 3 m/s from the last good point become LOST and are
-     * interpolated over ([TrackGate]). Use the result for the analysis AND the overlay.
+     * Before any smoothing: frames on which the plate's outline jumped away and back ([EdgeJumps]), and jumps faster
+     * than 3 m/s from the last good point, become LOST and are interpolated over ([TrackGate]). Use the result for the analysis AND the overlay.
      */
     fun cleanTrack(samples: List<BarPathSample>, metersPerPixel: Double): List<BarPathSample> =
-        TrackGate.rejectJumps(samples, metersPerPixel)
+        TrackGate.rejectJumps(EdgeJumps.markLost(samples, metersPerPixel), metersPerPixel)
 
     /**
      * Debug export, one row per tracked frame: t (ms), raw image position, camera-compensated
