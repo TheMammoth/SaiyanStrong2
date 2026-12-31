@@ -1,6 +1,10 @@
 # Unit tests on GitHub
 
-Newest run: 53013954205 of 2026-12-31 (UTC), commit `3166506` (v0.170.4): **1070 tests, 0 failed**. The 7 new ones are in `SidewaysPathTest`: in and out swap with the side he faces and the full width stays, left and right for a lift without "You face", the line for an imported video and its number, and which lifts have the bar in front. One old test of `ResultDetailsTest` moved there.
+Newest run: 53031829412 of 2026-12-31 (UTC), commit `81e3a74` (v0.170.5): **1098 tests, 0 failed**. 28 new ones: the three real clips of `docs/shaky_correction` and drawn ones (jolt, slow walk, new tap, lost template, ends of the clip) in `SteadyTrackTest`, gaps and frame rates in `SpeedCurveTest`, fast touch and go in `LoweringTest`, the outline by hand in `PlateCheckTest`, and `ZeroLagButterworthTest`.
+The deadlift of `docs/edge_jumps` still has exactly its 8 repaired frames. Its peak, slow place and second peak are now checked against the deadlift line of `docs/shaky_correction/README.md` (0.361 at 19 cm, 0.287 at 29 cm, 0.343 at 43 cm; before 0.358 at 17, 0.29 at 29, 0.34 at 42), because the new 5 Hz filter moves them a little. The limits around them are the same.
+The run before it (53030927912, commit `7498c07`) had 1 failed of 1098: `nothing bends away at the ends of the clip`. A real weakness: with a moving phone one wrong frame near the end moved the smoothed correction by almost 2 px. Repaired in `TimeSmoother`, the test stayed as it was.
+
+Before that: 53013954205 of 2026-12-31 (UTC), commit `3166506` (v0.170.4): **1070 tests, 0 failed**. The 7 new ones are in `SidewaysPathTest`: in and out swap with the side he faces and the full width stays, left and right for a lift without "You face", the line for an imported video and its number, and which lifts have the bar in front. One old test of `ResultDetailsTest` moved there.
 
 Before that: 53004297132 of 2026-12-31 (UTC), commit `ff0535a` (all the code of v0.170.3; the release only changes the version number after it): **1064 tests, 0 failed**. The 9 new ones: the real 250 kg deadlift (`EdgeJumpsTest`: exactly the 8 frames repaired, nothing on the floor, peak, sticking point and second peak as in the separate Python calculation), drawn tracks, and two for a pulled outline in `EdgeFollowerTest`.
 
