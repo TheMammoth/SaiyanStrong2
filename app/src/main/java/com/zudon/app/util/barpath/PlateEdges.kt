@@ -7,6 +7,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sign
 import kotlin.math.sin
 
 /**
@@ -108,20 +109,22 @@ internal class Quarters(val top: Double, val bottom: Double, val left: Double, v
 /**
  * The 180 points of an outline around its centre, with the direction across the line at each of them.
  * [sideCovered] = one side of the plate can't be seen: the score then comes mostly from the top and the bottom.
+ * [length] = how far the two halves are pulled apart along [a], with straight lines between them ([PlateStack]).
  */
-internal class OutlineShape(a: Double, b: Double, rotation: Double, private val sideCovered: Boolean = false) {
+internal class OutlineShape(a: Double, b: Double, rotation: Double, private val sideCovered: Boolean = false, length: Double = 0.0) {
     private val dx = FloatArray(POINTS)
     private val dy = FloatArray(POINTS)
     private val nx = FloatArray(POINTS)
     private val ny = FloatArray(POINTS)
 
-    constructor(outline: PlateOutline, sideCovered: Boolean = false) : this(outline.a, outline.b, outline.rotation, sideCovered)
+    constructor(outline: PlateOutline, sideCovered: Boolean = false, length: Double = 0.0) :
+        this(outline.a, outline.b, outline.rotation, sideCovered, length)
 
     init {
         val c = cos(rotation)
         val s = sin(rotation)
         for (i in 0 until POINTS) {
-            val u = COS[i] * a
+            val u = COS[i] * a + sign(COS[i]) * length / 2
             val v = SIN[i] * b
             val nu = COS[i] / a
             val nv = SIN[i] / b
@@ -228,13 +231,13 @@ internal class OutlineShape(a: Double, b: Double, rotation: Double, private val 
 
 /**
  * Moves the centre in finer and finer steps, from [firstStep] px, while the score rises. The size stays. [fine] = by
- * [OutlineShape.fineScore]. [within] keeps the centre that close to where it started.
+ * [OutlineShape.fineScore]. [within] keeps the centre that close to where it started. [length] as in [OutlineShape].
  */
 internal fun refinePosition(
     edges: EdgeMap, start: PlateOutline, sideCovered: Boolean = false, fine: Boolean = false,
-    firstStep: Double = FIRST_STEP_PX, within: Double = Double.MAX_VALUE,
+    firstStep: Double = FIRST_STEP_PX, within: Double = Double.MAX_VALUE, length: Double = 0.0,
 ): ScoredOutline {
-    val shape = OutlineShape(start, sideCovered)
+    val shape = OutlineShape(start, sideCovered, length)
     fun scoreAt(x: Double, y: Double) = if (fine) shape.fineScore(edges, x, y) else shape.score(edges, x, y)
     var x = start.x
     var y = start.y
@@ -290,15 +293,16 @@ internal fun refineOutline(edges: EdgeMap, start: PlateOutline, sideCovered: Boo
  */
 internal fun findNear(
     edges: EdgeMap, outline: PlateOutline, reach: Double = 10.0, step: Double = 5.0, within: Double = Double.MAX_VALUE,
-    sideCovered: Boolean = false, fine: Boolean = false,
-): ScoredOutline = refinePosition(edges, bestOnGrid(edges, outline, reach, step, within, sideCovered).outline, sideCovered, fine)
+    sideCovered: Boolean = false, fine: Boolean = false, length: Double = 0.0,
+): ScoredOutline =
+    refinePosition(edges, bestOnGrid(edges, outline, reach, step, within, sideCovered, length).outline, sideCovered, fine, length = length)
 
 /** The best spot of a grid around [outline]'s centre, not refined. */
 internal fun bestOnGrid(
     edges: EdgeMap, outline: PlateOutline, reach: Double, step: Double, within: Double = Double.MAX_VALUE,
-    sideCovered: Boolean = false,
+    sideCovered: Boolean = false, length: Double = 0.0,
 ): ScoredOutline {
-    val shape = OutlineShape(outline, sideCovered)
+    val shape = OutlineShape(outline, sideCovered, length)
     var best = ScoredOutline(outline, shape.score(edges, outline.x, outline.y))
     forEachStep(reach, step) { dx ->
         forEachStep(reach, step) { dy ->
