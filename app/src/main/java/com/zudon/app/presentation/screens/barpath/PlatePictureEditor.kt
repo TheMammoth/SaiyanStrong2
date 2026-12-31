@@ -27,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -73,7 +75,7 @@ internal fun PlatePictureEditor(
     val image = remember(picture.image) { picture.image.asImageBitmap() }
     /** The line while it's dragged; null = where the app has it. */
     var dragged by remember(picture) { mutableStateOf<PlateSelectionUi?>(null) }
-    val line = dragged ?: picture.outline.toSelection()
+    val line = dragged ?: picture.line.toSelection()
     val latestLine by rememberUpdatedState(line)
     val latestOnTap by rememberUpdatedState(onTap)
     val busy by rememberUpdatedState(isChecking)
@@ -123,7 +125,11 @@ internal fun PlatePictureEditor(
                 ) {
                     val rect = computeFittedVideoRect(size.width, size.height, videoWidthPx, videoHeightPx)
                     drawPicture(image, rect)
-                    drawPlateOutline(line.toOutline(), rect, videoWidthPx, videoHeightPx, colors.redText, handles = true)
+                    drawPlateOutline(
+                        line.toOutline(), rect, videoWidthPx, videoHeightPx, colors.redText, handles = true,
+                        // Once dragged it's a plain oval.
+                        straight = picture.stack?.takeIf { dragged == null }?.length ?: 0.0
+                    )
                 }
                 if (isChecking) Column(
                     Modifier.align(Alignment.Center).background(colors.paper).padding(16.dp),
@@ -158,9 +164,12 @@ internal fun DrawScope.drawPicture(image: ImageBitmap, rect: FittedRect) = drawI
     dstSize = IntSize(rect.width.roundToInt(), rect.height.roundToInt())
 )
 
-/** The [line] around the plate and the dot in its centre, on a video that fills [rect]. The dark edge makes it visible on any plate. */
+/**
+ * The [line] around the plate and the dot in its centre, on a video that fills [rect]. The dark edge makes it visible on any plate.
+ * [straight] = the length of the straight parts of a stack (video px), inside [outline].
+ */
 internal fun DrawScope.drawPlateOutline(
-    outline: PlateOutline, rect: FittedRect, videoWidthPx: Int, videoHeightPx: Int, line: Color, handles: Boolean = false
+    outline: PlateOutline, rect: FittedRect, videoWidthPx: Int, videoHeightPx: Int, line: Color, handles: Boolean = false, straight: Double = 0.0
 ) {
     if (videoWidthPx <= 0 || videoHeightPx <= 0) return
     val scaleX = rect.width / videoWidthPx
@@ -171,8 +180,11 @@ internal fun DrawScope.drawPlateOutline(
     rotate(Math.toDegrees(outline.rotation).toFloat(), pivot = centre) {
         val topLeft = Offset(centre.x - alongX, centre.y - alongY)
         val size = Size(2 * alongX, 2 * alongY)
-        drawOval(VideoColors.Dark, topLeft, size, style = Stroke(width = 6.dp.toPx()))
-        drawOval(line, topLeft, size, style = Stroke(width = 3.dp.toPx()))
+        val stack = if (straight > 0.0) stackPath(topLeft, size, straight.toFloat() * scaleX) else null
+        for ((color, width) in listOf(VideoColors.Dark to 6.dp, line to 3.dp)) {
+            val stroke = Stroke(width = width.toPx())
+            if (stack == null) drawOval(color, topLeft, size, style = stroke) else drawPath(stack, color, style = stroke)
+        }
         if (handles) {
             listOf(Offset(alongX, 0f), Offset(-alongX, 0f), Offset(0f, alongY), Offset(0f, -alongY)).forEach {
                 drawDot(centre + it, 8.dp.toPx())
@@ -180,6 +192,14 @@ internal fun DrawScope.drawPlateOutline(
         }
     }
     drawDot(centre, 4.dp.toPx())
+}
+
+/** Half an oval at each end of the box, joined by lines of [straight] px. */
+private fun stackPath(topLeft: Offset, size: Size, straight: Float) = Path().apply {
+    val oval = Size(size.width - straight, size.height)
+    arcTo(Rect(topLeft + Offset(straight, 0f), oval), startAngleDegrees = -90f, sweepAngleDegrees = 180f, forceMoveTo = true)
+    arcTo(Rect(topLeft, oval), startAngleDegrees = 90f, sweepAngleDegrees = 180f, forceMoveTo = false)
+    close()
 }
 
 /** White with a dark edge. */

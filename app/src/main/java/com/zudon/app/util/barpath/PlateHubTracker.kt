@@ -311,7 +311,7 @@ class PlateHubTracker @Inject constructor(
 
         /** Template side as a fraction of frame width with the default plate radius (for the tap circle). */
         const val DEFAULT_TEMPLATE_SIDE_WIDTH_FRACTION = 2 * TEMPLATE_RADIUS_FACTOR * DEFAULT_PLATE_RADIUS_WIDTH_FRACTION
-        private const val TAG = "PlateHubTracker"
+        internal const val TAG = "PlateHubTracker"
     }
 }
 

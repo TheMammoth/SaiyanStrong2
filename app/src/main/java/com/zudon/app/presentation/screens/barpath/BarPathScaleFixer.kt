@@ -70,10 +70,9 @@ internal class BarPathScaleFixer(
             try {
                 // The camera didn't move, so without a new angle the known one still counts.
                 val known = state.trackedSamples.firstOrNull()
-                val outline = check.selection
                 val request = AnalysisRequest(
-                    metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = outline.longestVideo.toDouble()),
-                    session.resultsMassKg, outline.tilt ?: known?.plateTilt, known?.phoneLean, plateUnsure = check.warning != null
+                    metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = check.diameterPx),
+                    session.resultsMassKg, check.tilt ?: known?.plateTilt, known?.phoneLean, plateUnsure = check.warning != null
                 )
                 // A new result still has the track as it was before the jump check at the old scale.
                 val outcome = analyzer.compute(request, shiftTrack(platePicker.trackedSamples, check.line))

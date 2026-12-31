@@ -1,17 +1,22 @@
 package com.zudon.app.presentation.screens.barpath
 
 import android.graphics.Bitmap
+import android.util.Log
 import com.zudon.app.domain.model.BarPathSample
+import com.zudon.app.domain.model.PlateTilt
 import com.zudon.app.util.barpath.BiggestPlate
 import com.zudon.app.util.barpath.PlateFinder
 import com.zudon.app.util.barpath.PlateFrame
 import com.zudon.app.util.barpath.PlateFrameReader
+import com.zudon.app.util.barpath.PlateHubTracker
 import com.zudon.app.util.barpath.PlateLine
 import com.zudon.app.util.barpath.PlateOutline
+import com.zudon.app.util.barpath.PlateStack
 import com.zudon.app.util.barpath.PlateTap
 import com.zudon.app.util.barpath.PlateWarning
 import com.zudon.app.util.barpath.plateFrame
 import com.zudon.app.util.barpath.plateWarning
+import com.zudon.app.util.barpath.stackTilt
 import kotlin.math.hypot
 
 /** A tap, its frame (the part around the plate) and the plate found there. All positions in video px. */
@@ -30,7 +35,14 @@ data class FollowedPlate(
 }
 
 /** A picture of the clip with the biggest plate on it. */
-data class PlatePicture(val atMs: Long, val image: Bitmap, val label: String, val outline: PlateOutline, val score: Double, val tap: PlateTap?)
+data class PlatePicture(
+    val atMs: Long, val image: Bitmap, val label: String, val outline: PlateOutline, val score: Double, val tap: PlateTap?,
+    /** What was measured in place of [outline]: several plates seen at an angle. */
+    val stack: PlateStack? = null,
+) {
+    /** The line the user sees, as the oval he gets when he drags it. */
+    val line: PlateOutline get() = stack?.around ?: outline
+}
 
 /** "Is the line on the biggest plate?": what the app found, for the user to check. */
 data class PlateCheckUi(
@@ -44,7 +56,13 @@ data class PlateCheckUi(
     /** The picture the app asks the user about ([SizeQuestion]); null = it doesn't ask, or not any more. */
     val askAtMs: Long? = null,
 ) {
-    /** The outline that sets the scale. */
+    /** Px of the plate's real diameter: sets the scale. */
+    val diameterPx: Double get() = plate.stack?.diameterPx ?: selection.longestVideo.toDouble()
+
+    /** Camera angle for the numbers; null = square on, or not known. */
+    val tilt: PlateTilt? get() = plate.stackTilt() ?: selection.tilt
+
+    /** The oval around the plate: it sets the scale without a stack. */
     val selection: PlateSelectionUi
         get() = pictures.first().outline.toSelection(angleTrusted = plate.seenAllRound >= PlateFinder.SURE_SEEN)
 }
@@ -132,14 +150,13 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
     /** The outline dragged to [line] on the picture at [atMs]: its size counts from now on. */
     suspend fun byHand(clip: Clip, check: PlateCheckUi, atMs: Long, line: PlateOutline, mayTrackAgain: Boolean): Change {
         val picture = check.pictures.first { it.atMs == atMs }
-        if (mayTrackAgain && line.isElsewhere(picture.outline.x, picture.outline.y)) {
+        if (mayTrackAgain && line.isElsewhere(picture.line.x, picture.line.y)) {
             val tap = PlateTap(atMs, line.x, line.y)
             val tapped = tappedPlate(plateFrame(picture.image, atMs, clip.widthPx), tap, line)
             return Change.FollowedElsewhere(FollowedPlate(listOf(tapped), foundAtEveryTap = true, sizeByHand = true))
         }
         val (x, y) = Centres(clip, check.followed).at(atMs) ?: return Change.NothingThere
-        val plate = check.plate.copy(offsetX = line.x - x, offsetY = line.y - y, a = line.a, b = line.b, rotation = line.rotation)
-        return check(clip, check.followed, HandOutline(plate, atMs), check.pictures)?.let { Change.Checked(it) } ?: Change.NothingThere
+        return check(clip, check.followed, HandOutline(check.plate.drawnByHand(line, x, y), atMs), check.pictures)?.let { Change.Checked(it) } ?: Change.NothingThere
     }
 
     private suspend fun check(clip: Clip, followed: FollowedPlate, hand: HandOutline?, known: List<PlatePicture>): PlateCheckUi? {
@@ -148,7 +165,8 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
         val (frames, places) = (followed.tapped.map { it.frame } + clip.frames).distinctBy { it.timestampMs }
             .mapNotNull { frame -> centres.at(frame.timestampMs)?.let { frame to it } }.unzip()
         val outline = followed.start.outline
-        val plate = hand?.plate ?: finder.biggestAround(outline, frames, places, followed.tapped.map { it.tap }) ?: return null
+        val plate = hand?.plate
+            ?: finder.biggestAround(outline, frames, places, followed.tapped.map { it.tap }, log = { Log.i(PlateHubTracker.TAG, it) }) ?: return null
         val measured = finder.lineTo(plate, outline, frames, places)
         // An outline drawn by hand is right on its own picture.
         val fromFollowed = hand?.let { centres.at(it.atMs) }?.let { at -> measured.through(at, at.first + plate.offsetX to at.second + plate.offsetY) }
@@ -157,18 +175,20 @@ internal class PlateChecker(private val finder: PlateFinder, private val reader:
         val pictures = readPictures(clip, followed, known).map { (atMs, label, image) ->
             val (x, y) = centres.at(atMs) ?: return null
             val expected = plate.centredAt(fromFollowed.at(x, y))
-            val fit = finder.fitPosition(
-                plateFrame(image, atMs, clip.widthPx), expected, reach = PICTURE_PLAY * expected.radius, sideCovered = plate.sideCovered
-            )
+            val frame = plateFrame(image, atMs, clip.widthPx)
+            val fit = finder.fitPosition(frame, expected, reach = PICTURE_PLAY * expected.radius, sideCovered = plate.sideCovered)
+            val stack = plate.stackAt(expected.x to expected.y)
+            val stackFit = stack?.let { finder.fitPosition(frame, it.plate, reach = PICTURE_PLAY * it.b, length = it.length) }
             PlatePicture(
-                atMs, image, label, if (atMs == hand?.atMs) expected else fit.outline, fit.score,
-                followed.tapped.firstOrNull { it.tap.timestampMs == atMs }?.tap
+                atMs, image, label, if (atMs == hand?.atMs) expected else fit.outline, (stackFit ?: fit).score,
+                followed.tapped.firstOrNull { it.tap.timestampMs == atMs }?.tap,
+                stackFit?.let { stack.copy(x = it.outline.x, y = it.outline.y) }
             )
         }.ifEmpty { return null }
         val line = fromFollowed.afterMove(centres.moveX, centres.moveY)
         val warning = plateWarning(
-            plate, clip.good.map { plate.centredAt(line.at(it.xPx, it.yPx)) },
-            pictures.map { it.outline }, clip.widthPx, clip.heightPx, followed.foundAtEveryTap, byHand = hand != null
+            plate, clip.good.map { line.at(it.xPx, it.yPx) }.map { plate.stackAt(it)?.around ?: plate.centredAt(it) },
+            pictures.map { it.line }, clip.widthPx, clip.heightPx, followed.foundAtEveryTap, byHand = hand != null
         )
         return PlateCheckUi(pictures, followed, plate, line, warning)
     }

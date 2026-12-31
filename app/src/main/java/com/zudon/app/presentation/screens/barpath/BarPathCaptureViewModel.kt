@@ -283,12 +283,11 @@ class BarPathCaptureViewModel @Inject constructor(
             _uiState.update { it.copy(errorMessage = "Enter the weight lifted in this video (kg).") }
             return
         }
-        val outline = check.selection
-        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = outline.longestVideo.toDouble())
+        val mPerPx = metersPerPixel(plateDiameterMeters = plateCm / 100.0, diameterPx = check.diameterPx)
         viewModelScope.launch { userRepository.setPlateDiameterCm(plateCm) }
 
         val request = AnalysisRequest(
-            mPerPx, massKg ?: 0.0, outline.tilt, state.currentMarks.firstOrNull()?.phoneLean, plateUnsure = check.warning != null
+            mPerPx, massKg ?: 0.0, check.tilt, state.currentMarks.firstOrNull()?.phoneLean, plateUnsure = check.warning != null
         )
         _uiState.update { it.copy(step = CaptureStep.PROCESSING, errorMessage = null, analysisPhase = AnalysisPhase.FINDING_REPS) }
         analyzer.runAnalysis(request, shiftTrack(platePicker.trackedSamples, check.line))

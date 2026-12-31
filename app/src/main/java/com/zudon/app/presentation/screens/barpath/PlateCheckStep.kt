@@ -155,13 +155,14 @@ private fun PlatePictureCard(
             )
         ) {
             if (videoWidthPx > 0) {
-                val zoom = size.width / (2 * AROUND_PLATE * picture.outline.radius.toFloat())
+                val line = picture.line
+                val zoom = size.width / (2 * AROUND_PLATE * line.radius.toFloat())
                 val whole = FittedRect(
-                    size.width / 2 - picture.outline.x.toFloat() * zoom, size.height / 2 - picture.outline.y.toFloat() * zoom,
+                    size.width / 2 - line.x.toFloat() * zoom, size.height / 2 - line.y.toFloat() * zoom,
                     videoWidthPx * zoom, videoHeightPx * zoom
                 )
                 drawPicture(image, whole)
-                drawPlateOutline(picture.outline, whole, videoWidthPx, videoHeightPx, colors.redText)
+                drawPlateOutline(line, whole, videoWidthPx, videoHeightPx, colors.redText, straight = picture.stack?.length ?: 0.0)
             }
         }
         Text(picture.label, style = ZudonType.Small.copy(fontWeight = FontWeight.Bold), color = colors.ink)

@@ -43,6 +43,15 @@ data class BiggestPlate(
     fun outlineAt(followedX: Double, followedY: Double) = centredAt(followedX + offsetX to followedY + offsetY)
 
     fun centredAt(centre: Pair<Double, Double>) = PlateOutline(centre.first, centre.second, a, b, rotation)
+
+    /** The [stack] in a frame where this plate's centre is at [centre]; null without one. */
+    fun stackAt(centre: Pair<Double, Double>): PlateStack? =
+        stack?.let { it.copy(x = centre.first + it.x - offsetX, y = centre.second + it.y - offsetY) }
+
+    /** [line], drawn by hand where the followed centre was at ([followedX],[followedY]): from now on it counts, as a plain oval. */
+    fun drawnByHand(line: PlateOutline, followedX: Double, followedY: Double) = copy(
+        offsetX = line.x - followedX, offsetY = line.y - followedY, a = line.a, b = line.b, rotation = line.rotation, stack = null
+    )
 }
 
 /**
@@ -76,12 +85,13 @@ class PlateFinder @Inject constructor() {
         return ClearestPlate(fits.map { it.outline.scaled(1 / scale) }, score, agree)
     }
 
-    /** [outline] (video px) looked for again around its centre in [frame], [reach] px each way: only the position. */
+    /** [outline] (video px) looked for again around its centre in [frame], [reach] px each way: only the position. [length] = that of a stack. */
     fun fitPosition(
         frame: PlateFrame, outline: PlateOutline, reach: Double, within: Double = Double.MAX_VALUE, sideCovered: Boolean = false,
+        length: Double = 0.0,
     ): ScoredOutline {
         val scale = frame.scale
-        val fit = findNear(frame.edges, outline.scaled(scale), reach * scale, GRID_STEP_PX, within * scale, sideCovered)
+        val fit = findNear(frame.edges, outline.scaled(scale), reach * scale, GRID_STEP_PX, within * scale, sideCovered, length = length * scale)
         return ScoredOutline(fit.outline.scaled(1 / scale), fit.score)
     }
 

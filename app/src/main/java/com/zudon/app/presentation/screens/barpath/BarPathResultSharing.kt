@@ -83,6 +83,14 @@ internal class BarPathResultSharing(
                 put("plateSideCovered", kotlinx.serialization.json.JsonPrimitive(check.plate.sideCovered))
                 put("biggestPlateMoves", kotlinx.serialization.json.JsonPrimitive(check.line.slope))
                 check.warning?.let { put("plateWarning", kotlinx.serialization.json.JsonPrimitive(it.name)) }
+                check.plate.stack?.let { stack ->
+                    put("plateStack", kotlinx.serialization.json.buildJsonObject {
+                        put("halfWidthPx", kotlinx.serialization.json.JsonPrimitive(stack.a))
+                        put("halfHeightPx", kotlinx.serialization.json.JsonPrimitive(stack.b))
+                        put("lengthPx", kotlinx.serialization.json.JsonPrimitive(stack.length))
+                        put("rotationDeg", kotlinx.serialization.json.JsonPrimitive(Math.toDegrees(stack.rotation)))
+                    })
+                }
                 val c = check.selection
                 put("plateOutline", kotlinx.serialization.json.buildJsonObject {
                     put("centerXPx", kotlinx.serialization.json.JsonPrimitive(c.centerXVideo))

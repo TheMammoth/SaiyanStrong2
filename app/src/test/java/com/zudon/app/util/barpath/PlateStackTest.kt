@@ -7,6 +7,7 @@ import kotlin.math.sin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,6 +64,42 @@ class PlateStackTest {
         assertFalse("too narrow", stack.copy(a = 30.0).isPossible(80.0))
         assertFalse("wider than high", stack.copy(a = 78.0).isPossible(80.0))
         assertFalse("turned too far", stack.copy(rotation = -0.7).isPossible(80.0))
+    }
+
+    /** An oval the app isn't sure about, 40 degrees off the side, and the stack that was found in its place. */
+    private val measured = BiggestPlate(
+        4.0, -3.0, 62.0, 81.0, 0.0, seenAllRound = 0.7, partHidden = false, stack = PlateStack(1.0, 2.0, 55.0, 75.0, 0.2, 24.0)
+    )
+
+    @Test
+    fun `the size comes from the stack and the camera angle from the oval`() {
+        val tilt = measured.stackTilt()!!
+        assertEquals(40.05, tilt.angleDeg, 0.01)
+        val stack = measured.stack!!
+        assertEquals("px of 45 cm of vertical travel", stack.verticalPx, stack.diameterPx * tilt.verticalFactor, 1e-9)
+        assertNull(measured.copy(stack = null).stackTilt())
+        assertEquals(PlateStack(97.0, 205.0, 55.0, 75.0, 0.2, 24.0), measured.stackAt(100.0 to 200.0))
+    }
+
+    @Test
+    fun `a stack is sure unless it is hidden or cut off`() {
+        val inside = listOf(measured.stackAt(300.0 to 300.0)!!.around)
+        fun warning(plate: BiggestPlate, outlines: List<PlateOutline> = inside) =
+            plateWarning(plate, outlines, outlines, 720, 1280, foundAtEveryTap = false)
+        assertNull(warning(measured))
+        assertEquals(PlateWarning.UNSURE, warning(measured.copy(stack = null)))
+        assertEquals(PlateWarning.HIDDEN, warning(measured.copy(partHidden = true)))
+        assertEquals(PlateWarning.OUT_OF_PICTURE, warning(measured, listOf(measured.stackAt(60.0 to 300.0)!!.around)))
+    }
+
+    @Test
+    fun `a line drawn by hand is never changed`() {
+        val line = PlateOutline(310.0, 290.0, 58.0, 74.0, 0.1)
+        val byHand = measured.drawnByHand(line, followedX = 300.0, followedY = 300.0)
+        assertNull("no stack any more", byHand.stack)
+        assertNull(byHand.stackTilt())
+        assertEquals(line, byHand.outlineAt(300.0, 300.0))
+        assertNull(plateWarning(byHand, listOf(line), listOf(line), 720, 1280, foundAtEveryTap = false, byHand = true))
     }
 
     private companion object {
