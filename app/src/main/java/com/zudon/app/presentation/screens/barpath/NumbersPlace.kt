@@ -84,14 +84,14 @@ internal fun videoSpots(
 
     val sorted = samples.sortedBy { it.timestampMs }
     val path = sorted.filter { !it.interpolated && phaseAt(it.timestampMs, reps) != null }
-    val bar = path.mapNotNull { spot(it.xPx, it.yPx, barRadius) }
+    val bar = path.mapNotNull { spot(it.pictureXPx, it.pictureYPx, barRadius) }
     val points = path.filter { it.stableXPx != null && it.stableYPx != null }.thinnedTo(LINE_POINTS)
     if (points.isEmpty()) return bar
     val frames = sorted.filter { it.homography != null && it.timestampMs >= points.first().timestampMs }.thinnedTo(LINE_FRAMES)
     return bar + frames.flatMap { frame ->
-        val inverse = frame.homography?.let(::invertHomography) ?: return@flatMap emptyList<Spot>()
+        val onto = ontoFrame(frame) ?: return@flatMap emptyList<Spot>()
         points.filter { it.timestampMs <= frame.timestampMs }.mapNotNull { point ->
-            val (x, y) = applyHomography(inverse, point.stableXPx ?: point.xPx, point.stableYPx ?: point.yPx)
+            val (x, y) = onto(point.referenceXPx, point.referenceYPx)
             spot(x, y, LINE_RADIUS * unit)
         }
     }

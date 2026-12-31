@@ -22,6 +22,9 @@ enum class CameraModel { HOMOGRAPHY, SIMILARITY }
  * first frame via background-feature stabilisation. Physics uses these when present; [xPx]/[yPx]
  * stay the raw on-screen position so the overlay still sits on the moving video. Null = no
  * stabilisation (old saved tracks, tests).
+ * @param steadyXPx/steadyYPx where the bar is in the picture without the shake of the plate's edge, and
+ * steadyStableXPx/steadyStableYPx the same place with the smoothed camera correction. Worked out by
+ * [com.zudon.app.domain.util.SteadyTrack] from the raw places every time a track is read, and never saved. Null = not worked out.
  * @param interpolated true when the tracker lost the plate on this frame and the position was
  * interpolated from good neighbours — fine for the path, excluded from velocity/power peaks.
  * @param lowStability true when too few background features matched to measure camera motion on
@@ -65,4 +68,18 @@ data class BarPathSample(
     /** Where the other of those two had the plate, video px. Null = it didn't see it. */
     val otherXPx: Double? = null,
     val otherYPx: Double? = null,
-)
+    /** Which template the pattern was matched with: another number after a new tap. Null = the track doesn't say (before v0.170.5). */
+    val templateNumber: Int? = null,
+    val steadyXPx: Double? = null,
+    val steadyYPx: Double? = null,
+    val steadyStableXPx: Double? = null,
+    val steadyStableYPx: Double? = null,
+) {
+    /** Where to draw the bar in its own picture. */
+    val pictureXPx: Double get() = steadyXPx ?: xPx
+    val pictureYPx: Double get() = steadyYPx ?: yPx
+
+    /** Where the bar is without the phone's movement: for the height, the speed, the sideways path and the drawn path. */
+    val referenceXPx: Double get() = steadyStableXPx ?: stableXPx ?: pictureXPx
+    val referenceYPx: Double get() = steadyStableYPx ?: stableYPx ?: pictureYPx
+}

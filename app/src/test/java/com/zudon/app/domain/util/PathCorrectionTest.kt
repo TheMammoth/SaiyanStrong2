@@ -64,7 +64,7 @@ class PathCorrectionTest {
         assertEquals(0.10, corrected.xM.last() - corrected.xM.first(), 0.0005)
         assertArrayEquals(sideOn.heightM, corrected.heightM, 1e-9)
         assertArrayEquals(sideOn.velocityMs, corrected.velocityMs, 1e-9)
-        assertArrayEquals(sideOn.lightVelocityMs, corrected.lightVelocityMs, 1e-9)
+        assertArrayEquals(sideOn.curveVelocityMs, corrected.curveVelocityMs, 1e-9)
 
         val analysis = AnalyzeBarPathUseCase().execute(turned, 1000.0, 100.0, 0, 58 * 33L)
         assertEquals(10.0, analysis.barPathDeviationCm, 0.01)

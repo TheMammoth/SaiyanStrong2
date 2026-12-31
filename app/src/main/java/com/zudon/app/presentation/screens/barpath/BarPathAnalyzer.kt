@@ -112,6 +112,7 @@ internal class BarPathAnalyzer(
             }.map { rep ->
                 val m = rep.analysis.metrics!!
                 val frames = analyzeBarPathUseCase.trackFrames(samples, 1.0 / mPerPx, m.liftOffMs, m.concentricEndMs)
+                    .map { it.copy(velocityMps = seriesAt(m.series, it.timestampMs).velocityMs) }
                 RepResult(rep.index, rep.analysis, frames)
             }
         }.getOrNull()

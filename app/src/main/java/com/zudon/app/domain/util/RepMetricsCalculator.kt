@@ -38,6 +38,8 @@ object RepMetricsCalculator {
     fun compute(signal: BarSignal, rep: DetectedRep, concentricFirst: Boolean): RepMetrics {
         val t = signal.tMs
         val v = signal.velocityMs
+        val curve = signal.curveVelocityMs
+        val isMeasured = signal.isMeasured
         val n = signal.size
         fun height(i: Int) = signal.heightM[i] - rep.floorM
         val liftOff = rep.liftOffIndex
@@ -57,13 +59,12 @@ object RepMetricsCalculator {
         val liftOffMs = crossingMs(t, v, liftOff, liftOff + 1, VideoRepDetector.STILL_VELOCITY_MS) ?: t[liftOff]
         val concentricEndMs = crossingMs(t, v, concentricEnd - 1, concentricEnd, CONCENTRIC_END_VELOCITY_MS) ?: t[concentricEnd]
         val concentricSeconds = (concentricEndMs - liftOffMs) / 1000.0
-        val peakLine = signal.peakVelocityMs(concentricEndMs.toLong() - liftOffMs.toLong())
-        val shownPeak = (liftOff..concentricEnd).maxBy { peakLine[it] }
+        val shownPeak = (liftOff..concentricEnd).filter { isMeasured[it] }.maxByOrNull { curve[it] } ?: peakVel
 
-        val sticking = stickingPoint(v, liftOff, concentricEnd)
+        val sticking = stickingPoint(curve, liftOff, concentricEnd, isMeasured)
         // Searched only after the sticking point; no sticking point → no second peak.
         val secondPeak = sticking?.let { s ->
-            ((s + 1) until concentricEnd).maxByOrNull { v[it] }?.takeIf { v[it] > v[s] }
+            ((s + 1) until concentricEnd).filter { isMeasured[it] }.maxByOrNull { curve[it] }?.takeIf { curve[it] > curve[s] }
         }
 
         val x0 = signal.xM[liftOff]
@@ -78,22 +79,22 @@ object RepMetricsCalculator {
         val seriesStart = max(0, min(lowering?.first ?: liftOff, liftOff) - lead)
         val seriesEnd = min(n - 1, max(lowering?.last ?: concentricEnd, lockoutEnd) + tail)
 
-        fun at(i: Int) = VelocityAtHeight(v[i], height(i) * 100.0, t[i].toLong())
+        fun at(i: Int) = VelocityAtHeight(curve[i], height(i) * 100.0, t[i].toLong())
         return RepMetrics(
             liftOffMs = liftOffMs.toLong(),
             concentricEndMs = concentricEndMs.toLong(),
             romCm = rom * 100.0,
             fullLockoutCm = fullLockout * 100.0,
             meanConcentricVelocityMs = if (concentricSeconds > 0) rom / concentricSeconds else 0.0,
-            peakVelocity = VelocityAtHeight(peakLine[shownPeak], height(shownPeak) * 100.0, t[shownPeak].toLong()),
+            peakVelocity = at(shownPeak),
             stickingPoint = sticking?.let(::at),
             secondPeak = secondPeak?.let(::at),
             driftMinCm = drift.min() * 100.0,
             driftMaxCm = drift.max() * 100.0,
             eccentricDurationMs = if (loweringStartMs != null && loweringEndMs != null) (loweringEndMs - loweringStartMs).toLong() else null,
-            peakEccentricVelocityMs = lowering?.let { r -> r.maxOf { -v[it] } },
+            peakEccentricVelocityMs = lowering?.let { r -> r.filter { isMeasured[it] }.ifEmpty { r.toList() }.maxOf { -curve[it] } },
             series = (seriesStart..seriesEnd).map { i ->
-                SeriesPoint(t[i].toLong(), height(i), peakLine[i], signal.xM[i] - x0)
+                SeriesPoint(t[i].toLong(), height(i), curve[i], signal.xM[i] - x0)
             },
             eccentricStartMs = loweringStartMs?.toLong(),
         )
@@ -134,23 +135,27 @@ object RepMetricsCalculator {
      * Sticking point = the slowest place between the first velocity peak and [concentricEnd] after which the bar
      * clearly speeds up again ([speedsUpAgain]); the slow end at lockout never is one. The first peak is the first
      * local maximum after lift-off that reaches half the rep's peak velocity (small ripples at lift-off don't count).
-     * The place must also be at least 5% of the first peak's velocity below it.
+     * The place must also be at least 5% of the first peak's velocity below it. Only places of [isMeasured] count.
      */
-    internal fun stickingPoint(v: DoubleArray, liftOff: Int, concentricEnd: Int): Int? {
+    internal fun stickingPoint(
+        v: DoubleArray, liftOff: Int, concentricEnd: Int, isMeasured: BooleanArray = BooleanArray(v.size) { true }
+    ): Int? {
         if (concentricEnd - liftOff < 3) return null
-        val repPeak = (liftOff..concentricEnd).maxOf { v[it] }
+        // The neighbours count too: the curve can have a step at the edge of a gap.
+        fun isSeen(i: Int) = isMeasured[i - 1] && isMeasured[i] && isMeasured[i + 1]
+        val repPeak = (liftOff..concentricEnd).filter { isMeasured[it] }.maxOfOrNull { v[it] } ?: return null
         val firstPeak = ((liftOff + 1) until concentricEnd).firstOrNull {
-            v[it] >= v[it - 1] && v[it] > v[it + 1] && v[it] >= FIRST_PEAK_FRACTION * repPeak
+            isSeen(it) && v[it] >= v[it - 1] && v[it] > v[it + 1] && v[it] >= FIRST_PEAK_FRACTION * repPeak
         } ?: return null
         return ((firstPeak + 1) until concentricEnd)
-            .filter { v[it] < v[it - 1] && v[it] <= v[it + 1] }
-            .filter { v[firstPeak] - v[it] >= MIN_DIP_FRACTION * v[firstPeak] && speedsUpAgain(v, it, concentricEnd, repPeak) }
+            .filter { isSeen(it) && v[it] < v[it - 1] && v[it] <= v[it + 1] }
+            .filter { v[firstPeak] - v[it] >= MIN_DIP_FRACTION * v[firstPeak] && speedsUpAgain(v, it, concentricEnd, repPeak, isMeasured) }
             .minByOrNull { v[it] }
     }
 
     /** After [slow] the bar gets faster by enough, and fast enough, before [concentricEnd]. */
-    private fun speedsUpAgain(v: DoubleArray, slow: Int, concentricEnd: Int, repPeak: Double): Boolean {
-        val fastestAfter = ((slow + 1) until concentricEnd).maxOfOrNull { v[it] } ?: return false
+    private fun speedsUpAgain(v: DoubleArray, slow: Int, concentricEnd: Int, repPeak: Double, isMeasured: BooleanArray): Boolean {
+        val fastestAfter = ((slow + 1) until concentricEnd).filter { isMeasured[it] }.maxOfOrNull { v[it] } ?: return false
         return fastestAfter - v[slow] >= max(MIN_RISE_MS, MIN_RISE_FRACTION * repPeak) &&
             fastestAfter >= FAST_AGAIN_FRACTION * repPeak
     }

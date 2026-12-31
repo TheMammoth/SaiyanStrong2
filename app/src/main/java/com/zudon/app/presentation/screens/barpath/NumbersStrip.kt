@@ -83,11 +83,11 @@ internal fun pathTopPx(samples: List<BarPathSample>, reps: List<RepMetrics>): Do
     var hasStable = false
     samples.sortedBy { it.timestampMs }.forEach { sample ->
         if (!sample.interpolated && phaseAt(sample.timestampMs, reps) != null) {
-            rawTop = minOf(rawTop ?: sample.yPx, sample.yPx)
-            top = minOf(top ?: sample.yPx, sample.yPx)
-            val x = sample.stableXPx
-            val y = sample.stableYPx
-            if (x != null && y != null) {
+            rawTop = minOf(rawTop ?: sample.pictureYPx, sample.pictureYPx)
+            top = minOf(top ?: sample.pictureYPx, sample.pictureYPx)
+            if (sample.stableXPx != null && sample.stableYPx != null) {
+                val x = sample.referenceXPx
+                val y = sample.referenceYPx
                 left = if (hasStable) minOf(left, x) else x
                 right = if (hasStable) maxOf(right, x) else x
                 high = if (hasStable) minOf(high, y) else y
@@ -96,9 +96,9 @@ internal fun pathTopPx(samples: List<BarPathSample>, reps: List<RepMetrics>): Do
             }
         }
         val soFar = top ?: return@forEach
-        val inverse = if (hasStable) sample.homography?.let(::invertHomography) else null
-        top = if (inverse == null) minOf(soFar, rawTop ?: soFar)
-        else listOf(left to high, right to high, left to low, right to low).fold(soFar) { best, (x, y) -> minOf(best, applyHomography(inverse, x, y).second) }
+        val onto = if (hasStable) ontoFrame(sample) else null
+        top = if (onto == null) minOf(soFar, rawTop ?: soFar)
+        else listOf(left to high, right to high, left to low, right to low).fold(soFar) { best, (x, y) -> minOf(best, onto(x, y).second) }
     }
     return top
 }

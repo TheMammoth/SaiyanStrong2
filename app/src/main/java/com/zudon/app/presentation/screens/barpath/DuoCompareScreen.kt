@@ -263,13 +263,13 @@ private fun DuoPlayerView(
             val sy = rect.height / clip.heightPx
             fun screen(x: Double, y: Double) = Offset(rect.left + x.toFloat() * sx, rect.top + y.toFloat() * sy)
             clipRect(rect.left, rect.top, rect.left + rect.width, rect.top + rect.height) {
-                // Ghost first, under the clip's own path; shown in the CURRENT frame via its inverse homography.
+                // Ghost first, under the clip's own path; shown in the CURRENT frame like the path.
                 if (ghostPoints.isNotEmpty()) {
-                    val inverse = sampleAt(clip.samples, clipMs)?.homography?.let { invertHomography(it) }
+                    val onto = sampleAt(clip.samples, clipMs)?.let { ontoFrame(it) }
                     var prev: Offset? = null
                     ghostPoints.filter { it.relMs <= relMs }.forEach { g ->
                         val p = if (g.valid) {
-                            val (x, y) = inverse?.let { applyHomography(it, g.x, g.y) } ?: (g.x to g.y)
+                            val (x, y) = onto?.invoke(g.x, g.y) ?: (g.x to g.y)
                             screen(x, y)
                         } else null
                         val from = prev

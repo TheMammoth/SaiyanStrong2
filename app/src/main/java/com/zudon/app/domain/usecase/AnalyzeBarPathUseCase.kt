@@ -61,8 +61,8 @@ class AnalyzeBarPathUseCase @Inject constructor() {
             return pixelsPerMeter / scaleCorrection
         }
         // Camera-stabilised position when the tracker provides it (hand-held shake removed).
-        fun physicsY(sample: BarPathSample) = sample.stableYPx ?: sample.yPx
-        fun physicsX(sample: BarPathSample) = sample.stableXPx ?: sample.xPx
+        fun physicsY(sample: BarPathSample) = sample.referenceYPx
+        fun physicsX(sample: BarPathSample) = sample.referenceXPx
         val correctedHeights = DoubleArray(window.size)
         correctedHeights[0] = -physicsY(window[0]) / effectivePixelsPerMeter(window[0])
         for (i in 1 until window.size) {
@@ -111,7 +111,7 @@ class AnalyzeBarPathUseCase @Inject constructor() {
             if (totalTimeSeconds > 0.0) (heightsMeters.last() - heightsMeters.first()) / totalTimeSeconds else 0.0
 
         val correction = PathCorrection.of(window)
-        val xPxValues = window.map { correction.sideways(it.stableXPx ?: it.xPx, it.stableYPx ?: it.yPx) }
+        val xPxValues = window.map { correction.sideways(it.referenceXPx, it.referenceYPx) }
 
         return BarPathAnalysis(
             peakVelocityMs = velocities.filterIndexed { i, _ -> measured[i] }.maxOrNull() ?: 0.0,
@@ -137,7 +137,7 @@ class AnalyzeBarPathUseCase @Inject constructor() {
     ): List<TrackedFrame> {
         val series = computeSeries(samples, pixelsPerMeter, concentricStartMs, concentricEndMs) ?: return emptyList()
         return series.window.mapIndexed { i, sample ->
-            TrackedFrame(sample.timestampMs, sample.xPx, sample.yPx, series.velocities[i])
+            TrackedFrame(sample.timestampMs, sample.pictureXPx, sample.pictureYPx, series.velocities[i])
         }
     }
 }
