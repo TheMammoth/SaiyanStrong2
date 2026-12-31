@@ -41,7 +41,6 @@ import com.zudon.app.util.barpath.BiggestPlate
 import com.zudon.app.util.barpath.PlateLine
 import com.zudon.app.util.barpath.PlateOutline
 import com.zudon.app.util.barpath.PlateWarning
-import kotlin.math.roundToInt
 
 /**
  * "Is the line on the biggest plate?": the plate on pictures from the clip, its real size, the weight and the set.
@@ -178,7 +177,7 @@ private fun warningText(warning: PlateWarning): String = when (warning) {
 
 /** The camera was too far off the side; null = fine, or the angle isn't known. Only a note: the plate itself is not unsure. */
 internal fun cameraAngleNote(tilt: PlateTilt?): String? = tilt?.angleDeg?.takeIf { it > PlateTiltCalculator.TOO_FAR_OFF_ABOVE_DEG }?.let {
-    "The camera is about ${it.roundToInt()}° off the side. Move the phone more to the side next time. The numbers are only estimates."
+    "The camera is far from the side. Put the outline around ONE big plate, not around all of them."
 }
 
 internal const val DRAG_THE_LINE = "Drag the line to the edge of the biggest plate."
