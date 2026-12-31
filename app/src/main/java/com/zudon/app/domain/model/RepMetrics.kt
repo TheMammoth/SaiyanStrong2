@@ -12,8 +12,8 @@ data class VelocityAtHeight(val velocityMs: Double, val heightCm: Double, val tM
  * Per-rep metrics from the offline video pipeline (compensated track → metres → uniform grid →
  * Savitzky-Golay). Heights are relative to the rep's floor (the stationary bar before lift-off).
  *
- * @param stickingPoint slowest point between the first velocity peak and [concentricEndMs], searched
- * in the first 60% of that span; null when the bar never slowed and re-accelerated.
+ * @param stickingPoint slowest point between the first velocity peak and [concentricEndMs] after which the
+ * bar clearly speeds up again; null when there is none. [secondPeak] = the fastest point after it.
  * @param driftMinCm/driftMaxCm horizontal position relative to lift-off during the concentric,
  * + = towards the right of the video frame.
  * @param eccentricDurationMs/peakEccentricVelocityMs the rep's lowering phase (before the lift for

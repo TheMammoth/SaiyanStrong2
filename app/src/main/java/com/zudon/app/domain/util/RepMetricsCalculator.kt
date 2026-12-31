@@ -21,6 +21,11 @@ object RepMetricsCalculator {
     const val LOWERING_TOP_FRACTION = 0.20
     /** A dip shallower than this fraction of the first peak's velocity is not a sticking point. */
     const val MIN_DIP_FRACTION = 0.05
+    /** After a sticking point the bar gets faster by at least this (m/s) and this share of the rep's peak … */
+    const val MIN_RISE_MS = 0.03
+    const val MIN_RISE_FRACTION = 0.10
+    /** … and reaches at least this share of the rep's peak again. */
+    const val FAST_AGAIN_FRACTION = 0.30
     /** The first velocity peak must reach this fraction of the rep's peak (skips lift-off ripples). */
     const val FIRST_PEAK_FRACTION = 0.5
     /** Stored series context around the rep (ms). */
@@ -126,11 +131,10 @@ object RepMetricsCalculator {
     }
 
     /**
-     * Sticking point = the slowest local minimum of velocity strictly between the first velocity
-     * peak and [concentricEnd]. The first peak is the first local maximum after lift-off that reaches
-     * half the rep's peak velocity (small ripples at lift-off don't count). The dip must be at least
-     * 5% of the first peak's velocity below it — otherwise there is no sticking point (a bar that just
-     * slows towards the top has none).
+     * Sticking point = the slowest place between the first velocity peak and [concentricEnd] after which the bar
+     * clearly speeds up again ([speedsUpAgain]); the slow end at lockout never is one. The first peak is the first
+     * local maximum after lift-off that reaches half the rep's peak velocity (small ripples at lift-off don't count).
+     * The place must also be at least 5% of the first peak's velocity below it.
      */
     internal fun stickingPoint(v: DoubleArray, liftOff: Int, concentricEnd: Int): Int? {
         if (concentricEnd - liftOff < 3) return null
@@ -138,9 +142,16 @@ object RepMetricsCalculator {
         val firstPeak = ((liftOff + 1) until concentricEnd).firstOrNull {
             v[it] >= v[it - 1] && v[it] > v[it + 1] && v[it] >= FIRST_PEAK_FRACTION * repPeak
         } ?: return null
-        val dip = ((firstPeak + 1) until concentricEnd)
+        return ((firstPeak + 1) until concentricEnd)
             .filter { v[it] < v[it - 1] && v[it] <= v[it + 1] }
-            .minByOrNull { v[it] } ?: return null
-        return dip.takeIf { v[firstPeak] - v[dip] >= MIN_DIP_FRACTION * v[firstPeak] }
+            .filter { v[firstPeak] - v[it] >= MIN_DIP_FRACTION * v[firstPeak] && speedsUpAgain(v, it, concentricEnd, repPeak) }
+            .minByOrNull { v[it] }
+    }
+
+    /** After [slow] the bar gets faster by enough, and fast enough, before [concentricEnd]. */
+    private fun speedsUpAgain(v: DoubleArray, slow: Int, concentricEnd: Int, repPeak: Double): Boolean {
+        val fastestAfter = ((slow + 1) until concentricEnd).maxOfOrNull { v[it] } ?: return false
+        return fastestAfter - v[slow] >= max(MIN_RISE_MS, MIN_RISE_FRACTION * repPeak) &&
+            fastestAfter >= FAST_AGAIN_FRACTION * repPeak
     }
 }
